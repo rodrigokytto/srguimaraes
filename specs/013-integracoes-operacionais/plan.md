@@ -9,7 +9,7 @@
 
 ## Conector regional
 - Entrada independente da imagem: fontes-publicas-servidor; nenhuma importação de catálogo, bootstrap ou configuração do banco.
-- Serviço privado casanova-fontes-publicas em southamerica-east1, min=0/max=1, identidade própria sem acesso ao banco/cofre.
+- Serviço privado guimaraes-fontes-publicas em southamerica-east1, min=0/max=1, identidade própria sem acesso ao banco/cofre.
 - Somente endpoint oficial fixo IBGE. Não oferecer proxy genérico; validar contrato e tamanho; erros sem detalhes internos.
 - API principal configura apenas IBGE_GATEWAY_URL e autentica por OIDC da instância. Prazo externo limitado a 30s para tolerar partida a frio. BCB mantém chamada direta sem token.
 - Antes da promoção: CI/imagem, negação sem autenticação, consulta autenticada ao conector, candidata principal sem tráfego e mesmo domínio/base.

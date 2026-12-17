@@ -3,13 +3,13 @@ import os
 from playwright.async_api import async_playwright
 
 PAGES = [
-    ("01_saude_prd.png", "https://casanova.kytto.com.br/saude"),
-    ("02_portal_home_prd.png", "https://casanova.kytto.com.br/"),
-    ("03_roteiro_visitas_prd.png", "https://casanova.kytto.com.br/plataforma/roteiro-visitas"),
-    ("04_whatsapp_fila_construtora_prd.png", "https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora"),
-    ("05_whatsapp_fila_casanova_prd.png", "https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=casanova"),
-    ("06_whatsapp_fila_resolve_prd.png", "https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=resolve"),
-    ("07_consulta_cpf_prd.png", "https://casanova.kytto.com.br/plataforma/consulta-cpf"),
+    ("01_saude_prd.png", "https://guimaraes.kytto.com.br/saude"),
+    ("02_portal_home_prd.png", "https://guimaraes.kytto.com.br/"),
+    ("03_roteiro_visitas_prd.png", "https://guimaraes.kytto.com.br/plataforma/roteiro-visitas"),
+    ("04_whatsapp_fila_construtora_prd.png", "https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora"),
+    ("05_whatsapp_fila_guimaraes_prd.png", "https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=guimaraes"),
+    ("06_whatsapp_fila_resolve_prd.png", "https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=resolve"),
+    ("07_consulta_cpf_prd.png", "https://guimaraes.kytto.com.br/plataforma/consulta-cpf"),
 ]
 
 OUT_DIR = "/home/ubuntu/upload/evidencias_prd"

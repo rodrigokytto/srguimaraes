@@ -116,7 +116,7 @@ function decodificarBase64Url(str: string): string {
       return decodeURIComponent(
         atob(base64)
           .split("")
-          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .map((c) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
           .join(""),
       );
     }
@@ -176,13 +176,13 @@ export function validarChaveLicenca(chave: string): {
   }
 
   const payload = decodificarPayloadLicenca(chave);
-  if (!payload || !payload.validoAte || !payload.empresaId) {
+  if (!payload?.validoAte || !payload.empresaId) {
     return { valido: false, motivo: "Payload de licença ilegível ou corrompido." };
   }
 
   const agora = Date.now();
   const expiraTimestamp = new Date(payload.validoAte).getTime();
-  if (isNaN(expiraTimestamp)) {
+  if (Number.isNaN(expiraTimestamp)) {
     return { valido: false, motivo: "Data de validade inválida no certificado." };
   }
 
@@ -201,7 +201,7 @@ export function validarChaveLicenca(chave: string): {
 function formatarData(dataIso: string): string {
   try {
     const d = new Date(dataIso);
-    if (isNaN(d.getTime())) return "Indefinida";
+    if (Number.isNaN(d.getTime())) return "Indefinida";
     const dia = String(d.getDate()).padStart(2, "0");
     const mes = String(d.getMonth() + 1).padStart(2, "0");
     const ano = d.getFullYear();
@@ -219,7 +219,7 @@ export function obterInfoLicencaAtual(): InfoLicencaGama {
   let origem: "local_armazenado" | "oficial_padrao" | "sincronizado_kytto" = "oficial_padrao";
 
   const salva = getStorageItem(STORAGE_KEY);
-  if (salva && salva.startsWith("KYTTO-LIC.")) {
+  if (salva?.startsWith("KYTTO-LIC.")) {
     chave = salva;
     origem = "local_armazenado";
   }
@@ -283,7 +283,7 @@ export function obterInfoLicencaAtual(): InfoLicencaGama {
       "construtora_sinapi",
       "financeiro_razao",
       "ia_advisor",
-      "ia_atendente_casito",
+      "ia_atendente_guimaraes",
       "waha_gateway",
       "omnichannel",
       "holding_consolidacao",

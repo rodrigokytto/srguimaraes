@@ -1,6 +1,6 @@
 # Evolução de Site e portais: audiência, território e conversão
 
-Data: 30/10/2026. Escopo: análise do painel /plataforma/site e do código versionado da Casa Nova, pesquisa em fontes oficiais e definição da evolução. Nenhum rastreador foi ativado, nenhuma dependência instalada e nenhuma publicação ou alteração de dados realizada nesta análise. O painel no domínio NossaCasa exigiu autenticação nesta sessão; os achados funcionais abaixo vêm do código, não de uma leitura de números de produção.
+Data: 30/10/2026. Escopo: análise do painel /plataforma/site e do código versionado da Guimarães, pesquisa em fontes oficiais e definição da evolução. Nenhum rastreador foi ativado, nenhuma dependência instalada e nenhuma publicação ou alteração de dados realizada nesta análise. O painel no domínio NossaGuimaraes exigiu autenticação nesta sessão; os achados funcionais abaixo vêm do código, não de uma leitura de números de produção.
 
 ## Resultado esperado
 
@@ -28,7 +28,7 @@ Evidências: packages/mod-imobiliaria/src/plataforma.ts:402–440; inteligencia.
 - Kenlo documenta leads por mídia, desdobramento por canal, período e intenção venda/locação, além de acompanhamento no CRM.
 - Usar essas capacidades como referência, sem afirmar que esta pesquisa cobriu todos os produtos do mercado ou que a ferramenta já os supera.
 
-O diferencial proposto da Casa Nova é integrar audiência própria, procura × oferta, mapa de interesse em TGA, qualidade do anúncio e resultado no CRM numa mesma decisão verificável.
+O diferencial proposto da Guimarães é integrar audiência própria, procura × oferta, mapa de interesse em TGA, qualidade do anúncio e resultado no CRM numa mesma decisão verificável.
 
 ## Painel proposto
 

@@ -9,7 +9,7 @@ import {
 } from "./estudio-padrao";
 
 const roteiroInicial = { titulo: "", formato: "vertical", duracao: 20, chamada: "", cenas: [] } as unknown as Roteiro;
-describe("padrão Casa Nova dos filmes de referência", () => {
+describe("padrão Guimarães Construtora dos filmes de referência", () => {
   it("prepara WhatsApp 23s, Reels 47s e TikTok 30s preservando referências e roteiro", () => {
     for (const [padrao, duracao, legendas] of [
       ["whatsapp", 23, false],

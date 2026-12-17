@@ -7,7 +7,7 @@ async def run():
     # 1. Login na API
     req = urllib.request.Request(
         "http://localhost:3108/painel/entrar",
-        data=json.dumps({"site": "casanova", "usuario": "admin", "senha": "Senha-equipe-ficticia-E2E"}).encode(),
+        data=json.dumps({"site": "guimaraes", "usuario": "admin", "senha": "Senha-equipe-ficticia-E2E"}).encode(),
         headers={"Content-Type": "application/json"}
     )
     res = urllib.request.urlopen(req)
@@ -46,7 +46,7 @@ async def run():
             await page.wait_for_timeout(1000)
             empresa_select = page.locator('select[name="empresa"]').first
             if await empresa_select.count() > 0:
-                await empresa_select.select_option(label="Casa Nova Imóveis")
+                await empresa_select.select_option(label="Guimarães Imóveis")
             await page.get_by_label("Nome do cliente").fill("Dr. Roberto Albuquerque Mendes (Proprietário)")
             await page.get_by_role("button", name="Salvar cliente e abrir ficha 360").click()
             await page.wait_for_timeout(2000)
@@ -79,7 +79,7 @@ async def run():
         await page.get_by_label("Valor pretendido (R$)").fill("850000")
         await page.get_by_label("Área do terreno (m²)").fill("450")
         await page.get_by_label("Área construída (m²)").fill("235")
-        await page.get_by_label("Chaves e acesso para visita").fill("Chaves no cofre da Casa Nova Imóveis (Gaveta 4, tag #9840)")
+        await page.get_by_label("Chaves e acesso para visita").fill("Chaves no cofre da Guimarães Imóveis (Gaveta 4, tag #9840)")
         await page.get_by_label("Descrição completa do imóvel").fill("Excelente imóvel residencial de alto padrão em Tangará da Serra. 3 suítes, sala com pé direito duplo, espaço gourmet integrado, piscina aquecida com hidromassagem e iluminação em LED.")
         await page.get_by_label("Nome do proprietário").fill("Dr. Roberto Albuquerque Mendes")
         await page.get_by_label("Telefone do proprietário").fill("(65) 99988-1234")
@@ -88,7 +88,7 @@ async def run():
         await page.get_by_label("RG informado").fill("1.876.543-2 SSP/MT")
         await page.get_by_role("textbox", name="Estado civil", exact=True).fill("Casado(a)")
         await page.get_by_role("textbox", name="Profissão", exact=True).fill("Engenheiro Civil")
-        await page.get_by_role("textbox", name="Captador responsável", exact=True).fill("Administrador Casa Nova")
+        await page.get_by_role("textbox", name="Captador responsável", exact=True).fill("Administrador Guimarães")
         await page.get_by_label("Endereço do proprietário").fill("Av. Brasil, nº 1200, Centro, Tangará da Serra - MT")
         await page.get_by_label("Bairro do proprietário").fill("Centro")
 
@@ -112,7 +112,7 @@ async def run():
         if await details_remun.count() > 0:
             await details_remun.click()
             await page.wait_for_timeout(500)
-            btn_modelo = page.get_by_role("button", name="Aplicar dados do modelo Casa Nova para revisão")
+            btn_modelo = page.get_by_role("button", name="Aplicar dados do modelo Guimarães para revisão")
             if await btn_modelo.count() > 0:
                 await btn_modelo.click()
                 await page.wait_for_timeout(500)

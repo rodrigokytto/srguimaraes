@@ -4,7 +4,7 @@
 set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
-FLUXO=casanova-pedidos-recuperacao
+FLUXO=guimaraes-pedidos-recuperacao
 CONTA=108835006988-compute@developer.gserviceaccount.com
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 G=(--project="$PROJETO" --location="$REGIAO")
@@ -14,7 +14,7 @@ case "${1:-}" in
     gcloud scheduler jobs describe "$FLUXO" "${G[@]}" --format='json(name,state,schedule,timeZone,lastAttemptTime,status)' || true
     ;;
   instalar)
-    ATUAL=$(gcloud workflows describe casanova-mercado "${G[@]}" --format='value(serviceAccount)')
+    ATUAL=$(gcloud workflows describe guimaraes-mercado "${G[@]}" --format='value(serviceAccount)')
     [[ "$ATUAL" == "projects/${PROJETO}/serviceAccounts/${CONTA}" || "$ATUAL" == "$CONTA" ]] || { echo "Identidade diverge da rotina existente. Confira antes de publicar." >&2; exit 2; }
     gcloud workflows deploy "$FLUXO" "${G[@]}" --source="$AQUI/pedidos-recuperacao.workflow.yaml" --service-account="$CONTA" --call-log-level=log-none --quiet
     ;;

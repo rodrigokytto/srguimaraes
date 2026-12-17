@@ -1,6 +1,6 @@
 /**
  * Módulo de Cotação de Preços Multi-Locais
- * Guimarães Construtora & Engenharia / Plataforma Casa Nova
+ * Guimarães Construtora & Engenharia / Plataforma Guimarães
  *
  * Integração e motor de simulação/cotação de preços em 32 locais simultâneos:
  * - Marketplaces Nacionais de Construção (Mercado Livre, Hiperliga, Obramax, Leroy Merlin, Telhanorte, C&C, MadeiraMadeira, Magalu Pro, Loja do Mecânico, Sodimac, Balaroti, Copafer, Juntos Somos Mais)

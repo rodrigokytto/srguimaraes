@@ -66,13 +66,14 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     },
     producao: false,
     habilitado: () => true,
-    resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
+    resolverSite: async (s) =>
+      s === "guimaraes" ? { tenantId: tenant, empresaId: empresa, chave: "guimaraes" } : null,
     sessaoEquipe: async (h) =>
       h === "Bearer equipe" || h === "Bearer consulta" || h === "Bearer financeiro"
         ? {
             tenantId: tenant,
             usuarioId: "admin",
-            site: "casanova",
+            site: "guimaraes",
             permissoes:
               h === "Bearer equipe"
                 ? ["portal.gerenciar", "portal.financeiro"]
@@ -106,7 +107,7 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     method: "POST",
     url: "/api/cliente/entrar",
     headers: cabecalhos,
-    payload: { site: "casanova", login: "cliente-http", senha },
+    payload: { site: "guimaraes", login: "cliente-http", senha },
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
   return {
@@ -156,7 +157,7 @@ describe("HTTP do portal", () => {
         method: "POST",
         url: "/api/cliente/entrar",
         headers: cabecalhos,
-        payload: { site: "casanova", login: "cliente-http", senha },
+        payload: { site: "guimaraes", login: "cliente-http", senha },
       });
       expect(entrar.statusCode).toBe(401);
     } finally {
@@ -171,7 +172,7 @@ describe("HTTP do portal", () => {
       for (const ambiente of ["homologacao", "producao"] as const) {
         const conexao = await app.inject({
           method: "POST",
-          url: "/api/gestao-portal/bancos?site=casanova",
+          url: "/api/gestao-portal/bancos?site=guimaraes",
           headers: cabecalhos,
           payload: {
             nome: ambiente,
@@ -221,7 +222,7 @@ describe("HTTP do portal", () => {
     const conexao = (
       await app.inject({
         method: "POST",
-        url: "/api/gestao-portal/bancos?site=casanova",
+        url: "/api/gestao-portal/bancos?site=guimaraes",
         headers: cabecalhos,
         payload: {
           nome: "Asaas fictício",
@@ -231,7 +232,7 @@ describe("HTTP do portal", () => {
         },
       })
     ).json();
-    const url = `/api/gestao-portal/cobrancas/${cob.id}/emitir?site=casanova`,
+    const url = `/api/gestao-portal/cobrancas/${cob.id}/emitir?site=guimaraes`,
       payload = { conexaoId: conexao.id, clienteExterno: "cus_teste", forma: "PIX" };
     expect(
       (
@@ -252,20 +253,20 @@ describe("HTTP do portal", () => {
     expect((await portal.buscarCobranca(escopo, cob.id)).externa?.id).toBe("pay_teste123");
     await app.close();
   });
-  it("prontuários e demais rotas do cérebro do Casito exigem a equipe (LGPD)", async () => {
+  it("prontuários e demais rotas do cérebro do Guimaraes exigem a equipe (LGPD)", async () => {
     const { app, cookie } = await preparar();
     for (const url of [
-      "/api/gestao-portal/casito/cerebro/prontuarios",
-      "/api/gestao-portal/casito/cerebro/prontuario/00000000000",
-      "/api/gestao-portal/casito/cerebro/status",
-      "/api/gestao-portal/casito/cerebro/playbook",
+      "/api/gestao-portal/guimaraes/cerebro/prontuarios",
+      "/api/gestao-portal/guimaraes/cerebro/prontuario/00000000000",
+      "/api/gestao-portal/guimaraes/cerebro/status",
+      "/api/gestao-portal/guimaraes/cerebro/playbook",
     ]) {
       expect((await app.inject({ url })).statusCode, url).toBe(401);
       expect((await app.inject({ url, headers: { cookie } })).statusCode, url).toBe(401);
       expect((await app.inject({ url, headers: { authorization: "Bearer financeiro" } })).statusCode, url).toBe(403);
     }
     const r = await app.inject({
-      url: "/api/gestao-portal/casito/cerebro/prontuarios",
+      url: "/api/gestao-portal/guimaraes/cerebro/prontuarios",
       headers: { authorization: "Bearer equipe" },
     });
     expect(r.statusCode).toBe(200);
@@ -275,9 +276,9 @@ describe("HTTP do portal", () => {
     const { app, cookie } = await preparar();
     expect((await app.inject({ url: "/api/cliente/resumo" })).statusCode).toBe(401);
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(200);
-    expect((await app.inject({ url: "/api/gestao-portal/resumo?site=casanova", headers: { cookie } })).statusCode).toBe(
-      401,
-    );
+    expect(
+      (await app.inject({ url: "/api/gestao-portal/resumo?site=guimaraes", headers: { cookie } })).statusCode,
+    ).toBe(401);
     expect((await app.inject({ method: "POST", url: "/api/cliente/sair", headers: { cookie } })).statusCode).toBe(403);
     expect(
       (
@@ -308,7 +309,7 @@ describe("HTTP do portal", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: cabecalhos,
-      payload: { site: "casanova", login: "rodrigo.goncalves@kytto.com.br", senha: "#010203Verdao" },
+      payload: { site: "guimaraes", login: "rodrigo.goncalves@kytto.com.br", senha: "#010203Verdao" },
     });
     expect(login.statusCode).toBe(200);
     const corpo = login.json();
@@ -321,7 +322,7 @@ describe("HTTP do portal", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: cabecalhos,
-      payload: { site: "casanova", login: "rodrigo.goncalves", senha: "#010203Verdao" },
+      payload: { site: "guimaraes", login: "rodrigo.goncalves", senha: "#010203Verdao" },
     });
     expect(loginAlias.statusCode).toBe(200);
     expect(loginAlias.json().cliente.login).toBe("rodrigo.goncalves");
@@ -331,7 +332,7 @@ describe("HTTP do portal", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: cabecalhos,
-      payload: { site: "casanova", login: "rodrigo.goncalves@kytto.com.br", senha: "senhaErrada12345" },
+      payload: { site: "guimaraes", login: "rodrigo.goncalves@kytto.com.br", senha: "senhaErrada12345" },
     });
     expect(loginErrado.statusCode).toBe(401);
     await app.close();
@@ -369,7 +370,7 @@ describe("HTTP do portal", () => {
         (
           await app.inject({
             url,
-            headers: { authorization: `Bearer casanova.whatsapp-${telefone}-inventado` },
+            headers: { authorization: `Bearer guimaraes.whatsapp-${telefone}-inventado` },
           })
         ).statusCode,
       ).toBe(401);
@@ -377,7 +378,7 @@ describe("HTTP do portal", () => {
         (
           await app.inject({
             url,
-            headers: { cookie: `casanova_cliente=casanova.whatsapp-${telefone}-inventado` },
+            headers: { cookie: `guimaraes_cliente=guimaraes.whatsapp-${telefone}-inventado` },
           })
         ).statusCode,
       ).toBe(401);
@@ -421,7 +422,7 @@ describe("HTTP do portal", () => {
     const conexao = (
       await app.inject({
         method: "POST",
-        url: "/api/gestao-portal/bancos?site=casanova",
+        url: "/api/gestao-portal/bancos?site=guimaraes",
         headers: cabecalhos,
         payload: {
           nome: "Conexão fictícia",
@@ -433,7 +434,7 @@ describe("HTTP do portal", () => {
     ).json();
     const v = await app.inject({
       method: "POST",
-      url: `/api/gestao-portal/cobrancas/${cobranca.id}/vincular?site=casanova`,
+      url: `/api/gestao-portal/cobrancas/${cobranca.id}/vincular?site=guimaraes`,
       headers: cabecalhos,
       payload: { conexaoId: conexao.id, id: pagamento.id, clienteExterno: pagamento.cliente },
     });
@@ -447,7 +448,7 @@ describe("HTTP do portal", () => {
         (
           await app.inject({
             method: "POST",
-            url: `/api/gestao-portal/cobrancas/${cobranca.id}/sincronizar?site=casanova`,
+            url: `/api/gestao-portal/cobrancas/${cobranca.id}/sincronizar?site=guimaraes`,
             headers: cabecalhos,
             payload: {},
           })
@@ -465,7 +466,7 @@ describe("HTTP do portal", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: cabecalhos,
-      payload: { site: "casanova", login: "outro-http", senha },
+      payload: { site: "guimaraes", login: "outro-http", senha },
     });
     const cookieB = login.headers["set-cookie"]!.toString().split(";")[0]!;
     expect((await app.inject({ url, headers: { cookie: cookieB } })).statusCode).toBe(404);
@@ -483,7 +484,7 @@ describe("HTTP do portal", () => {
     const con = (
       await app.inject({
         method: "POST",
-        url: "/api/gestao-portal/bancos?site=casanova",
+        url: "/api/gestao-portal/bancos?site=guimaraes",
         headers: cabecalhos,
         payload: {
           nome: "Webhook fictício",
@@ -619,7 +620,7 @@ describe("HTTP do portal", () => {
         method: "POST",
         url: "/api/cliente/entrar",
         headers: cabecalhos,
-        payload: { site: "casanova", login: "cliente-http", senha: "incorreta" },
+        payload: { site: "guimaraes", login: "cliente-http", senha: "incorreta" },
       });
     expect(
       (
@@ -627,7 +628,7 @@ describe("HTTP do portal", () => {
           method: "POST",
           url: "/api/cliente/entrar",
           headers: cabecalhos,
-          payload: { site: "casanova", login: "cliente-http", senha },
+          payload: { site: "guimaraes", login: "cliente-http", senha },
         })
       ).statusCode,
     ).toBe(429);
@@ -637,7 +638,7 @@ describe("HTTP do portal", () => {
 
 it("mesa de crédito exige sessão, origem e permissão financeira e controla versão", async () => {
   const { app, c } = await preparar();
-  const url = "/api/gestao-portal/credito?site=casanova";
+  const url = "/api/gestao-portal/credito?site=guimaraes";
   expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
   const payload = {
     clienteId: c.cliente.id,
@@ -659,7 +660,7 @@ it("mesa de crédito exige sessão, origem e permissão financeira e controla ve
   const d = resposta.json();
   const sim = await app.inject({
     method: "POST",
-    url: `/api/gestao-portal/credito/${d.id}/simular?site=casanova`,
+    url: `/api/gestao-portal/credito/${d.id}/simular?site=guimaraes`,
     headers: cabecalhos,
     payload: { sistema: "sac", prazoMeses: 360, taxaAnual: 10 },
   });
@@ -670,7 +671,7 @@ it("mesa de crédito exige sessão, origem e permissão financeira e controla ve
     (
       await app.inject({
         method: "POST",
-        url: `/api/gestao-portal/credito/${d.id}?site=casanova`,
+        url: `/api/gestao-portal/credito/${d.id}?site=guimaraes`,
         headers: cabecalhos,
         payload: mudanca,
       })
@@ -680,7 +681,7 @@ it("mesa de crédito exige sessão, origem e permissão financeira e controla ve
     (
       await app.inject({
         method: "POST",
-        url: `/api/gestao-portal/credito/${d.id}?site=casanova`,
+        url: `/api/gestao-portal/credito/${d.id}?site=guimaraes`,
         headers: cabecalhos,
         payload: mudanca,
       })
@@ -693,7 +694,7 @@ describe("HTTP da inteligência de crédito", () => {
   it("exige sessão financeira, valida entrada estrita e não grava pré-análise", async () => {
     const { app, cookie, portal } = await preparar();
     try {
-      const url = "/api/gestao-portal/credito/analisar?site=casanova";
+      const url = "/api/gestao-portal/credito/analisar?site=guimaraes";
       const payload = {
         valorBemCentavos: 30000000,
         entradaCentavos: 6000000,
@@ -734,7 +735,7 @@ describe("HTTP da inteligência de crédito", () => {
         (
           await app.inject({
             method: "GET",
-            url: "/api/gestao-portal/credito?site=casanova",
+            url: "/api/gestao-portal/credito?site=guimaraes",
             headers: cabecalhos,
           })
         ).json(),
@@ -749,7 +750,7 @@ describe("HTTP da inteligência de crédito", () => {
     try {
       const criado = await app.inject({
         method: "POST",
-        url: "/api/gestao-portal/credito?site=casanova",
+        url: "/api/gestao-portal/credito?site=guimaraes",
         headers: cabecalhos,
         payload: {
           clienteId: c.cliente.id,
@@ -765,7 +766,7 @@ describe("HTTP da inteligência de crédito", () => {
         },
       });
       expect(criado.statusCode).toBe(200);
-      const url = `/api/gestao-portal/credito/${criado.json().id}/analisar?site=casanova`;
+      const url = `/api/gestao-portal/credito/${criado.json().id}/analisar?site=guimaraes`;
       const payload = { taxaAnual: 10, prazoMeses: 360 };
       const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
       expect(r.statusCode).toBe(200);
@@ -786,7 +787,7 @@ describe("HTTP da inteligência de crédito", () => {
         (
           await app.inject({
             method: "POST",
-            url: "/api/gestao-portal/credito/00000000-0000-4000-8000-000000009999/analisar?site=casanova",
+            url: "/api/gestao-portal/credito/00000000-0000-4000-8000-000000009999/analisar?site=guimaraes",
             headers: cabecalhos,
             payload,
           })
@@ -807,7 +808,7 @@ describe("HTTP da inteligência de crédito", () => {
         });
         const recusado = await app.inject({
           method: "POST",
-          url: `/api/gestao-portal/credito/${outro.id}/analisar?site=casanova`,
+          url: `/api/gestao-portal/credito/${outro.id}/analisar?site=guimaraes`,
           headers: cabecalhos,
           payload,
         });
@@ -823,7 +824,7 @@ describe("HTTP de empréstimos e diagnóstico", () => {
   it("protege empréstimos por sessão financeira, recusa dados pessoais e calcula sem gravar", async () => {
     const { app } = await preparar();
     try {
-      const url = "/api/gestao-portal/credito/emprestimos/analisar?site=casanova";
+      const url = "/api/gestao-portal/credito/emprestimos/analisar?site=guimaraes";
       const payload = {
         modalidade: "emprestimo_pessoal",
         solicitadoCentavos: 1200000,
@@ -865,7 +866,7 @@ describe("HTTP de empréstimos e diagnóstico", () => {
         (
           await app.inject({
             method: "GET",
-            url: "/api/gestao-portal/credito?site=casanova",
+            url: "/api/gestao-portal/credito?site=guimaraes",
             headers: cabecalhos,
           })
         ).json(),
@@ -891,11 +892,11 @@ describe("HTTP de empréstimos e diagnóstico", () => {
         limiteComprometimento: 30,
       };
       const d = await mesa.criar(escopo, entrada);
-      const url = `/api/gestao-portal/credito/${d.id}/diagnostico?site=casanova`;
+      const url = `/api/gestao-portal/credito/${d.id}/diagnostico?site=guimaraes`;
       expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
       const r = await app.inject({ method: "GET", url, headers: cabecalhos });
       expect(r.statusCode).toBe(200);
-      const loanUrl = `/api/gestao-portal/credito/${d.id}/emprestimos/analisar?site=casanova`;
+      const loanUrl = `/api/gestao-portal/credito/${d.id}/emprestimos/analisar?site=guimaraes`;
       const loan = await app.inject({
         method: "POST",
         url: loanUrl,
@@ -931,7 +932,7 @@ describe("HTTP de empréstimos e diagnóstico", () => {
           (
             await app.inject({
               method: "GET",
-              url: `/api/gestao-portal/credito/${x.id}/diagnostico?site=casanova`,
+              url: `/api/gestao-portal/credito/${x.id}/diagnostico?site=guimaraes`,
               headers: cabecalhos,
             })
           ).statusCode,
@@ -948,7 +949,7 @@ describe("Referências de mercado", () => {
   it("exige permissão antes de consultar a fonte e reutiliza só dados públicos", async () => {
     const { app, consultasReferencia } = await preparar();
     try {
-      const url = "/api/gestao-portal/credito/referencias/pessoal?site=casanova";
+      const url = "/api/gestao-portal/credito/referencias/pessoal?site=guimaraes";
       expect((await app.inject({ url })).statusCode).toBe(401);
       expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
         403,
@@ -967,7 +968,7 @@ describe("Referências de mercado", () => {
     const { app } = await preparar(false, true);
     try {
       const r = await app.inject({
-        url: "/api/gestao-portal/credito/referencias/pessoal?site=casanova",
+        url: "/api/gestao-portal/credito/referencias/pessoal?site=guimaraes",
         headers: cabecalhos,
       });
       expect(r.statusCode).toBe(503);
@@ -983,7 +984,7 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
   const { app, c, creditoEntrada } = await preparar(false, false, true);
   const r = await app.inject({
     method: "POST",
-    url: "/api/gestao-portal/credito?site=casanova",
+    url: "/api/gestao-portal/credito?site=guimaraes",
     headers: cabecalhos,
     payload: {
       clienteId: c.cliente.id,
@@ -1001,7 +1002,7 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
   expect(r.statusCode).toBe(200);
   expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(1);
   const fila = await app.inject({
-    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    url: "/api/gestao-portal/credito/fila-unificada?site=guimaraes",
     headers: cabecalhos,
   });
   expect(fila.statusCode).toBe(200);
@@ -1011,7 +1012,7 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
   });
   const sync = await app.inject({
     method: "POST",
-    url: "/api/gestao-portal/credito/sincronizar-fila?site=casanova",
+    url: "/api/gestao-portal/credito/sincronizar-fila?site=guimaraes",
     headers: cabecalhos,
     payload: {},
   });
@@ -1020,7 +1021,7 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
   expect(
     (
       await app.inject({
-        url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+        url: "/api/gestao-portal/credito/fila-unificada?site=guimaraes",
         headers: { authorization: "Bearer consulta" },
       })
     ).statusCode,
@@ -1030,7 +1031,7 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
 it("sem módulo documental ativo, a fila preserva propostas e declara a dependência sem criar dossiê falso", async () => {
   const { app, creditoEntrada } = await preparar();
   const fila = await app.inject({
-    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    url: "/api/gestao-portal/credito/fila-unificada?site=guimaraes",
     headers: cabecalhos,
   });
   expect(fila.statusCode).toBe(200);
@@ -1044,7 +1045,7 @@ describe("Taxas públicas por instituição", () => {
   it("protege a fonte e separa cache por modalidade", async () => {
     const { app, consultasMercado } = await preparar();
     try {
-      const url = "/api/gestao-portal/credito/mercado/pessoal?site=casanova";
+      const url = "/api/gestao-portal/credito/mercado/pessoal?site=guimaraes";
       expect((await app.inject({ url })).statusCode).toBe(401);
       expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
         403,
@@ -1066,7 +1067,7 @@ describe("Taxas públicas por instituição", () => {
     const { app } = await preparar(false, true);
     try {
       const r = await app.inject({
-        url: "/api/gestao-portal/credito/mercado/pessoal?site=casanova",
+        url: "/api/gestao-portal/credito/mercado/pessoal?site=guimaraes",
         headers: cabecalhos,
       });
       expect(r.statusCode).toBe(503);
@@ -1080,7 +1081,7 @@ describe("Taxas públicas por instituição", () => {
 it("manutenção HTTP exige gestão, origem e revisão; preserva versões e exclusão recuperável", async () => {
   const { app, c } = await preparar();
   try {
-    const url = `/api/gestao-portal/clientes/${c.cliente.id}/editar?site=casanova`;
+    const url = `/api/gestao-portal/clientes/${c.cliente.id}/editar?site=guimaraes`;
     const payload = { nome: "Nome corrigido HTTP", login: "cliente-http", revisao: 1 };
     expect((await app.inject({ method: "POST", url, headers: { "x-portal-request": "1" }, payload })).statusCode).toBe(
       401,
@@ -1104,7 +1105,7 @@ it("manutenção HTTP exige gestão, origem e revisão; preserva versões e excl
     expect((await app.inject({ method: "POST", url, headers: cabecalhos, payload })).statusCode).toBe(409);
     const contrato = await app.inject({
       method: "POST",
-      url: "/api/gestao-portal/contratos?site=casanova",
+      url: "/api/gestao-portal/contratos?site=guimaraes",
       headers: cabecalhos,
       payload: {
         clienteId: c.cliente.id,
@@ -1118,7 +1119,7 @@ it("manutenção HTTP exige gestão, origem e revisão; preserva versões e excl
     const d = contrato.json();
     const alterado = await app.inject({
       method: "POST",
-      url: `/api/gestao-portal/contratos/${d.id}/editar?site=casanova`,
+      url: `/api/gestao-portal/contratos/${d.id}/editar?site=guimaraes`,
       headers: cabecalhos,
       payload: {
         referencia: d.referencia,
@@ -1131,13 +1132,13 @@ it("manutenção HTTP exige gestão, origem e revisão; preserva versões e excl
     expect(alterado.statusCode).toBe(200);
     const versoes = await app.inject({
       method: "GET",
-      url: `/api/gestao-portal/contratos/${d.id}/versoes?site=casanova`,
+      url: `/api/gestao-portal/contratos/${d.id}/versoes?site=guimaraes`,
       headers: cabecalhos,
     });
     expect(versoes.json().versoes[0].contrato.texto).toBe(d.texto);
     const doc = await app.inject({
       method: "POST",
-      url: "/api/gestao-portal/documentos?site=casanova",
+      url: "/api/gestao-portal/documentos?site=guimaraes",
       headers: cabecalhos,
       payload: {
         clienteId: c.cliente.id,
@@ -1152,7 +1153,7 @@ it("manutenção HTTP exige gestão, origem e revisão; preserva versões e excl
     ] as const) {
       const r = await app.inject({
         method: "POST",
-        url: `/api/gestao-portal/documentos/${doc.json().id}/manter?site=casanova`,
+        url: `/api/gestao-portal/documentos/${doc.json().id}/manter?site=guimaraes`,
         headers: cabecalhos,
         payload: { revisao, acao },
       });
@@ -1188,7 +1189,7 @@ it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão exter
       diaVencimento: 31,
       valorCentavos: 10000,
     };
-    const url = "/api/gestao-portal/locacao/gerar?site=casanova";
+    const url = "/api/gestao-portal/locacao/gerar?site=guimaraes";
     expect((await app.inject({ method: "POST", url, payload })).statusCode).toBeGreaterThanOrEqual(400);
     expect(
       (await app.inject({ method: "POST", url, payload, headers: { authorization: "Bearer equipe" } })).statusCode,
@@ -1197,7 +1198,7 @@ it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão exter
       (
         await app.inject({
           method: "POST",
-          url: url.replace("casanova", "outra"),
+          url: url.replace("guimaraes", "outra"),
           payload,
           headers: cabecalhos,
         })
@@ -1303,7 +1304,7 @@ it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", 
           headers: {
             "x-portal-request": "1",
             origin: "https://evilkytto.com.br",
-            host: "nossacasa.kytto.com.br",
+            host: "nossaguimaraes.kytto.com.br",
           },
           payload: {},
         })

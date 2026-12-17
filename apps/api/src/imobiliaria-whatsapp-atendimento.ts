@@ -1,5 +1,5 @@
 /**
- * Módulo de Atendimento WhatsApp Oficial da Imobiliária Casa Nova
+ * Módulo de Atendimento WhatsApp Oficial da Imobiliária Guimarães
  *
  * Integração com Kytto WAHA (Cloud Run Proxy), Meta WhatsApp Cloud API e Twilio.
  * Rastreamento de mensagens, status de entrega/leitura (wamid), janela de 24 horas
@@ -215,7 +215,7 @@ export function registrarAtendimentoWhatsAppRotas(app: FastifyInstance, deps: De
           id: b.conversaId || randomUUID(),
           empresaId: e.empresaId,
           telefone: telNormalizado,
-          clienteNome: b.clienteNome || "Cliente Casa Nova",
+          clienteNome: b.clienteNome || "Cliente Guimarães",
           leadId: b.leadId ?? null,
           clienteId: null,
           responsavelId: e.usuarioId,
@@ -300,7 +300,7 @@ export function registrarAtendimentoWhatsAppRotas(app: FastifyInstance, deps: De
         direcao: "saida",
         autorTipo: b.autorTipo,
         autorId: b.autorTipo === "corretor" ? e.usuarioId : null,
-        autorNome: b.autorTipo === "corretor" ? "Corretor Responsável" : "Casito IA",
+        autorNome: b.autorTipo === "corretor" ? "Corretor Responsável" : "Guimaraes IA",
         texto: b.texto || `[Template: ${b.templateId}]`,
         anexoUrl: b.anexoUrl ?? null,
         templateId: b.templateId ?? null,
@@ -423,7 +423,7 @@ export function registrarAtendimentoWhatsAppRotas(app: FastifyInstance, deps: De
       const momento = p.timestamp ? new Date(p.timestamp * 1000) : agora();
 
       // Itera sobre tenants para atualizar
-      // No modelo multi-tenant Casa Nova, busca ou associa na empresa padrão
+      // No modelo multi-tenant Guimarães, busca ou associa na empresa padrão
       const wamid = p.id || `waha_in_${Date.now()}`;
 
       // Salva mensagem recebida e abre janela de 24h

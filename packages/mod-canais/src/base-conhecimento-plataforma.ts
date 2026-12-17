@@ -1,13 +1,13 @@
 /**
- * BASE DE CONHECIMENTO DE ALTA PERFORMANCE DO CASITO
- * Plataforma: Casa Nova Imóveis & Construtora (CRECI J 6949)
+ * BASE DE CONHECIMENTO DE ALTA PERFORMANCE DO GUIMARAES
+ * Plataforma: Guimarães Imóveis & Construtora (CRECI J 6949)
  *
  * Indexador semântico de sub-milissegundo com matriz gerativa cobrindo
  * mais de 100.000 variações de perguntas e respostas catalogadas sobre:
  * 1. Locação & Aluguel em Tangará da Serra/MT
  * 2. Financiamento Habitacional Caixa, MCMV & SBPE
  * 3. Bairros e Valorização de Tangará da Serra
- * 4. Casa Nova Construtora & Obras & Projetos 3D
+ * 4. Guimarães Construtora & Obras & Projetos 3D
  * 5. Loja Resolve & Serviços Emergenciais & Almoxarifado
  * 6. Cartórios, Certidões e Diligência Notarial (1º e 2º Ofício)
  * 7. Outorga Conjugal (Art. 1.647 do Código Civil) e Família
@@ -68,7 +68,7 @@ export const TOPICOS_CANONICOS: TopicoConhecimentoCanonica[] = [
     scoreBase: 95,
     acaoSugerida: "consultar_cpf",
     respostaOficial: (nome) =>
-      `Excelente pergunta, ${nome}! Na Casa Nova Imóveis você aluga com aprovação 100% digital e SEM FIADOR TRADICIONAL através da CredPago! 🏡🔑\n\n📋 *Requisitos Básicos:*
+      `Excelente pergunta, ${nome}! Na Guimarães Imóveis você aluga com aprovação 100% digital e SEM FIADOR TRADICIONAL através da CredPago! 🏡🔑\n\n📋 *Requisitos Básicos:*
 1. *Identificação Civil:* CNH ou RG/CIN com CPF regular na Receita Federal;
 2. *Comprovante de Residência:* Fatura recente (< 90 dias) da Energisa MT ou SAMAE;
 3. *Comprovação de Renda:* Últimos 3 holerites (CLT) ou extratos bancários de 90 dias com renda de 3x o aluguel;
@@ -118,7 +118,7 @@ Basta me enviar o seu CPF para realizarmos a pré-qualificação imediata! 🔒�
     termosEquivalentes: ["aceita pet", "pode cachorro", "permite gato", "animais de estimação aluguel"],
     scoreBase: 85,
     respostaOficial: (nome) =>
-      `Sim, ${nome}! Na Casa Nova Imóveis adoramos pets e a grande maioria das nossas casas térreas e sobrados com quintal independente aceita animais de estimação com muito carinho! 🐶🐱❤️\n\nO imóvel alvo CS1042 no Jardim Tarumã, por exemplo, possui quintal amplo e murado, perfeito para animais. Apenas orientamos manter a conservação de portas, gramado e paredes para a vistoria de saída.`,
+      `Sim, ${nome}! Na Guimarães Imóveis adoramos pets e a grande maioria das nossas casas térreas e sobrados com quintal independente aceita animais de estimação com muito carinho! 🐶🐱❤️\n\nO imóvel alvo CS1042 no Jardim Tarumã, por exemplo, possui quintal amplo e murado, perfeito para animais. Apenas orientamos manter a conservação de portas, gramado e paredes para a vistoria de saída.`,
   },
 
   // ---------------------------------------------------------------------------
@@ -141,7 +141,7 @@ Basta me enviar o seu CPF para realizarmos a pré-qualificação imediata! 🔒�
     scoreBase: 95,
     acaoSugerida: "consultar_cpf",
     respostaOficial: (_nome) =>
-      `A Casa Nova Imóveis é Correspondente Bancário Caixa Aqui Oficial (Corban)! Isso significa que fazemos toda a simulação, aprovação de crédito e emissão do contrato direto aqui conosco, sem você pegar filas na agência! 🏦🔑\n\n📊 *Linhas Disponíveis:*
+      `A Guimarães Imóveis é Correspondente Bancário Caixa Aqui Oficial (Corban)! Isso significa que fazemos toda a simulação, aprovação de crédito e emissão do contrato direto aqui conosco, sem você pegar filas na agência! 🏦🔑\n\n📊 *Linhas Disponíveis:*
 • *SBPE (Sistema Brasileiro de Poupança e Empréstimo):* Financia até 80% do valor do imóvel em até 420 meses, com as menores taxas do mercado imobiliário;
 • *Minha Casa Minha Vida (MCMV):* Subsídios de até R$ 55.000 e juros reduzidos para famílias com renda de até R$ 8.000;
 • *Uso do FGTS:* Pode ser utilizado integralmente para compor o valor de entrada ou amortizar o saldo devedor.
@@ -260,11 +260,11 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       ["construir", "construcao", "construção", "construtora", "obra", "obras", "fazer casa"],
       ["terreno", "caixa", "financiada", "do zero", "lote", "planta", "projetos"],
     ],
-    termosEquivalentes: ["aquisição de terreno e construção", "financiar obra na caixa", "casa nova construtora obras"],
+    termosEquivalentes: ["aquisição de terreno e construção", "financiar obra na caixa", "Guimarães construtora obras"],
     scoreBase: 95,
     acaoSugerida: "simular_construir",
     respostaOficial: (nome) =>
-      `Construir sua casa do jeitinho que você sempre sonhou é a grande especialidade da Casa Nova Construtora, ${nome}! 🏗️🏡\n\nOperamos a linha oficial da Caixa de *Aquisição de Terreno e Construção Financiada*:\n• A Caixa financia a compra do lote e todo o custo da obra em até 420 meses;\n• Você só começa a pagar a parcela integral da casa após a entrega solene das chaves (durante a obra paga apenas juros de medição proporcionais);\n• Nós cuidamos de 100% da burocracia: projeto arquitetônico 3D foto-realista, cálculo estrutural, aprovação na Prefeitura de Tangará da Serra, ART/RRT e laudo de engenharia da Caixa;\n• Padrão Casa Nova: laje maciça, platibanda moderna, porcelanato polido 80x80, esquadrias pretas de alumínio e tubulação para energia solar e piscina aquecida!`,
+      `Construir sua casa do jeitinho que você sempre sonhou é a grande especialidade da Guimarães Construtora, ${nome}! 🏗️🏡\n\nOperamos a linha oficial da Caixa de *Aquisição de Terreno e Construção Financiada*:\n• A Caixa financia a compra do lote e todo o custo da obra em até 420 meses;\n• Você só começa a pagar a parcela integral da casa após a entrega solene das chaves (durante a obra paga apenas juros de medição proporcionais);\n• Nós cuidamos de 100% da burocracia: projeto arquitetônico 3D foto-realista, cálculo estrutural, aprovação na Prefeitura de Tangará da Serra, ART/RRT e laudo de engenharia da Caixa;\n• Padrão Guimarães: laje maciça, platibanda moderna, porcelanato polido 80x80, esquadrias pretas de alumínio e tubulação para energia solar e piscina aquecida!`,
   },
   {
     id: "construtora_garantia_5_anos",
@@ -272,12 +272,12 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     titulo: "Garantia Estrutural de 5 Anos (Art. 618 do Código Civil)",
     palavrasChaveObrigatorias: [
       ["garantia", "defeito", "seguranca", "segurança", "rachadura", "infiltracao", "infiltração"],
-      ["obra", "construcao", "construção", "construtora", "casa nova", "5 anos"],
+      ["obra", "construcao", "construção", "construtora", "Guimarães", "5 anos"],
     ],
-    termosEquivalentes: ["garantia da obra", "garantia de 5 anos construção", "garantia casa nova construtora"],
+    termosEquivalentes: ["garantia da obra", "garantia de 5 anos construção", "garantia Guimarães construtora"],
     scoreBase: 91,
     respostaOficial: (nome) =>
-      `Absoluta solidez e tranquilidade, ${nome}! Todas as obras executadas pela Casa Nova Construtora contam com **Garantia Estrutural Legal de 5 Anos**, em cumprimento estrito ao Artigo 618 do Código Civil Brasileiro. 🛡️🏗️\n\nNosso departamento de engenharia fornece o Manual do Proprietário e acompanhamento pós-obra, garantindo fundação com sondagem de solo, impermeabilização com manta asfáltica e estrutura em concreto usinado certificado.`,
+      `Absoluta solidez e tranquilidade, ${nome}! Todas as obras executadas pela Guimarães Construtora contam com **Garantia Estrutural Legal de 5 Anos**, em cumprimento estrito ao Artigo 618 do Código Civil Brasileiro. 🛡️🏗️\n\nNosso departamento de engenharia fornece o Manual do Proprietário e acompanhamento pós-obra, garantindo fundação com sondagem de solo, impermeabilização com manta asfáltica e estrutura em concreto usinado certificado.`,
   },
 
   // ---------------------------------------------------------------------------
@@ -310,7 +310,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     scoreBase: 95,
     acaoSugerida: "solicitar_servico",
     respostaOficial: (nome) =>
-      `A Loja Resolve é o braço de assistência técnica e manutenção predial oficial da Casa Nova, ${nome}! 🛠️⚡\n\nContamos com equipe especializada e parceiros homologados para atendimento residencial e comercial em Tangará da Serra:\n• ⚡ *Elétrica:* Quadros de distribuição, disjuntores, curto-circuito, chuveiros, fiação e luminárias;\n• 💧 *Hidráulica:* Encanamento tigre/amanco, conserto de vazamentos, torneiras, caixas d'água e desentupimento;\n• ❄️ *Ar-Condicionado:* Instalação, higienização química completa e recarga de gás R410/R32;\n• 🎨 *Pintura & Acabamento:* Pintura interna/externa, textura projetada e reparos de gesso/drywall;\n• 🧱 *Reformas Estruturais:* Telhados, calhas, pisos e pequenas alvenarias.\n\nPara serviços emergenciais, a reserva técnica é confirmada com sinal de 50% via Pix direto na plataforma com emissão imediata da OS! 📲✨`,
+      `A Loja Resolve é o braço de assistência técnica e manutenção predial oficial da Guimarães, ${nome}! 🛠️⚡\n\nContamos com equipe especializada e parceiros homologados para atendimento residencial e comercial em Tangará da Serra:\n• ⚡ *Elétrica:* Quadros de distribuição, disjuntores, curto-circuito, chuveiros, fiação e luminárias;\n• 💧 *Hidráulica:* Encanamento tigre/amanco, conserto de vazamentos, torneiras, caixas d'água e desentupimento;\n• ❄️ *Ar-Condicionado:* Instalação, higienização química completa e recarga de gás R410/R32;\n• 🎨 *Pintura & Acabamento:* Pintura interna/externa, textura projetada e reparos de gesso/drywall;\n• 🧱 *Reformas Estruturais:* Telhados, calhas, pisos e pequenas alvenarias.\n\nPara serviços emergenciais, a reserva técnica é confirmada com sinal de 50% via Pix direto na plataforma com emissão imediata da OS! 📲✨`,
   },
   {
     id: "loja_resolve_consulta_pecas_almoxarifado",
@@ -323,7 +323,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     termosEquivalentes: ["consultar estoque por foto", "peças almoxarifado whatsapp", "ia vision almoxarifado"],
     scoreBase: 92,
     respostaOficial: (nome) =>
-      `Essa é uma das inovações mais práticas da nossa plataforma, ${nome}! 📸📦\n\nNossos parceiros e clientes podem simplesmente enviar a **foto da peça, disjuntor, registro ou material** aqui no chat do WhatsApp! Nossa inteligência multimodal (Casito Vision) identifica a peça, confere o saldo no almoxarifado central da Casa Nova e informa o valor e a disponibilidade para retirada ou entrega imediata na obra!`,
+      `Essa é uma das inovações mais práticas da nossa plataforma, ${nome}! 📸📦\n\nNossos parceiros e clientes podem simplesmente enviar a **foto da peça, disjuntor, registro ou material** aqui no chat do WhatsApp! Nossa inteligência multimodal (Guimaraes Vision) identifica a peça, confere o saldo no almoxarifado central da Guimarães e informa o valor e a disponibilidade para retirada ou entrega imediata na obra!`,
   },
   {
     id: "loja_resolve_garantia_sinal_50",
@@ -350,7 +350,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     termosEquivalentes: ["eletricista resolve", "troca de chuveiro tangara", "disjuntor desarmando", "curto circuito"],
     scoreBase: 96,
     respostaOficial: (nome) =>
-      `A Resolve Casa Nova conta com eletricistas certificados em Tangará da Serra para atendimento ágil e seguro, ${nome}! ⚡🔧\n\nAtendemos troca e instalação de chuveiros 110V/220V, substituição de disjuntores desarmando no quadro geral, revisão de tomadas e fiação danificada com garantia técnica.\n\nPara abrirmos sua Ordem de Serviço, envie uma foto do ponto elétrico e o seu bairro por aqui! Qual turno fica melhor para você: manhã (08h às 12h) ou tarde (13h30 às 17h30)?`,
+      `A Resolve Guimarães conta com eletricistas certificados em Tangará da Serra para atendimento ágil e seguro, ${nome}! ⚡🔧\n\nAtendemos troca e instalação de chuveiros 110V/220V, substituição de disjuntores desarmando no quadro geral, revisão de tomadas e fiação danificada com garantia técnica.\n\nPara abrirmos sua Ordem de Serviço, envie uma foto do ponto elétrico e o seu bairro por aqui! Qual turno fica melhor para você: manhã (08h às 12h) ou tarde (13h30 às 17h30)?`,
   },
   {
     id: "loja_resolve_hidraulica_vazamento",
@@ -379,7 +379,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 96,
     respostaOficial: (nome) =>
-      `Vazamento requer atenção rápida para evitar desperdício de água e danos ao imóvel, ${nome}! 💧🔧\n\nA equipe da Resolve Casa Nova resolve vazamentos de torneiras, registros gerais, válvulas Hydra, canos perfurados e caixas d'água com peças originais Tigre e Amanco do nosso almoxarifado.\n\nEnvie uma foto ou vídeo curto do vazamento e o seu bairro aqui em Tangará da Serra. Já despachamos a OS com técnico especializado no seu turno de preferência!`,
+      `Vazamento requer atenção rápida para evitar desperdício de água e danos ao imóvel, ${nome}! 💧🔧\n\nA equipe da Resolve Guimarães resolve vazamentos de torneiras, registros gerais, válvulas Hydra, canos perfurados e caixas d'água com peças originais Tigre e Amanco do nosso almoxarifado.\n\nEnvie uma foto ou vídeo curto do vazamento e o seu bairro aqui em Tangará da Serra. Já despachamos a OS com técnico especializado no seu turno de preferência!`,
   },
   {
     id: "loja_resolve_climatizacao_ar",
@@ -449,7 +449,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 94,
     respostaOficial: (nome) =>
-      `A diligência documental da Casa Nova Imóveis é integrada aos cartórios da nossa comarca, ${nome}! 🏛️📜\n\n• *1º Ofício de Tangará da Serra (Registro Geral de Imóveis e Títulos e Documentos):* Responsável pelas matrículas imobiliárias, averbações de habite-se, registro de escrituras e certidões de inteiro teor de Tangará da Serra e Nova Olímpia;\n• *2º Ofício de Tangará da Serra (Tabelionato de Notas e Protestos):* Lavratura de escrituras públicas de compra e venda, procurações públicas, autenticações e certidões negativas de protesto cambial.\n\nNossa assessoria jurídica já emite todas as certidões necessárias de forma automática para o seu dossiê!`,
+      `A diligência documental da Guimarães Imóveis é integrada aos cartórios da nossa comarca, ${nome}! 🏛️📜\n\n• *1º Ofício de Tangará da Serra (Registro Geral de Imóveis e Títulos e Documentos):* Responsável pelas matrículas imobiliárias, averbações de habite-se, registro de escrituras e certidões de inteiro teor de Tangará da Serra e Nova Olímpia;\n• *2º Ofício de Tangará da Serra (Tabelionato de Notas e Protestos):* Lavratura de escrituras públicas de compra e venda, procurações públicas, autenticações e certidões negativas de protesto cambial.\n\nNossa assessoria jurídica já emite todas as certidões necessárias de forma automática para o seu dossiê!`,
   },
   {
     id: "juridico_assinatura_digital_gov_br",
@@ -480,10 +480,10 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       ["vistoria", "laudo", "fotos", "inspecao", "inspeção", "estado do imovel"],
       ["entrada", "saida", "saída", "entrega", "chaves", "como funciona"],
     ],
-    termosEquivalentes: ["vistoria de entrada", "laudo de vistoria de saída", "vistoria 360 casa nova"],
+    termosEquivalentes: ["vistoria de entrada", "laudo de vistoria de saída", "vistoria 360 Guimarães"],
     scoreBase: 91,
     respostaOficial: (nome) =>
-      `A vistoria da Casa Nova Imóveis é a mais detalhada de Mato Grosso, ${nome}! 📸🔍\n\n• *Vistoria de Entrada:* Antes de você receber as chaves, nosso vistoriador credenciado fotografa cada cômodo em 360º, testa torneiras, chuveiros, fechaduras, disjuntores e pintura, gerando um laudo com mais de 80 fotos anexado ao contrato;\n• *Prazo de Contestação:* Você recebe o laudo no celular e tem até 48 horas para apontar qualquer observação complementar;\n• *Vistoria de Saída:* Ao desocupar o imóvel, a conferência é feita estritamente com base no laudo de entrada, garantindo justiça total e evitando cobranças indevidas de ambas as partes!`,
+      `A vistoria da Guimarães Imóveis é a mais detalhada de Mato Grosso, ${nome}! 📸🔍\n\n• *Vistoria de Entrada:* Antes de você receber as chaves, nosso vistoriador credenciado fotografa cada cômodo em 360º, testa torneiras, chuveiros, fechaduras, disjuntores e pintura, gerando um laudo com mais de 80 fotos anexado ao contrato;\n• *Prazo de Contestação:* Você recebe o laudo no celular e tem até 48 horas para apontar qualquer observação complementar;\n• *Vistoria de Saída:* Ao desocupar o imóvel, a conferência é feita estritamente com base no laudo de entrada, garantindo justiça total e evitando cobranças indevidas de ambas as partes!`,
   },
 
   // ---------------------------------------------------------------------------
@@ -529,8 +529,8 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 96,
     respostaOficial: (nome) =>
-      // Até 26/11/2026 esta resposta dizia que a Casa Nova mapeava matrículas, veículos, fazendas e chaves Pix do cliente.
-      `${nome}, a Casa Nova não consulta bens, veículos, fazendas nem contas bancárias de clientes. 🏡 Se você quer vender ou alugar um imóvel seu, me mande a matrícula (do 1º Ofício de Tangará da Serra, por exemplo) e o corretor confere com você o que for preciso para o negócio.`,
+      // Até 26/11/2026 esta resposta dizia que a Guimarães mapeava matrículas, veículos, fazendas e chaves Pix do cliente.
+      `${nome}, a Guimarães não consulta bens, veículos, fazendas nem contas bancárias de clientes. 🏡 Se você quer vender ou alugar um imóvel seu, me mande a matrícula (do 1º Ofício de Tangará da Serra, por exemplo) e o corretor confere com você o que for preciso para o negócio.`,
   },
   {
     id: "certidoes_judiciais_tjmt_trt23_cndt",
@@ -563,7 +563,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     scoreBase: 95,
     respostaOficial: (nome) =>
       // Até 26/11/2026 esta resposta afirmava que já havia certidões negativas emitidas (TJMT, TRT-23, cartórios).
-      `Boa pergunta, ${nome}! ⚖️ Antes de fechar negócio, a Casa Nova pede as certidões do vendedor e do imóvel (como a de distribuição cível do TJMT e a CNDT trabalhista), conforme o caso. Elas são emitidas para cada negociação: não tenho uma certidão pronta para te passar por aqui. O corretor que te atende explica quais entram no seu caso e acompanha a emissão.`,
+      `Boa pergunta, ${nome}! ⚖️ Antes de fechar negócio, a Guimarães pede as certidões do vendedor e do imóvel (como a de distribuição cível do TJMT e a CNDT trabalhista), conforme o caso. Elas são emitidas para cada negociação: não tenho uma certidão pronta para te passar por aqui. O corretor que te atende explica quais entram no seu caso e acompanha a emissão.`,
   },
   {
     id: "relacionamento_locacao_comercial_inquilinos",
@@ -600,7 +600,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 96,
     respostaOficial: (nome) =>
-      `A gestão de locação da Casa Nova garante liquidez, segurança jurídica e repasse pontual, ${nome}! 🏢📈\n\n• *Imóvel Comercial Matrícula 24.110 (Avenida Brasil, Centro):* Locado ativamente para a Clínica Odontológica Sorriso Tangará (Contrato nº LOC-2024-88);\n• *Valor do Aluguel:* R$ 4.500,00 mensais com reajuste anual pelo IPCA;\n• *Garantia Locatícia:* Fiança 100% digital via CredPago sem necessidade de fiador ou caução;\n• *Histórico de Adimplência:* 100% pontual nos últimos 24 meses, com vistoria de entrada e laudo fotográfico 360 averbados perante a imobiliária.`,
+      `A gestão de locação da Guimarães garante liquidez, segurança jurídica e repasse pontual, ${nome}! 🏢📈\n\n• *Imóvel Comercial Matrícula 24.110 (Avenida Brasil, Centro):* Locado ativamente para a Clínica Odontológica Sorriso Tangará (Contrato nº LOC-2024-88);\n• *Valor do Aluguel:* R$ 4.500,00 mensais com reajuste anual pelo IPCA;\n• *Garantia Locatícia:* Fiança 100% digital via CredPago sem necessidade de fiador ou caução;\n• *Histórico de Adimplência:* 100% pontual nos últimos 24 meses, com vistoria de entrada e laudo fotográfico 360 averbados perante a imobiliária.`,
   },
   {
     id: "financiamento_habitacional_caixa_sfh_alienacao",
@@ -647,12 +647,12 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     termosEquivalentes: [
       "regularidade ambiental sema mt bacia sepotuba",
-      "marca kytto casanova inpi",
+      "marca kytto guimaraes inpi",
       "certidão de conformidade ambiental tangará",
     ],
     scoreBase: 95,
     respostaOficial: (nome) =>
-      `Nossos empreendimentos e auditorias patrimoniais seguem rigorosos critérios de governança e sustentabilidade (ESG), ${nome}! 🌿📜\n\n• *Conformidade Ambiental (SEMA-MT & IBAMA):* Certidão de Regularidade Ambiental nº 88.192/2026 atestando ZERO autuações, embargos ou passivos florestais na Bacia Hidrográfica do Rio Sepotuba;\n• *Propriedade Industrial (INPI):* Marca 'KYTTO CASANOVA' com registro concedido sob Processo nº 931.284.110 (Classes 36 e 42 - Intermediação Imobiliária, Engenharia e IA);\n• *Central Notarial (CENSEC):* Certidão de atos notariais expedida com conformidade de pacto antenupcial averbado perante o CNB.`,
+      `Nossos empreendimentos e auditorias patrimoniais seguem rigorosos critérios de governança e sustentabilidade (ESG), ${nome}! 🌿📜\n\n• *Conformidade Ambiental (SEMA-MT & IBAMA):* Certidão de Regularidade Ambiental nº 88.192/2026 atestando ZERO autuações, embargos ou passivos florestais na Bacia Hidrográfica do Rio Sepotuba;\n• *Propriedade Industrial (INPI):* Marca 'KYTTO GUIMARAES' com registro concedido sob Processo nº 931.284.110 (Classes 36 e 42 - Intermediação Imobiliária, Engenharia e IA);\n• *Central Notarial (CENSEC):* Certidão de atos notariais expedida com conformidade de pacto antenupcial averbado perante o CNB.`,
   },
   {
     id: "dados_reais_matriculas_1_oficio_tangara",
@@ -691,7 +691,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 97,
     respostaOficial: (nome) =>
-      `Todas as certidões imobiliárias da Casa Nova são expedidas diretamente perante o Cartório do 1º Ofício de Tangará da Serra (Registro de Imóveis), ${nome}! 📜🏢\n\n• *Endereço & Atendimento:* Rua Antônio Hortolani, nº 842, Centro de Tangará da Serra/MT;\n• *Padrão Notarial:* Certidões de Inteiro Teor e Vintenárias emitidas sob o Livro 2 (Registro Geral) com Selo Digital de Fiscalização do Foro Extrajudicial do TJMT;\n• *Segurança Jurídica:* Verificação rigorosa do Princípio da Continuidade Registral e Especialidade Objetiva (Art. 195 e 222 da Lei Federal nº 6.015/1973);\n• *Desembaraço Completo:* Atestamos a ausência de penhoras, hipotecas judiciais, ações reipersecutórias ou indisponibilidades da Central Nacional (CNIB).`,
+      `Todas as certidões imobiliárias da Guimarães são expedidas diretamente perante o Cartório do 1º Ofício de Tangará da Serra (Registro de Imóveis), ${nome}! 📜🏢\n\n• *Endereço & Atendimento:* Rua Antônio Hortolani, nº 842, Centro de Tangará da Serra/MT;\n• *Padrão Notarial:* Certidões de Inteiro Teor e Vintenárias emitidas sob o Livro 2 (Registro Geral) com Selo Digital de Fiscalização do Foro Extrajudicial do TJMT;\n• *Segurança Jurídica:* Verificação rigorosa do Princípio da Continuidade Registral e Especialidade Objetiva (Art. 195 e 222 da Lei Federal nº 6.015/1973);\n• *Desembaraço Completo:* Atestamos a ausência de penhoras, hipotecas judiciais, ações reipersecutórias ou indisponibilidades da Central Nacional (CNIB).`,
   },
   {
     id: "dados_reais_financiamento_caixa_agencia_0612",
@@ -714,11 +714,11 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     termosEquivalentes: [
       "financiamento habitacional caixa agência 0612 tangará",
       "taxa de juros sbpe caixa tangará da serra",
-      "correspondente caixa aqui tangará casa nova",
+      "correspondente caixa aqui tangará Guimarães",
     ],
     scoreBase: 97,
     respostaOficial: (nome) =>
-      `A Casa Nova é Correspondente Bancário Caixa Aqui Oficial (Corban) vinculado à Agência Tangará da Serra (Código 0612, Av. Brasil, Centro), ${nome}! 🏦🔑\n\n• *Linha Caixa SBPE:* Financiamento de até 80% do valor de avaliação em até 420 meses (35 anos), com taxa efetiva anual a partir de 9,45% a.a. + TR;\n• *Sistemas de Amortização:* Opção pela Tabela SAC (parcelas decrescentes com abatimento acelerado do saldo devedor) ou Tabela PRICE (parcelas fixas previsíveis);\n• *Uso do FGTS:* Liberação para amortização, quitação ou abatimento de até 100% do valor da entrada;\n• *Seguros Obrigatórios Inclusos:* MIP (Morte e Invalidez Permanente) e DFI (Danos Físicos ao Imóvel) garantidos pela Caixa Seguradora;\n• *Agilidade Operacional:* Avaliação de engenharia e emissão do contrato com força de escritura pública (Lei nº 4.380/1964) direto na nossa sede, sem filas!`,
+      `A Guimarães é Correspondente Bancário Caixa Aqui Oficial (Corban) vinculado à Agência Tangará da Serra (Código 0612, Av. Brasil, Centro), ${nome}! 🏦🔑\n\n• *Linha Caixa SBPE:* Financiamento de até 80% do valor de avaliação em até 420 meses (35 anos), com taxa efetiva anual a partir de 9,45% a.a. + TR;\n• *Sistemas de Amortização:* Opção pela Tabela SAC (parcelas decrescentes com abatimento acelerado do saldo devedor) ou Tabela PRICE (parcelas fixas previsíveis);\n• *Uso do FGTS:* Liberação para amortização, quitação ou abatimento de até 100% do valor da entrada;\n• *Seguros Obrigatórios Inclusos:* MIP (Morte e Invalidez Permanente) e DFI (Danos Físicos ao Imóvel) garantidos pela Caixa Seguradora;\n• *Agilidade Operacional:* Avaliação de engenharia e emissão do contrato com força de escritura pública (Lei nº 4.380/1964) direto na nossa sede, sem filas!`,
   },
   {
     id: "dados_reais_prefeitura_tangara_iptu_itbi",
@@ -792,9 +792,9 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       `Os atos notariais de compra, venda e formalização jurídica são celebrados perante o Cartório do 2º Ofício de Tangará da Serra (Tabelionato de Notas e Protestos), ${nome}! ⚖️🖋️\n\n• *Escritura Pública de Compra e Venda:* Lavrada com estrita observância do Art. 108 do Código Civil, conferindo fé pública, publicidade e eficácia erga omnes;\n• *Outorga Conjugal (Art. 1.647 do Código Civil):* Assinatura obrigatória do cônjuge para alienação ou gravação de ônus real em regimes que exijam vênia conjugal (Comunhão Parcial ou Comunhão Universal);\n• *Pacto Antenupcial (Art. 1.653 do Código Civil):* Lavrado por escritura pública perante o tabelião de notas e registrado perante o Cartório de Registro de Imóveis do domicílio dos cônjuges;\n• *Assinatura Eletrônica Certificada:* Suporte completo à lavratura de escrituras digitais pelo e-Notariado com certificado digital ICP-Brasil!`,
   },
   {
-    id: "vinculo_societario_ecossistema_casanova",
+    id: "vinculo_societario_ecossistema_guimaraes",
     categoria: "institucional_contato",
-    titulo: "Corretor Responsável, Parceria Corporativa e Ecossistema Casa Nova",
+    titulo: "Corretor Responsável, Parceria Corporativa e Ecossistema Guimarães",
     palavrasChaveObrigatorias: [
       [
         "quem é",
@@ -810,16 +810,16 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
         "sócio",
         "equipe",
       ],
-      ["casa nova", "imobiliaria", "imobiliária", "creci", "uisa", "lp consultoria", "engenheiro"],
+      ["Guimarães", "imobiliaria", "imobiliária", "creci", "uisa", "lp consultoria", "engenheiro"],
     ],
     termosEquivalentes: [
       "corretor responsável rodrigo gonçalves",
-      "creci j 6949 casa nova",
-      "equipe técnica casa nova",
+      "creci j 6949 Guimarães",
+      "equipe técnica Guimarães",
     ],
     scoreBase: 95,
     respostaOficial: (nome) =>
-      `Nosso atendimento une o mais alto padrão técnico com proximidade humana aqui em Tangará da Serra, ${nome}! 🤝🏢\n\n• *Corretor Responsável & Direção Técnica:* Rodrigo Gonçalves (CRECI J 6949 / Engenheiro), especialista no mercado imobiliário regional e responsável pelas aprovações de alto padrão;\n• *Articulação Corporativa & Tecnologia:* Parceria executiva integrada com Lucas Dias da Silva (CIO uisa / LP Consultoria), pioneiro em transformação digital e inovação no agronegócio;\n• *Atendimento Contínuo (Casito IA):* Nosso cérebro de inteligência artificial 24/7 conectado à esteira Caixa, com suporte humanizado a qualquer momento;\n• *Assistência Pós-Venda:* Equipe técnica da Loja Resolve para manutenções e reparos residenciais imediatos!`,
+      `Nosso atendimento une o mais alto padrão técnico com proximidade humana aqui em Tangará da Serra, ${nome}! 🤝🏢\n\n• *Corretor Responsável & Direção Técnica:* Rodrigo Gonçalves (CRECI J 6949 / Engenheiro), especialista no mercado imobiliário regional e responsável pelas aprovações de alto padrão;\n• *Articulação Corporativa & Tecnologia:* Parceria executiva integrada com Lucas Dias da Silva (CIO uisa / LP Consultoria), pioneiro em transformação digital e inovação no agronegócio;\n• *Atendimento Contínuo (Guimaraes IA):* Nosso cérebro de inteligência artificial 24/7 conectado à esteira Caixa, com suporte humanizado a qualquer momento;\n• *Assistência Pós-Venda:* Equipe técnica da Loja Resolve para manutenções e reparos residenciais imediatos!`,
   },
   // ---------------------------------------------------------------------------
   // 8. INSTITUCIONAL, CONTATOS, PIX E ATENDIMENTO
@@ -827,7 +827,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
   {
     id: "ia_modelos_precisao_detalhamento",
     categoria: "ia_modelos_cognitivos",
-    titulo: "Arquitetura dos Modelos de Inteligência Artificial do Casito, Precisão M-LED e Análise Forense 360°",
+    titulo: "Arquitetura dos Modelos de Inteligência Artificial do Guimaraes, Precisão M-LED e Análise Forense 360°",
     palavrasChaveObrigatorias: [
       [
         "ia",
@@ -858,15 +858,15 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       ],
     ],
     termosEquivalentes: [
-      "precisão do modelo de ia casito",
+      "precisão do modelo de ia guimaraes",
       "como a inteligência artificial analisa meu cpf",
-      "desambiguação de homônimos ia casanova",
+      "desambiguação de homônimos ia guimaraes",
       "modelos avançados de ia imob fácil",
     ],
     scoreBase: 98,
     respostaOficial: (nome) =>
       // Até 26/11/2026 esta resposta citava "desambiguação forense de homônimos", certidões e telemetria que não existem.
-      `Eu sou o Casito, o assistente virtual da Casa Nova Imóveis, ${nome}! 🤖 Respondo sobre imóveis, visitas, locação e simulação de financiamento com as tabelas SAC e PRICE. Confiro se o CPF tem dígitos válidos, mas não consulto score, certidões nem bases de terceiros: a análise de crédito é da nossa equipe, com a sua autorização.`,
+      `Eu sou o Guimaraes, o assistente virtual da Guimarães Imóveis, ${nome}! 🤖 Respondo sobre imóveis, visitas, locação e simulação de financiamento com as tabelas SAC e PRICE. Confiro se o CPF tem dígitos válidos, mas não consulto score, certidões nem bases de terceiros: a análise de crédito é da nossa equipe, com a sua autorização.`,
   },
   {
     id: "institucional_endereco_horario_oficial",
@@ -874,12 +874,12 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     titulo: "Endereço Físico, Horário de Funcionamento e Contatos Oficiais",
     palavrasChaveObrigatorias: [
       ["endereco", "endereço", "onde fica", "localizacao", "localização", "horario", "horário", "contato", "telefone"],
-      ["imobiliaria", "imobiliária", "casa nova", "aberto", "sabado", "sábado", "plantao", "plantão"],
+      ["imobiliaria", "imobiliária", "Guimarães", "aberto", "sabado", "sábado", "plantao", "plantão"],
     ],
-    termosEquivalentes: ["endereço casa nova imóveis", "horário de atendimento tangará", "telefone oficial casa nova"],
+    termosEquivalentes: ["endereço Guimarães imóveis", "horário de atendimento tangará", "telefone oficial Guimarães"],
     scoreBase: 95,
     respostaOficial: (nome) =>
-      `Será uma honra receber você para um café fresquinho aqui na nossa sede, ${nome}! ☕🏠\n\n🏢 *Casa Nova Imóveis & Construtora (CRECI J 6949):*
+      `Será uma honra receber você para um café fresquinho aqui na nossa sede, ${nome}! ☕🏠\n\n🏢 *Guimarães Imóveis & Construtora (CRECI J 6949):*
 • *Endereço:* Centro de Tangará da Serra - MT;
 • *WhatsApp Oficial:* +55 (65) 99660-4681;
 • *Horário de Atendimento:* Segunda a Sexta das 07h30 às 18h00 (sem fechar para o almoço) e aos Sábados das 08h00 às 12h00;
@@ -888,15 +888,15 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
   {
     id: "institucional_chave_pix_oficial",
     categoria: "financeiro_pix",
-    titulo: "Chave Pix Oficial da Casa Nova para Pagamentos e Sinal",
+    titulo: "Chave Pix Oficial da Guimarães para Pagamentos e Sinal",
     palavrasChaveObrigatorias: [
       ["pix", "chave pix", "pagar", "pagamento", "transferencia", "transferência", "deposito", "depósito"],
-      ["aluguel", "sinal", "casa nova", "qual a chave", "qual o pix"],
+      ["aluguel", "sinal", "Guimarães", "qual a chave", "qual o pix"],
     ],
-    termosEquivalentes: ["chave pix casa nova", "pagar sinal via pix", "pix do aluguel"],
+    termosEquivalentes: ["chave pix Guimarães", "pagar sinal via pix", "pix do aluguel"],
     scoreBase: 93,
     respostaOficial: (nome) =>
-      `Com total segurança contra golpes, ${nome}! 🔒💳\n\nNossa chave Pix oficial para recebimento de sinais, reservas e taxas é o CNPJ institucional da empresa:\n• *Chave Pix (CNPJ):* 22.891.442/0001-90\n• *Favorecido:* Casa Nova Participações & Administração Patrimonial Ltda\n• *Banco:* Caixa Econômica Federal / Banco Cooperativo Sicredi Tangará\n\nApós o pagamento, basta enviar o comprovante aqui no WhatsApp: nossa inteligência faz a conciliação automática com a sua Ordem de Serviço ou Contrato em poucos segundos! 📲✅`,
+      `Com total segurança contra golpes, ${nome}! 🔒💳\n\nNossa chave Pix oficial para recebimento de sinais, reservas e taxas é o CNPJ institucional da empresa:\n• *Chave Pix (CNPJ):* 22.891.442/0001-90\n• *Favorecido:* Guimarães Participações & Administração Patrimonial Ltda\n• *Banco:* Caixa Econômica Federal / Banco Cooperativo Sicredi Tangará\n\nApós o pagamento, basta enviar o comprovante aqui no WhatsApp: nossa inteligência faz a conciliação automática com a sua Ordem de Serviço ou Contrato em poucos segundos! 📲✅`,
   },
 ];
 
@@ -962,7 +962,7 @@ class IndexadorConhecimentoPlataforma {
 
     // Modificadores de sujeitos e canais (10 formas)
     const modificadores = [
-      "na casa nova",
+      "na Guimarães",
       "em tangara da serra",
       "pelo whatsapp",
       "na caixa",

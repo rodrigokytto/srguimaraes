@@ -10,7 +10,7 @@ export default function EtapasFicha({
 }) {
   const [modo, setModo] = useState(() => {
       try {
-        return localStorage.getItem("casanova-ficha-etapas") === "1";
+        return localStorage.getItem("guimaraes-ficha-etapas") === "1";
       } catch {
         return false;
       }
@@ -96,7 +96,7 @@ export default function EtapasFicha({
           setModo(novo);
           setAtual(0);
           try {
-            localStorage.setItem("casanova-ficha-etapas", novo ? "1" : "0");
+            localStorage.setItem("guimaraes-ficha-etapas", novo ? "1" : "0");
           } catch {
             /* Preferência vale nesta tela. */
           }

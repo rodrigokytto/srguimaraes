@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT } from "./casanova.ts";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT } from "./guimaraes.ts";
 import { gerarCodigo, gerarSlug } from "./regras.ts";
 import type { DadosImovel, Imovel, StatusImovel } from "./tipos.ts";
 import { TIPOS_IMOVEL } from "./tipos.ts";
 import type { ImovelConvertido } from "./widesys.ts";
 
-export * from "./casanova.ts";
 export * from "./guimaraes.ts";
 
 const U = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
@@ -79,7 +78,7 @@ const EXEMPLOS: Exemplo[] = [
     seq: 2623,
     tipo: "casa",
     finalidades: ["venda"],
-    titulo: "Casa nova com suíte e quintal amplo",
+    titulo: "Guimarães com suíte e quintal amplo",
     bairro: "Parque do Bosque",
     precoVenda: 720000,
     quartos: 3,
@@ -451,7 +450,7 @@ const DESCRICAO = (e: Exemplo) =>
   " Agende uma visita com a nossa equipe." +
   AVISO;
 
-/** Acervo de demonstração, inspirado nos tipos e bairros que a Casa Nova anuncia hoje. */
+/** Acervo de demonstração, inspirado nos tipos e bairros que a Guimarães anuncia hoje. */
 export function imoveisDemonstracao(agora = new Date()): Imovel[] {
   return EXEMPLOS.map((e, n) => {
     const { seq, status, diasAtras, coord, ...dados } = e;
@@ -475,7 +474,7 @@ export function imoveisDemonstracao(agora = new Date()): Imovel[] {
       longitude: coord?.[1],
       id: `00000000-0000-4000-9000-${String(n + 1).padStart(12, "0")}`,
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       codigo: gerarCodigo(e.tipo, seq),
       slug: "",
       status: status ?? "publicado",
@@ -491,36 +490,36 @@ export function imoveisDemonstracao(agora = new Date()): Imovel[] {
 
 /** UUID estável a partir do código, para os links e pedidos não mudarem a cada carga. */
 function idDoCodigo(codigo: string): string {
-  const h = createHash("sha256").update(`casanova:${codigo}`).digest("hex");
+  const h = createHash("sha256").update(`guimaraes:${codigo}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 /**
- * Acervo real da Casa Nova, coletado do site atual em 21/10/2026
- * (dados/casanova-acervo.json, gerado por scripts/gerar-acervo-casanova.ts).
+ * Acervo real da Guimarães, coletado do site atual em 21/10/2026
+ * (dados/guimaraes-acervo.json, gerado por scripts/gerar-acervo-guimaraes.ts).
  * As fotos continuam no armazenamento do fornecedor atual até a migração.
  */
-export const ORIGEM_FOTOS_CASANOVA = "https://widesysw1255.s3.sa-east-1.amazonaws.com/images/widesys/produtos/";
+export const ORIGEM_FOTOS_GUIMARAES = "https://widesysw1255.s3.sa-east-1.amazonaws.com/images/widesys/produtos/";
 
 /**
  * @param fotosBase Endereço das fotos já copiadas para o nosso armazenamento
- *   (ex.: https://storage.googleapis.com/meu-bucket/casanova/). Sem ele, usa o do fornecedor atual.
+ *   (ex.: https://storage.googleapis.com/meu-bucket/guimaraes/). Sem ele, usa o do fornecedor atual.
  */
 let saiuDoSiteAntigoCache: string[] | null = null;
 /** Códigos que estavam na coleta anterior do site antigo e sumiram da atual (vendidos, alugados ou retirados). */
-export function saiuDoSiteAntigoCasaNova(): string[] {
-  if (saiuDoSiteAntigoCache === null) acervoCasaNova();
+export function saiuDoSiteAntigoGuimaraes(): string[] {
+  if (saiuDoSiteAntigoCache === null) acervoGuimaraes();
   return saiuDoSiteAntigoCache ?? [];
 }
 
-export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
+export function acervoGuimaraes(opcoes: { fotosBase?: string } = {}): Imovel[] {
   const base = opcoes.fotosBase ? opcoes.fotosBase.replace(/\/?$/, "/") : null;
   let conteudoJson = "";
   const candidatos = [
-    new URL("../dados/casanova-acervo.json", import.meta.url),
-    new URL("../../packages/mod-imobiliaria/dados/casanova-acervo.json", import.meta.url),
-    new URL("./dados/casanova-acervo.json", import.meta.url),
-    "/home/ubuntu/Imob_facil/packages/mod-imobiliaria/dados/casanova-acervo.json",
+    new URL("../dados/guimaraes-acervo.json", import.meta.url),
+    new URL("../../packages/mod-imobiliaria/dados/guimaraes-acervo.json", import.meta.url),
+    new URL("./dados/guimaraes-acervo.json", import.meta.url),
+    "/home/ubuntu/Imob_facil/packages/mod-imobiliaria/dados/guimaraes-acervo.json",
   ];
   for (const c of candidatos) {
     try {
@@ -538,14 +537,14 @@ export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
   return arquivo.imoveis.map((i) => {
     const publicado = i.publicadoEm ? new Date(i.publicadoEm) : new Date("2026-10-21T12:00:00Z");
     const fotos = base
-      ? i.dados.fotos.map((f) => ({ ...f, url: f.url.replace(ORIGEM_FOTOS_CASANOVA, base) }))
+      ? i.dados.fotos.map((f) => ({ ...f, url: f.url.replace(ORIGEM_FOTOS_GUIMARAES, base) }))
       : i.dados.fotos;
     const imovel: Imovel = {
       ...i.dados,
       fotos,
       id: idDoCodigo(i.codigo),
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       codigo: i.codigo,
       slug: "",
       status: "publicado",

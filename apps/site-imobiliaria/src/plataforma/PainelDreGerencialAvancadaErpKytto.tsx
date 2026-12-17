@@ -8,7 +8,7 @@ interface PainelDreGerencialAvancadaProps {
 }
 
 export const PainelDreGerencialAvancadaErpKytto: React.FC<PainelDreGerencialAvancadaProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [competencia, setCompetencia] = useState("2026-11");
@@ -92,7 +92,7 @@ export const PainelDreGerencialAvancadaErpKytto: React.FC<PainelDreGerencialAvan
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `DRE-Gerencial-Kytto-CasaNossa-${competencia}.csv`);
+    link.setAttribute("download", `DRE-Gerencial-Kytto-Guimarães-${competencia}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

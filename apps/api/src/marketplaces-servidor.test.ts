@@ -24,10 +24,10 @@ async function ligar(env: Record<string, string | undefined>) {
       tenantId: T,
       usuarioId: "u",
       permissoes: ["*"],
-      site: "casanova",
+      site: "guimaraes",
       expiraEm: Date.now() + 60_000,
     }),
-    resolverSite: async (s) => (s === "casanova" ? { tenantId: T, empresaId: E } : null),
+    resolverSite: async (s) => (s === "guimaraes" ? { tenantId: T, empresaId: E } : null),
     administrador: async () => true,
     segredoCofre: "segredo-ficticio-com-mais-de-32-caracteres",
   });

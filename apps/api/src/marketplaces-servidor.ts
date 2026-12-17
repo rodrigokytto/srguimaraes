@@ -42,7 +42,7 @@ export interface DepsMarketplacesServidor {
 export async function ligarMarketplaces(app: FastifyInstance, d: DepsMarketplacesServidor) {
   const retorno = d.env.MERCADO_LIVRE_VENDEDOR_REDIRECT_URI || RETORNO_VENDEDOR_PADRAO;
   const retornoValido = enderecoHttpsPublico(retorno);
-  const sites = (d.env.MERCADO_LIVRE_VENDEDOR_SITES || d.env.IMOB_SITE_PADRAO || "casanova")
+  const sites = (d.env.MERCADO_LIVRE_VENDEDOR_SITES || d.env.IMOB_SITE_PADRAO || "guimaraes")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);

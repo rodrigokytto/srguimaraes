@@ -297,7 +297,7 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
       url: "/api/publico/marketing/estudio/renderizar-video",
       payload: {
         projetoOuImovelId: "IMOV-101",
-        titulo: "Casa Nova no Jardim Tarumã",
+        titulo: "Guimarães no Jardim Tarumã",
         descricao: "Sobrado com 3 suítes",
         valorFormatado: "R$ 750.000,00",
         bairroTangaraMt: "Jardim Tarumã",
@@ -317,7 +317,7 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
         canal: "TIKTOK_VIDEO",
         videoUrl,
         legendaPost: "Sobrado dos sonhos em Tangará da Serra MT!",
-        hashtags: ["#casanova", "#tangará"],
+        hashtags: ["#guimaraes", "#tangará"],
         dataHoraPublicacaoIso: "2026-11-22T20:00:00Z",
       },
     });

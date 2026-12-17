@@ -19,8 +19,8 @@ BLOCO = 64 * 1024
 TETO_HTTP = 32 * 1024 * 1024
 PRAZO_CORPO = 4
 MOTOR = "clamav"
-SOCKET = "/tmp/casanova-clamd.sock"
-CONFIG = "/opt/casanova-antivirus"
+SOCKET = "/tmp/guimaraes-clamd.sock"
+CONFIG = "/opt/guimaraes-antivirus"
 VERSAO = re.compile(r"ClamAV ([0-9A-Za-z.+-]+)/([0-9]+)/(.+)")
 ACHADO = re.compile(r"stream: ([A-Za-z0-9][A-Za-z0-9._ -]{0,159}) FOUND")
 IDADE_MAXIMA = timedelta(hours=48)

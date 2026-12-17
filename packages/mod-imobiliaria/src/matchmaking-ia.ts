@@ -1,6 +1,6 @@
 /**
  * Motor de Matchmaking Inteligente e Preditivo (IA Imobiliária)
- * Casa Nova Imóveis & Construtora
+ * Guimarães Imóveis & Construtora
  *
  * Cruza o perfil financeiro, crédito 360° (7 bancos) e preferências do cliente
  * com o acervo de imóveis disponíveis, gerando pontuação de afinidade e

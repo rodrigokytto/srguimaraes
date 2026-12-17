@@ -1,8 +1,8 @@
 # MANUAL OPERACIONAL DE PROCESSO (POP) — CAPTAÇÃO IMOBILIÁRIA NO CLIENTE 360
-## Plataforma Corporativa Casa Nova Imóveis × Ecossistema Kytto
+## Plataforma Corporativa Guimarães Imóveis × Ecossistema Kytto
 **Código do Documento:** `POP-KYTTO-IMO-004` | **Versão:** `2.4.0` | **Status:** Homologado em Produção  
 **Data de Emissão:** 27 de Novembro de 2026 | **Fuso Horário:** Horário Oficial de Cuiabá / Tangará da Serra - MT (`America/Cuiaba`)  
-**URL Canônica de Produção:** [https://casanova.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage](https://casanova.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage)
+**URL Canônica de Produção:** [https://guimaraes.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage](https://guimaraes.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage)
 
 ---
 
@@ -10,20 +10,20 @@
 
 | Parâmetro Institucional | Especificação Oficial |
 | :--- | :--- |
-| **Entidade Intermediadora** | **RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS)** |
+| **Entidade Intermediadora** | **RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES IMÓVEIS)** |
 | **Registro Profissional** | **CRECI/MT Jurídico J 6949** |
 | **Cadastro Nacional (CNPJ)** | **07.804.150/0001-05** |
 | **Endereço Sede** | Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000 |
-| **Canal Institucional** | `contato@casanovaimoveistga.com.br` |
+| **Canal Institucional** | `contato@guimaraesimoveistga.com.br` |
 | **Conformidade Legal** | Lei Federal nº 6.530/1978 (Regulamentação CRECI/COFECI), Lei nº 8.245/1991 (Lei do Inquilinato), Lei nº 10.406/2002 (Código Civil - arts. 722 a 729), Lei nº 13.709/2018 (LGPD - art. 6º) |
-| **Ambiente de Produção (PRD)** | Google Cloud Run (`us-central1` / `casanova-teste-00981-nuq`) sob TLS 1.3 / HTTP/2 com chave pública corporativa |
+| **Ambiente de Produção (PRD)** | Google Cloud Run (`us-central1` / `guimaraes-teste-00981-nuq`) sob TLS 1.3 / HTTP/2 com chave pública corporativa |
 
 ---
 
 ## 2. OBJETIVO & ESCOPO DE APLICAÇÃO
 
 ### 2.1. Objetivo
-Padronizar de ponta a ponta o processo operacional de **Captação de Imóveis (Venda e Locação)** realizado pela equipe da Casa Nova Imóveis por meio da interface **Cliente 360** da Plataforma Kytto. O fluxo compreende a prospecção inicial, qualificação do proprietário, levantamento pericial do imóvel, conferência cartorária preliminar, preenchimento assistido por IA, geração automatizada da Minuta de Autorização de Intermediação e emissão das Fichas Cadastrais Padronizadas (versões Essencial e Completa) prontas para impressão e arquivamento físico/digital.
+Padronizar de ponta a ponta o processo operacional de **Captação de Imóveis (Venda e Locação)** realizado pela equipe da Guimarães Imóveis por meio da interface **Cliente 360** da Plataforma Kytto. O fluxo compreende a prospecção inicial, qualificação do proprietário, levantamento pericial do imóvel, conferência cartorária preliminar, preenchimento assistido por IA, geração automatizada da Minuta de Autorização de Intermediação e emissão das Fichas Cadastrais Padronizadas (versões Essencial e Completa) prontas para impressão e arquivamento físico/digital.
 
 ### 2.2. Escopo
 Este manual aplica-se obrigatoriamente a:
@@ -42,7 +42,7 @@ Este manual aplica-se obrigatoriamente a:
 | 3. Preenchimento da Ficha de Captação no CRM (Venda/Locação) | **R** | **A/R** | **C** | **I** |
 | 4. Conferência de encargos (UC SAMAE, UC Energisa, IPTU) | **R** | **R** | **A** | **I** |
 | 5. Análise de Cônjuge e Outorga Uxória / Marital | **R** | **R** | **A** | **C** |
-| 6. Aplicação do Modelo Institucional Casa Nova & LGPD | **R** | **R** | **A** | **I** |
+| 6. Aplicação do Modelo Institucional Guimarães & LGPD | **R** | **R** | **A** | **I** |
 | 7. Emissão da Minuta do Termo de Autorização para Assinatura | **R** | **R** | **A** | **A** |
 | 8. Upload dos Anexos Privados (Matrícula, RG, Comprovantes) | **R** | **R** | **A** | **I** |
 | 9. Impressão da Ficha Cadastral (Essencial / Completa) | **R** | **A/R** | **I** | **I** |
@@ -63,7 +63,7 @@ A tela do **Cliente 360** (`/plataforma/cliente-360/:pessoaId?aba=onpage`) é o 
 | [Visão Geral / Geral]  [Histórico & Interações]  [Ficha & Oportunidades (onpage)]  [Anexos & Dossiês]   |
 +---------------------------------------------------------------------------------------------------------+
 |  • Motor de Resolução de Pessoa Canônica (agrupamento fonético, detecção par a par e deduplicação)     |
-|  • Esteira Multitenant (isolamento entre Imobiliária Casa Nova, Óticas Kytto e Construtora)            |
+|  • Esteira Multitenant (isolamento entre Imobiliária Guimarães, Óticas Kytto e Construtora)            |
 |  • Assistente IA de Relacionamento (organização heurística sem envio de dados protegidos à nuvem)       |
 |  • Barramento tRPC (`crm.fichas.painel`, `crm.fichas.salvar`, `crm.fichas.prepararFichaCaptacao`)       |
 |  • Módulo de Impressão A4 Reativo com Formatação Vetorial (@page CSS 12mm)                             |
@@ -84,14 +84,14 @@ O parâmetro de querystring `aba=onpage` ativa diretamente o componente `FichaCl
 A seguir é apresentado o fluxo operacional completo executado no sistema homologado, detalhando cada comando, validação e resultado visual.
 
 ### ETAPA 1: Acesso ao Painel Central e Localização do Cliente
-O operador acessa a plataforma em `https://casanova.kytto.com.br/plataforma/cliente-360`. A tela inicial apresenta os indicadores gerais da carteira, fila de revisão cadastral, segmentação dinâmica e o botão de cadastro rápido.
+O operador acessa a plataforma em `https://guimaraes.kytto.com.br/plataforma/cliente-360`. A tela inicial apresenta os indicadores gerais da carteira, fila de revisão cadastral, segmentação dinâmica e o botão de cadastro rápido.
 
 ![Painel Central do Cliente 360](/home/ubuntu/repos/Imob_facil/docs/assets/captacao_01_cliente360_painel.png)
 
 **Ações do Operador:**
 1. Pesquisar o cliente pelo nome, CPF, telefone ou e-mail na barra de pesquisa superior.
 2. Caso o proprietário ainda não conste na base, clicar no botão azul **"Cadastrar cliente / interessado"**.
-3. Selecionar obrigatoriamente a empresa **"Casa Nova Imóveis"**, preencher o nome completo do proprietário e clicar em **"Salvar cliente e abrir ficha 360"**.
+3. Selecionar obrigatoriamente a empresa **"Guimarães Imóveis"**, preencher o nome completo do proprietário e clicar em **"Salvar cliente e abrir ficha 360"**.
 
 ---
 
@@ -138,7 +138,7 @@ O operador clica no botão **"Preencher dados disponíveis do cadastro 360"**. O
 - **Referência do imóvel (código):** Código interno padrão (ex.: `CS-9840-TGA`).
 - **Tipo principal:** Casa, Apartamento, Terreno, Chácara, Barracão, Sala Comercial, Sobrado, etc.
 - **Endereço privado do imóvel:** Logradouro, número, complemento e bairro (visível apenas para a equipe interna).
-- **Controle de Chaves e Acesso:** Descrição do local de custódia (ex.: `Cofre Casa Nova, Gaveta 4, tag #9840`).
+- **Controle de Chaves e Acesso:** Descrição do local de custódia (ex.: `Cofre Guimarães, Gaveta 4, tag #9840`).
 - **Dimensões do Imóvel:** Área do terreno (m²) e Área privativa construída (m²).
 - **Valor Pretendido:** Preço à vista pretendido pelo proprietário (em Reais).
 - **Descrição Completa:** Características construtivas, acabamentos, benfeitorias e diferenciais.
@@ -158,19 +158,19 @@ Quando o objetivo for `locar`, o sistema habilita os seguintes controles crític
 - **Declaração de Imposto de Renda:** Registro se o locador declara rendimentos e se autoriza retenção pelo locatário.
 - **Checkbox:** `Encargos conferidos pela equipe` (trava operacional de auditoria).
 
-#### 4.5. Remuneração, Intermediadora Casa Nova e Termo LGPD
+#### 4.5. Remuneração, Intermediadora Guimarães e Termo LGPD
 No painel **Remuneração e autorização**, o operador clica no botão:
-> **"Aplicar dados do modelo Casa Nova para revisão"**
+> **"Aplicar dados do modelo Guimarães para revisão"**
 
 O sistema preenche automaticamente as cláusulas institucionais:
 - **Qualificação da Intermediadora:**
-  > `RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, contato@casanovaimoveistga.com.br, rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000`
+  > `RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES IMÓVEIS), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, contato@guimaraesimoveistga.com.br, rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000`
 - **Comissão Acordada:**
   - Venda: 5% (cinco por cento) sobre o valor total da transação.
   - Locação: 100% do primeiro aluguel + 10% de taxa mensal de administração + 5% sobre renovações.
 - **Formas de Pagamento Aceitas:** Seleção múltipla entre `À vista`, `Parcelado`, `Financiado` e `Permuta`.
 - **Cláusula de Privacidade e Tratamento de Dados (LGPD Art. 6º):**
-  > `A Casa Nova Imóveis esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e suas normas determinadas no art. 6º, somos responsáveis pela forma e extensão do tratamento dos seus dados pessoais coletados e mantidos em virtude da sua relação conosco... sendo certo que o armazenamento das informações será pelo prazo de 180 dias, quando então serão eliminados.`
+  > `A Guimarães Imóveis esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e suas normas determinadas no art. 6º, somos responsáveis pela forma e extensão do tratamento dos seus dados pessoais coletados e mantidos em virtude da sua relação conosco... sendo certo que o armazenamento das informações será pelo prazo de 180 dias, quando então serão eliminados.`
 - **Declaração de Revisão:** O operador deve marcar o checkbox obrigatório:
   > `[x] Conferi a intermediadora, as comissões e o texto da autorização para esta captação`
 
@@ -183,7 +183,7 @@ Com todos os campos essenciais preenchidos e a ficha salva no CRM, o botão **"P
 
 **Estrutura da Minuta Gerada:**
 1. **Cabeçalho:** `MINUTA — AUTORIZAÇÃO PARA VENDA / LOCAÇÃO DE IMÓVEL`.
-2. **Qualificação das Partes:** Qualificação do proprietário (Nome, CPF, RG, Endereço) e da intermediadora (Casa Nova Imóveis, CRECI J 6949, CNPJ 07.804.150/0001-05).
+2. **Qualificação das Partes:** Qualificação do proprietário (Nome, CPF, RG, Endereço) e da intermediadora (Guimarães Imóveis, CRECI J 6949, CNPJ 07.804.150/0001-05).
 3. **Objeto e Valores:** Identificação do imóvel em Tangará da Serra, valor pretendido e formas de pagamento autorizadas.
 4. **Comissão e Remuneração:** Percentual estipulado e garantia de remuneração pós-vigência para clientes apresentados durante o contrato (Art. 727 do Código Civil).
 5. **Divulgação:** Autorização para anúncios em canais físicos e digitais, redes sociais e placas no imóvel.
@@ -240,7 +240,7 @@ Abaixo dos botões de ação do cartão de captação, o operador pode expandir 
 ---
 
 ### ETAPA 9: Visualização Onpage Unificada do Cliente 360
-A URL oficial `https://casanova.kytto.com.br/plataforma/cliente-360/:pessoaId?aba=onpage` entrega a visualização do perfil completo do cliente:
+A URL oficial `https://guimaraes.kytto.com.br/plataforma/cliente-360/:pessoaId?aba=onpage` entrega a visualização do perfil completo do cliente:
 
 ![Visualização Onpage Unificada](/home/ubuntu/repos/Imob_facil/docs/assets/captacao_09_cliente360_onpage.png)
 
@@ -317,7 +317,7 @@ A impressão da Ficha de Captação e da Minuta Jurídica utiliza a folha de est
 ### 7.4. Governança LGPD (Lei nº 13.709/2018)
 - Os dados do proprietário, fotos internas do imóvel e comprovantes de endereço são de classificação **Confidencial - Uso Interno**.
 - É terminantemente vedado o compartilhamento externo de fichas com dados do proprietário desmascarados.
-- O prazo oficial de retenção dos cadastros no modelo da Casa Nova é de **180 dias**, conforme cláusula consentida.
+- O prazo oficial de retenção dos cadastros no modelo da Guimarães é de **180 dias**, conforme cláusula consentida.
 
 ---
 
@@ -325,12 +325,12 @@ A impressão da Ficha de Captação e da Minuta Jurídica utiliza a folha de est
 
 | Funcionalidade / Destino | URL Oficial de Acesso | Finalidade Operacional |
 | :--- | :--- | :--- |
-| **Cliente 360 Canônico** | [Acessar Cliente 360 (onpage)](https://casanova.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage) | Tela direta do cliente em captação com aba de fichas ativa |
-| **Painel Geral de Clientes** | [Acessar Painel 360](https://casanova.kytto.com.br/plataforma/cliente-360) | Listagem, busca e cadastro inicial de clientes |
-| **Central de Negócios** | [Acessar Central de Negócios](https://casanova.kytto.com.br/plataforma/crm) | Pipeline do funil de vendas e locação |
-| **Fotógrafo IA (Acervo HDR)** | [Acessar Fotógrafo IA Acervo](https://casanova.kytto.com.br/plataforma/fotografo-ia-acervo) | Tratamento profissional de fotos das captações com IA |
-| **Dossiês de Crédito** | [Acessar Consulta CPF 360](https://casanova.kytto.com.br/plataforma/consulta-cpf) | Auditoria de crédito, histórico e sanções cadastrais |
-| **Site Público Casa Nova** | [Acessar Portal Casa Nova](https://casanova.kytto.com.br) | Catálogo de imóveis ativos para consulta pública |
+| **Cliente 360 Canônico** | [Acessar Cliente 360 (onpage)](https://guimaraes.kytto.com.br/plataforma/cliente-360/0be07ba4-6f18-4def-a99d-49e83fdf041d?aba=onpage) | Tela direta do cliente em captação com aba de fichas ativa |
+| **Painel Geral de Clientes** | [Acessar Painel 360](https://guimaraes.kytto.com.br/plataforma/cliente-360) | Listagem, busca e cadastro inicial de clientes |
+| **Central de Negócios** | [Acessar Central de Negócios](https://guimaraes.kytto.com.br/plataforma/crm) | Pipeline do funil de vendas e locação |
+| **Fotógrafo IA (Acervo HDR)** | [Acessar Fotógrafo IA Acervo](https://guimaraes.kytto.com.br/plataforma/fotografo-ia-acervo) | Tratamento profissional de fotos das captações com IA |
+| **Dossiês de Crédito** | [Acessar Consulta CPF 360](https://guimaraes.kytto.com.br/plataforma/consulta-cpf) | Auditoria de crédito, histórico e sanções cadastrais |
+| **Site Público Guimarães** | [Acessar Portal Guimarães](https://guimaraes.kytto.com.br) | Catálogo de imóveis ativos para consulta pública |
 
 ---
 
@@ -340,16 +340,16 @@ A impressão da Ficha de Captação e da Minuta Jurídica utiliza a folha de est
 | :--- | :--- | :--- |
 | **Botão "Preparar autorização preenchida" está desabilitado** | Existem campos essenciais do checklist que não foram preenchidos (ex.: CPF, valor, comissão ou revisão da intermediadora). | Verificar a mensagem explicativa abaixo do botão (ex.: *"Para gerar: CPF do proprietário; Comissão da venda"*). Preencher os campos e salvar a ficha. |
 | **Na impressão aparece "Rascunho · X campos a completar"** | O formulário contém pendências cadastrais não preenchidas. | No modal de impressão, clicar sobre o nome do campo com link azul para que o sistema foque automaticamente no campo pendente. |
-| **O logo da Casa Nova não aparece na impressão** | O arquivo de logo institucional está bloqueado ou em carregamento lento. | O sistema possui salvaguarda automática que renderiza o nome textual da empresa em negrito sem interromper a impressão. |
+| **O logo da Guimarães não aparece na impressão** | O arquivo de logo institucional está bloqueado ou em carregamento lento. | O sistema possui salvaguarda automática que renderiza o nome textual da empresa em negrito sem interromper a impressão. |
 | **Mensagem "Trocar a edição sem guardar as alterações?"** | Foi acionada uma nova ficha enquanto havia dados não salvos no rascunho anterior. | Clicar em Cancelar, rolar até o final da tela e clicar em **"Salvar ficha revisada"** antes de abrir outro registro. |
-| **Acesso negado aos dados bancários de repasse** | O operador conectado não possui a permissão de perfil `financeiro`. | Solicitar ao gestor financeiro da Casa Nova Imóveis o preenchimento ou autorização no módulo administrativo. |
+| **Acesso negado aos dados bancários de repasse** | O operador conectado não possui a permissão de perfil `financeiro`. | Solicitar ao gestor financeiro da Guimarães Imóveis o preenchimento ou autorização no módulo administrativo. |
 
 ---
 
 ## 10. TERMO DE HOMOLOGAÇÃO & ENCERRAMENTO
 
-Este Manual de Processo Operacional foi gerado e validado com base no código-fonte, nos motores de cálculo tRPC e nas telas reais em produção da **Casa Nova Imóveis**, representando a especificação técnica e operacional oficial da **Kytto Tecnologia e Gestão**.
+Este Manual de Processo Operacional foi gerado e validado com base no código-fonte, nos motores de cálculo tRPC e nas telas reais em produção da **Guimarães Imóveis**, representando a especificação técnica e operacional oficial da **Kytto Tecnologia e Gestão**.
 
 **Elaborado por:** Equipe de Engenharia e Operações Imobiliárias Kytto  
-**Aprovado por:** Diretoria de Operações e Compliance — Casa Nova Imóveis  
-**Distribuição:** Irrestrita à equipe autorizada da Casa Nova Imóveis e franqueados da rede.
+**Aprovado por:** Diretoria de Operações e Compliance — Guimarães Imóveis  
+**Distribuição:** Irrestrita à equipe autorizada da Guimarães Imóveis e franqueados da rede.

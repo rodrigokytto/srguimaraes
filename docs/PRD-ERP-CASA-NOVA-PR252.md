@@ -1,4 +1,4 @@
-# PRD — ERP Casa Nova: catálogo, cupons e fretes regionais
+# PRD — ERP Guimarães: catálogo, cupons e fretes regionais
 
 **Entrega:** [PR #252](https://github.com/rrodrigogon-byte/Imob_facil/pull/252) — `feat(erp): catálogo, cupons e fretes regionais completos`  
 **Solicitante:** Rodrigo  
@@ -9,7 +9,7 @@
 
 ## 1. Objetivo e resultado esperado
 
-Consolidar no ERP Casa Nova o cadastro persistente de produtos, materiais e serviços, seus parâmetros fiscais e projeções operacionais, além de cupons e da tabela regional de fretes de Tangará da Serra–MT. O resultado deve permitir que a operação cadastre, consulte, edite, duplique, ative/inative e exclua logicamente esses registros com segurança de tenant/empresa, controle de versão e auditoria, sem transformar cadastro ou simulação em emissão fiscal, cobrança, despacho ou consumo transacional.
+Consolidar no ERP Guimarães o cadastro persistente de produtos, materiais e serviços, seus parâmetros fiscais e projeções operacionais, além de cupons e da tabela regional de fretes de Tangará da Serra–MT. O resultado deve permitir que a operação cadastre, consulte, edite, duplique, ative/inative e exclua logicamente esses registros com segurança de tenant/empresa, controle de versão e auditoria, sem transformar cadastro ou simulação em emissão fiscal, cobrança, despacho ou consumo transacional.
 
 O escopo corresponde ao que foi implementado no PR #252. Este documento não autoriza requisitos futuros, migração, dependência nova, publicação ou desenvolvimento adicional.
 
@@ -172,7 +172,7 @@ Os **18 casos E2E** estão cobertos por composição de execuções. O históric
 
 ### Evolução de completude operacional do ERP
 
-Para elevar a robustez e eficiência diária dos operadores do ERP Casa Nova na Kytto, foram adicionadas capacidades operacionais aos 3 módulos:
+Para elevar a robustez e eficiência diária dos operadores do ERP Guimarães na Kytto, foram adicionadas capacidades operacionais aos 3 módulos:
 - **Catálogo e Fiscal**:
   - Resumo de métricas operacionais no topo (total, ativos, pendências fiscais, estoque crítico/zerado).
   - Filtros avançados combinados por situação fiscal (*todas*, *com pendências*, *sem pendências*, *revisado*, *pendente de revisão*) e por nível de estoque (*todos*, *zerado*, *baixo*, *disponível*, *negativo*).

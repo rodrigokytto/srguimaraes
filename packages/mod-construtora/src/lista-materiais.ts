@@ -684,7 +684,7 @@ export class RepositorioListaMateriais {
     try {
       await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
         tipo: "construtora.bom.calculada",
-        origem: "nossacasa_construtora",
+        origem: "nossaguimaraes_construtora",
         destino: "ultra_operacoes",
         aggregateId: atualizada.id,
         payload: {

@@ -24,7 +24,7 @@ function obterSegredoPainel(): string {
     process.env.PORTAIS_WEBHOOK_SEGREDO ||
     process.env.DATABASE_URL ||
     process.env.IMOB_SENHA_PAINEL ||
-    "casanova-painel-segredo-estavel-2026-kytto";
+    "guimaraes-painel-segredo-estavel-2026-kytto";
   return createHash("sha256").update(`painel-jwt-secret-${semente}`).digest("hex");
 }
 

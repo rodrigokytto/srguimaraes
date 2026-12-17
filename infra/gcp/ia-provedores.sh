@@ -9,7 +9,7 @@
 # Nunca troca variável que já está no serviço: o que funciona hoje continua igual.
 #
 # Uso:  bash infra/gcp/ia-provedores.sh PROJETO [REGIAO_DO_SERVICO] [SERVICO] [--aplicar] [--vertex-servidor] [--leitores-vertex]
-#   ex.: bash infra/gcp/ia-provedores.sh avd-uisa-sistema-vision us-central1 casanova-teste --aplicar
+#   ex.: bash infra/gcp/ia-provedores.sh avd-uisa-sistema-vision us-central1 guimaraes-teste --aplicar
 # Sem --aplicar, só mostra os comandos. Variáveis opcionais: IA_VERTEX_REGIAO (global), IA_MODELO_VERTEX
 # (gemini-3.5-flash), IA_EMBEDDINGS_URL, IA_RERANK_URL, IA_GUARDA_URL.
 # Pode rodar de novo: cada passo confere o que já existe.
@@ -17,7 +17,7 @@ set -euo pipefail
 
 PROJETO="${1:?Informe o ID do projeto do Google Cloud}"
 REGIAO="${2:-us-central1}"
-SERVICO="${3:-casanova-teste}"
+SERVICO="${3:-guimaraes-teste}"
 APLICAR=0
 LEITORES=0
 VERTEX_SERVIDOR=0
@@ -28,7 +28,7 @@ for a in "$@"; do
 done
 VREGIAO="${IA_VERTEX_REGIAO:-global}"
 MODELO="${IA_MODELO_VERTEX:-gemini-3.5-flash}"
-SEGREDO="casanova-ia-segredo-chaves"
+SEGREDO="guimaraes-ia-segredo-chaves"
 
 passo() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 rodar() {

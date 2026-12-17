@@ -3,14 +3,14 @@ import { gerarFeedOpennavent, validarFeedOpennavent } from "./opennavent.ts";
 import type { Imovel, SiteImobiliaria } from "./tipos.ts";
 
 const siteMock: any = {
-  id: "casanova",
-  chave: "casanova",
-  nome: "Casa Nova Imóveis",
-  razaoSocial: "Casa Nova Imobiliária Ltda",
+  id: "guimaraes",
+  chave: "guimaraes",
+  nome: "Guimarães Imóveis",
+  razaoSocial: "Guimarães Imobiliária Ltda",
   cnpj: "12.345.678/0001-90",
   creci: "12345-J/MT",
   contatos: {
-    email: "contato@casanova.com.br",
+    email: "contato@guimaraes.com.br",
     whatsappVendas: "65999998888",
     telefoneFixo: "6533261000",
   },
@@ -47,8 +47,8 @@ const imoveisMock: any[] = [
       cep: "78300-000",
     },
     fotos: [
-      { id: "f1", url: "https://casanova.kytto.com.br/fotos/f1.jpg", legenda: "Fachada", ordem: 1 },
-      { id: "f2", url: "https://casanova.kytto.com.br/fotos/f2.jpg", legenda: "Piscina", ordem: 2 },
+      { id: "f1", url: "https://guimaraes.kytto.com.br/fotos/f1.jpg", legenda: "Fachada", ordem: 1 },
+      { id: "f2", url: "https://guimaraes.kytto.com.br/fotos/f2.jpg", legenda: "Piscina", ordem: 2 },
     ],
     destaque: true,
     tags: ["piscina", "gourmet"],
@@ -61,7 +61,7 @@ describe("Feed OpenNavent Imovelweb", () => {
   it("deve gerar XML compatível com OpenNavent 2.0", () => {
     const xml = gerarFeedOpennavent(siteMock as SiteImobiliaria, imoveisMock as Imovel[]);
     expect(xml).toContain("<ListingDataFeed");
-    expect(xml).toContain("<Provider>Casa Nova Imóveis</Provider>");
+    expect(xml).toContain("<Provider>Guimarães Imóveis</Provider>");
     expect(xml).toContain("<ListingID>CN-101</ListingID>");
     expect(xml).toContain('<ListPrice currency="BRL">850000</ListPrice>');
     expect(xml).toContain("<City>Tangará da Serra</City>");

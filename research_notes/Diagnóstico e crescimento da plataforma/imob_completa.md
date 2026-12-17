@@ -32,7 +32,7 @@ A versão completa contém implementação substancial de site imobiliário, ope
 
 | Área/jornada | Estado demonstrável | Onde está a implementação | Limite relevante para negócio |
 |---|---|---|---|
-| Site e marca por imobiliária | Implementado | Host ou `VITE_SITE` seleciona o site; repositório resolve chave/host. [api.ts:6–7](../../../Imob_facil-completa/apps/site-imobiliaria/src/lib/api.ts#L6-L7), [repositorio-pg.ts:147–161](../../../Imob_facil-completa/packages/mod-imobiliaria/src/repositorio-pg.ts#L147-L161) | Docker fixa `VITE_SITE=casanova` por padrão; provisionamento multiempresa ainda tem premissas locais. [Dockerfile:15–18](../../../Imob_facil-completa/Dockerfile#L15-L18) |
+| Site e marca por imobiliária | Implementado | Host ou `VITE_SITE` seleciona o site; repositório resolve chave/host. [api.ts:6–7](../../../Imob_facil-completa/apps/site-imobiliaria/src/lib/api.ts#L6-L7), [repositorio-pg.ts:147–161](../../../Imob_facil-completa/packages/mod-imobiliaria/src/repositorio-pg.ts#L147-L161) | Docker fixa `VITE_SITE=guimaraes` por padrão; provisionamento multiempresa ainda tem premissas locais. [Dockerfile:15–18](../../../Imob_facil-completa/Dockerfile#L15-L18) |
 | Busca de imóveis e linguagem natural | Implementado, regras determinísticas | Busca carrega acervo, interpreta texto em filtros, calcula contagem e indicadores. [imobiliaria/index.ts:393–430](../../../Imob_facil-completa/packages/mod-imobiliaria/src/index.ts#L393-L430) | Não é busca semântica por embeddings nesse caminho; todo o acervo é carregado para filtrar. |
 | Coleções, comparáveis, similares | Implementado | Coleções e similares por regras; comparação por mediana de m² com pelo menos quatro outros imóveis. [index.ts:414–452](../../../Imob_facil-completa/packages/mod-imobiliaria/src/index.ts#L414-L452), [mercado.ts:28–62](../../../Imob_facil-completa/packages/mod-imobiliaria/src/mercado.ts#L28-L62) | Base é o acervo e seus preços, não transações verificadas de todo o mercado. |
 | Simulação de financiamento | Implementado | SAC/Price, taxa anual equivalente, renda mínima e avisos. [financiamento.ts:3–60](../../../Imob_facil-completa/packages/mod-imobiliaria/src/financiamento.ts#L3-L60) | Estimativa sem seguros, tarifas e TR; não é CET ou aprovação bancária. |
@@ -79,7 +79,7 @@ A versão completa contém implementação substancial de site imobiliário, ope
 
 - Não há medição desta pesquisa de usuários ativos, conversão, receita, custo de aquisição, SLA real, inadimplência, latência, Core Web Vitals, tráfego orgânico ou qualidade de modelo.
 - Não foi verificado quais integrações estão configuradas/homologadas no ambiente publicado. Não inferir conexão bancária, fiscal ou Meta a partir de catálogo.
-- O site `https://nossacasa.kytto.com.br/plataforma/grafo`, a versão original e a unificada ficam para os pesquisadores responsáveis. Nenhuma superioridade comparativa entre projetos é afirmada aqui.
+- O site `https://nossaguimaraes.kytto.com.br/plataforma/grafo`, a versão original e a unificada ficam para os pesquisadores responsáveis. Nenhuma superioridade comparativa entre projetos é afirmada aqui.
 
 ## 2. Quais falhas, inconsistências e riscos estão sustentados pelo código?
 

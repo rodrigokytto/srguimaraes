@@ -1,5 +1,5 @@
 #set document(
-  title: "Manual Operacional da Plataforma Integrada Kytto & Casa Nova Imóveis",
+  title: "Manual Operacional da Plataforma Integrada Kytto & Guimarães Imóveis",
   author: "Rodrigo Ribeiro Gonçalves - Diretoria de Tecnologia e Operações",
   date: auto
 )
@@ -13,7 +13,7 @@
     // Conforme ABNT NBR 14724, números só aparecem na parte textual (a partir da Introdução, pág. 7)
     if page_num >= 7 {
       align(right, text(size: 10pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-        *KYTTO ERP & CASANOVA IMÓVEIS* | Manual Operacional #h(1fr) #page_num
+        *KYTTO ERP & GUIMARAES IMÓVEIS* | Manual Operacional #h(1fr) #page_num
       ])
     }
   },
@@ -21,7 +21,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 7 {
       align(center, text(size: 9pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-        Casa Nova Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
+        Guimarães Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
       ])
     }
   }
@@ -161,7 +161,7 @@
       #image("assets/logo-kytto.svg", width: 140pt)
     ],
     [
-      #image("assets/logo-casanova.png", width: 150pt)
+      #image("assets/logo-guimaraes.png", width: 150pt)
     ]
   )
 ]
@@ -172,7 +172,7 @@
   #set text(hyphenate: false)
   #text(size: 13pt, weight: "bold", fill: rgb("#0F172A"))[
     KYTTO TECNOLOGIA DA INFORMAÇÃO LTDA\
-    CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA (CRECI J 6949)
+    GUIMARÃES NEGÓCIOS IMOBILIÁRIOS LTDA (CRECI J 6949)
   ]
   
   #v(3.2cm)
@@ -229,13 +229,13 @@
   #block(width: 55%, [
     #set par(justify: true, first-line-indent: 0pt, leading: 0.65em)
     #text(size: 10pt, fill: rgb("#334155"))[
-      Manual de Operação Técnica e Procedimento Operacional Padrão (POP), elaborado em conformidade com as normas ABNT NBR 14724 e NBR 10520, destinado ao treinamento e capacitação de corretores, gestores de captação, designers, analistas de crédito e operadores do ecossistema integrado Kytto ERP e Casa Nova Imóveis.
+      Manual de Operação Técnica e Procedimento Operacional Padrão (POP), elaborado em conformidade com as normas ABNT NBR 14724 e NBR 10520, destinado ao treinamento e capacitação de corretores, gestores de captação, designers, analistas de crédito e operadores do ecossistema integrado Kytto ERP e Guimarães Imóveis.
     ]
     
     #v(0.8em)
     #text(size: 10pt, fill: rgb("#334155"))[
-      *Unidade Mantenedora:* Casa Nova Imóveis\
-      *Plataforma Homologada:* casanova.kytto.com.br\
+      *Unidade Mantenedora:* Guimarães Imóveis\
+      *Plataforma Homologada:* guimaraes.kytto.com.br\
       *Infraestrutura:* Google Cloud Run (us-central1)
     ]
   ])
@@ -263,11 +263,11 @@
 
 #set par(justify: true, first-line-indent: 1.25cm, leading: 0.85em)
 
-Este manual operacional estabelece as diretrizes normativas e as instruções técnicas detalhadas para a operação integrada da plataforma imobiliária desenvolvida pela Kytto Tecnologia para a Casa Nova Imóveis (CRECI J 6949), sediada em Tangará da Serra, Mato Grosso. O documento contempla integralmente todo o fluxo operacional do ecossistema, abrangendo: (a) procedimentos de autenticação segura via credenciais corporativas, duplo fator de autenticação (2FA) e autenticação biométrica via chaves criptográficas (Passkeys); (b) ambientação e navegação no painel de gestão modular; (c) protocolo completo de cadastro, precificação, georreferenciamento e inclusão de mídias fotográficas de alta definição (HDR) de imóveis residenciais, comerciais e rurais; (d) publicação e distribuição multicanal sincronizada entre o portal oficial e os principais portais parceiros (ZAP, VivaReal e Imovelweb); (e) motor de geração dinâmica de QR Codes de alta precisão com correção de erro nível H e integração a tours virtuais interativos; (f) emissão automatizada e especificações de impressão gráfica para Placas de Fachada formato A3, cartazes A4 de vitrine e renderização tridimensional (Mockup 3D); (g) operação do Estúdio de Vídeos com Inteligência Artificial, dotado de renderização gráfica acelerada por GPU, síntese de voz neural humanizada em português brasileiro com sotaque regional mato-grossense, geração dinâmica de legendas e automação de cortes verticais para Reels e TikTok; e (h) execução de diligência documental de crédito e consulta cadastral unificada com módulo Open Finance (leitura segura de extrato OFX) e semáforo de risco documental. Apresenta-se, portanto, como instrumento indispensável para assegurar a uniformidade, celeridade e segurança jurídica nas operações cotidianas da imobiliária.
+Este manual operacional estabelece as diretrizes normativas e as instruções técnicas detalhadas para a operação integrada da plataforma imobiliária desenvolvida pela Kytto Tecnologia para a Guimarães Imóveis (CRECI J 6949), sediada em Tangará da Serra, Mato Grosso. O documento contempla integralmente todo o fluxo operacional do ecossistema, abrangendo: (a) procedimentos de autenticação segura via credenciais corporativas, duplo fator de autenticação (2FA) e autenticação biométrica via chaves criptográficas (Passkeys); (b) ambientação e navegação no painel de gestão modular; (c) protocolo completo de cadastro, precificação, georreferenciamento e inclusão de mídias fotográficas de alta definição (HDR) de imóveis residenciais, comerciais e rurais; (d) publicação e distribuição multicanal sincronizada entre o portal oficial e os principais portais parceiros (ZAP, VivaReal e Imovelweb); (e) motor de geração dinâmica de QR Codes de alta precisão com correção de erro nível H e integração a tours virtuais interativos; (f) emissão automatizada e especificações de impressão gráfica para Placas de Fachada formato A3, cartazes A4 de vitrine e renderização tridimensional (Mockup 3D); (g) operação do Estúdio de Vídeos com Inteligência Artificial, dotado de renderização gráfica acelerada por GPU, síntese de voz neural humanizada em português brasileiro com sotaque regional mato-grossense, geração dinâmica de legendas e automação de cortes verticais para Reels e TikTok; e (h) execução de diligência documental de crédito e consulta cadastral unificada com módulo Open Finance (leitura segura de extrato OFX) e semáforo de risco documental. Apresenta-se, portanto, como instrumento indispensável para assegurar a uniformidade, celeridade e segurança jurídica nas operações cotidianas da imobiliária.
 
 #v(1.5em)
 
-#text(weight: "bold")[Palavras-chave:] Gestão Imobiliária. Kytto ERP. Casa Nova Imóveis. QR Code Dinâmico. Placas Imobiliárias A3. Estúdio de Vídeos com IA. Locução Neural pt-BR. Tangará da Serra.
+#text(weight: "bold")[Palavras-chave:] Gestão Imobiliária. Kytto ERP. Guimarães Imóveis. QR Code Dinâmico. Placas Imobiliárias A3. Estúdio de Vídeos com IA. Locução Neural pt-BR. Tangará da Serra.
 
 #pagebreak()
 
@@ -343,14 +343,14 @@ Este manual operacional estabelece as diretrizes normativas e as instruções t�
 
 = INTRODUÇÃO E ESCOPO DA PLATAFORMA
 
-A modernização do setor imobiliário exige das empresas corretoras e gestoras de patrimônio soluções tecnológicas ágeis, confiáveis e estreitamente integradas. A Casa Nova Imóveis (CRECI J 6949), sediada estrategicamente no município de Tangará da Serra – MT, consolidou sua liderança regional por meio da parceria tecnológica com a Kytto Tecnologia da Informação, viabilizando a implantação de uma infraestrutura corporativa sob medida.
+A modernização do setor imobiliário exige das empresas corretoras e gestoras de patrimônio soluções tecnológicas ágeis, confiáveis e estreitamente integradas. A Guimarães Imóveis (CRECI J 6949), sediada estrategicamente no município de Tangará da Serra – MT, consolidou sua liderança regional por meio da parceria tecnológica com a Kytto Tecnologia da Informação, viabilizando a implantação de uma infraestrutura corporativa sob medida.
 
-A plataforma Kytto ERP & Casa Nova Imóveis opera como um hub integrado na nuvem, hospedado na infraestrutura de alta disponibilidade do Google Cloud Run (us-central1), com capacidade de escalonamento elástico, segurança de dados em repouso e em trânsito (TLS 1.3), além de plena conformidade com as diretrizes da Lei Geral de Proteção de Dados (LGPD).
+A plataforma Kytto ERP & Guimarães Imóveis opera como um hub integrado na nuvem, hospedado na infraestrutura de alta disponibilidade do Google Cloud Run (us-central1), com capacidade de escalonamento elástico, segurança de dados em repouso e em trânsito (TLS 1.3), além de plena conformidade com as diretrizes da Lei Geral de Proteção de Dados (LGPD).
 
 Este manual destina-se a fornecer um roteiro visual, operacional e normativo detalhado para guiar os profissionais em todas as etapas de uso do sistema: desde o processo inicial de autenticação segura, passando pela alimentação cadastral completa de imóveis, publicação nos canais digitais, confecção de placas físicas de alta durabilidade com QR Code de rastreio, até a criação cinematográfica de vídeos comerciais narrados por inteligência artificial e a diligência documental de proponentes.
 
 #nota("Objetivo Operacional", [
-  Padronizar a operação comercial e de marketing da Casa Nova Imóveis, assegurando que 100% dos imóveis captados possuam dados auditáveis, placas físicas diagramadas com precisão milimétrica e vídeos publicitários prontos para distribuição em menos de 5 minutos após o cadastro.
+  Padronizar a operação comercial e de marketing da Guimarães Imóveis, assegurando que 100% dos imóveis captados possuam dados auditáveis, placas físicas diagramadas com precisão milimétrica e vídeos publicitários prontos para distribuição em menos de 5 minutos após o cadastro.
 ])
 
 == Público-Alvo e Níveis de Acesso
@@ -369,17 +369,17 @@ A segurança do acervo imobiliário e dos dados de clientes e proprietários con
 
 == Procedimento de Login Corporativo e Primeiro Acesso
 
-O acesso ao ambiente administrativo da imobiliária é realizado através do endereço seguro oficial: `https://casanova.kytto.com.br/painel` (ou através do portal institucional Kytto ERP).
+O acesso ao ambiente administrativo da imobiliária é realizado através do endereço seguro oficial: `https://guimaraes.kytto.com.br/painel` (ou através do portal institucional Kytto ERP).
 
 #figure(
   image("assets/figura01_login.png", width: 72%),
-  caption: [Tela de Autenticação Unificada Kytto ERP & Casa Nova Imóveis.],
+  caption: [Tela de Autenticação Unificada Kytto ERP & Guimarães Imóveis.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Kytto ERP Suite v4.2 / Casa Nova Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Kytto ERP Suite v4.2 / Guimarães Imóveis (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel")
 
 O fluxo de login compreende os seguintes passos operacionais:
-+ *Seleção da Unidade:* O operador deve selecionar a unidade correspondente à sua operação (ex.: "Casa Nova Imóveis - Matriz (CRECI J 6949)");
++ *Seleção da Unidade:* O operador deve selecionar a unidade correspondente à sua operação (ex.: "Guimarães Imóveis - Matriz (CRECI J 6949)");
 + *Identificação do Usuário:* Inserir o e-mail institucional homologado ou nome de usuário previamente cadastrado pela administração;
 + *Senha de Acesso:* Digitar a senha mestra pessoal e intransferível (mínimo de 8 caracteres contendo letras maiúsculas, minúsculas, números e caracteres especiais);
 + *Validação de Dois Fatores (2FA):* Caso habilitado, o sistema solicitará o código temporal de 6 dígitos gerado no aplicativo autenticador do operador (Google Authenticator, Microsoft Authenticator ou similar) ou validação por chave física/biométrica (Passkey);
@@ -388,7 +388,7 @@ O fluxo de login compreende os seguintes passos operacionais:
 == Ciclo de Sessão Corporativa e Single Sign-On (Acesso Contínuo)
 
 Para otimizar o fluxo de trabalho dos corretores e operadores que atuam intensamente no atendimento de campo e escritório, a plataforma adota uma política corporativa de *persistência segura de sessão*:
-- *Sessão Ativa no Navegador:* Uma vez realizado o login com sucesso, o navegador armazena o token de autorização criptografado de longa duração. Desta forma, ao abrir o endereço `https://casanova.kytto.com.br/painel`, o sistema valida instantaneamente as credenciais em segundo plano e direciona o usuário *diretamente para a Central do Corretor*, dispensando a digitação repetitiva de login e senha a cada nova aba ou reinício do dia.
+- *Sessão Ativa no Navegador:* Uma vez realizado o login com sucesso, o navegador armazena o token de autorização criptografado de longa duração. Desta forma, ao abrir o endereço `https://guimaraes.kytto.com.br/painel`, o sistema valida instantaneamente as credenciais em segundo plano e direciona o usuário *diretamente para a Central do Corretor*, dispensando a digitação repetitiva de login e senha a cada nova aba ou reinício do dia.
 - *Primeiro Acesso ou Pós-Logout:* O formulário de usuário e senha (Figura 1) é solicitado exclusivamente no primeiro acesso em um novo navegador/dispositivo, após a expiração do token de segurança ou quando o operador aciona voluntariamente o botão de encerramento de sessão (*Sair*).
 
 #aviso("Aviso de Segurança de Acesso", [
@@ -406,7 +406,7 @@ Ao acessar o painel com a sessão ativa, o corretor é recepcionado pela tela "*
   caption: [Central de Trabalho do Corretor: Painel Operacional Diário.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Central do Corretor em Produção (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel")
+#link_acesso("https://guimaraes.kytto.com.br/painel")
 
 == Indicadores e Metas Prioritárias do Dia
 
@@ -420,9 +420,9 @@ O painel superior exibe oito cartões de telemetria operacional com atualizaçã
 + *Checklist de Visita (Card Azul Royal):* Atalho para o módulo de conferência de imóveis em campo com assinatura touch do cliente.
 + *Vistorias (Card Verde Escuro - Locação & Chaves):* Acesso imediato à emissão e consulta de laudos de vistoria de entrada e saída com carimbo de fotos e GPS.
 
-== Aplicativo Mobile Casa Nova Corretor (Samsung Galaxy Tab & PWA)
+== Aplicativo Mobile Guimarães Corretor (Samsung Galaxy Tab & PWA)
 
-Para superar as limitações de conectividade de dados móveis em loteamentos novos e áreas rurais de Tangará da Serra, o sistema disponibiliza o banner de download direto do *Aplicativo Casa Nova Corretor*:
+Para superar as limitações de conectividade de dados móveis em loteamentos novos e áreas rurais de Tangará da Serra, o sistema disponibiliza o banner de download direto do *Aplicativo Guimarães Corretor*:
 - *Download APK v3.2 (21 MB):* Aplicativo nativo otimizado para tablets Samsung Galaxy Tab e smartphones Android, permitindo operação 100% offline.
 - *PWA com 1-Toque:* Instalação instantânea em qualquer navegador moderno (Chrome, Safari, Edge) sem necessidade de passar por lojas de aplicativos.
 - *Sincronização Bidirecional Silenciosa:* Os dados coletados em campo (fotos com coordenadas geográficas, checklists e laudos) são armazenados localmente no dispositivo e sincronizados de forma transparente assim que o aparelho detecta rede Wi-Fi ou dados móveis.
@@ -458,10 +458,10 @@ A Agenda de Visitas constitui o coração da coordenação entre compradores, co
 
 #figure(
   image("assets/figura_agenda_padrao_semana.png", width: 78%),
-  caption: [Agenda de Visitas - Template Padrão Casa Nova & Kytto ERP (Visão Semanal).],
+  caption: [Agenda de Visitas - Template Padrão Guimarães & Kytto ERP (Visão Semanal).],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/agenda")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/agenda")
 
 == Os 3 Templates Visuais Selecionáveis
 
@@ -475,7 +475,7 @@ Reconhecendo os diferentes hábitos de produtividade da equipe, a plataforma dis
   [#text(fill: white, weight: "bold")[Template Visual]],
   [#text(fill: white, weight: "bold")[Conceito de Design e Usabilidade]],
   [#text(fill: white, weight: "bold")[Público Preferencial]],
-  [*Padrão Casa Nova & Kytto ERP*], [Layout navy blue institucional da imobiliária, cards com identificação destacada de código do imóvel (CA/AP/CH), bairro de Tangará da Serra, crachá do corretor e status em cores.], [Gestores de vendas e corretores locais.],
+  [*Padrão Guimarães & Kytto ERP*], [Layout navy blue institucional da imobiliária, cards com identificação destacada de código do imóvel (CA/AP/CH), bairro de Tangará da Serra, crachá do corretor e status em cores.], [Gestores de vendas e corretores locais.],
   [*Google Calendar*], [Design ultralimpo inspirado no Material Design, com blocos arredondados, tipografia suave, chips de compromisso compactos e visual arejado.], [Usuários adeptos da suíte Google Workspace / Android.],
   [*Microsoft Office 365*], [Interface corporativa inspirada no Outlook Web, com cabeçalho corporativo em azul clássico, barra de destaque vertical nos cartões e tipografia estruturada.], [Diretoria executiva e rotinas corporativas de alta densidade.]
 )
@@ -515,15 +515,15 @@ Para responder às diferentes necessidades operacionais do corretor ao longo do 
   image("assets/figura_agenda_padrao_dia.png", width: 76%),
   caption: [Visão Diária da Agenda com Régua Horária das 07h às 20h e Localização do Imóvel.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/agenda")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/agenda")
 
 #figure(
   image("assets/figura_agenda_padrao_lista.png", width: 76%),
   caption: [Visão em Lista com Ações Rápidas: WhatsApp, Checklist em Campo e Exportação .ICS.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/agenda")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/agenda")
 
 == Agendamento Rápido e Integração Operacional em Campo
 
@@ -539,7 +539,7 @@ Ao acionar o botão `+ Agendar Visita`, o corretor abre o modal de agendamento e
   caption: [Modal de Cadastro Rápido de Visita com Persistência Imediata.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo de Agendamento da Plataforma (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/agenda")
+#link_acesso("https://guimaraes.kytto.com.br/painel/agenda")
 
 == Ações Imediatas em Um Toque (Produtividade no Celular e Tablet)
 
@@ -559,7 +559,7 @@ Após a validação das credenciais de acesso, o usuário é direcionado ao pain
   caption: [Painel Geral da Plataforma e Barra Superior Modular.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Ambiente de Produção Cloud Run (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma")
 
 == Componentes da Interface de Gestão
 
@@ -585,7 +585,7 @@ Ao selecionar a opção "*Acervo de Imóveis*" no menu lateral, o sistema abre a
   caption: [Listagem e Gestão do Acervo de Imóveis da Imobiliária.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel Administrativo de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/imoveis")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/imoveis")
 
 == Recursos da Tabela de Imóveis
 
@@ -612,7 +612,7 @@ Nesta etapa são inseridos os dados que definem a identidade do imóvel e sua lo
   caption: [Formulário de Cadastro: Identificação Comercial e Endereço.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo de Cadastro de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 #set list(marker: [•])
 *Campos Obrigatórios da Identificação:*
@@ -632,7 +632,7 @@ A especificação física detalhada valoriza o anúncio e fornece insumos fundam
   caption: [Atributos Físicos, Comodidades e Galeria de Fotos HDR.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Formulário de Características e Mídias (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 #set list(marker: [•])
 *Especificações Métricas:*
@@ -677,12 +677,12 @@ Com todos os campos preenchidos e validados pelo gestor de captação, o imóvel
   caption: [Tela de Publicação e Integrações Multicanal Sincronizadas.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Hub de Distribuição Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/site")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/site")
 
 == Canais de Distribuição Conectados
 
 Ao acionar o botão verde "*SALVAR ALTERAÇÕES E DISTRIBUIR NOS PORTAIS*", o conector de publicação executa as seguintes tarefas automatizadas:
-+ *Portal Oficial Casa Nova Imóveis (`casanova.kytto.com.br`):* Criação imediata da página dedicada do imóvel com URL amigável (SEO amigável: `/imovel/CA2660-casa-alto-padrao-jardim-europa`), galeria interativa, mapa dinâmico e botão direto para agendamento via WhatsApp;
++ *Portal Oficial Guimarães Imóveis (`guimaraes.kytto.com.br`):* Criação imediata da página dedicada do imóvel com URL amigável (SEO amigável: `/imovel/CA2660-casa-alto-padrao-jardim-europa`), galeria interativa, mapa dinâmico e botão direto para agendamento via WhatsApp;
 + *Grupo ZAP & VivaReal:* Atualização do feed XML no protocolo VRSync em lote, disponibilizando as fotos em alta resolução nos portais nacionais;
 + *Portal Imovelweb & Chaves na Mão:* Transmissão das atualizações de valores, status e descrições comerciais;
 + *WhatsApp Business Catalog:* Envio automático da ficha padronizada para o repositório de catálogos dos corretores para compartilhamento rápido em conversas com compradores.
@@ -691,7 +691,7 @@ Ao acionar o botão verde "*SALVAR ALTERAÇÕES E DISTRIBUIR NOS PORTAIS*", o co
 
 = MOTOR DE GERAÇÃO DE QR CODE DINÂMICO E TOURS VIRTUAIS
 
-Uma das maiores inovações tecnológicas do ecossistema Casa Nova / Kytto é o conector que une a mídia física instalada na rua ao ambiente digital interativo através de QR Codes dinâmicos com parâmetros de inteligência analítica.
+Uma das maiores inovações tecnológicas do ecossistema Guimarães / Kytto é o conector que une a mídia física instalada na rua ao ambiente digital interativo através de QR Codes dinâmicos com parâmetros de inteligência analítica.
 
 == Estrutura Tecnológica do QR Code
 
@@ -702,13 +702,13 @@ Ao clicar no botão "*QR Code / Placa A3*" na ficha ou listagem do imóvel, o si
   caption: [Modal de Emissão de QR Code, Links e Ferramentas Gráficas.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Componente ModalQrCodeTour da Plataforma (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/imoveis")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/imoveis")
 
 #set list(marker: [•])
 *Diferenciais do Motor de QR Code:*
 - *Correção de Erro Nível H (High - 30%):* O código é sintetizado matematicamente com matriz de contingência nível H, permitindo que até 30% da sua superfície sofra desgastes mecânicos, poeira de rua, respingos de chuva ou dobras sem perder a capacidade imediata de leitura por qualquer smartphone.
 - *Parâmetros de Telemetria (UTM / Analytics):* A URL gravada no código contém a tag de origem:
-  `https://casanova.kytto.com.br/imovel/CA2660?tour=1&origem=placa_a3`
+  `https://guimaraes.kytto.com.br/imovel/CA2660?tour=1&origem=placa_a3`
   Isso permite que o painel de telemetria registre exatamente quantos pedestres ou motoristas escanearam a placa física na fachada da casa.
 - *Opções Rápidas de Download:*
   - *Baixar QR Code PNG:* Arquivo de alta definição para uso em panfletos ou anúncios impressos;
@@ -730,18 +730,18 @@ O modelo gráfico A3 gerado pelo sistema obedece a um estudo ergonômico de cont
   image("assets/figura08_placa_grafica_a3.png", width: 80%),
   caption: [Layout da Placa Gráfica Oficial A3 para Fachada.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Template Homologado Casa Nova Imóveis & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/imoveis")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Template Homologado Guimarães Imóveis & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/imoveis")
 
 == Elementos Estruturais da Placa A3
 
 A placa divide-se harmonicamente em quatro faixas estratégicas:
-+ *Faixa Superior Institucional (Navy Blue):* Logotipo da Casa Nova Imóveis em tipografia nobre, inscrição de credencial CRECI J 6949 e identificação do ecossistema tecnológico Kytto ERP;
++ *Faixa Superior Institucional (Navy Blue):* Logotipo da Guimarães Imóveis em tipografia nobre, inscrição de credencial CRECI J 6949 e identificação do ecossistema tecnológico Kytto ERP;
 + *Faixa Central de Chamada Imediata (Alerta Vermelho):* Letras garrafais em caixa alta com espessura extra (*VENDE-SE* ou *ALUGA-SE*), legíveis a mais de 30 metros de distância por motoristas em trânsito;
 + *Área de Conteúdo e Contato (Fundo Claro Contrastante):*
   - *Coluna Esquerda:* Título do imóvel (ex.: Casa Alto Padrão • 320m²), bairro de localização (Jardim Europa), destaques de cômodos e caixa escura de telefones com número de WhatsApp destacado em azul neon (`(65) 99999-0000`), telefone fixo da matriz (`(65) 3326-0000`) e código do imóvel (`CA2660`);
   - *Coluna Direita:* Caixa de destaque com borda reforçada contendo o QR Code de alta precisão (mínimo de 8x8 cm) e chamada para ação: _"📱 FOTOS & TOUR VIRTUAL - Aponte a câmera do celular para ver o interior do imóvel em 360°"_;
-+ *Rodapé Informativo:* Endereço do portal na web (`casanova.kytto.com.br`), localização física da sede em Tangará da Serra e número do CRECI oficial.
++ *Rodapé Informativo:* Endereço do portal na web (`guimaraes.kytto.com.br`), localização física da sede em Tangará da Serra e número do CRECI oficial.
 
 == Especificações Técnicas para Envio à Gráfica Rápida
 
@@ -752,7 +752,7 @@ Para garantir a máxima durabilidade do material exposto às intempéries do cli
   caption: [Ficha Técnica para Gráfica e Mockup Tridimensional de Fachada.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo de Homologação Gráfica 3D (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/imoveis")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/imoveis")
 
 #table(
   columns: (140pt, 1fr),
@@ -785,7 +785,7 @@ A partir de uma única ação no painel, o sistema orquestra múltiplos agentes 
   caption: [Painel do Estúdio de Vídeos com IA: Timeline, Locução e Preview.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo EstudioVideos Kytto Suite (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 #set list(marker: [•])
 *Recursos do Estúdio IA:*
@@ -808,7 +808,7 @@ Concluída a renderização, o vídeo finalizado fica disponível imediatamente 
   caption: [Central de Exportação e Envio Rápido do Vídeo Tour.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Interface de Conclusão do Vídeo Tour (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 #set list(marker: [•])
 *Canais de Envio Direto:*
@@ -828,7 +828,7 @@ Para garantir que as transações de locação e venda financiada ocorram com se
   caption: [Dossiê Unificado de Crédito e Diligência Documental 360.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo Consulta CPF 360 em Produção (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/consulta-cpf")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/consulta-cpf")
 
 == Fontes Oficiais Integradas e Open Finance Próprio
 
@@ -873,7 +873,7 @@ Em caso de dúvidas operacionais ou anomalias técnicas pontuais durante o uso r
 
 = CONSIDERAÇÕES FINAIS E CANAIS DE SUPORTE
 
-A utilização integral dos módulos descritos neste manual garante à Casa Nova Imóveis um posicionamento de vanguarda no mercado imobiliário regional, combinando atendimento humanizado de alta qualidade com automação inteligente, rigor documental e excelência em comunicação visual.
+A utilização integral dos módulos descritos neste manual garante à Guimarães Imóveis um posicionamento de vanguarda no mercado imobiliário regional, combinando atendimento humanizado de alta qualidade com automação inteligente, rigor documental e excelência em comunicação visual.
 
 A equipe de suporte técnico e engenharia de software da Kytto Tecnologia permanece à disposição para esclarecimentos, melhorias contínuas e sustentação da infraestrutura.
 
@@ -886,11 +886,11 @@ A equipe de suporte técnico e engenharia de software da Kytto Tecnologia perman
   radius: 8pt,
   breakable: false,
   [
-    #text(weight: "bold", size: 11pt, fill: rgb("#0F172A"))[CENTRAL DE SUPORTE TÉCNICO KYTTO & CASANOVA:] \
+    #text(weight: "bold", size: 11pt, fill: rgb("#0F172A"))[CENTRAL DE SUPORTE TÉCNICO KYTTO & GUIMARAES:] \
     #v(0.4em)
     #text(size: 10pt, fill: rgb("#334155"))[
-      • *Portal Institucional:* https://casanova.kytto.com.br \
-      • *E-mail Corporativo:* suporte\@kytto.com.br / diretoria\@casanovaimoveis.com.br \
+      • *Portal Institucional:* https://guimaraes.kytto.com.br \
+      • *E-mail Corporativo:* suporte\@kytto.com.br / diretoria\@guimaraesimoveis.com.br \
       • *Central Telefônica:* (65) 3326-0000 • Tangará da Serra - MT \
       • *WhatsApp Suporte Dev:* Canal interno de engenharia de produto
     ]

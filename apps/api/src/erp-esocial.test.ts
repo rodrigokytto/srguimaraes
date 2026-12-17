@@ -47,7 +47,7 @@ const sessoes = (cab?: string): Promise<Sessao | null> => {
     tenantId: TENANT_ERP,
     usuarioId: "u-rh",
     permissoes: p,
-    site: "casanova",
+    site: "guimaraes",
     expiraEm: 0,
   });
   if (cab === "Bearer rh") return Promise.resolve(rh(["rh.folha"]));

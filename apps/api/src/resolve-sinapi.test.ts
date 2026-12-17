@@ -33,18 +33,18 @@ async function montar() {
   registrarSinapiResolve(app, {
     servico,
     site: async (chave) =>
-      chave === "casanova"
+      chave === "guimaraes"
         ? { tenantId: TENANT, empresaId: "emp-a" }
         : chave === "outra"
           ? { tenantId: OUTRO_TENANT, empresaId: "emp-b" }
           : null,
     sessao: async (cab) =>
       cab === "Bearer a"
-        ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+        ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
         : cab === "Bearer b"
           ? { tenantId: OUTRO_TENANT, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
           : cab === "Bearer leitor"
-            ? { tenantId: TENANT, usuarioId: "u-l", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 }
+            ? { tenantId: TENANT, usuarioId: "u-l", permissoes: ["imoveis.ver"], site: "guimaraes", expiraEm: 0 }
             : null,
   });
   return { app, servico };
@@ -72,7 +72,7 @@ describe("Referência SINAPI da Resolve no banco", () => {
 
   it("vitrine vazia e honesta antes da carga (nada de 7.500 fixo)", async () => {
     const { app } = await montar();
-    const r = await app.inject({ url: "/api/publico/resolve/sinapi?site=casanova" });
+    const r = await app.inject({ url: "/api/publico/resolve/sinapi?site=guimaraes" });
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ referencia: null, total: 0, itens: [] });
     expect(r.json().aviso).toContain("não carregada");
@@ -89,7 +89,7 @@ describe("Referência SINAPI da Resolve no banco", () => {
     expect(r.statusCode).toBe(200);
     expect(r.json().carga).toMatchObject({ mes: "2026-10", total: 3, insumos: 1, composicoes: 2, carregadaPor: "u-a" });
 
-    const v = await app.inject({ url: "/api/publico/resolve/sinapi?site=casanova&busca=disjuntor" });
+    const v = await app.inject({ url: "/api/publico/resolve/sinapi?site=guimaraes&busca=disjuntor" });
     expect(v.json().referencia).toMatchObject({ mes: "2026-10", fonte: carga.fonte, total: 3 });
     expect(v.json().itens).toEqual([
       expect.objectContaining({ codigo: "93112", precoCentavos: 8350, tipo: "composicao", mes: "2026-10" }),

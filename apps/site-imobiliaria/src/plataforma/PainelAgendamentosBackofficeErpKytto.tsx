@@ -309,7 +309,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
             const telLimpo = normalizarTelefoneWhats(os.clienteTelefone);
             const linkWhats = gerarLinkWhatsApp(
               telLimpo,
-              `Olá, ${os.clienteNome}! Informamos sobre o seu agendamento ${os.numeroOs} com a equipe Resolve Casa Nova em Tangará da Serra.`,
+              `Olá, ${os.clienteNome}! Informamos sobre o seu agendamento ${os.numeroOs} com a equipe Resolve Guimarães em Tangará da Serra.`,
             );
 
             return (

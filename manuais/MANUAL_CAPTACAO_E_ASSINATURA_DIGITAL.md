@@ -1,14 +1,14 @@
 # MANUAL OPERACIONAL PASSO A PASSO
 ## Captação de Imóveis, Preenchimento de Fichas e Assinatura 100% Digital
-**Casa Nova Imóveis · Tangará da Serra / MT**  
+**Guimarães Imóveis · Tangará da Serra / MT**  
 *Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05*  
-*Versão da Plataforma: Produção (PRD) · casanova.kytto.com.br*
+*Versão da Plataforma: Produção (PRD) · guimaraes.kytto.com.br*
 
 ---
 
 ## 1. Apresentação & Objetivo
 
-Este manual foi elaborado para padronizar e modernizar a rotina operacional de corretores, captadores e gestores da **Casa Nova Imóveis** em Tangará da Serra. 
+Este manual foi elaborado para padronizar e modernizar a rotina operacional de corretores, captadores e gestores da **Guimarães Imóveis** em Tangará da Serra. 
 
 Com a digitalização completa do fluxo:
 1. **Aposentamos as antigas fichas de papel** e blocos físicos de captação;
@@ -24,7 +24,7 @@ O ciclo de captação digital estrutura-se em 6 etapas sequenciais:
 
 ```
 [1. Captação Inicial] ➔ [2. Dossiê do Imóvel] ➔ [3. Ficha A4 Oficial] ➔ [4. Termo de Autorização] ➔ [5. Minuta Jurídica] ➔ [6. Assinatura Digital]
-  • Escolha e Dados      • Proprietário & Docs      • Checklist Venda/Loc   • Regras Casa Nova 5%/10%  • Guardrails Jurídicos    • OTP WhatsApp / Hash
+  • Escolha e Dados      • Proprietário & Docs      • Checklist Venda/Loc   • Regras Guimarães 5%/10%  • Guardrails Jurídicos    • OTP WhatsApp / Hash
 ```
 
 ---
@@ -33,7 +33,7 @@ O ciclo de captação digital estrutura-se em 6 etapas sequenciais:
 
 ### Passo 1: Início da Captação e Dados Gerais do Imóvel
 O corretor inicia a captação acessando a plataforma corporativa no computador, tablet ou celular em:  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo)
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/imoveis/novo](https://guimaraes.kytto.com.br/plataforma/imoveis/novo)
 
 1. No menu lateral, acesse **Acervo e Publicação ➔ Imóveis ➔ Cadastrar imóvel**;
 2. Na aba **"1. Anúncio & Dados Gerais"**, preencha:
@@ -56,7 +56,7 @@ Clique na aba superior **"2. Proprietários, Documentos & Arquivos (Aba Única)"
 3. **Cônjuge:** Se for casado(a) ou em união estável, insira o nome, CPF e dados do cônjuge (imprescindível para a outorga uxória na venda);
 4. **Arquivos & Matrícula:** Informe o número da matrícula registral e cartório de registro (1º Ofício de Registro de Imóveis de Tangará da Serra/MT).
 
-Logo no topo desta aba, você verá o painel destacado de emissão de fichas e termos oficiais da Casa Nova:
+Logo no topo desta aba, você verá o painel destacado de emissão de fichas e termos oficiais da Guimarães:
 
 ![Passo 2 - Aba Unificada de Proprietários e Emissão Oficial](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/02_aba_proprietarios_documentos_painel.png)
 
@@ -67,7 +67,7 @@ Clique no botão correspondente à finalidade desejada:
 * Botão Verde: **"Ficha & Autorização para VENDA"**
 * Botão Azul: **"Ficha & Autorização para LOCAÇÃO"**
 
-O sistema abrirá instantaneamente o documento formatado rigorosamente conforme o modelo oficial da Casa Nova Imóveis, pronto para leitura ou impressão:
+O sistema abrirá instantaneamente o documento formatado rigorosamente conforme o modelo oficial da Guimarães Imóveis, pronto para leitura ou impressão:
 
 #### Folha 1 - Venda:
 Apresenta o cabeçalho oficial com CRECI/MT J 6949, controle de foto, chave, data da captação, valor pretendido, dados completos do vendedor e características do imóvel (metragem de terreno $m^2$, área construída averbada, tipo de proposta aceita: financiamento, permuta, veículo):
@@ -87,10 +87,10 @@ Além dos dados cadastrais, a ficha de locação inclui os campos técnicos indi
 ---
 
 ### Passo 4: Emissão do Termo Oficial de Autorização de Comercialização
-Dentro da mesma janela, clique no botão superior **"2. Termo de Autorização"**. O sistema redige automaticamente o instrumento contratual de exclusividade e representação da Casa Nova Imóveis:
+Dentro da mesma janela, clique no botão superior **"2. Termo de Autorização"**. O sistema redige automaticamente o instrumento contratual de exclusividade e representação da Guimarães Imóveis:
 
 #### Autorização de Venda:
-* **Qualificação Jurídica:** Rayanna Rodrigues Casagrande e Cia Ltda (Casa Nova Imóveis), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, com sede na Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT;
+* **Qualificação Jurídica:** Rayanna Rodrigues Casagrande e Cia Ltda (Guimarães Imóveis), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, com sede na Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT;
 * **Comissão de Corretagem:** Fixada em **5% (cinco por cento)** sobre o valor total da venda;
 * **Validade e Exclusividade:** Cláusula de permanência e divulgação por meios físicos e digitais (portais, placas com QR Code, tour virtual e redes sociais);
 * **LGPD (Lei nº 13.709/2018):** Cláusula com prazo regulamentar de custódia de 180 dias;
@@ -109,9 +109,9 @@ Dentro da mesma janela, clique no botão superior **"2. Termo de Autorização"*
 
 ### Passo 5: Geração da Minuta Contratual na Central de Contratos
 Após a autorização e formalização do negócio, a emissão do contrato final (Promessa de Compra e Venda ou Contrato de Locação) ocorre na:  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas)
 
-1. Selecione a unidade **"🏢 Imobiliária (Casanova Imóveis - CRECI-MT J 6949)"**;
+1. Selecione a unidade **"🏢 Imobiliária (Guimaraes Imóveis - CRECI-MT J 6949)"**;
 2. Escolha o modelo homologado:
    * *Promessa de Compra e Venda de Imóvel*
    * *Contrato de Locação Residencial / Comercial*
@@ -129,10 +129,10 @@ Após a autorização e formalização do negócio, a emissão do contrato final
 
 Para coletar a assinatura sem papel:
 
-1. **Disparo pelo WhatsApp:** Na Central de Atendimento da plataforma ([https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento)), o corretor envia o link exclusivo com token criptografado para o cliente:
+1. **Disparo pelo WhatsApp:** Na Central de Atendimento da plataforma ([https://guimaraes.kytto.com.br/plataforma/atendimento](https://guimaraes.kytto.com.br/plataforma/atendimento)), o corretor envia o link exclusivo com token criptografado para o cliente:
    ```text
-   Olá, [Nome do Cliente]! Segue o link seguro para assinatura digital da sua Autorização / Contrato da Casa Nova Imóveis:
-   https://casanova.kytto.com.br/assinar/[TOKEN_EXCLUSIVO]
+   Olá, [Nome do Cliente]! Segue o link seguro para assinatura digital da sua Autorização / Contrato da Guimarães Imóveis:
+   https://guimaraes.kytto.com.br/assinar/[TOKEN_EXCLUSIVO]
    ```
 
 ![Passo 6 - Atendimento WhatsApp para Envio de Links](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/12_atendimento_whatsapp_envio_links.png)
@@ -146,7 +146,7 @@ Para coletar a assinatura sem papel:
 
 3. **Verificação Pública de Autenticidade:**
    * Qualquer parte (bancos, cartórios, compradores ou locadores) pode verificar a validade do documento em:  
-     **URL Pública:** [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura)
+     **URL Pública:** [https://guimaraes.kytto.com.br/verificar-assinatura](https://guimaraes.kytto.com.br/verificar-assinatura)
    * Basta digitar o código impresso no rodapé (ex: `NC-AUT-2026-XXXX`) ou fazer o upload do PDF para receber a certidão de integridade com selo verde.
 
 ![Passo 6 - Tela Pública de Verificação de Assinatura](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/09_tela_verificar_assinatura_publica.png)
@@ -162,4 +162,4 @@ Para coletar a assinatura sem papel:
 - [ ] Monitorar pelo painel se o status mudou para **"Assinado"** antes de colocar a placa de venda/locação na fachada do imóvel.
 
 ---
-*Casa Nova Imóveis · Tangará da Serra/MT · A imobiliária 100% digital e segura.*
+*Guimarães Imóveis · Tangará da Serra/MT · A imobiliária 100% digital e segura.*

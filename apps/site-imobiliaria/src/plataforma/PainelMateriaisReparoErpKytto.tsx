@@ -631,7 +631,7 @@ const MATERIAIS_PADRAO: MaterialReparo[] = [
   },
 ];
 
-const CHAVE_STORAGE = "casanova_erp_materiais_reparo_v1";
+const CHAVE_STORAGE = "guimaraes_erp_materiais_reparo_v1";
 
 interface PainelMateriaisReparoProps {
   onNotificar?: (msg: string) => void;
@@ -787,7 +787,7 @@ export default function PainelMateriaisReparoErpKytto({
     } catch (_e) {
       // ignore
     }
-    window.dispatchEvent(new CustomEvent("casanova_materiais_alterados", { detail: novos }));
+    window.dispatchEvent(new CustomEvent("guimaraes_materiais_alterados", { detail: novos }));
     window.dispatchEvent(new CustomEvent("storage", { detail: novos }));
   };
 

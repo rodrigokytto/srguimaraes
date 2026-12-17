@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo do Portal do Cliente da Obra e Assistência Técnica Pós-Entrega
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Timeline interativa com porcentagem de avanço físico por disciplina;

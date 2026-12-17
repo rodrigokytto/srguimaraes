@@ -557,16 +557,16 @@
     },
     {
       "pacote": "graphrag",
-      "versao": "3.3.0+nossacasa.1",
+      "versao": "3.3.0+nossaguimaraes.1",
       "licencaDeclarada": "MIT",
       "avisos": [
         {
-          "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/NOTICE-NOSSACASA",
+          "arquivo": "graphrag-3.3.0+nossaguimaraes.1.dist-info/NOTICE-NOSSA_GUIMARAES",
           "sha256": "f84b7b223994511bf186ea99c4cac1c436a146c08a79eaca3f4b768872e4ee62",
           "bytes": 802
         },
         {
-          "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/licenses/LICENSE",
+          "arquivo": "graphrag-3.3.0+nossaguimaraes.1.dist-info/licenses/LICENSE",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         }
@@ -2416,7 +2416,7 @@
     "origem": "https://files.pythonhosted.org/packages/e4/d8/dc0afab4b6d1eaca85608171cec84de79f9ed5273a0d069ccd463cd6478c/graphrag-3.3.0-py3-none-any.whl",
     "sha256Origem": "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
     "versaoOriginal": "3.3.0",
-    "versaoDerivada": "3.3.0+nossacasa.1",
+    "versaoDerivada": "3.3.0+nossaguimaraes.1",
     "nltkOriginal": "nltk~=3.9.0",
     "nltkCorrigido": "nltk>=3.10.4,<3.11",
     "licenca": "MIT",

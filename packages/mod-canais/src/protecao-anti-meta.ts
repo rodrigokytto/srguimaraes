@@ -55,8 +55,8 @@ export class ProtecaoAntiMetaEngine {
   private encerramentos = [
     "Qualquer dúvida, é só me chamar por aqui! 🏡✨",
     "Estou sempre à sua inteira disposição! ☕💙",
-    "Conte comigo e com toda a equipe da Casa Nova!",
-    "Um abraço carinhoso do Casito! 🔑😉",
+    "Conte comigo e com toda a equipe da Guimarães!",
+    "Um abraço carinhoso do Guimaraes! 🔑😉",
     "Se precisar de mais detalhes, estou por aqui!",
   ];
 
@@ -138,9 +138,9 @@ export class ProtecaoAntiMetaEngine {
    * Aplica Spin-Syntax / Paráfraseamento dinâmico para evitar hashes de texto duplicados
    */
   /**
-   * Sanitiza e prepara a mensagem do Casito com proteções anti-spam e anti-phishing
+   * Sanitiza e prepara a mensagem do Guimaraes com proteções anti-spam e anti-phishing
    */
-  public sanitizarMensagemCasito(texto: string, nomeCliente?: string): string {
+  public sanitizarMensagemGuimaraes(texto: string, nomeCliente?: string): string {
     const primeiroNome = nomeCliente ? nomeCliente.split(" ")[0] : "Amigo(a)";
     const variada = this.variarTextoAntiSpam(texto, primeiroNome);
     // Anti-phishing: substitui eventuais códigos de barras ou linhas digitáveis estáticas

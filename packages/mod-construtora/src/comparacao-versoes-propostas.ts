@@ -215,7 +215,7 @@ export function criarComparacaoVersoes(deps: {
         ];
         const prompt = JSON.stringify({
           instrucao:
-            'Você auxilia a equipe da Casa Nova a conferir mudanças entre duas versões da mesma proposta. Retorne somente JSON {"destaques":["codigo"]}. Escolha até 8 códigos existentes que merecem conferência, priorizando custo, frete, prazo e anexos. Nunca invente códigos, afirmações, aprovação ou ações. A mudança de anexo não comprova seu conteúdo. Se não houver alterações, retorne lista vazia.',
+            'Você auxilia a equipe da Guimarães a conferir mudanças entre duas versões da mesma proposta. Retorne somente JSON {"destaques":["codigo"]}. Escolha até 8 códigos existentes que merecem conferência, priorizando custo, frete, prazo e anexos. Nunca invente códigos, afirmações, aprovação ou ações. A mudança de anexo não comprova seu conteúdo. Se não houver alterações, retorne lista vazia.',
           evidencias,
         });
         const inicio = Date.now();

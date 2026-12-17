@@ -166,7 +166,7 @@ const ImovelAvancado = lazy(() => import("./plataforma/ImovelAvancado"));
 const FinanciamentoTaxasEsteira = lazy(() => import("./plataforma/FinanciamentoTaxasEsteira"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
-const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
+const GuimaraesPublica = lazy(() => import("./pages/GuimaraesPublica"));
 const AceiteParceria = lazy(() => import("./pages/ParceriaPublica"));
 const Tour360Publico = lazy(() => import("./pages/Tour360Publico"));
 const AreaParceira = lazy(() => import("./pages/ParceriaPublica").then((m) => ({ default: m.AreaParceira })));
@@ -465,10 +465,10 @@ export function App() {
         }
       />
       <Route
-        path="/casa-nova/:token"
+        path="/guimaraes/:token"
         element={
           <Suspense fallback={null}>
-            <CasaNovaPublica />
+            <GuimaraesPublica />
           </Suspense>
         }
       />
@@ -496,8 +496,8 @@ export function App() {
           </Suspense>
         }
       />
-      <Route path="/resolve-casanova" element={<Navigate to="/loja-resolve" replace />} />
-      <Route path="/resolve_casanova" element={<Navigate to="/loja-resolve" replace />} />
+      <Route path="/resolve-guimaraes" element={<Navigate to="/loja-resolve" replace />} />
+      <Route path="/resolve_guimaraes" element={<Navigate to="/loja-resolve" replace />} />
       <Route
         path="/resolve/parceiro"
         element={
@@ -1143,7 +1143,7 @@ export function App() {
           }
         />
         <Route
-          path="casito"
+          path="guimaraes"
           element={
             <Suspense fallback={espera}>
               <AtendimentoIaSuperHumana />
@@ -1353,8 +1353,8 @@ export function App() {
         />
         <Route path="loja" element={<Navigate to="/plataforma/loja-resolve" replace />} />
         <Route path="loja-publica" element={<Navigate to="/plataforma/loja-resolve" replace />} />
-        <Route path="resolve-casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
-        <Route path="resolve_casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve-guimaraes" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve_guimaraes" element={<Navigate to="/plataforma/loja-resolve" replace />} />
         <Route
           path="resolve/parceiro"
           element={

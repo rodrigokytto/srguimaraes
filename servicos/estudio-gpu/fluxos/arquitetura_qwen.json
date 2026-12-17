@@ -110,7 +110,7 @@
       "class_type": "SaveImage",
       "inputs": {
         "images": ["13", 0],
-        "filename_prefix": "casanova/perspectiva"
+        "filename_prefix": "guimaraes/perspectiva"
       }
     }
   },

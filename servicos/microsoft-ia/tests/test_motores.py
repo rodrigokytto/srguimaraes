@@ -3,8 +3,8 @@ import unittest
 from motores import executar_equipe, indexar, consultar, validar_entrada, resolver_citacoes, configuracao
 
 DOCS = [
-    {"id": "mercado", "titulo": "Mercado imobiliário", "texto": "Casa Nova Imóveis atua em Tangará da Serra. Tangará da Serra tem 524 anúncios no radar. Casa Nova Imóveis usa o radar para revisão comercial. 423 anúncios têm menos de três comparáveis. Não são vendas comprovadas.", "fonte": "Radar autorizado da plataforma"},
-    {"id": "economia", "titulo": "Contexto econômico", "texto": "O Banco Central publica a meta Selic. A meta Selic é referência anual de juros para análises de Casa Nova Imóveis em Tangará da Serra. A Selic não é taxa contratada e não aprova financiamento.", "fonte": "Banco Central SGS432"},
+    {"id": "mercado", "titulo": "Mercado imobiliário", "texto": "Guimarães Imóveis atua em Tangará da Serra. Tangará da Serra tem 524 anúncios no radar. Guimarães Imóveis usa o radar para revisão comercial. 423 anúncios têm menos de três comparáveis. Não são vendas comprovadas.", "fonte": "Radar autorizado da plataforma"},
+    {"id": "economia", "titulo": "Contexto econômico", "texto": "O Banco Central publica a meta Selic. A meta Selic é referência anual de juros para análises de Guimarães Imóveis em Tangará da Serra. A Selic não é taxa contratada e não aprova financiamento.", "fonte": "Banco Central SGS432"},
 ]
 class Motores(unittest.IsolatedAsyncioTestCase):
     def test_pipeline_oferecido_usa_extracao_llm_sem_nlp(self):
@@ -51,13 +51,13 @@ class Motores(unittest.IsolatedAsyncioTestCase):
             prompts.append(prompt)
             baixo = prompt.lower()
             if formato:
-                return json.dumps({"title":"Casa Nova em Tangará", "summary":"Radar imobiliário autorizado.", "rating":1.0, "rating_explanation":"Base limitada.", "findings":[{"summary":"Radar autorizado", "explanation":"Casa Nova atua em Tangará [Data: Entities (0, 1); Relationships (0)]."}]})
+                return json.dumps({"title":"Guimarães em Tangará", "summary":"Radar imobiliário autorizado.", "rating":1.0, "rating_explanation":"Base limitada.", "findings":[{"summary":"Radar autorizado", "explanation":"Guimarães atua em Tangará [Data: Entities (0, 1); Relationships (0)]."}]})
             if "points" in baixo and "json" in baixo:
                 return json.dumps({"points":[{"description":"O radar contém anúncios para revisão [Data: Reports (0)].", "score":80}]})
             if "-real data-" in baixo or "entity_types" in baixo or "entity_name" in baixo:
-                return '("entity"<|>"CASA NOVA"<|>"organization"<|>"Empresa que atua em Tangará")##("entity"<|>"TANGARÁ"<|>"geo"<|>"Cidade com anúncios")##("relationship"<|>"CASA NOVA"<|>"TANGARÁ"<|>"Empresa atua na cidade"<|>8)<|COMPLETE|>'
+                return '("entity"<|>"GUIMARÃES"<|>"organization"<|>"Empresa que atua em Tangará")##("entity"<|>"TANGARÁ"<|>"geo"<|>"Cidade com anúncios")##("relationship"<|>"GUIMARÃES"<|>"TANGARÁ"<|>"Empresa atua na cidade"<|>8)<|COMPLETE|>'
             if "json" in baixo and "findings" in baixo:
-                return json.dumps({"title":"Casa Nova em Tangará", "summary":"Radar imobiliário autorizado.", "rating":1.0, "rating_explanation":"Base limitada.", "findings":[{"summary":"Radar autorizado", "explanation":"Casa Nova atua em Tangará [Data: Entities (0, 1); Relationships (0)]."}]})
+                return json.dumps({"title":"Guimarães em Tangará", "summary":"Radar imobiliário autorizado.", "rating":1.0, "rating_explanation":"Base limitada.", "findings":[{"summary":"Radar autorizado", "explanation":"Guimarães atua em Tangará [Data: Entities (0, 1); Relationships (0)]."}]})
             return "O radar contém anúncios para revisão [Data: Reports (0)]."
         indice = await indexar(DOCS, modelo)
         self.assertTrue(indice["artefatos"])

@@ -28,7 +28,7 @@ describe("fretes comerciais da loja", () => {
   });
   it("sem faixa não assume frete gratuito nem busca geolocalização fictícia", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ fretes: [] })));
-    await expect(cotarFreteResolve("casanova", "Centro", "", 10000, undefined, fetcher)).resolves.toMatchObject({
+    await expect(cotarFreteResolve("guimaraes", "Centro", "", 10000, undefined, fetcher)).resolves.toMatchObject({
       disponivel: false,
       valorFreteCentavos: null,
       simulacao: true,
@@ -44,7 +44,7 @@ describe("fretes comerciais da loja", () => {
           JSON.stringify({ disponivel: true, valorFreteCentavos: 0, simulacao: true, freteId: frete.id, versao: 1 }),
         ),
       );
-    await expect(cotarFreteResolve("casanova", "Centro", "", 10000, undefined, fetcher)).resolves.toMatchObject({
+    await expect(cotarFreteResolve("guimaraes", "Centro", "", 10000, undefined, fetcher)).resolves.toMatchObject({
       valorFreteCentavos: 0,
     });
     expect(JSON.parse(String(fetcher.mock.calls[1]![1]?.body))).toEqual({
@@ -64,7 +64,7 @@ describe("fretes comerciais da loja", () => {
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ disponivel: true, valorFreteCentavos: 1200, simulacao: true })),
       );
-    await cotarFreteResolve("casanova", "Outro bairro", "78300-060", 10000, undefined, fetcher);
+    await cotarFreteResolve("guimaraes", "Outro bairro", "78300-060", 10000, undefined, fetcher);
     expect(JSON.parse(String(fetcher.mock.calls[1]![1]?.body)).cep).toBe("78300060");
   });
 });

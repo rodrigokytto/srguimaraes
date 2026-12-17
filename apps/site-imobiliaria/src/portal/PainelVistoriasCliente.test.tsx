@@ -27,7 +27,7 @@ describe("Área do Cliente · vistorias", () => {
   });
 
   it("não anuncia IA, ICP-Brasil ou assinatura avançada", () => {
-    expect(fonte).not.toMatch(/Casito IA|com IA|por IA|visão IA|Visão Computacional/);
+    expect(fonte).not.toMatch(/Guimaraes IA|com IA|por IA|visão IA|Visão Computacional/);
     expect(fonte).not.toMatch(/SELO DIGITAL ICP-BRASIL|Homologad/);
     // O1 (validação 03/12): sem "pericial" nem classificação jurídica "automática" apresentada como decisão.
     expect(fonte).not.toMatch(/[Pp]ericial|Classificação Jurídica Automática|classificação automática da Lei/);

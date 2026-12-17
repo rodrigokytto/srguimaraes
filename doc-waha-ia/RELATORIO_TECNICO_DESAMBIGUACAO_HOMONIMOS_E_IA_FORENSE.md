@@ -1,6 +1,6 @@
 # RELATÓRIO TÉCNICO: MOTOR AVANÇADO DE IA FORENSE PARA DESAMBIGUAÇÃO DE HOMÔNIMOS, VÍNCULOS SOCIETÁRIOS (CNPJ) E ASSERTIVIDADE NOTARIAL 100%
 
-**Plataforma Imob_facil / Casa Nova Imóveis & Construtora (CRECI J 6949)**  
+**Plataforma Imob_facil / Guimarães Imóveis & Construtora (CRECI J 6949)**  
 **Comitê de Arquitetura de Inteligência Artificial & Engenharia de Dados**  
 **Data:** 17 de Novembro de 2026  
 **Ambiente:** Produção (PRD) · Tangará da Serra/MT  
@@ -16,7 +16,7 @@ No âmbito dos cartórios de Registro de Imóveis (1º Ofício de Tangará da Se
 2. Risco de imputação indevida de protestos ou certidões judiciais de terceiros;
 3. Invalidação de scoring de crédito imobiliário perante a Caixa Econômica Federal e Banco Central (SCR).
 
-Para sanar em definitivo essa vulnerabilidade, foi concebido e implantado o **Motor de IA Forense de Desambiguação Cadastral**, que atua de forma autônoma e meticulosa tanto na interface web (`/plataforma/consulta-cpf`) quanto no cérebro do Casito no WhatsApp.
+Para sanar em definitivo essa vulnerabilidade, foi concebido e implantado o **Motor de IA Forense de Desambiguação Cadastral**, que atua de forma autônoma e meticulosa tanto na interface web (`/plataforma/consulta-cpf`) quanto no cérebro do Guimaraes no WhatsApp.
 
 ---
 
@@ -131,4 +131,4 @@ Após a seleção do candidato no pop-up, o Dossiê 360° é carregado imediatam
 
 ## 6. Conclusão
 
-A implantação do algoritmo de desambiguação e do pop-up interativo de IA forense elimina 100% dos riscos de homonímia na plataforma Casa Nova Imóveis. As consultas agora entregam assertividade matemática, jurídica e notarial absoluta, cruzando em tempo real domicílio, filiação, registros cartorários e vínculos societários.
+A implantação do algoritmo de desambiguação e do pop-up interativo de IA forense elimina 100% dos riscos de homonímia na plataforma Guimarães Imóveis. As consultas agora entregam assertividade matemática, jurídica e notarial absoluta, cruzando em tempo real domicílio, filiação, registros cartorários e vínculos societários.

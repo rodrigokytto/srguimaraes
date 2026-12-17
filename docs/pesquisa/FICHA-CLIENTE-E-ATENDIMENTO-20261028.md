@@ -1,4 +1,4 @@
-# Casa Nova: ficha do cliente, captação e atendimento
+# Guimarães: ficha do cliente, captação e atendimento
 
 Data: 28/10/2026. Escopo: análise dos modelos enviados e do código existente. Este documento é uma proposta operacional; não comprova implantação de novos campos nem contém clientes reais.
 
@@ -76,7 +76,7 @@ Checklist por documento: não solicitado / solicitado / recebido / em conferênc
 4. Separar resultado em compatível para conferência, informação insuficiente e incompatível. Ausência de dados não equivale a atendimento do requisito.
 5. Na locação, calcular custo total apenas com encargos conhecidos e periodicidade clara. Se faltar IPTU/condomínio, sinalizar total incompleto. Não apresentar aluguel como custo final.
 6. Apresentar poucas opções com motivos, ressalvas e data. Para opção aproximada, explicar a diferença e pedir ao cliente se aceita revisar o requisito; não alterar sua ficha silenciosamente.
-7. Sem opção própria, gerar tarefa de captação pelo perfil. Consultar referências públicas externas em fluxo separado, identificando origem, data e necessidade de conferir disponibilidade e possibilidade de parceria. Anúncio de terceiro não é estoque da Casa Nova.
+7. Sem opção própria, gerar tarefa de captação pelo perfil. Consultar referências públicas externas em fluxo separado, identificando origem, data e necessidade de conferir disponibilidade e possibilidade de parceria. Anúncio de terceiro não é estoque da Guimarães.
 8. Preparar rascunho para revisão, registrar retorno e agendar visita. Integração de envio exige canal configurado e autorização correspondente; rascunho não comprova mensagem enviada.
 9. Registrar proposta, negociação e resultado. Ao recusar, guardar motivo estruturado: preço, região, características, documentação, prazo, indisponibilidade ou outro informado.
 10. Reavaliar demandas ativas quando entrar imóvel, mudar preço, houver retorno ou vencer próxima ação. Evitar notificações duplicadas e encerrar acompanhamento quando suspenso/concluído.

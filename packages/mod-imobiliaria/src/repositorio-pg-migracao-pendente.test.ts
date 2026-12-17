@@ -3,7 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { RepositorioPostgres } from "./repositorio-pg.ts";
 import { STATUS_VISIVEIS } from "./tipos.ts";
 
@@ -27,18 +27,18 @@ describe("repositório Postgres sem a migração 0007", () => {
     ])
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
-    await repo.salvarSite(siteCasaNova());
+    await repo.salvarSite(siteGuimaraes());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
   }, 30000);
 
   it("lista, abre e grava imóveis sem as colunas de IA", async () => {
-    const lista = await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, STATUS_VISIVEIS);
+    const lista = await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, STATUS_VISIVEIS);
     expect(lista.length).toBeGreaterThan(0);
     const primeiro = lista[0]!;
     expect(primeiro.embedding).toBeUndefined();
     expect(primeiro.analiseFotos).toBeUndefined();
 
-    const porChave = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, primeiro.slug);
+    const porChave = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, primeiro.slug);
     expect(porChave?.id).toBe(primeiro.id);
     expect((await repo.obterImovel(DEMO_TENANT, primeiro.id))?.id).toBe(primeiro.id);
 

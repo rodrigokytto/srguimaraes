@@ -1,10 +1,10 @@
-# Projetos públicos para inteligência e automação do NossaCasa
+# Projetos públicos para inteligência e automação do NossaGuimaraes
 
-A próxima ampliação deve conectar documentos, dados autorizados, decisão e execução ao sistema existente. A seleção abaixo prioriza leitura de documentos, busca com fontes, agentes que retomam tarefas e acompanhamento de resultados. Não há um repositório que entregue sozinho as regras imobiliárias, financeiras e fiscais do NossaCasa.
+A próxima ampliação deve conectar documentos, dados autorizados, decisão e execução ao sistema existente. A seleção abaixo prioriza leitura de documentos, busca com fontes, agentes que retomam tarefas e acompanhamento de resultados. Não há um repositório que entregue sozinho as regras imobiliárias, financeiras e fiscais do NossaGuimaraes.
 
 ## Regra de origem do código
 
-Por instrução do usuário em 26/10/2026, usar somente repositórios públicos. Todo candidato deve ter código acessível publicamente e licença compatível com a política do projeto. Antes da instalação, conferir o pacote distribuído, versão escolhida e dependências transitivas; para IA, conferir também as licenças dos pesos e modelos utilizados. Partes Enterprise ou fechadas ficam fora da adoção. Essa regra trata da origem dos componentes e não autoriza publicar o código ou os dados do NossaCasa.
+Por instrução do usuário em 26/10/2026, usar somente repositórios públicos. Todo candidato deve ter código acessível publicamente e licença compatível com a política do projeto. Antes da instalação, conferir o pacote distribuído, versão escolhida e dependências transitivas; para IA, conferir também as licenças dos pesos e modelos utilizados. Partes Enterprise ou fechadas ficam fora da adoção. Essa regra trata da origem dos componentes e não autoriza publicar o código ou os dados do NossaGuimaraes.
 
 ## Base atual e primeira prioridade
 
@@ -14,7 +14,7 @@ Na triagem, a memória de aprendizados e os registros de uso ficavam somente no 
 
 ## Seleção principal
 
-| Projeto e licença lida | Aplicação no NossaCasa | Integração proposta e critério para avançar |
+| Projeto e licença lida | Aplicação no NossaGuimaraes | Integração proposta e critério para avançar |
 | --- | --- | --- |
 | [pgvector](https://github.com/pgvector/pgvector), PostgreSQL | Encontrar trechos de contratos, documentos e procedimentos por significado | Aproveitar Postgres e os serviços de embeddings já previstos. Criar ingestão e consulta por serviço autorizado, com fonte, versão do documento e filtro de tenant/empresa antes de retornar resultados. Verificar extensão efetivamente instalada. |
 | [Docling](https://github.com/docling-project/docling), MIT no código | Extrair texto e tabelas de contratos, comprovantes e PDFs | Serviço separado recebe arquivo privado, devolve campos com página de origem e exige revisão para dados usados em emissão/pagamento. Testar documentos em português; pesos e modelos têm licenças independentes. |
@@ -31,7 +31,7 @@ As escolhas e a ordem são uma proposta de integração para o nosso código. As
 | --- | --- | --- |
 | [Splink](https://github.com/moj-analytical-services/splink), MIT | Sugerir cadastros duplicados e vínculos entre pessoas | Revisão antes de unir cadastros, preservar origem e permitir desfazer. Não usar dados da receita oftalmológica nem ultrapassar os consentimentos do grupo. |
 | [StatsForecast](https://github.com/Nixtla/statsforecast), Apache-2.0 | Prever recebimentos, demanda e volume de atendimento | Primeiro medir qualidade e histórico dos dados. Comparar com previsão simples, separar empresas e apresentar intervalo/erro; não anunciar previsão de inadimplência individual como capacidade deste pacote. |
-| [OR-Tools](https://github.com/google/or-tools), Apache-2.0 | Distribuir leads e montar agendas com capacidade, horários e deslocamento | Regras e restrições são próprias do NossaCasa. Comparar sugestões com a operação e manter limites de contato, consentimento e disponibilidade. |
+| [OR-Tools](https://github.com/google/or-tools), Apache-2.0 | Distribuir leads e montar agendas com capacidade, horários e deslocamento | Regras e restrições são próprias do NossaGuimaraes. Comparar sugestões com a operação e manter limites de contato, consentimento e disponibilidade. |
 | [Node-RED](https://github.com/node-red/node-red), Apache-2.0 | Editor visual para integrações e eventos | Opcional depois do piloto. Fluxos chamam APIs autorizadas; o editor administrativo não deve ser exposto a clientes nem ter acesso irrestrito ao banco. Nós de terceiros exigem análise própria. |
 | [Temporal TypeScript](https://github.com/temporalio/sdk-typescript), MIT | Coordenar processos que aguardam eventos por dias, como dossiês e financiamento | Adiar até haver processo que justifique servidor e workers próprios. Escolher responsabilidades sem duplicar pg-boss e o motor atual. A licença conferida aqui é do SDK; servidor, distribuição e extensões devem ser verificados à parte. |
 

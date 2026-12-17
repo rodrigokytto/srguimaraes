@@ -13,7 +13,7 @@ main:
     - token:
         call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
         args:
-          secret_id: casanova-agendador-token
+          secret_id: guimaraes-agendador-token
           project_id: ${projeto}
         result: token
     - fontes:

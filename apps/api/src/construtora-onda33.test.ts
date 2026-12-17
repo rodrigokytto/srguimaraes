@@ -90,7 +90,7 @@ describe("Construtora & Engenharia - Onda v33", () => {
     expect(body.calculoReajusteIncc.variacaoInccAcumuladaPct).toBeCloseTo(5.173, 2);
   });
 
-  it("5. Deve atender dúvidas de lançamentos com Casito Construtora via WAHA", async () => {
+  it("5. Deve atender dúvidas de lançamentos com Guimaraes Construtora via WAHA", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
@@ -107,7 +107,7 @@ describe("Construtora & Engenharia - Onda v33", () => {
     const body = resp.json();
     expect(body.ok).toBe(true);
     expect(body.canal).toContain("WAHA");
-    expect(body.respostaGeradaWhatsApp).toContain("Casito");
+    expect(body.respostaGeradaWhatsApp).toContain("Guimaraes");
     expect(body.respostaGeradaWhatsApp).toContain("Tangará das Palmeiras");
   });
 

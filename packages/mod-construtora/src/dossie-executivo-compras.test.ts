@@ -3,7 +3,7 @@ import {
   extrairRequisicaoPorVozOuTextoIa,
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
-  obterCurvaSObrasCasaNova,
+  obterCurvaSObrasGuimaraes,
 } from "./dossie-executivo-compras.ts";
 
 describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
@@ -38,15 +38,15 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
   });
 
   it("curva S sem obra fixa: vem dos indicadores reais de cada obra", () => {
-    expect(obterCurvaSObrasCasaNova()).toEqual([]);
+    expect(obterCurvaSObrasGuimaraes()).toEqual([]);
   });
 
   it("gera HTML completo e formatado do Dossiê Executivo de Compras & TCO", () => {
-    const obras = obterCurvaSObrasCasaNova();
+    const obras = obterCurvaSObrasGuimaraes();
     const html = gerarDossieExecutivoHtml({
       periodo: "Novembro / 2026",
       dataGeracao: "10/11/2026",
-      responsavelEmissao: "Agente Comprador IA · Casa Nova",
+      responsavelEmissao: "Agente Comprador IA · Guimarães",
       economiaTcoTotal: 24890.0,
       economiaTcoPercentual: 15.8,
       retencoesTecnicasTotal: 3650.0,
@@ -86,12 +86,12 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
     expect(html).toContain("15.8% vs Tabela Balcão");
     expect(html).toContain("Distribuidora Regional Tangará");
     expect(html).toContain("MED-2026-0042");
-    expect(html).toContain("Plataforma Casa Nova · Dossiê de Compras");
+    expect(html).toContain("Plataforma Guimarães · Dossiê de Compras");
     expect(html).not.toContain("7f8a19c...b02c");
   });
 
   it("gera mensagem de WhatsApp formatada com indicadores executivos", () => {
-    const obras = obterCurvaSObrasCasaNova();
+    const obras = obterCurvaSObrasGuimaraes();
     const msg = gerarMensagemWhatsAppDossie({
       periodo: "Novembro / 2026",
       dataGeracao: "10/11/2026",
@@ -120,6 +120,6 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
 
     expect(msg).toContain("DOSSIÊ EXECUTIVO DE COMPRAS & TCO");
     expect(msg).toContain("R$ 24.890,00");
-    expect(msg).toContain("https://nossacasa.kytto.com.br");
+    expect(msg).toContain("https://nossaguimaraes.kytto.com.br");
   });
 });

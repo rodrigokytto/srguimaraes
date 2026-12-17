@@ -10,7 +10,7 @@ import {
   validarPassagemEtapa,
 } from "../lib/crmMetadados";
 
-describe("CRM & Funil Casa Nova - Melhorias Executivas", () => {
+describe("CRM & Funil Guimarães Construtora - Melhorias Executivas", () => {
   it("deve mapear os motivos estruturados de perda e recuperar o rótulo legível", () => {
     expect(MOTIVOS_PERDA.length).toBeGreaterThanOrEqual(8);
     expect(obterLabelMotivoPerda("preco_alto")).toContain("Preço fora do orçamento");

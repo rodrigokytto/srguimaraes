@@ -20,9 +20,9 @@
 set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
-SERVICO=casanova-teste
-FLUXO=casanova-mercado
-AGENDA=casanova-mercado
+SERVICO=guimaraes-teste
+FLUXO=guimaraes-mercado
+AGENDA=guimaraes-mercado
 HORARIO="40 6 * * *" # 6h40 em Cuiabá, depois do radar de leilões (6h20)
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 G=(--project="$PROJETO" --region="$REGIAO")
@@ -112,9 +112,9 @@ waha)
     fi
     CHAVE_REF="${REF}:latest"
   else
-    segredo_digitado casanova-waha-chave "Chave da API do WAHA (X-Api-Key)"
-    existe casanova-waha-chave || { echo "Sem chave do WAHA: nada alterado." >&2; exit 2; }
-    CHAVE_REF=casanova-waha-chave:latest
+    segredo_digitado guimaraes-waha-chave "Chave da API do WAHA (X-Api-Key)"
+    existe guimaraes-waha-chave || { echo "Sem chave do WAHA: nada alterado." >&2; exit 2; }
+    CHAVE_REF=guimaraes-waha-chave:latest
   fi
   gcloud run services update "$SERVICO" "${G[@]}" --quiet \
     --update-env-vars="WAHA_URL=${WAHA_URL%/},WAHA_SESSAO=${SESSAO}" \
@@ -126,16 +126,16 @@ waha)
 equipe)
   conta_servico
   echo "Quem recebe os avisos do radar (só a equipe). Separe por vírgula."
-  segredo_digitado casanova-equipe-emails "E-mails da equipe"
-  segredo_digitado casanova-equipe-whatsapp "WhatsApp da equipe com DDI e DDD (ex.: 5565...)"
+  segredo_digitado guimaraes-equipe-emails "E-mails da equipe"
+  segredo_digitado guimaraes-equipe-whatsapp "WhatsApp da equipe com DDI e DDD (ex.: 5565...)"
   read -r -p "Servidor SMTP [smtp.gmail.com]: " SMTP_HOST
   SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
   read -r -p "Remetente (conta que envia, ex.: radar@empresa.com.br): " REMETENTE
-  segredo_digitado casanova-smtp-usuario "Usuário SMTP (normalmente o remetente)"
-  segredo_digitado casanova-smtp-senha "Senha de app do SMTP"
+  segredo_digitado guimaraes-smtp-usuario "Usuário SMTP (normalmente o remetente)"
+  segredo_digitado guimaraes-smtp-senha "Senha de app do SMTP"
   SEG="" # texto, não array: o bash 3.2 do macOS reclama de array vazio com set -u
-  for par in EQUIPE_EMAILS=casanova-equipe-emails EQUIPE_WHATSAPP=casanova-equipe-whatsapp \
-    SMTP_USUARIO=casanova-smtp-usuario SMTP_SENHA=casanova-smtp-senha; do
+  for par in EQUIPE_EMAILS=guimaraes-equipe-emails EQUIPE_WHATSAPP=guimaraes-equipe-whatsapp \
+    SMTP_USUARIO=guimaraes-smtp-usuario SMTP_SENHA=guimaraes-smtp-senha; do
     if existe "${par#*=}"; then SEG="${SEG:+$SEG,}${par}:latest"; fi
   done
   ENV="SMTP_HOST=${SMTP_HOST},SMTP_PORTA=465"
@@ -158,7 +158,7 @@ ligar)
     --role=roles/workflows.invoker --condition=None >/dev/null
   gcloud projects add-iam-policy-binding "$PROJETO" --member="serviceAccount:${CONTA}" \
     --role=roles/logging.logWriter --condition=None >/dev/null
-  gcloud secrets add-iam-policy-binding casanova-agendador-token --project="$PROJETO" \
+  gcloud secrets add-iam-policy-binding guimaraes-agendador-token --project="$PROJETO" \
     --member="serviceAccount:${CONTA}" --role=roles/secretmanager.secretAccessor >/dev/null
   gcloud workflows deploy "$FLUXO" "${G[@]}" --source="$AQUI/mercado-diario.workflow.yaml" \
     --service-account="$CONTA" --call-log-level=log-none >/dev/null

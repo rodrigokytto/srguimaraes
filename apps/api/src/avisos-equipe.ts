@@ -134,7 +134,7 @@ export function removerDadosPessoaisTextoAlerta(texto: string): string {
 /** Cofre simples: AES-256-GCM, chave derivada (HKDF) de um segredo do serviço. */
 export function criarCofre(segredo: string | undefined, finalidade = "avisos-equipe") {
   const chave =
-    segredo && segredo.length >= 16 ? Buffer.from(hkdfSync("sha256", segredo, "casanova", finalidade, 32)) : null;
+    segredo && segredo.length >= 16 ? Buffer.from(hkdfSync("sha256", segredo, "guimaraes", finalidade, 32)) : null;
   return {
     disponivel: !!chave,
     cifrar(texto: string) {

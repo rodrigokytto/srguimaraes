@@ -74,7 +74,7 @@ export function gerarCompromissosIcs(
   const linhas = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Casa Nova//Agenda do Corretor//PT-BR",
+    "PRODID:-//Guimarães Construtora//Agenda do Corretor//PT-BR",
     "CALSCALE:GREGORIAN",
   ];
   for (const i of itens) {

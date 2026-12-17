@@ -11,6 +11,6 @@ export default defineConfig({
     { name: "estudio-celular", use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
   webServer: (portal.webServer as { env: Record<string, string>; [key: string]: unknown }[]).map((s, i) =>
-    i === 0 ? { ...s, env: { ...s.env, ESTUDIO_DIR: `/tmp/nossacasa-estudio-e2e-${process.pid}` } } : s,
+    i === 0 ? { ...s, env: { ...s.env, ESTUDIO_DIR: `/tmp/nossaguimaraes-estudio-e2e-${process.pid}` } } : s,
   ),
 });

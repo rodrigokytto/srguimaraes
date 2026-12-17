@@ -5,7 +5,7 @@ from producao import validar_manifesto, planejar, legendas_producao
 
 class ProducaoTest(unittest.TestCase):
     def base(self):
-        return {'id':'11111111-1111-4111-8111-111111111111','duracao':23,'formato':'vertical','fontes':[{'chave':'/'.join(['22222222-2222-4222-8222-222222222222']*4),'legenda':'Fachada'}],'marca':{'nome':'Casa Nova','cor':'#154c3a','chamada':'Seu sonho tem endereço.'}}
+        return {'id':'11111111-1111-4111-8111-111111111111','duracao':23,'formato':'vertical','fontes':[{'chave':'/'.join(['22222222-2222-4222-8222-222222222222']*4),'legenda':'Fachada'}],'marca':{'nome':'Guimarães','cor':'#154c3a','chamada':'Seu sonho tem endereço.'}}
     def test_roteiro_respeita_tempo_e_clipes(self):
         for duracao in [20,23,47,120]:
             m=self.base();m['duracao']=duracao

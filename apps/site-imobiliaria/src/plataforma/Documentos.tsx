@@ -774,12 +774,12 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
   const lista = useCarregar(() => api.documentos.envelopes.listar.query({}), []);
   const [carimbando, setCarimbando] = useState<string | null>(null);
 
-  const [titulo, setTitulo] = useState("Contrato de Fornecimento e Empreitada - Construtora Casa Nova");
-  const [empresaNome, setEmpresaNome] = useState("Construtora Casa Nova");
+  const [titulo, setTitulo] = useState("Contrato de Fornecimento e Empreitada - Construtora Guimarães Construtora");
+  const [empresaNome, setEmpresaNome] = useState("Construtora Guimarães Construtora");
   const [ordem, setOrdem] = useState<"paralela" | "sequencial">("paralela");
   const [prazoDias, setPrazoDias] = useState(15);
   const [textoContrato, setTextoContrato] = useState(
-    "INSTRUMENTO PARTICULAR DE FORNECIMENTO E EMPREITADA\n\nCLÁUSULA PRIMEIRA - DO OBJETO\nConstitui objeto do presente instrumento o fornecimento de materiais certificados ABNT/SINAPI-MT e execução técnica para obras da Construtora Casa Nova em Tangará da Serra - MT.\n\nCLÁUSULA SEGUNDA - DA GARANTIA LEGAL (ART. 618 DO CÓDIGO CIVIL)\nA CONTRATADA responde irredutivelmente pelo prazo de 5 (cinco) anos pela solidez e segurança do fornecimento e aplicação, com retenção técnica caucionária de 5% (cinco por cento).\n\nCLÁUSULA TERCEIRA - DO FORO E ASSINATURA ELETRÔNICA\nAs partes reconhecem a plena validade jurídica da Assinatura Eletrônica Própria da plataforma Casa Nova, nos termos da Lei nº 14.063/2020 e MP 2.200-2/2001, elegendo o Foro da Comarca de Tangará da Serra - MT.",
+    "INSTRUMENTO PARTICULAR DE FORNECIMENTO E EMPREITADA\n\nCLÁUSULA PRIMEIRA - DO OBJETO\nConstitui objeto do presente instrumento o fornecimento de materiais certificados ABNT/SINAPI-MT e execução técnica para obras da Construtora Guimarães Construtora em Tangará da Serra - MT.\n\nCLÁUSULA SEGUNDA - DA GARANTIA LEGAL (ART. 618 DO CÓDIGO CIVIL)\nA CONTRATADA responde irredutivelmente pelo prazo de 5 (cinco) anos pela solidez e segurança do fornecimento e aplicação, com retenção técnica caucionária de 5% (cinco por cento).\n\nCLÁUSULA TERCEIRA - DO FORO E ASSINATURA ELETRÔNICA\nAs partes reconhecem a plena validade jurídica da Assinatura Eletrônica Própria da plataforma Guimarães Construtora, nos termos da Lei nº 14.063/2020 e MP 2.200-2/2001, elegendo o Foro da Comarca de Tangará da Serra - MT.",
   );
   const [signatarios, setSignatarios] = useState<
     Array<{ id: string; nome: string; cpf: string; papel: string; canal: "presencial" | "email"; email: string }>
@@ -927,8 +927,8 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
               <label>
                 Unidade Emissora (Cabeçalho e Chancela PDF)
                 <select value={empresaNome} onChange={(e) => setEmpresaNome(e.target.value)}>
-                  <option value="Construtora Casa Nova">Construtora Casa Nova</option>
-                  <option value="Casa Nova Imóveis">Casa Nova Imóveis (CRECI J 6949)</option>
+                  <option value="Construtora Guimarães Construtora">Construtora Guimarães Construtora</option>
+                  <option value="Guimarães Construtora">Guimarães Construtora (CRECI J 6949)</option>
                 </select>
               </label>
               <label>

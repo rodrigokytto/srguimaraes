@@ -8,7 +8,7 @@ import { conectar } from "../packages/db/src/conexao.ts";
 
 const raiz = resolve(import.meta.dirname, ".."),
   bindir = process.env.PG_BINDIR ?? execFileSync("pg_config", ["--bindir"], { encoding: "utf8" }).trim(),
-  dir = mkdtempSync("/tmp/casanova-historico-"),
+  dir = mkdtempSync("/tmp/guimaraes-historico-"),
   socket = join(dir, "socket"),
   dados = join(dir, "dados"),
   relatorio = process.argv[2];
@@ -97,7 +97,7 @@ try {
       JSON.stringify({ historico: [{ em: "2026-10-22T12:00:00Z", preco: 100000 }], preco: 100000 }),
     ],
   );
-  const mercadoJaMigrado = historico.some((m) => m.nome === "leiloes/0006_mercado_casanova_rls.sql");
+  const mercadoJaMigrado = historico.some((m) => m.nome === "leiloes/0006_mercado_guimaraes_rls.sql");
   if (mercadoJaMigrado)
     await pool.query(
       "insert into leiloes.registro(tenant_id,tipo,id,empresa_id,payload) select tenant_id,tipo,id,empresa_id,payload from integracoes.registro where id='ensaio-contrato'",

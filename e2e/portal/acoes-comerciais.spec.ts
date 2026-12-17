@@ -8,7 +8,7 @@ test("fila comercial: lead local chega, decisão é auditada e pausa preserva a 
   if (!baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname))
     throw Error("Este teste só aceita instância local isolada.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -28,7 +28,7 @@ test("fila comercial: lead local chega, decisão é auditada e pausa preserva a 
 
   const novo = await request.post("/trpc/imobiliaria.publico.enviarPedido", {
     data: {
-      site: "casanova",
+      site: "guimaraes",
       tipo: "contato",
       nome: "Cliente Teste UX",
       telefone: "(65) 99999-0000",
@@ -39,7 +39,7 @@ test("fila comercial: lead local chega, decisão é auditada e pausa preserva a 
   expect(novo.ok()).toBe(true);
   const protocolo = (await novo.json()).result.data.protocolo;
   const lista = await request.get(
-    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
+    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes" }))}`,
     { headers },
   );
   expect(lista.ok()).toBe(true);

@@ -127,13 +127,13 @@ else:
 
 # 2. Atualizar cabeçalho executivo (removendo T-Rex e colocando os logos oficiais de cada empresa)
 antigo_header = """      {/* Topo Executivo com Seletor de Empresa */}
-      {/* Topo Executivo com Seletor de Empresa e Logo Oficial do Casito */}
+      {/* Topo Executivo com Seletor de Empresa e Logo Oficial do Guimaraes */}
       <header className="wa-fila-topo">
         <div className="wa-fila-topo-titulo">
-          {empresaSelecionada === "casanova" ? (
+          {empresaSelecionada === "guimaraes" ? (
             <img
-              src="/mascote_casito_azul_casa_nova.png"
-              alt="Casito Mascote Oficial"
+              src="/mascote_guimaraes_azul_guimaraes.png"
+              alt="Guimaraes Mascote Oficial"
               style={{
                 width: "46px",
                 height: "46px",
@@ -147,18 +147,18 @@ antigo_header = """      {/* Topo Executivo com Seletor de Empresa */}
           )}
           <div>
             <h1>
-              {empresaSelecionada === "casanova"
-                ? "Fila de Atendimento WhatsApp · Casito (Casa Nova Imóveis)"
+              {empresaSelecionada === "guimaraes"
+                ? "Fila de Atendimento WhatsApp · Guimaraes (Guimarães Imóveis)"
                 : empresaSelecionada === "construtora"
-                  ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
-                  : "Fila de Atendimento WhatsApp · Resolve Casa Nova"}
+                  ? "Fila de Atendimento WhatsApp · Construtora Guimarães"
+                  : "Fila de Atendimento WhatsApp · Resolve Guimarães"}
             </h1>
             <p>
-              {empresaSelecionada === "casanova"
-                ? "Fila Humana com Takeover Atômico & Inteligência Casito (Casa Nova Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
+              {empresaSelecionada === "guimaraes"
+                ? "Fila Humana com Takeover Atômico & Inteligência Guimaraes (Guimarães Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
                 : empresaSelecionada === "construtora"
-                  ? "Fila Humana com Takeover Atômico & Inteligência Casito · Obras, Plantas & Terreno + Construção Caixa"
-                  : "Fila Humana com Takeover Atômico & Inteligência Casito · Reformas, Manutenção Predial & Assistência"}
+                  ? "Fila Humana com Takeover Atômico & Inteligência Guimaraes · Obras, Plantas & Terreno + Construção Caixa"
+                  : "Fila Humana com Takeover Atômico & Inteligência Guimaraes · Reformas, Manutenção Predial & Assistência"}
             </p>
           </div>
         </div>
@@ -166,24 +166,24 @@ antigo_header = """      {/* Topo Executivo com Seletor de Empresa */}
           <div className="wa-fila-empresa-tabs" role="tablist" aria-label="Seletor de Empresa">
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "casanova" ? "active" : ""}`}
-              onClick={() => trocarEmpresa("casanova")}
+              className={`wa-fila-empresa-btn empresa-guimaraes ${empresaSelecionada === "guimaraes" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("guimaraes")}
             >
-              🏡 Casa Nova Imóveis (Casito)
+              🏡 Guimarães Imóveis (Guimaraes)
             </button>
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "construtora" ? "active" : ""}`}
+              className={`wa-fila-empresa-btn empresa-guimaraes ${empresaSelecionada === "construtora" ? "active" : ""}`}
               onClick={() => trocarEmpresa("construtora")}
             >
-              🏗️ Casa Nova Construtora
+              🏗️ Guimarães Construtora
             </button>
             <button
               type="button"
               className={`wa-fila-empresa-btn empresa-resolve ${empresaSelecionada === "resolve" ? "active" : ""}`}
               onClick={() => trocarEmpresa("resolve")}
             >
-              🛠️ Resolve Casa Nova
+              🛠️ Resolve Guimarães
             </button>
           </div>
         </div>
@@ -192,10 +192,10 @@ antigo_header = """      {/* Topo Executivo com Seletor de Empresa */}
 novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Visual Oficial */}
       <header className="wa-fila-topo">
         <div className="wa-fila-topo-titulo">
-          {empresaSelecionada === "casanova" ? (
+          {empresaSelecionada === "guimaraes" ? (
             <img
-              src="/mascote_casito_azul_casa_nova.png"
-              alt="Casa Nova Imóveis"
+              src="/mascote_guimaraes_azul_guimaraes.png"
+              alt="Guimarães Imóveis"
               style={{
                 width: "48px",
                 height: "48px",
@@ -209,7 +209,7 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
           ) : empresaSelecionada === "construtora" ? (
             <img
               src="/marcas/construtora-icone.svg"
-              alt="Construtora Casa Nova"
+              alt="Construtora Guimarães"
               style={{
                 width: "48px",
                 height: "48px",
@@ -221,7 +221,7 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
           ) : (
             <img
               src="/marcas/resolve-icone.svg"
-              alt="Resolve Casa Nova"
+              alt="Resolve Guimarães"
               style={{
                 width: "48px",
                 height: "48px",
@@ -233,15 +233,15 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
           )}
           <div>
             <h1>
-              {empresaSelecionada === "casanova"
-                ? "Fila de Atendimento WhatsApp · Casa Nova Imóveis"
+              {empresaSelecionada === "guimaraes"
+                ? "Fila de Atendimento WhatsApp · Guimarães Imóveis"
                 : empresaSelecionada === "construtora"
-                  ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
-                  : "Fila de Atendimento WhatsApp · Resolve Casa Nova"}
+                  ? "Fila de Atendimento WhatsApp · Construtora Guimarães"
+                  : "Fila de Atendimento WhatsApp · Resolve Guimarães"}
             </h1>
             <p>
-              {empresaSelecionada === "casanova"
-                ? "Atendimento Oficial Imobiliária · Inteligência Casito & Equipe (CRECI J 6949)"
+              {empresaSelecionada === "guimaraes"
+                ? "Atendimento Oficial Imobiliária · Inteligência Guimaraes & Equipe (CRECI J 6949)"
                 : empresaSelecionada === "construtora"
                   ? "Atendimento Oficial Engenharia · Obras, Plantas & Terreno + Construção Caixa (CREA-MT)"
                   : "Atendimento Oficial Assistência Técnica · Reformas, Manutenção & Pós-Obra"}
@@ -252,12 +252,12 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
           <div className="wa-fila-empresa-tabs" role="tablist" aria-label="Seletor de Empresa">
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "casanova" ? "active" : ""}`}
-              onClick={() => trocarEmpresa("casanova")}
+              className={`wa-fila-empresa-btn empresa-guimaraes ${empresaSelecionada === "guimaraes" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("guimaraes")}
               style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
             >
-              <img src="/mascote_casito_azul_casa_nova.png" alt="" style={{ width: "20px", height: "20px", objectFit: "contain" }} />
-              Casa Nova Imóveis
+              <img src="/mascote_guimaraes_azul_guimaraes.png" alt="" style={{ width: "20px", height: "20px", objectFit: "contain" }} />
+              Guimarães Imóveis
             </button>
             <button
               type="button"
@@ -266,7 +266,7 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
               style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
             >
               <img src="/marcas/construtora-icone.svg" alt="" style={{ width: "20px", height: "20px", objectFit: "contain" }} />
-              Casa Nova Construtora
+              Guimarães Construtora
             </button>
             <button
               type="button"
@@ -275,7 +275,7 @@ novo_header = """      {/* Topo Executivo com Seletor de Empresa e Identidade Vi
               style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
             >
               <img src="/marcas/resolve-icone.svg" alt="" style={{ width: "20px", height: "20px", objectFit: "contain" }} />
-              Resolve Casa Nova
+              Resolve Guimarães
             </button>
           </div>
         </div>
@@ -289,19 +289,19 @@ else:
 
 # 3. Atualizar título da seção de fila
 antigo_titulo = """            <h2 id="wa-human-queue-title">
-              {empresaSelecionada === "casanova"
-                ? "Conversas do Casito no WhatsApp (Casa Nova Imóveis)"
+              {empresaSelecionada === "guimaraes"
+                ? "Conversas do Guimaraes no WhatsApp (Guimarães Imóveis)"
                 : empresaSelecionada === "construtora"
-                  ? "Conversas do Casito na Construtora Casa Nova"
-                  : "Conversas do Casito na Resolve Casa Nova"}
+                  ? "Conversas do Guimaraes na Construtora Guimarães"
+                  : "Conversas do Guimaraes na Resolve Guimarães"}
             </h2>"""
 
 novo_titulo = """            <h2 id="wa-human-queue-title">
-              {empresaSelecionada === "casanova"
-                ? "Atendimento Oficial WhatsApp · Casa Nova Imóveis"
+              {empresaSelecionada === "guimaraes"
+                ? "Atendimento Oficial WhatsApp · Guimarães Imóveis"
                 : empresaSelecionada === "construtora"
-                  ? "Atendimento Oficial WhatsApp · Construtora Casa Nova"
-                  : "Atendimento Oficial WhatsApp · Resolve Casa Nova"}
+                  ? "Atendimento Oficial WhatsApp · Construtora Guimarães"
+                  : "Atendimento Oficial WhatsApp · Resolve Guimarães"}
             </h2>"""
 
 if antigo_titulo in code:
@@ -325,7 +325,7 @@ antigo_topo_drawer = """                {conversaAberta.status === "ia" ? (
                     type="button"
                     className="c360-btn wa-btn-devolver"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => devolverAoCasito(conversaAberta)}
+                    onClick={() => devolverAoGuimaraes(conversaAberta)}
                   >
                     {"Devolver"}
                   </button>
@@ -367,7 +367,7 @@ novo_topo_drawer = """                <a
                     type="button"
                     className="c360-btn wa-btn-devolver"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => devolverAoCasito(conversaAberta)}
+                    onClick={() => devolverAoGuimaraes(conversaAberta)}
                   >
                     {"Devolver"}
                   </button>

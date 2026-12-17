@@ -7,7 +7,7 @@ import type { AppRouter } from "@plataforma/api/catalogo";
 import type { createTRPCClient } from "@trpc/client";
 import { descobrirImoveis } from "../../../../packages/mod-imobiliaria/src/descoberta.ts";
 import { simularFinanciamento, simularMultiBancos } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
-import { siteGuimaraesConstrutora } from "../../../../packages/mod-imobiliaria/src/guimaraes.ts";
+import { siteGuimaraes } from "../../../../packages/mod-imobiliaria/src/guimaraes.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
 import {
@@ -94,7 +94,7 @@ interface Arquivo {
   }[];
 }
 
-const site = siteGuimaraesConstrutora("");
+const site = siteGuimaraes("");
 site.marca.logoUrl = "/marcas/guimaraes/logo.svg";
 site.marca.logoClaroUrl = "/marcas/guimaraes/logo-branco.svg";
 

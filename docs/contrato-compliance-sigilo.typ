@@ -1,6 +1,6 @@
 #set document(
   title: "Contrato de Licenciamento, Sigilo, Confidencialidade e Tratamento de Dados - Módulo Compliance & Background Check",
-  author: "Kytto Soluções Tecnológicas & Casa Nova Imóveis e Construtora"
+  author: "Kytto Soluções Tecnológicas & Guimarães Imóveis e Construtora"
 )
 
 #set page(
@@ -68,7 +68,7 @@
 = 1. DAS PARTES CONTRATANTES
 
 *1.1. LICENCIANTE:* \
-*KYTTO TECNOLOGIA E SOLUÇÕES DIGITAIS LTDA.*, sociedade empresária limitada, inscrita no CNPJ sob o nº 54.518.772/0001-49, com sede operacional em Tangará da Serra/MT, doravante denominada simplesmente *LICENCIANTE*; e em conjunto institucional com a *CASA NOVA IMÓVEIS & CONSTRUTORA CASA NOVA*, inscrita no CRECI-MT sob o nº J-6949.
+*KYTTO TECNOLOGIA E SOLUÇÕES DIGITAIS LTDA.*, sociedade empresária limitada, inscrita no CNPJ sob o nº 54.518.772/0001-49, com sede operacional em Tangará da Serra/MT, doravante denominada simplesmente *LICENCIANTE*; e em conjunto institucional com a *GUIMARÃES IMÓVEIS & CONSTRUTORA GUIMARÃES*, inscrita no CRECI-MT sob o nº J-6949.
 
 *1.2. LICENCIADO / CLIENTE CORPORATIVO:* \
 A pessoa jurídica devidamente qualificada no Formulário de Adesão Digital / Ordem de Serviço, doravante denominada simplesmente *LICENCIADO*, representada na forma de seus atos constitutivos por seus administradores legais.

@@ -33,7 +33,7 @@ import { fetchEquipe } from "../portal/api";
 
 interface MensagemWhatsAppOficial {
   id: string;
-  remetente: "cliente" | "casito" | "corretor" | "sistema";
+  remetente: "cliente" | "guimaraes" | "corretor" | "sistema";
   nomeRemetente?: string;
   texto: string;
   horario: string;
@@ -56,7 +56,7 @@ interface ConversaWhatsAppOficial {
   ultimaMensagem: string;
   horarioUltimaMensagem: string;
   naoLidas: number;
-  modoAtendimento: "ia_casito" | "humano";
+  modoAtendimento: "ia_guimaraes" | "humano";
   corretorResponsavel?: string;
   protocolo?: string;
   mensagens: MensagemWhatsAppOficial[];
@@ -120,7 +120,7 @@ export default function PainelServidorWaha() {
   const [status, setStatus] = useState<StatusWaha>({
     ok: false,
     status: "STARTING",
-    sessao: "casanova",
+    sessao: "guimaraes",
     servidor: "",
     detalhe: "Consultando o Servidor Kytto…",
   });
@@ -151,7 +151,7 @@ export default function PainelServidorWaha() {
   const [agEndereco, setAgEndereco] = useState("");
   const [agData, setAgData] = useState("");
   const [agHorario, setAgHorario] = useState("10:00");
-  const [agCorretor, setAgCorretor] = useState("Equipe Casa Nova Imóveis (CRECI J 6949)");
+  const [agCorretor, setAgCorretor] = useState("Equipe Guimarães Construtora (CRECI J 6949)");
   const [disparandoAgendamento, setDisparandoAgendamento] = useState(false);
   const [resultadoAgendamento, setResultadoAgendamento] = useState<{
     ok: boolean;
@@ -211,7 +211,7 @@ export default function PainelServidorWaha() {
     return () => clearInterval(timer);
   }, [carregarConversasWaha]);
 
-  const alternarModoConversa = async (conversaId: string, novoModo: "ia_casito" | "humano") => {
+  const alternarModoConversa = async (conversaId: string, novoModo: "ia_guimaraes" | "humano") => {
     try {
       setAlternandoModo(true);
       const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaId}/alternar-modo`, {
@@ -225,10 +225,10 @@ export default function PainelServidorWaha() {
         const nomeCliente = cAtual?.clienteNome || "Cliente";
         if (novoModo === "humano") {
           setToastAtendimento(
-            `🖐️ Você assumiu o atendimento de ${nomeCliente}. A IA Casito foi pausada para esta conversa.`,
+            `🖐️ Você assumiu o atendimento de ${nomeCliente}. A IA Guimaraes foi pausada para esta conversa.`,
           );
         } else {
-          setToastAtendimento(`🤖 Atendimento de ${nomeCliente} devolvido com sucesso para a IA Casito.`);
+          setToastAtendimento(`🤖 Atendimento de ${nomeCliente} devolvido com sucesso para a IA Guimaraes.`);
         }
         setTimeout(() => setToastAtendimento(null), 5000);
       }
@@ -447,7 +447,7 @@ export default function PainelServidorWaha() {
     }
   };
 
-  // 5. Testar Inteligência Artificial Casito Multidomínio
+  // 5. Testar Inteligência Artificial Guimaraes Multidomínio
   const testarIaPlataforma = async (perguntaPersonalizada?: string) => {
     const p = perguntaPersonalizada || perguntaIa;
     setPerguntaIa(p);
@@ -591,7 +591,7 @@ export default function PainelServidorWaha() {
   const telAtual = status.telefoneConectado || "5565996604681";
   const _telFormatado = status.telefoneFormatado || "+55 (65) 99660-4681";
   const linkWhatsAppConsultor = `https://wa.me/${telAtual.replace(/\D/g, "")}?text=${encodeURIComponent(
-    "Olá! Gostaria de falar com o consultor imobiliário da Casa Nova Imóveis em Tangará da Serra.",
+    "Olá! Gostaria de falar com o consultor imobiliário da Guimarães Construtora em Tangará da Serra.",
   )}`;
 
   const listaLinks = [
@@ -636,10 +636,10 @@ export default function PainelServidorWaha() {
       icone: Smartphone,
     },
     {
-      id: "ia_casito",
-      titulo: "IA Casito Super-Humana",
+      id: "ia_guimaraes",
+      titulo: "IA Guimaraes Super-Humana",
       categoria: "Atendimento & Vendas",
-      url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+      url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_guimaraes",
       descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
       icone: Bot,
     },
@@ -681,21 +681,21 @@ export default function PainelServidorWaha() {
     const nome = clienteCustom.trim() || "Cliente";
     const cod = imovelCustom.trim();
     if (assuntoCustom === "visita") {
-      return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis. Gostaria de agendar uma visita ao imóvel ${
+      return `Olá, ${nome}! 🏡 Sou o consultor da Guimarães Construtora. Gostaria de agendar uma visita ao imóvel ${
         cod ? cod : "que você selecionou em Tangará da Serra"
       }. Qual o melhor horário para você? Confira mais detalhes aqui: https://guimaraes.kytto.com.br/imoveis${
         cod ? `?codigo=${encodeURIComponent(cod)}` : ""
       }`;
     }
     if (assuntoCustom === "financiamento") {
-      return `Olá, ${nome}! 🔑 Aqui é o consultor da Casa Nova Imóveis. Preparamos uma simulação especial de financiamento imobiliário (Caixa / Sicredi / BB) para você! Podemos conferir os valores de entrada e parcelas? Acesse nossa esteira: https://guimaraes.kytto.com.br/plataforma/corban`;
+      return `Olá, ${nome}! 🔑 Aqui é o consultor da Guimarães Construtora. Preparamos uma simulação especial de financiamento imobiliário (Caixa / Sicredi / BB) para você! Podemos conferir os valores de entrada e parcelas? Acesse nossa esteira: https://guimaraes.kytto.com.br/plataforma/corban`;
     }
     if (assuntoCustom === "tour") {
       return `Olá, ${nome}! 🎬 Preparei um tour virtual exclusivo em vídeo 3D do imóvel ${
         cod ? cod : "em Tangará da Serra"
       } para você assistir agora mesmo no celular: https://guimaraes.kytto.com.br/plataforma/estudio-videos`;
     }
-    return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis em Tangará da Serra. Segue o nosso catálogo atualizado de lançamentos e oportunidades: https://guimaraes.kytto.com.br/imoveis`;
+    return `Olá, ${nome}! 🏡 Sou o consultor da Guimarães Construtora em Tangará da Serra. Segue o nosso catálogo atualizado de lançamentos e oportunidades: https://guimaraes.kytto.com.br/imoveis`;
   };
 
   const metricas = status.metricasAntiMeta;
@@ -1149,11 +1149,11 @@ export default function PainelServidorWaha() {
                   borderRadius: "6px",
                 }}
               >
-                Namespace: casanova
+                Namespace: guimaraes
               </span>
             </div>
             <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
-              Sessão dedicada 'casanova'. Sessões da Barbearia Dino (barbearia-dino-gestao) e Agro-Open permanecem 100%
+              Sessão dedicada 'guimaraes'. Sessões da Barbearia Dino (barbearia-dino-gestao) e Agro-Open permanecem 100%
               isoladas e intocadas.
             </p>
           </div>
@@ -1234,7 +1234,7 @@ export default function PainelServidorWaha() {
         </div>
       </div>
 
-      {/* 3. SIMULADOR IA CASITO MULTIDOMÍNIO (TODA A PLATAFORMA) */}
+      {/* 3. SIMULADOR IA GUIMARAES MULTIDOMÍNIO (TODA A PLATAFORMA) */}
       <div
         style={{
           background: "linear-gradient(135deg, rgba(238, 242, 255, 0.6) 0%, #ffffff 50%, #f8fafc 100%)",
@@ -1262,7 +1262,7 @@ export default function PainelServidorWaha() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                IA Casito Multidomínio (Toda a Plataforma Integrada)
+                IA Guimaraes Multidomínio (Toda a Plataforma Integrada)
               </h3>
               <span
                 style={{
@@ -1279,8 +1279,8 @@ export default function PainelServidorWaha() {
               </span>
             </div>
             <p style={{ fontSize: "12px", color: "#475569", margin: "2px 0 0" }}>
-              A IA compreende profundamente todos os 7 módulos da Casa Nova: Imóveis em Tangará, Construir vs Comprar,
-              Simulação Caixa, Notarial, ERP de Obras e Loja Resolve.
+              A IA compreende profundamente todos os 7 módulos da Guimarães Construtora: Imóveis em Tangará, Construir
+              vs Comprar, Simulação Caixa, Notarial, ERP de Obras e Loja Resolve.
             </p>
           </div>
         </div>
@@ -1294,7 +1294,9 @@ export default function PainelServidorWaha() {
             <button
               type="button"
               onClick={() =>
-                testarIaPlataforma("Como funciona o processo de compra, escritura e certidões na Casa Nova?")
+                testarIaPlataforma(
+                  "Como funciona o processo de compra, escritura e certidões na Guimarães Construtora?",
+                )
               }
               style={{
                 padding: "6px 12px",
@@ -1545,7 +1547,7 @@ export default function PainelServidorWaha() {
             >
               <span style={{ fontWeight: 700, color: "#4338ca", display: "flex", alignItems: "center", gap: "6px" }}>
                 <Bot size={16} />
-                Resposta Oficial Casito
+                Resposta Oficial Guimaraes
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                 {resultadoIa.modelo && (
@@ -1606,7 +1608,7 @@ export default function PainelServidorWaha() {
       {/* 3.5 CENTRAL DE ATENDIMENTO AO VIVO & GESTÃO DE CONVERSAS (ESTILO T-REX / STAFF TAKEOVER) */}
       {(() => {
         const conversasFiltradas = conversasWaha.filter((c) => {
-          if (filtroModo === "ia" && c.modoAtendimento !== "ia_casito") return false;
+          if (filtroModo === "ia" && c.modoAtendimento !== "ia_guimaraes") return false;
           if (filtroModo === "humano" && c.modoAtendimento !== "humano") return false;
           if (buscaConversas.trim()) {
             const b = buscaConversas.toLowerCase();
@@ -1619,7 +1621,7 @@ export default function PainelServidorWaha() {
           return true;
         });
         const conversaAtiva = conversasWaha.find((c) => c.id === conversaAtivaId) || conversasWaha[0];
-        const totalIa = conversasWaha.filter((c) => c.modoAtendimento === "ia_casito").length;
+        const totalIa = conversasWaha.filter((c) => c.modoAtendimento === "ia_guimaraes").length;
         const totalHumano = conversasWaha.filter((c) => c.modoAtendimento === "humano").length;
 
         return (
@@ -1667,7 +1669,7 @@ export default function PainelServidorWaha() {
                   </span>
                 </div>
                 <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8" }}>
-                  Acompanhe em tempo real as conversas com clientes, deixe a IA Casito responder ou assuma o controle
+                  Acompanhe em tempo real as conversas com clientes, deixe a IA Guimaraes responder ou assuma o controle
                   (Staff Takeover) com 1 clique.
                 </p>
               </div>
@@ -1795,7 +1797,7 @@ export default function PainelServidorWaha() {
                           textTransform: "capitalize",
                         }}
                       >
-                        {modo === "todas" ? "Todas" : modo === "ia" ? "🤖 IA Casito" : "👤 Staff"}
+                        {modo === "todas" ? "Todas" : modo === "ia" ? "🤖 IA Guimaraes" : "👤 Staff"}
                       </button>
                     ))}
                   </div>
@@ -1893,11 +1895,13 @@ export default function PainelServidorWaha() {
                                 fontWeight: 700,
                                 padding: "2px 6px",
                                 borderRadius: "4px",
-                                background: conv.modoAtendimento === "ia_casito" ? "#dcfce7" : "#fef3c7",
-                                color: conv.modoAtendimento === "ia_casito" ? "#166534" : "#92400e",
+                                background: conv.modoAtendimento === "ia_guimaraes" ? "#dcfce7" : "#fef3c7",
+                                color: conv.modoAtendimento === "ia_guimaraes" ? "#166534" : "#92400e",
                               }}
                             >
-                              {conv.modoAtendimento === "ia_casito" ? "🤖 IA Casito Ativa" : "👤 Staff no Comando"}
+                              {conv.modoAtendimento === "ia_guimaraes"
+                                ? "🤖 IA Guimaraes Ativa"
+                                : "👤 Staff no Comando"}
                             </span>
                             <span style={{ fontSize: "11px", color: "#94a3b8" }}>
                               {conv.mensagens?.length || 0} msgs
@@ -1953,7 +1957,7 @@ export default function PainelServidorWaha() {
 
                     {/* Botão Staff Takeover T-Rex */}
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      {conversaAtiva.modoAtendimento === "ia_casito" ? (
+                      {conversaAtiva.modoAtendimento === "ia_guimaraes" ? (
                         <>
                           <span
                             style={{
@@ -1977,7 +1981,7 @@ export default function PainelServidorWaha() {
                                 display: "inline-block",
                               }}
                             />
-                            IA Casito Respondendo
+                            IA Guimaraes Respondendo
                           </span>
                           <button
                             type="button"
@@ -2030,7 +2034,7 @@ export default function PainelServidorWaha() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => alternarModoConversa(conversaAtiva.id, "ia_casito")}
+                            onClick={() => alternarModoConversa(conversaAtiva.id, "ia_guimaraes")}
                             disabled={alternandoModo}
                             style={{
                               padding: "8px 14px",
@@ -2047,7 +2051,7 @@ export default function PainelServidorWaha() {
                               boxShadow: "0 2px 4px rgba(224, 83, 26, 0.25)",
                             }}
                           >
-                            <Bot size={14} />🤖 Devolver para IA Casito
+                            <Bot size={14} />🤖 Devolver para IA Guimaraes
                           </button>
                         </>
                       )}
@@ -2068,7 +2072,7 @@ export default function PainelServidorWaha() {
                   >
                     {conversaAtiva.mensagens?.map((msg) => {
                       const ehCliente = msg.remetente === "cliente";
-                      const ehCasito = msg.remetente === "casito";
+                      const ehGuimaraes = msg.remetente === "guimaraes";
                       // corretor checado via remetente
 
                       return (
@@ -2086,11 +2090,11 @@ export default function PainelServidorWaha() {
                             style={{
                               padding: "10px 14px",
                               borderRadius: ehCliente ? "14px 14px 14px 2px" : "14px 14px 2px 14px",
-                              background: ehCliente ? "#ffffff" : ehCasito ? "#dcf8c6" : "#e0e7ff",
-                              color: ehCliente ? "#0f172a" : ehCasito ? "#064e3b" : "#1e1b4b",
+                              background: ehCliente ? "#ffffff" : ehGuimaraes ? "#dcf8c6" : "#e0e7ff",
+                              color: ehCliente ? "#0f172a" : ehGuimaraes ? "#064e3b" : "#1e1b4b",
                               border: ehCliente
                                 ? "1px solid #e2e8f0"
-                                : ehCasito
+                                : ehGuimaraes
                                   ? "1px solid #bbf7d0"
                                   : "1px solid #c7d2fe",
                               boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
@@ -2111,8 +2115,8 @@ export default function PainelServidorWaha() {
                               <span style={{ fontSize: "11px", fontWeight: 700, opacity: 0.85 }}>
                                 {ehCliente
                                   ? conversaAtiva.clienteNome
-                                  : ehCasito
-                                    ? "🤖 Casito (IA Casa Nova)"
+                                  : ehGuimaraes
+                                    ? "🤖 Guimaraes (IA Guimarães Construtora)"
                                     : "👤 Corretor / Staff"}
                               </span>
                               <span style={{ fontSize: "10px", opacity: 0.7 }}>{msg.horario}</span>
@@ -2403,7 +2407,7 @@ export default function PainelServidorWaha() {
                 <div>
                   <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Perfil WhatsApp:</span>
                   <strong style={{ fontSize: "12px", color: "#0f172a" }}>
-                    {status.nomePerfil || "Casa Nova Imóveis Tangará"}
+                    {status.nomePerfil || "Guimarães Construtora Tangará"}
                   </strong>
                 </div>
                 <div>
@@ -2467,7 +2471,7 @@ export default function PainelServidorWaha() {
                   }}
                 >
                   <Bot size={13} color="#2563eb" />
-                  IA Casito Conectada (+55 65 99660-4681)
+                  IA Guimaraes Conectada (+55 65 99660-4681)
                 </span>
                 <span
                   style={{
@@ -3264,7 +3268,7 @@ export default function PainelServidorWaha() {
                 fontFamily: "system-ui, -apple-system, sans-serif",
               }}
             >
-              {`CASA NOVA IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA 🏡✨
+              {`GUIMARÃES CONSTRUTORA · CONFIRMAÇÃO DE VISITA AGENDADA 🏡✨
 
 Olá, ${agNome.split(" ")[0]}! Tudo bem com você? Confirmamos com muito carinho a sua visita presencial ao imóvel com nossa equipe oficial!
 
@@ -3283,7 +3287,7 @@ Nosso especialista já estará no local com as chaves, ficha técnica detalhada,
 💡 Precisa reagendar ou tirar dúvidas?
 Basta responder a esta mensagem oficial ou falar com nossa central pelo telefone (65) 3326-0000. Estamos à sua inteira disposição!
 
-Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
+Guimarães Construtora & Engenharia · CRECI J 6949 · Tangará da Serra - MT`}
             </div>
           </div>
         </div>
@@ -3464,7 +3468,7 @@ Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
           <div style={{ display: "flex", gap: "8px" }}>
             <a
               href={`https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}?text=${encodeURIComponent(
-                "Olá! Gostaria de falar com o consultor da Casa Nova Imóveis em Tangará da Serra.",
+                "Olá! Gostaria de falar com o consultor da Guimarães Construtora em Tangará da Serra.",
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -3491,7 +3495,7 @@ Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
                 copiarTextoGenerico(
                   "link_consultor_principal",
                   `https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}?text=${encodeURIComponent(
-                    "Olá! Gostaria de falar com o consultor da Casa Nova Imóveis em Tangará da Serra.",
+                    "Olá! Gostaria de falar com o consultor da Guimarães Construtora em Tangará da Serra.",
                   )}`,
                 )
               }

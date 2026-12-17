@@ -44,7 +44,10 @@ async function lerLimitado(resposta: Response, maximo: number): Promise<string> 
 /** O token é destinado ao serviço fixo de Cloud Run e permanece em memória. */
 export function antivirusPrivado(endereco: string, http: typeof fetch = fetch): Antivirus {
   const url = new URL(endereco);
-  if (!/^https:\/\/casanova-antivirus-[a-z0-9-]+(?:\.[a-z0-9-]+)?\.run\.app\/?$/.test(endereco) || url.pathname !== "/")
+  if (
+    !/^https:\/\/guimaraes-antivirus-[a-z0-9-]+(?:\.[a-z0-9-]+)?\.run\.app\/?$/.test(endereco) ||
+    url.pathname !== "/"
+  )
     throw Error("Endereço do scanner privado inválido.");
 
   let credencial: { token: string; ate: number } | undefined;

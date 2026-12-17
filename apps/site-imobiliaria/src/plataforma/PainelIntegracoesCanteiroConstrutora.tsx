@@ -61,8 +61,8 @@ interface StatusIntegracao {
 interface EventoBarramento {
   id: string;
   tipo: string;
-  origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-  destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
+  origem: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes";
+  destino: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
   aggregateId?: string;
   payload: Record<string, unknown>;
   sha256Payload: string;
@@ -226,11 +226,11 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
 
   // Estados do formulário de novo evento interno
   const [formTipoEvento, setFormTipoEvento] = useState<string>("ultra.estoque.transferencia_solicitada");
-  const [formOrigem, setFormOrigem] = useState<"nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes">(
-    "nossacasa_construtora",
+  const [formOrigem, setFormOrigem] = useState<"nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes">(
+    "nossaguimaraes_construtora",
   );
   const [formDestino, setFormDestino] = useState<
-    "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos"
+    "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos"
   >("ultra_operacoes");
   const [formAggregateId, setFormAggregateId] = useState<string>("PC-2026-TGA-01");
   const [formPayloadJson, setFormPayloadJson] = useState<string>(
@@ -602,7 +602,7 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
       const matchSistema =
         filtroSistema === "todos" ||
         (filtroSistema === "construtora" &&
-          (ev.origem === "nossacasa_construtora" || ev.destino === "nossacasa_construtora")) ||
+          (ev.origem === "nossaguimaraes_construtora" || ev.destino === "nossaguimaraes_construtora")) ||
         (filtroSistema === "ultra" && (ev.origem === "ultra_operacoes" || ev.destino === "ultra_operacoes")) ||
         (filtroSistema === "nossagente" && (ev.origem === "nossagente_rh" || ev.destino === "nossagente_rh"));
 
@@ -1864,10 +1864,12 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
                   <select
                     value={formOrigem}
                     onChange={(e) =>
-                      setFormOrigem(e.target.value as "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes")
+                      setFormOrigem(
+                        e.target.value as "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes",
+                      )
                     }
                   >
-                    <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
+                    <option value="nossaguimaraes_construtora">Guimarães Construtora & Engenharia</option>
                     <option value="ultra_operacoes">Ultra (Operações & Logística)</option>
                     <option value="nossagente_rh">Nossa Gente (RH & Engenharia)</option>
                   </select>
@@ -1878,12 +1880,12 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
                     value={formDestino}
                     onChange={(e) =>
                       setFormDestino(
-                        e.target.value as "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos",
+                        e.target.value as "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos",
                       )
                     }
                   >
                     <option value="ultra_operacoes">Ultra (Operações & Logística)</option>
-                    <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
+                    <option value="nossaguimaraes_construtora">Guimarães Construtora & Engenharia</option>
                     <option value="nossagente_rh">Nossa Gente (RH & Engenharia)</option>
                     <option value="todos">Todos os Subsistemas (Broadcast)</option>
                   </select>

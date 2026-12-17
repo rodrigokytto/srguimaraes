@@ -89,7 +89,7 @@ interface ImovelEncalhado {
 
 interface ComparativoVantagem {
   dimensao: string;
-  casaNova: string;
+  guimaraes: string;
   concorrenciaMedia: string;
   vantagemCompetitiva: string;
   status: string;
@@ -108,7 +108,7 @@ interface InteligenciaCompleta {
     topBairrosComMaisOfertas: { bairro: string; imoveis: number; ticketMedio: number }[];
     conformidadeRobotsTxt: string;
   };
-  acervoCasaNova: {
+  acervoGuimaraes: {
     totalImoveis: number;
     somenteVenda: number;
     somenteLocacao: number;
@@ -290,8 +290,9 @@ export function SitePortais() {
               </span>
             </div>
             <p style={{ margin: 0, color: "#cbd5e1", fontSize: "14px", maxWidth: "850px", lineHeight: "1.5" }}>
-              Gestão comercial do catálogo oficial Casa Nova, distribuição em 5 portais via VRSync XML, inteligência
-              competitiva de 28 imobiliárias monitoradas (2.275 imóveis) e cockpit de performance em tempo real (14ms).
+              Gestão comercial do catálogo oficial Guimarães Construtora, distribuição em 5 portais via VRSync XML,
+              inteligência competitiva de 28 imobiliárias monitoradas (2.275 imóveis) e cockpit de performance em tempo
+              real (14ms).
             </p>
           </div>
 
@@ -384,7 +385,7 @@ export function SitePortais() {
                 marginBottom: "6px",
               }}
             >
-              <Building size={16} /> Catálogo Oficial Casa Nova
+              <Building size={16} /> Catálogo Oficial Guimarães Construtora
             </div>
             <div style={{ fontSize: "22px", fontWeight: "800", color: "#ffffff" }}>R$ 342,8 mi</div>
             <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "4px" }}>
@@ -436,7 +437,7 @@ export function SitePortais() {
                 marginBottom: "6px",
               }}
             >
-              <TrendingUp size={16} /> Market Share Casa Nova
+              <TrendingUp size={16} /> Market Share Guimarães Construtora
             </div>
             <div style={{ fontSize: "22px", fontWeight: "800", color: "#4ade80" }}>15,6%</div>
             <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "4px" }}>
@@ -509,7 +510,7 @@ export function SitePortais() {
           { id: "fontes", label: "Fontes de Dados (12)", icon: Database, destaque: true },
           { id: "brechas", label: "Vantagem Competitiva & Brechas", icon: Target, destaque: true },
           { id: "performance", label: "Conexão Ativa & Performance", icon: Activity, destaque: true },
-          { id: "geral", label: "Visão Geral & Acervo Casa Nova", icon: Layers, destaque: false },
+          { id: "geral", label: "Visão Geral & Acervo Guimarães Construtora", icon: Layers, destaque: false },
           { id: "sentinela", label: "Sentinela Tangará da Serra", icon: Globe, destaque: false },
           { id: "portais", label: "Portais & Sincronização XML", icon: RefreshCw, destaque: false },
           { id: "procura", label: "Procura & Gaps de Mercado", icon: BarChart2, destaque: false },
@@ -819,7 +820,7 @@ export function SitePortais() {
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
               <Sparkles size={20} style={{ color: "#0284c7" }} />
               <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
-                Matriz Comparativa Forense de Vantagem Competitiva (Casa Nova vs Concorrentes)
+                Matriz Comparativa Forense de Vantagem Competitiva (Guimarães Construtora vs Concorrentes)
               </h3>
             </div>
 
@@ -827,7 +828,7 @@ export function SitePortais() {
               <thead>
                 <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
                   <th style={{ padding: "12px 14px", fontWeight: "700" }}>Dimensão Operacional</th>
-                  <th style={{ padding: "12px 14px", fontWeight: "700", color: "#0284c7" }}>Casa Nova Imóveis</th>
+                  <th style={{ padding: "12px 14px", fontWeight: "700", color: "#0284c7" }}>Guimarães Construtora</th>
                   <th style={{ padding: "12px 14px", fontWeight: "700" }}>Média dos Concorrentes de TGA</th>
                   <th style={{ padding: "12px 14px", fontWeight: "700" }}>Vantagem Competitiva Conquistada</th>
                   <th style={{ padding: "12px 14px", fontWeight: "700" }}>Status</th>
@@ -840,7 +841,7 @@ export function SitePortais() {
                     style={{ borderBottom: "1px solid #f1f5f9", background: idx % 2 === 0 ? "#ffffff" : "#fcfcfd" }}
                   >
                     <td style={{ padding: "12px 14px", fontWeight: "700", color: "#0f172a" }}>{m.dimensao}</td>
-                    <td style={{ padding: "12px 14px", fontWeight: "800", color: "#0284c7" }}>{m.casaNova}</td>
+                    <td style={{ padding: "12px 14px", fontWeight: "800", color: "#0284c7" }}>{m.guimaraes}</td>
                     <td style={{ padding: "12px 14px", color: "#64748b" }}>{m.concorrenciaMedia}</td>
                     <td style={{ padding: "12px 14px", fontWeight: "600", color: "#166534" }}>
                       {m.vantagemCompetitiva || (m as any).vantagemMultiplicador || "Vantagem Comprovada"}
@@ -970,11 +971,11 @@ export function SitePortais() {
               <Clock size={20} style={{ color: "#d97706" }} />
               <div>
                 <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
-                  Imóveis Parados há mais de 120 dias na Concorrência (Captação Exclusiva Casa Nova)
+                  Imóveis Parados há mais de 120 dias na Concorrência (Captação Exclusiva Guimarães Construtora)
                 </h3>
                 <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#64748b" }}>
                   Proprietários insatisfeitos com a falta de tração em outras imobiliárias: proposta de captação com
-                  foto HDR e Casito IA.
+                  foto HDR e Guimaraes IA.
                 </p>
               </div>
             </div>
@@ -1023,7 +1024,7 @@ export function SitePortais() {
                       marginBottom: "12px",
                     }}
                   >
-                    🎯 <em>{e.estrategiaCaptacao || (e as any).estrategiaCasaNova || (e as any).motivoEncalheIa}</em>
+                    🎯 <em>{e.estrategiaCaptacao || (e as any).estrategiaGuimaraes || (e as any).motivoEncalheIa}</em>
                   </div>
                   <button
                     type="button"
@@ -1162,7 +1163,9 @@ export function SitePortais() {
       {/* CONTEÚDO DAS OUTRAS ABAS (MANTIDAS COM ESTILO POLIDO) */}
       {tabAtiva === "geral" && (
         <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "20px" }}>
-          <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: "800" }}>Acervo Oficial Casa Nova Imóveis</h3>
+          <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: "800" }}>
+            Acervo Oficial Guimarães Construtora
+          </h3>
           <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#64748b" }}>
             355 imóveis cadastrados sob gestão direta (312 venda e 43 locação), somando R$ 342,8 milhões em patrimônio
             sob anúncio.

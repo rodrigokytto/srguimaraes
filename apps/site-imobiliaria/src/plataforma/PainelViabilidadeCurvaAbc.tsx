@@ -414,7 +414,7 @@ export function PainelViabilidadeCurvaAbc() {
     try {
       const res = await api.construtora.compras.despacharEventoSincronizacao.mutate({
         tipo: "ultra.canteiro.conferencia_concluida",
-        origem: "nossacasa_construtora",
+        origem: "nossaguimaraes_construtora",
         destino: "ultra_operacoes",
         aggregateId: `OBRA-TGA-${areaObraM2}M2`,
         payload: {
@@ -427,7 +427,7 @@ export function PainelViabilidadeCurvaAbc() {
           investimentoTotal,
           prazoObraMeses,
           municipio: "Tangará da Serra",
-          homologadoPor: "Diretoria de Engenharia Casa Nova",
+          homologadoPor: "Diretoria de Engenharia Guimarães Construtora",
           carimboUtc: new Date().toISOString(),
           sistemasAlvo: ["ultra_operacoes", "nossagente_rh"],
         },

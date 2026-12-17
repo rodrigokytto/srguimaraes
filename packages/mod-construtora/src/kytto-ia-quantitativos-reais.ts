@@ -968,7 +968,7 @@ export function executarDetalhamentoQuantitativosReais(
 
   return {
     id: `KYTTO-QT-${Date.now().toString().slice(-8)}`,
-    tenantId: "tenant-casanova",
+    tenantId: "tenant-guimaraes",
     empresaId: "empresa-construtora",
     nomeProjeto: params.nomeProjeto,
     obraDestino: params.obraDestino || `${params.nomeProjeto} - Canteiro ${cidade}/${uf}`,

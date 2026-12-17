@@ -5,8 +5,8 @@ import { expect, it, vi } from "vitest";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 
 it("aceita formatos oficiais Cloud Run e rejeita destinos arbitrários", () => {
-  expect(() => clienteMicrosoft("https://casanova-microsoft-ia-abc-uc.a.run.app")).not.toThrow();
-  expect(() => clienteMicrosoft("https://casanova-microsoft-ia-108835006988.us-central1.run.app")).not.toThrow();
+  expect(() => clienteMicrosoft("https://guimaraes-microsoft-ia-abc-uc.a.run.app")).not.toThrow();
+  expect(() => clienteMicrosoft("https://guimaraes-microsoft-ia-108835006988.us-central1.run.app")).not.toThrow();
   for (const url of [
     "http://127.0.0.1",
     "https://run.app.exemplo.test",
@@ -23,7 +23,7 @@ const documentos = [
   {
     id: "mercado",
     titulo: "Mercado",
-    texto: "Casa Nova analisa 524 anúncios públicos em Tangará da Serra, sem vendas comprovadas.",
+    texto: "Guimarães analisa 524 anúncios públicos em Tangará da Serra, sem vendas comprovadas.",
     fonte: "Radar autorizado",
   },
 ];
@@ -60,7 +60,10 @@ function configurar() {
     fonte,
     modelo,
     runtime: {
-      saude: async () => ({ ok: true, versoes: { "agent-framework-core": "1.23.0", graphrag: "3.3.0+nossacasa.1" } }),
+      saude: async () => ({
+        ok: true,
+        versoes: { "agent-framework-core": "1.23.0", graphrag: "3.3.0+nossaguimaraes.1" },
+      }),
       iniciar,
       estado,
       responder: vi.fn(async () => {}),
@@ -84,7 +87,7 @@ it("recusa antes de consultar fonte sem permissão", async () => {
   await expect(
     c
       .caller(["ia.usar"])
-      .executar({ site: "casanova", operacao: "equipe", pergunta: "O que revisar?", chave: "teste-negado" }),
+      .executar({ site: "guimaraes", operacao: "equipe", pergunta: "O que revisar?", chave: "teste-negado" }),
   ).rejects.toThrow();
   expect(c.fonte).not.toHaveBeenCalled();
 });
@@ -102,7 +105,7 @@ it("recusa motor divergente da operação sem publicar resultado", async () => {
   });
   const r = await c
     .caller(["ia.usar", "integracoes.ler"])
-    .executar({ site: "casanova", operacao: "equipe", pergunta: "O que revisar?", chave: "motor-divergente" });
+    .executar({ site: "guimaraes", operacao: "equipe", pergunta: "O que revisar?", chave: "motor-divergente" });
   expect(r.estado).toBe("falhou");
   expect(r.resultado).toBeUndefined();
 });
@@ -124,9 +127,9 @@ it("recusa índice adulterado e mantém a base sem publicação", async () => {
     },
   });
   const p = ["ia.usar", "ia.ler", "ia.configurar", "integracoes.ler"];
-  const r = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "indice-adulterado" });
+  const r = await c.caller(p).executar({ site: "guimaraes", operacao: "indexar", chave: "indice-adulterado" });
   expect(r.estado).toBe("falhou");
-  expect((await c.caller(p).resumo({ site: "casanova" })).indice).toBeNull();
+  expect((await c.caller(p).resumo({ site: "guimaraes" })).indice).toBeNull();
 });
 it("não publica índice incompleto mesmo quando o hash recebido é válido", async () => {
   const c = configurar(),
@@ -147,21 +150,21 @@ it("não publica índice incompleto mesmo quando o hash recebido é válido", as
     },
   });
   const p = ["ia.usar", "ia.ler", "ia.configurar", "integracoes.ler"];
-  const r = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "indice-incompleto" });
+  const r = await c.caller(p).executar({ site: "guimaraes", operacao: "indexar", chave: "indice-incompleto" });
   expect(r.estado).toBe("falhou");
-  expect((await c.caller(p).resumo({ site: "casanova" })).indice).toBeNull();
+  expect((await c.caller(p).resumo({ site: "guimaraes" })).indice).toBeNull();
 });
 it("executa com escopo, audita e não duplica chamadas por idempotência", async () => {
   const c = configurar(),
     p = ["ia.usar", "ia.ler", "integracoes.ler"];
-  const entrada = { site: "casanova", operacao: "equipe" as const, pergunta: "O que revisar?", chave: "teste-valido" };
+  const entrada = { site: "guimaraes", operacao: "equipe" as const, pergunta: "O que revisar?", chave: "teste-valido" };
   const r = await c.caller(p).executar(entrada);
   expect(r.estado).toBe("concluida");
   await c.caller(p).executar(entrada);
   expect(c.iniciar).toHaveBeenCalledTimes(1);
   expect(c.modelo).toHaveBeenCalledWith(tenant, expect.any(String), empresa);
   expect(
-    (await c.caller(p, "00000000-0000-4000-8000-000000000004").resumo({ site: "casanova" })).execucoes,
+    (await c.caller(p, "00000000-0000-4000-8000-000000000004").resumo({ site: "guimaraes" })).execucoes,
   ).toHaveLength(0);
 });
 it("não chama modelo após limite e cancela motor", async () => {
@@ -173,7 +176,7 @@ it("não chama modelo após limite e cancela motor", async () => {
   });
   const r = await c
     .caller(["ia.usar", "integracoes.ler"])
-    .executar({ site: "casanova", operacao: "equipe", pergunta: "O que revisar?", chave: "teste-limite" });
+    .executar({ site: "guimaraes", operacao: "equipe", pergunta: "O que revisar?", chave: "teste-limite" });
   expect(r.estado).toBe("falhou");
   expect(c.modelo.mock.calls.length).toBeLessThanOrEqual(12);
 });
@@ -208,13 +211,13 @@ it("preserva snapshots anteriores e vincula a consulta à versão usada", async 
       comunidades: 1,
     }),
   );
-  const anterior = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "snapshot-anterior" });
+  const anterior = await c.caller(p).executar({ site: "guimaraes", operacao: "indexar", chave: "snapshot-anterior" });
   const legado = await c.repositorio.transacao(tenant, (tx) =>
     tx.obter<{ id: string }>("microsoft_indice", `${empresa}:versao-legada`, empresa),
   );
   expect(legado?.id).toBe("versao-legada");
-  const atual = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "snapshot-atual" });
-  expect((await c.caller(p).resumo({ site: "casanova" })).indice?.id).toBe(atual.id);
+  const atual = await c.caller(p).executar({ site: "guimaraes", operacao: "indexar", chave: "snapshot-atual" });
+  expect((await c.caller(p).resumo({ site: "guimaraes" })).indice?.id).toBe(atual.id);
   const snapshot = await c.repositorio.transacao(tenant, (tx) =>
     tx.obter<{ id: string }>("microsoft_indice", `${empresa}:${anterior.id}`, empresa),
   );
@@ -230,7 +233,7 @@ it("preserva snapshots anteriores e vincula a consulta à versão usada", async 
     },
   });
   const consulta = await c.caller(p).executar({
-    site: "casanova",
+    site: "guimaraes",
     operacao: "consultar",
     pergunta: "O que consta nas fontes?",
     chave: "consulta-versionada",

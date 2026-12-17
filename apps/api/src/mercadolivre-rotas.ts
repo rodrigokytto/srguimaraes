@@ -6,7 +6,7 @@ import { coletarMercadoLivre, diagnosticarAplicacaoMercadoLivre, ErroLeituraLoja
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { ErroOAuthMercadoLivre, RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
 
-const COOKIE = "__Secure-casanova-ml";
+const COOKIE = "__Secure-guimaraes-ml";
 const PATH = "/integracoes/mercadolivre/callback";
 export function registrarMercadoLivre(
   app: FastifyInstance,

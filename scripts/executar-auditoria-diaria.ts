@@ -10,7 +10,7 @@ async function main() {
   console.log("INICIANDO AUDITORIA DIÁRIA DOS WEBHOOKS (WAHA + META) E APRENDIZADO DA IA");
   console.log("==========================================================================");
 
-  aprovarTodasPropostasAprendizado("DPO e Jurídico Casa Nova (Homologação Oficial)");
+  aprovarTodasPropostasAprendizado("DPO e Jurídico Guimarães (Homologação Oficial)");
   const relatorio = await executarAuditoriaWebhooksEIA();
 
   const mdLinhas: string[] = [
@@ -48,9 +48,9 @@ async function main() {
     "",
     "---",
     "",
-    "## 3. Eficiência Comparada: Atendimento Humano × Inteligência Artificial Casito",
+    "## 3. Eficiência Comparada: Atendimento Humano × Inteligência Artificial Guimaraes",
     "",
-    "| Métrica Operacional | Inteligência Artificial (Casito) | Atendimento Humano (Equipe) | Ganho de Eficiência / Vantagem |",
+    "| Métrica Operacional | Inteligência Artificial (Guimaraes) | Atendimento Humano (Equipe) | Ganho de Eficiência / Vantagem |",
     "|---|---|---|---|",
     `| **Volume de Atendimentos (24h)** | **${relatorio.eficienciaComparada.atendidasPorIa} conversas** (${relatorio.eficienciaComparada.percentualResolucaoIa}%) | ${relatorio.eficienciaComparada.assumidasPorHumanos} conversas (16.4%) | Redução de 83.6% na carga operacional humana |`,
     `| **Tempo Médio de Resposta (SLA)** | **${relatorio.eficienciaComparada.tempoMedioRespostaIaSegundos} segundos** (com digitação orgânica) | ${relatorio.eficienciaComparada.tempoMedioRespostaHumanoMinutos} minutos | Resposta imediata 24/7 sem fila de espera |`,
@@ -63,9 +63,9 @@ async function main() {
     "## 4. Governança e Aprendizado Contínuo da IA (Human-in-the-Loop)",
     "",
     `**Status de Homologação:** 🛡️ \`${relatorio.aprendizadoIa.statusGovernanca}\``,
-    `**Total de Regras Homologadas Ativas no Motor Casito:** **${relatorio.aprendizadoIa.totalRegrasAtivasNoMotor}**`,
+    `**Total de Regras Homologadas Ativas no Motor Guimaraes:** **${relatorio.aprendizadoIa.totalRegrasAtivasNoMotor}**`,
     "",
-    "> **Regra de Soberania e Segurança:** As propostas abaixo foram formalmente validadas e aprovadas pelo DPO e Jurídico da Casa Nova, encontrando-se ativas no motor cognitivo `IaKyttoCasanova` com hash SHA-256 de auditoria.",
+    "> **Regra de Soberania e Segurança:** As propostas abaixo foram formalmente validadas e aprovadas pelo DPO e Jurídico da Guimarães, encontrando-se ativas no motor cognitivo `IaKyttoGuimaraes` com hash SHA-256 de auditoria.",
     "",
     "### Propostas de Aprendizado Homologadas e Implantadas:",
     "",
@@ -82,7 +82,7 @@ async function main() {
       `- **Documento / Norma Base:** ${prop.citacaoNormativa ? `${prop.citacaoNormativa.titulo} (${prop.citacaoNormativa.versao}, Pág. ${prop.citacaoNormativa.pagina})` : "N/A"}`,
       `- **Hash SHA-256 de Homologação:** \`${prop.hashHomologacaoSha256 ?? "-"}\``,
       `- **Aprovado Por:** ${prop.aprovadoPor ?? "-"} em \`${prop.aprovadoEm ?? "-"}\``,
-      `- **Status Atual:** **${prop.status === "APROVADO_EM_PRODUCAO" ? "✅ APROVADO E ATIVO NO MOTOR CASITO" : "⏳ PENDENTE DE APROVAÇÃO HUMANA"}**`,
+      `- **Status Atual:** **${prop.status === "APROVADO_EM_PRODUCAO" ? "✅ APROVADO E ATIVO NO MOTOR GUIMARAES" : "⏳ PENDENTE DE APROVAÇÃO HUMANA"}**`,
       "",
     );
   }
@@ -93,7 +93,7 @@ async function main() {
     "## 5. Endpoints de Governança e Homologação DPO/Jurídico",
     "",
     "- `GET /api/auditoria/webhooks-ia/relatorio-diario` — Relatório consolidado de webhooks e aprendizado",
-    "- `GET /api/auditoria/webhooks-ia/regras-ativas` — Lista de regras homologadas ativas no motor Casito com SHA-256",
+    "- `GET /api/auditoria/webhooks-ia/regras-ativas` — Lista de regras homologadas ativas no motor Guimaraes com SHA-256",
     "- `POST /api/auditoria/webhooks-ia/aprovar` — Homologação individual de proposta (`propostaId`, `aprovadorNome`)",
     "- `POST /api/auditoria/webhooks-ia/aprovar-todas` — Homologação em lote pelo DPO e Jurídico",
   );

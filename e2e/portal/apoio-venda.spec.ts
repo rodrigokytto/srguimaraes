@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("apoio à venda mantém destinos e recusas sem reexpor procedência externa", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json(),
     headers = { authorization: `Bearer ${sessao.token}` };
@@ -28,7 +28,7 @@ test("apoio à venda mantém destinos e recusas sem reexpor procedência externa
       empresaId: interna,
       empresaTipo: "imobiliaria",
       empresaNome: "Imobiliária Fictícia de Atendimento",
-      sistema: "crm_casanova",
+      sistema: "crm_guimaraes",
       idExterno: randomUUID(),
       nome: "Pessoa Fictícia Multiorigem",
     },
@@ -72,7 +72,7 @@ test("apoio à venda mantém destinos e recusas sem reexpor procedência externa
   const painel = page.getByRole("region", { name: "Conferência de complemento do perfil" });
   await expect(painel.getByRole("heading", { name: "Apoio à venda", exact: true })).toBeVisible();
   await expect(painel).not.toContainText(
-    /Empresa Externa Fictícia|sistema_externo_ficticio|crm_casanova|REF-EXTERNA-FICTICIA/,
+    /Empresa Externa Fictícia|sistema_externo_ficticio|crm_guimaraes|REF-EXTERNA-FICTICIA/,
   );
   await expect(painel).toContainText("Imobiliária Fictícia de Atendimento");
   await expect(painel).toContainText(`Cadastro ${externa.slice(0, 8)}`);
@@ -83,7 +83,7 @@ test("apoio à venda mantém destinos e recusas sem reexpor procedência externa
 test("apoio à venda registra e retira declaração sem mostrar procedência técnica", async ({ page, request }, info) => {
   test.setTimeout(60_000);
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();

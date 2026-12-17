@@ -1,4 +1,4 @@
-# Decisão explicável e desempenho da Casa Nova
+# Decisão explicável e desempenho da Guimarães
 
 Pedido: ampliar diferenciais frente às referências de sistemas imobiliários e tornar o uso mais rápido.
 

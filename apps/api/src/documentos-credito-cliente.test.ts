@@ -294,12 +294,12 @@ describe("integração com a sessão real do portal", () => {
       portal,
       producao: false,
       habilitado: () => true,
-      resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
+      resolverSite: async (s) => (s === "guimaraes" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
       sessaoEquipe: async (h) =>
         h === "Bearer equipe" || h === "Bearer sem-documentos"
           ? {
               tenantId: tenant,
-              site: "casanova",
+              site: "guimaraes",
               usuarioId: "equipe-ficticia",
               permissoes: ["portal.financeiro", ...(h === "Bearer equipe" ? ["documentos.ler"] : [])],
               expiraEm: Date.now() + 10000,
@@ -311,7 +311,7 @@ describe("integração com a sessão real do portal", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: { "x-portal-request": "1" },
-      payload: { site: "casanova", login: "ficticio-sessao", senha: "Senha-ficticia-longa-2026" },
+      payload: { site: "guimaraes", login: "ficticio-sessao", senha: "Senha-ficticia-longa-2026" },
     });
     expect(acesso.statusCode).toBe(200);
     const cookie = String(acesso.headers["set-cookie"]).split(";")[0]!;
@@ -330,7 +330,7 @@ describe("integração com a sessão real do portal", () => {
     expect(
       (await app.inject({ method: "POST", url, headers: { cookie, "x-portal-request": "1" }, payload })).statusCode,
     ).toBe(200);
-    const equipeUrl = `/api/gestao-portal/credito/${d.id}/anexos?site=casanova`;
+    const equipeUrl = `/api/gestao-portal/credito/${d.id}/anexos?site=guimaraes`;
     expect(
       (await app.inject({ method: "GET", url: equipeUrl, headers: { authorization: "Bearer sem-documentos" } }))
         .statusCode,

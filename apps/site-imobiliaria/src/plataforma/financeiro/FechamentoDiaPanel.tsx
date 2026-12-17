@@ -306,7 +306,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
         <body>
           <div class="cabecalho">
             <div>
-              <h1 class="titulo">CASA NOVA IMÓVEIS & CONSTRUTORA</h1>
+              <h1 class="titulo">GUIMARÃES CONSTRUTORA & ENGENHARIA</h1>
               <div style="font-size: 12px; color: #64748b; margin-top: 2px;">CNPJ: 14.880.123/0001-90 · Tangará da Serra - MT</div>
             </div>
             <div style="text-align: right;">

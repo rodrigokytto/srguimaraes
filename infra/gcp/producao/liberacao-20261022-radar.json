@@ -2,13 +2,13 @@
   "data": "2026-10-22",
   "commitCodigo": "d457bcebd4eaa222dc081ca726bee5be3c85c0c6",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/18",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "estado": "publicada",
   "cloudBuild": {
     "id": "a2017f21-90b5-4a2b-982c-53d27b9fa3bc",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:d38a757b715597f1451bb9f7ba3e8950ab17f315ed9ca1d0ad0d7772638a4a69",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:d38a757b715597f1451bb9f7ba3e8950ab17f315ed9ca1d0ad0d7772638a4a69",
   "validacaoImagem": {
     "altasCriticasComCorrecao": 0,
     "componentesSbom": 81,
@@ -28,11 +28,11 @@
       "smoke-imagem.json": "1b6f28a89c4aeb56d0518c98894a73a1b22601c2c62fa89ab24d4c37b2dee7ad"
     }
   },
-  "reversaoAplicacao": "casanova-teste-reaisf224f16",
-  "base": "casanova-pg",
+  "reversaoAplicacao": "guimaraes-teste-reaisf224f16",
+  "base": "guimaraes-pg",
   "migracoesNovas": 0,
   "agendamento": {
-    "job": "casanova-leiloes",
+    "job": "guimaraes-leiloes",
     "horario": "06:20",
     "zona": "America/Cuiaba",
     "endpoint": "/leiloes/radar",
@@ -56,7 +56,7 @@
     "Regra v2 reduziu sinais preliminares de 8 para 6; não são avaliações nem negócios confirmados."
   ],
   "publicacao": {
-    "revisao": "casanova-teste-cold457bce",
+    "revisao": "guimaraes-teste-cold457bce",
     "trafegoPercentual": 100,
     "ambienteESegredosIguais": true,
     "mesmaContaECloudSQL": true,

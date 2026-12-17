@@ -7,18 +7,18 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
 }, testInfo) => {
   const chave = randomUUID().slice(0, 8);
   const acesso = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(acesso.ok()).toBeTruthy();
   const sessao = await acesso.json();
   const headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
-  const convidar = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const convidar = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: `Cliente fictício mesa ${chave}`, login: `mesa-${chave}`, papel: "comprador" },
   });
   expect(convidar.ok()).toBeTruthy();
   const cliente = (await convidar.json()).cliente;
-  const usuario = await request.post("/painel/usuarios?site=casanova", {
+  const usuario = await request.post("/painel/usuarios?site=guimaraes", {
     headers,
     data: {
       login: `revisor-${chave}`,
@@ -28,7 +28,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
     },
   });
   expect(usuario.ok(), await usuario.text()).toBeTruthy();
-  const consulta = await request.post("/painel/usuarios?site=casanova", {
+  const consulta = await request.post("/painel/usuarios?site=guimaraes", {
     headers,
     data: {
       login: `consulta-${chave}`,
@@ -39,12 +39,12 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   });
   expect(consulta.ok()).toBeTruthy();
   const consultaLogin = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: `consulta-${chave}`, senha: "Senha-consulta-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: `consulta-${chave}`, senha: "Senha-consulta-ficticia-E2E" },
   });
   const consultaToken = (await consultaLogin.json()).token;
   expect(
     (
-      await request.get("/api/gestao-portal/credito?site=casanova", {
+      await request.get("/api/gestao-portal/credito?site=guimaraes", {
         headers: { authorization: `Bearer ${consultaToken}` },
       })
     ).status(),
@@ -95,7 +95,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   await parecer.getByLabel("Justificativa e evidência").fill("Parecer fictício favorável para encaminhamento externo.");
   await parecer.getByRole("button", { name: "Encaminhar parecer para revisão", exact: true }).click();
   await expect(page.locator("summary").filter({ hasText: "Revisão independente" })).toBeVisible();
-  const lista = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+  const lista = await request.get("/api/gestao-portal/credito?site=guimaraes", { headers });
   let d = (await lista.json()).find((x: { referencia: string }) => x.referencia === referencia);
   const cmd = {
     versao: d.versao,
@@ -104,15 +104,15 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
     evidencia: "Revisão fictícia independente favorável.",
   };
   expect(
-    (await request.post(`/api/gestao-portal/credito/${d.id}?site=casanova`, { headers, data: cmd })).status(),
+    (await request.post(`/api/gestao-portal/credito/${d.id}?site=guimaraes`, { headers, data: cmd })).status(),
   ).toBe(400);
   const revisor = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: `revisor-${chave}`, senha: "Senha-revisor-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: `revisor-${chave}`, senha: "Senha-revisor-ficticia-E2E" },
   });
   const tokenRevisor = (await revisor.json()).token;
   expect(
     (
-      await request.post(`/api/gestao-portal/credito/${d.id}?site=casanova`, {
+      await request.post(`/api/gestao-portal/credito/${d.id}?site=guimaraes`, {
         headers: { ...headers, authorization: `Bearer ${tokenRevisor}` },
         data: cmd,
       })
@@ -172,7 +172,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
     };
     await expect(page.getByRole("heading", { name: `${banco} · ${etapas[situacao]}`, exact: true })).toBeVisible();
     await expect(retorno.getByRole("button", { name: "Registrar operação externa", exact: true })).toBeEnabled();
-    const r = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+    const r = await request.get("/api/gestao-portal/credito?site=guimaraes", { headers });
     d = (await r.json()).find((x: { referencia: string }) => x.referencia === referencia);
     expect(d.instituicoes.find((i: { instituicao: string }) => i.instituicao === banco).situacao).toBe(situacao);
     if (banco === bancoB && situacao === "aprovada") {
@@ -190,6 +190,6 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   }
   await expect(page.getByRole("heading", { name: "Banco fictício E2E · Liberação externa registrada" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: `/tmp/nossacasa-mesa-${testInfo.project.name}.png`, fullPage: false });
+  await page.screenshot({ path: `/tmp/nossaguimaraes-mesa-${testInfo.project.name}.png`, fullPage: false });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

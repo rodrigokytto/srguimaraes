@@ -270,17 +270,17 @@ export default function Usuarios() {
   async function copiarFichaApple() {
     const texto = `INFORMAÇÕES DE INÍCIO DE SESSÃO / DEMO ACCOUNT (APPLE APP STORE)
 
-1. APLICATIVO CORRETOR (Casa Nova Corretor):
+1. APLICATIVO CORRETOR (Guimarães Construtora Corretor):
 - URL do Painel: https://guimaraes.kytto.com.br/plataforma/imoveis
-- Login / Usuário: corretor.apple@casanova.com.br
-- Senha: CasaNova@Corretor2026!
+- Login / Usuário: corretor.apple@guimaraes.com.br
+- Senha: Guimaraes@Corretor2026!
 - Perfil: Corretor Credenciado
 - Recursos: Gestão de catálogo de imóveis, fotos e tour virtual, captações, leads e agendamentos.
 
-2. APLICATIVO CLIENTE (Casa Nova Cliente):
+2. APLICATIVO CLIENTE (Guimarães Construtora Cliente):
 - URL do Portal: https://guimaraes.kytto.com.br/cliente?aba=vistorias
-- Login / Usuário: cliente.apple@casanova.com.br
-- Senha: CasaNova@Cliente2026!
+- Login / Usuário: cliente.apple@guimaraes.com.br
+- Senha: Guimaraes@Cliente2026!
 - Perfil: Cliente / Locatário
 - Recursos: Vistorias fotográficas de imóveis com laudos periciais, contratos assinados e boletos.
 
@@ -344,11 +344,11 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
 
   return (
     <div className="usuarios-container">
-      {/* Cabeçalho Oficial Casa Nova */}
+      {/* Cabeçalho Oficial Guimarães Construtora */}
       <header className="usuarios-header">
         <div className="usuarios-header-info">
           <div className="usuarios-tag">
-            <span style={{ fontSize: "14px" }}>🏢</span> Casa Nova · Gestão de Equipe & Acessos
+            <span style={{ fontSize: "14px" }}>🏢</span> Guimarães Construtora · Gestão de Equipe & Acessos
           </div>
           <h1>Usuários e Permissões</h1>
           <p>
@@ -358,7 +358,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
         </div>
         {sessao?.gerenciar && (
           <div className="usuarios-header-actions">
-            <button type="button" className="btn-casanova-primary" onClick={abrirNovoUsuario} disabled={ocupado}>
+            <button type="button" className="btn-guimaraes-primary" onClick={abrirNovoUsuario} disabled={ocupado}>
               <span style={{ fontSize: "18px", fontWeight: "bold" }}>+</span> Novo Usuário
             </button>
           </div>
@@ -426,20 +426,21 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                   <h2 className="usuarios-apple-titulo">Contas Oficiais de Demonstração & Revisão</h2>
                   <p className="usuarios-apple-subtitulo">
                     Credenciais reais e operacionais configuradas para os aplicativos nativos{" "}
-                    <strong>Casa Nova Corretor</strong> e <strong>Casa Nova Cliente</strong>. Senhas válidas (12+
-                    caracteres com maiúsculas, números e símbolos) prontas para aprovação pela equipe da Apple.
+                    <strong>Guimarães Construtora Corretor</strong> e <strong>Guimarães Construtora Cliente</strong>.
+                    Senhas válidas (12+ caracteres com maiúsculas, números e símbolos) prontas para aprovação pela
+                    equipe da Apple.
                   </p>
                 </div>
                 <div className="usuarios-apple-acoes">
                   <button
                     type="button"
-                    className="btn-casanova-primary"
+                    className="btn-guimaraes-primary"
                     onClick={sincronizarContasApple}
                     disabled={ocupado}
                   >
                     <span>🔄</span> Sincronizar Credenciais Apple
                   </button>
-                  <button type="button" className="btn-casanova-secondary" onClick={copiarFichaApple}>
+                  <button type="button" className="btn-guimaraes-secondary" onClick={copiarFichaApple}>
                     <span>📋</span> {copias["ficha-completa"] ? "✓ Ficha Copiada!" : "Copiar Dados para Apple"}
                   </button>
                 </div>
@@ -450,7 +451,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                 <div className="apple-app-card">
                   <div className="apple-app-header">
                     <span className="apple-app-nome">
-                      <span>📱</span> Casa Nova Corretor
+                      <span>📱</span> Guimarães Construtora Corretor
                     </span>
                     <span className="apple-badge-ok">✓ Homologado</span>
                   </div>
@@ -462,11 +463,11 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                     <div className="apple-cred-item">
                       <span className="apple-cred-rotulo">Usuário:</span>
                       <div className="apple-cred-valor-box">
-                        <code className="apple-cred-codigo">corretor.apple@casanova.com.br</code>
+                        <code className="apple-cred-codigo">corretor.apple@guimaraes.com.br</code>
                         <button
                           type="button"
                           className="btn-copiar-mini"
-                          onClick={() => copiarTexto("user-corretor", "corretor.apple@casanova.com.br")}
+                          onClick={() => copiarTexto("user-corretor", "corretor.apple@guimaraes.com.br")}
                         >
                           {copias["user-corretor"] ? "✓" : "Copiar"}
                         </button>
@@ -476,7 +477,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                       <span className="apple-cred-rotulo">Senha:</span>
                       <div className="apple-cred-valor-box">
                         <code className="apple-cred-codigo">
-                          {mostrarSenhaApple["corretor"] ? "CasaNova@Corretor2026!" : "••••••••••••••••••••"}
+                          {mostrarSenhaApple["corretor"] ? "Guimaraes@Corretor2026!" : "••••••••••••••••••••"}
                         </code>
                         <button
                           type="button"
@@ -488,7 +489,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                         <button
                           type="button"
                           className="btn-copiar-mini"
-                          onClick={() => copiarTexto("pass-corretor", "CasaNova@Corretor2026!")}
+                          onClick={() => copiarTexto("pass-corretor", "Guimaraes@Corretor2026!")}
                         >
                           {copias["pass-corretor"] ? "✓" : "Copiar"}
                         </button>
@@ -505,7 +506,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                 <div className="apple-app-card">
                   <div className="apple-app-header">
                     <span className="apple-app-nome">
-                      <span>🏠</span> Casa Nova Cliente
+                      <span>🏠</span> Guimarães Construtora Cliente
                     </span>
                     <span className="apple-badge-ok">✓ Homologado</span>
                   </div>
@@ -517,11 +518,11 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                     <div className="apple-cred-item">
                       <span className="apple-cred-rotulo">Usuário:</span>
                       <div className="apple-cred-valor-box">
-                        <code className="apple-cred-codigo">cliente.apple@casanova.com.br</code>
+                        <code className="apple-cred-codigo">cliente.apple@guimaraes.com.br</code>
                         <button
                           type="button"
                           className="btn-copiar-mini"
-                          onClick={() => copiarTexto("user-cliente", "cliente.apple@casanova.com.br")}
+                          onClick={() => copiarTexto("user-cliente", "cliente.apple@guimaraes.com.br")}
                         >
                           {copias["user-cliente"] ? "✓" : "Copiar"}
                         </button>
@@ -531,7 +532,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                       <span className="apple-cred-rotulo">Senha:</span>
                       <div className="apple-cred-valor-box">
                         <code className="apple-cred-codigo">
-                          {mostrarSenhaApple["cliente"] ? "CasaNova@Cliente2026!" : "••••••••••••••••••••"}
+                          {mostrarSenhaApple["cliente"] ? "Guimaraes@Cliente2026!" : "••••••••••••••••••••"}
                         </code>
                         <button
                           type="button"
@@ -543,7 +544,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                         <button
                           type="button"
                           className="btn-copiar-mini"
-                          onClick={() => copiarTexto("pass-cliente", "CasaNova@Cliente2026!")}
+                          onClick={() => copiarTexto("pass-cliente", "Guimaraes@Cliente2026!")}
                         >
                           {copias["pass-cliente"] ? "✓" : "Copiar"}
                         </button>
@@ -602,7 +603,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
 
                   <button
                     type="button"
-                    className="btn-casanova-secondary"
+                    className="btn-guimaraes-secondary"
                     onClick={() => {
                       setBusca("apple");
                       setFiltroPerfil("todos");
@@ -616,7 +617,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                   {(busca || filtroPerfil !== "todos" || filtroSituacao !== "todos") && (
                     <button
                       type="button"
-                      className="btn-casanova-secondary"
+                      className="btn-guimaraes-secondary"
                       onClick={() => {
                         setBusca("");
                         setFiltroPerfil("todos");
@@ -782,7 +783,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                 </div>
                 <button
                   type="submit"
-                  className="btn-casanova-primary"
+                  className="btn-guimaraes-primary"
                   style={{ alignSelf: "flex-start", marginTop: "6px" }}
                   disabled={ocupado}
                 >
@@ -914,10 +915,10 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                 </div>
               </div>
               <div className="modal-rodape">
-                <button type="button" className="btn-casanova-secondary" onClick={fecharModal} disabled={ocupado}>
+                <button type="button" className="btn-guimaraes-secondary" onClick={fecharModal} disabled={ocupado}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn-casanova-primary" disabled={ocupado}>
+                <button type="submit" className="btn-guimaraes-primary" disabled={ocupado}>
                   {ocupado ? "Salvando..." : usuarioEmEdicao ? "Atualizar Usuário" : "Criar Usuário"}
                 </button>
               </div>
@@ -958,7 +959,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
             <div className="modal-rodape">
               <button
                 type="button"
-                className="btn-casanova-secondary"
+                className="btn-guimaraes-secondary"
                 onClick={() => setUsuarioParaExcluir(null)}
                 disabled={ocupado}
               >

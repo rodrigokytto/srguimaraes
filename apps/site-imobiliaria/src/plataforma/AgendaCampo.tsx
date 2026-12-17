@@ -232,8 +232,8 @@ export default function AgendaCampo() {
             titulo: c.tipo === "reserva" ? "Visita imobiliária reservada" : c.contexto,
             descricao:
               c.tipo === "reserva"
-                ? "Confira os detalhes da reserva na plataforma Casa Nova."
-                : "Ação de acompanhamento do CRM. Confira a ficha na plataforma Casa Nova.",
+                ? "Confira os detalhes da reserva na plataforma Guimarães Construtora."
+                : "Ação de acompanhamento do CRM. Confira a ficha na plataforma Guimarães Construtora.",
           },
         ]
       : [],
@@ -261,7 +261,7 @@ export default function AgendaCampo() {
       );
       const link = document.createElement("a");
       link.href = url;
-      link.download = "casanova-agenda.ics";
+      link.download = "guimaraes-agenda.ics";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setAviso(`${exportaveis.length} compromisso(s) exportado(s). Importe o arquivo no calendário autorizado.`);

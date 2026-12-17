@@ -21,7 +21,7 @@ def main():
         page.route("**/painel/sessao", lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body='{"ok": true, "usuario": "Administrador Geral Kytto", "perfil": "administrador", "site": "casanova"}'
+            body='{"ok": true, "usuario": "Administrador Geral Kytto", "perfil": "administrador", "site": "guimaraes"}'
         ))
 
         # Injetar credenciais no localStorage
@@ -37,7 +37,7 @@ def main():
 
         # 1. ERP - Operação do Dia (OS 360)
         print("1. Acessando ERP Kytto - Operação do Dia...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="networkidle", timeout=45000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="networkidle", timeout=45000)
         time.sleep(3)
 
         # 2. Rolar e clicar no botão 'Certificado 90d (A4)' da OS concluída
@@ -64,7 +64,7 @@ def main():
             locale="pt-BR"
         )
         page_mobile = context_mobile.new_page()
-        page_mobile.goto("https://casanova.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
+        page_mobile.goto("https://guimaraes.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
         time.sleep(2)
 
         # Clicar na viatura de Carlos Eduardo (Amarok) para testar o alternador

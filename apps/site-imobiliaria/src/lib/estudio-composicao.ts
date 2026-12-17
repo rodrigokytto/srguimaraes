@@ -345,6 +345,10 @@ export async function comporFilme(
     audio.close();
     progresso(10);
     const tempos = cronogramaCenas(p);
+    const isHorizontal = p.formato === "horizontal";
+    const isQuadrado = p.formato === "quadrado";
+    const isVertical = p.formato === "vertical";
+
     function texto(s: string, tamanho: number, y: number, cor = "#ffffff", largura = w * 0.84) {
       c.fillStyle = cor;
       c.textAlign = "center";
@@ -368,7 +372,7 @@ export async function comporFilme(
       if (!palavras.length) return;
       if (estilo === "karaoke") {
         const indicePalavraAtiva = Math.min(palavras.length - 1, Math.floor(progressoCena * palavras.length));
-        const maxLarguraLinha = w * 0.82;
+        const maxLarguraLinha = isHorizontal ? w * 0.62 : isQuadrado ? w * 0.8 : w * 0.82;
         const linhasPalavras: { palavra: string; idxGlobal: number }[][] = [];
         let linhaAtual: { palavra: string; idxGlobal: number }[] = [];
         for (let i = 0; i < palavras.length; i++) {
@@ -383,7 +387,7 @@ export async function comporFilme(
         if (linhaAtual.length > 0) linhasPalavras.push(linhaAtual);
         const linhasExibidas = linhasPalavras.slice(0, 3);
         const alturaLinha = tamanho * 1.32;
-        const boxLargura = w * 0.88;
+        const boxLargura = isHorizontal ? w * 0.66 : isQuadrado ? w * 0.84 : w * 0.88;
         const boxAltura = linhasExibidas.length * alturaLinha + tamanho * 0.75;
         const boxX = (w - boxLargura) / 2;
         const boxY = y - tamanho * 1.05;
@@ -474,32 +478,36 @@ export async function comporFilme(
           zoom = enqPreencher ? 1.04 : 1.0;
           const dw = iw * escala * zoom;
           const dh = ih * escala * zoom;
-          dx = dw > w ? (w - dw) * (1 - suave) : (w - dw) / 2 + (suave - 0.5) * (w * 0.04);
+          const alcanceX = isHorizontal ? w * 0.065 : w * 0.04;
+          dx = dw > w ? (w - dw) * (1 - suave) : (w - dw) / 2 + (suave - 0.5) * alcanceX;
           dy = (h - dh) / 2;
         } else if (cena.movimento === "panorama-esquerda") {
           zoom = enqPreencher ? 1.04 : 1.0;
           const dw = iw * escala * zoom;
           const dh = ih * escala * zoom;
-          dx = dw > w ? (w - dw) * suave : (w - dw) / 2 + (0.5 - suave) * (w * 0.04);
+          const alcanceX = isHorizontal ? w * 0.065 : w * 0.04;
+          dx = dw > w ? (w - dw) * suave : (w - dw) / 2 + (0.5 - suave) * alcanceX;
           dy = (h - dh) / 2;
         } else if (cena.movimento === "subir") {
           zoom = enqPreencher ? 1.04 : 1.0;
           const dw = iw * escala * zoom;
           const dh = ih * escala * zoom;
+          const alcanceY = isVertical ? h * 0.055 : h * 0.04;
           dx = (w - dw) / 2;
-          dy = dh > h ? (h - dh) * (1 - suave) : (h - dh) / 2 + (0.5 - suave) * (h * 0.05);
+          dy = dh > h ? (h - dh) * (1 - suave) : (h - dh) / 2 + (0.5 - suave) * alcanceY;
         } else if (cena.movimento === "descer") {
           zoom = enqPreencher ? 1.04 : 1.0;
           const dw = iw * escala * zoom;
           const dh = ih * escala * zoom;
+          const alcanceY = isVertical ? h * 0.055 : h * 0.04;
           dx = (w - dw) / 2;
-          dy = dh > h ? (h - dh) * suave : (h - dh) / 2 + (suave - 0.5) * (h * 0.05);
+          dy = dh > h ? (h - dh) * suave : (h - dh) / 2 + (suave - 0.5) * alcanceY;
         } else if (cena.movimento === "paralaxe") {
           zoom = 1 + suave * 0.065;
           const dw = iw * escala * zoom;
           const dh = ih * escala * zoom;
-          dx = (w - dw) / 2 + Math.sin(suave * Math.PI) * (w * 0.022);
-          dy = (h - dh) / 2 + Math.cos(suave * Math.PI) * (h * 0.018);
+          dx = (w - dw) / 2 + Math.sin(suave * Math.PI) * (w * (isHorizontal ? 0.016 : 0.022));
+          dy = (h - dh) / 2 + Math.cos(suave * Math.PI) * (h * (isVertical ? 0.018 : 0.014));
         } else {
           zoom = 1;
           const dw = iw * escala;
@@ -605,17 +613,19 @@ export async function comporFilme(
             c.stroke();
             if (scanY > 60 && scanY < h - 120) {
               const scanTxt = `SCAN 3D BIM · ${Math.min(100, Math.round(progScan * 100))}%`;
+              const scanBoxW = isHorizontal ? w * 0.18 : isQuadrado ? w * 0.24 : w * 0.28;
+              const scanBoxH = isHorizontal ? 26 : 32;
               c.fillStyle = "rgba(10, 18, 32, 0.86)";
               c.beginPath();
-              c.roundRect(w * 0.04, scanY - 40, w * 0.28, 32, 8);
+              c.roundRect(w * 0.04, scanY - (isHorizontal ? 32 : 40), scanBoxW, scanBoxH, 8);
               c.fill();
               c.strokeStyle = "rgba(0, 240, 255, 0.85)";
               c.lineWidth = 1.5;
               c.stroke();
               c.fillStyle = "#ffffff";
-              c.font = `700 ${Math.round(w * 0.018)}px "Public Sans Variable", sans-serif`;
+              c.font = `700 ${Math.round(isHorizontal ? h * 0.022 : w * 0.018)}px "Public Sans Variable", sans-serif`;
               c.textAlign = "left";
-              c.fillText(scanTxt, w * 0.055, scanY - 18);
+              c.fillText(scanTxt, w * 0.055, scanY - (isHorizontal ? 14 : 18));
             }
             for (let sp = 0; sp < 14; sp++) {
               const sx = ((sp * 97 + f * 13) % (w - 40)) + 20;
@@ -634,10 +644,20 @@ export async function comporFilme(
           const corPrimaria = site.marca.cores.primaria || "#E0531A";
           const corDestaque = site.marca.cores.destaque || "#C5A059";
 
-          const bw = Math.min(w * 0.84, Math.max(w * 0.44, c.measureText(textoBadge).width + w * 0.08));
-          const bh = w * 0.056;
-          const bx = w * 0.05;
-          const by = h * 0.06;
+          const bh = isHorizontal ? Math.round(h * 0.048) : isQuadrado ? Math.round(h * 0.05) : Math.round(w * 0.054);
+          const tamFonteBadge = isHorizontal
+            ? Math.round(h * 0.023)
+            : isQuadrado
+              ? Math.round(h * 0.023)
+              : Math.round(w * 0.023);
+          c.font = `700 ${tamFonteBadge}px "Public Sans Variable", sans-serif`;
+          const textoMedido = c.measureText(textoBadge).width;
+          const bw = Math.min(
+            isHorizontal ? w * 0.46 : isQuadrado ? w * 0.7 : w * 0.84,
+            Math.max(isHorizontal ? w * 0.22 : isQuadrado ? w * 0.36 : w * 0.44, textoMedido + bh * 1.5),
+          );
+          const bx = isHorizontal ? Math.round(w * 0.035) : Math.round(w * 0.05);
+          const by = isHorizontal ? Math.round(h * 0.055) : Math.round(h * 0.06);
 
           c.fillStyle = "rgba(11, 25, 44, 0.88)";
           c.beginPath();
@@ -653,15 +673,24 @@ export async function comporFilme(
           c.fill();
 
           c.fillStyle = "#ffffff";
-          c.font = `700 ${w * 0.023}px "Public Sans Variable", sans-serif`;
           c.textAlign = "left";
           c.fillText(textoBadge, bx + bh * 0.8, by + bh * 0.68, bw - bh);
 
           const statusTexto = site.marca.slogan || "Solidez que constrói. Confiança que realiza.";
-          const sw = Math.min(w * 0.9, Math.max(w * 0.65, c.measureText(statusTexto).width + w * 0.12));
-          const sh = w * 0.052;
+          const sh = isHorizontal ? Math.round(h * 0.046) : isQuadrado ? Math.round(h * 0.048) : Math.round(w * 0.052);
+          const tamFonteStatus = isHorizontal
+            ? Math.round(h * 0.022)
+            : isQuadrado
+              ? Math.round(h * 0.023)
+              : Math.round(w * 0.023);
+          c.font = `700 ${tamFonteStatus}px "Public Sans Variable", sans-serif`;
+          const statusMedido = c.measureText(statusTexto).width;
+          const sw = Math.min(
+            isHorizontal ? w * 0.58 : isQuadrado ? w * 0.8 : w * 0.9,
+            Math.max(isHorizontal ? w * 0.32 : isQuadrado ? w * 0.5 : w * 0.65, statusMedido + sh * 2.2),
+          );
           const sx = (w - sw) / 2;
-          const sy = h * 0.885;
+          const sy = isHorizontal ? Math.round(h * 0.895) : Math.round(h * 0.885);
 
           c.fillStyle = "rgba(11, 25, 44, 0.90)";
           c.beginPath();
@@ -677,7 +706,6 @@ export async function comporFilme(
           c.fill();
 
           c.fillStyle = "#f8fafc";
-          c.font = `700 ${w * 0.023}px "Public Sans Variable", sans-serif`;
           c.textAlign = "center";
           c.fillText(statusTexto, w / 2 + sh * 0.25, sy + sh * 0.68, sw - sh * 1.5);
         }
@@ -689,57 +717,143 @@ export async function comporFilme(
           c.fillRect(0, 0, w, h);
         }
         if (p.edicao?.legendas !== false && cena.legenda.trim()) {
-          const g = c.createLinearGradient(0, h * 0.58, 0, h * 0.9);
+          const g = c.createLinearGradient(0, isHorizontal ? h * 0.64 : h * 0.58, 0, isHorizontal ? h * 0.94 : h * 0.9);
           g.addColorStop(0, "#00000000");
           g.addColorStop(1, "#000000bb");
           c.fillStyle = g;
-          c.fillRect(0, h * 0.58, w, h * 0.32);
+          c.fillRect(0, isHorizontal ? h * 0.64 : h * 0.58, w, isHorizontal ? h * 0.3 : h * 0.32);
           const duracaoCena = Math.max(0.1, tempos[indice]!.duracao);
           const progressoCena = Math.min(1, Math.max(0, (t - tempos[indice]!.inicio) / duracaoCena));
           const estilo = p.edicao?.estiloLegenda ?? (p.edicao?.padrao === "tiktok" ? "karaoke" : "padrao");
-          textoLegenda(cena.legenda, w * 0.038, h * 0.72, progressoCena, estilo);
+          const tamLegenda = isHorizontal
+            ? Math.round(h * 0.038)
+            : isQuadrado
+              ? Math.round(h * 0.036)
+              : Math.round(w * 0.038);
+          const posLegendaY = isHorizontal ? h * 0.76 : isQuadrado ? h * 0.74 : h * 0.72;
+          textoLegenda(cena.legenda, tamLegenda, posLegendaY, progressoCena, estilo);
         }
         if (p.ilustrativo) {
           const aviso = "Imagens ilustrativas do projeto";
-          c.font = `700 ${w * 0.026}px sans-serif`;
-          const lw = c.measureText(aviso).width + w * 0.04;
+          const tamAviso = isHorizontal ? Math.round(h * 0.022) : Math.round(w * 0.024);
+          c.font = `700 ${tamAviso}px sans-serif`;
+          const lw = c.measureText(aviso).width + (isHorizontal ? w * 0.03 : w * 0.04);
+          const altAviso = isHorizontal ? Math.round(h * 0.038) : Math.round(w * 0.042);
+          const posAvisoY = isHorizontal ? h * 0.835 : isQuadrado ? h * 0.8 : h * 0.775;
           c.fillStyle = "#00000080";
           c.beginPath();
-          c.roundRect((w - lw) / 2, h * 0.775 - w * 0.03, lw, w * 0.045, w * 0.012);
+          c.roundRect((w - lw) / 2, posAvisoY - altAviso * 0.7, lw, altAviso, altAviso * 0.28);
           c.fill();
           c.fillStyle = "#ffffff";
           c.textAlign = "center";
-          c.fillText(aviso, w / 2, h * 0.775);
+          c.fillText(aviso, w / 2, posAvisoY);
         }
       } else {
-        // Encerramento segue as referências: marca, frase, chamada, botão e rodapé.
-        texto(p.chamada || "Solidez que constrói. Confiança que realiza.", w * 0.052, h * 0.45, "#ffffff", w * 0.82);
+        // Encerramento segue as referências: marca, frase, chamada, botão e rodapé com layout adaptado por proporção
+        const corPrimaria = site.marca.cores.primaria || "#E0531A";
+        const corDestaque = site.marca.cores.destaque || "#C5A059";
         const telOficial = site.contatos.whatsappVendas || site.contatos.telefoneFixo || "(65) 99902-5800";
         const contato = formatarContato(telOficial);
-        if (contato) {
-          texto(
-            `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
-            w * 0.027,
-            h * 0.59,
-          );
-          c.fillStyle = site.marca.cores.destaque || "#C5A059";
-          c.beginPath();
-          c.roundRect(w * 0.16, h * 0.62, w * 0.68, h * 0.062, h * 0.031);
-          c.fill();
-          texto(contato, w * 0.046, h * 0.665, site.marca.cores.primaria || "#E0531A", w * 0.6);
-        }
-        c.font = `600 ${w * 0.022}px "Public Sans Variable", sans-serif`;
-        c.fillStyle = "#ffffff";
-        c.textAlign = "center";
+
         let hostSite = "guimaraes.kytto.com.br";
         try {
           hostSite = new URL(site.urlPublica).hostname;
         } catch {
           hostSite = site.urlPublica || "guimaraes.kytto.com.br";
         }
-        c.fillText(hostSite, w / 2, h * 0.81);
-        c.fillText("Tangará da Serra - MT", w / 2, h * 0.85);
-        c.fillText(site.marca.creci || "CREA-MT / CAU", w / 2, h * 0.89);
+
+        if (isHorizontal) {
+          // Layout Widescreen 16:9 para TV, YouTube e Telão
+          texto(
+            p.chamada || "Solidez que constrói. Confiança que realiza.",
+            Math.round(h * 0.052),
+            Math.round(h * 0.38),
+            "#ffffff",
+            w * 0.72,
+          );
+          if (contato) {
+            texto(
+              `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
+              Math.round(h * 0.028),
+              Math.round(h * 0.52),
+            );
+            const btnW = Math.round(w * 0.36);
+            const btnH = Math.round(h * 0.088);
+            const btnX = (w - btnW) / 2;
+            const btnY = Math.round(h * 0.57);
+            c.fillStyle = corDestaque;
+            c.beginPath();
+            c.roundRect(btnX, btnY, btnW, btnH, btnH * 0.5);
+            c.fill();
+            texto(contato, Math.round(h * 0.048), Math.round(btnY + btnH * 0.68), corPrimaria, btnW * 0.85);
+          }
+          c.font = `600 ${Math.round(h * 0.024)}px "Public Sans Variable", sans-serif`;
+          c.fillStyle = "#ffffff";
+          c.textAlign = "center";
+          c.fillText(
+            `${hostSite} · Tangará da Serra - MT · ${site.marca.creci || "CREA-MT / CAU"}`,
+            w / 2,
+            Math.round(h * 0.82),
+          );
+        } else if (isQuadrado) {
+          // Layout Quadrado 1:1 para Feed do Instagram e LinkedIn
+          texto(
+            p.chamada || "Solidez que constrói. Confiança que realiza.",
+            Math.round(w * 0.044),
+            Math.round(h * 0.4),
+            "#ffffff",
+            w * 0.8,
+          );
+          if (contato) {
+            texto(
+              `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
+              Math.round(w * 0.026),
+              Math.round(h * 0.53),
+            );
+            const btnW = Math.round(w * 0.58);
+            const btnH = Math.round(h * 0.076);
+            const btnX = (w - btnW) / 2;
+            const btnY = Math.round(h * 0.58);
+            c.fillStyle = corDestaque;
+            c.beginPath();
+            c.roundRect(btnX, btnY, btnW, btnH, btnH * 0.5);
+            c.fill();
+            texto(contato, Math.round(w * 0.042), Math.round(btnY + btnH * 0.68), corPrimaria, btnW * 0.85);
+          }
+          c.font = `600 ${Math.round(w * 0.022)}px "Public Sans Variable", sans-serif`;
+          c.fillStyle = "#ffffff";
+          c.textAlign = "center";
+          c.fillText(hostSite, w / 2, Math.round(h * 0.78));
+          c.fillText(`Tangará da Serra - MT · ${site.marca.creci || "CREA-MT / CAU"}`, w / 2, Math.round(h * 0.83));
+        } else {
+          // Layout Vertical 9:16 para Reels, Stories e Shorts
+          texto(
+            p.chamada || "Solidez que constrói. Confiança que realiza.",
+            Math.round(w * 0.052),
+            Math.round(h * 0.45),
+            "#ffffff",
+            w * 0.82,
+          );
+          if (contato) {
+            texto(
+              `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
+              Math.round(w * 0.027),
+              Math.round(h * 0.59),
+            );
+            c.fillStyle = corDestaque;
+            c.beginPath();
+            c.roundRect(w * 0.16, h * 0.62, w * 0.68, h * 0.062, h * 0.031);
+            c.fill();
+            texto(contato, Math.round(w * 0.046), Math.round(h * 0.665), corPrimaria, w * 0.6);
+          }
+          c.font = `600 ${Math.round(w * 0.022)}px "Public Sans Variable", sans-serif`;
+          c.fillStyle = "#ffffff";
+          c.textAlign = "center";
+          c.fillText(hostSite, w / 2, h * 0.81);
+          c.fillText("Tangará da Serra - MT", w / 2, h * 0.85);
+          c.fillText(site.marca.creci || "CREA-MT / CAU", w / 2, h * 0.89);
+        }
+
         const q = Math.min(1, (t - p.duracao + 4) / parametrosEntrega().transicao);
         if (transicaoAnterior && q < 1) {
           c.globalAlpha = 1 - q;
@@ -755,14 +869,43 @@ export async function comporFilme(
         c.fillRect(0, 0, w, h * 0.18);
       }
       if (logo) {
-        const lw = w * (final ? 0.65 : 0.26),
-          lh = (logo.height / logo.width) * lw;
-        c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.26 : h * 0.055, lw, lh);
+        if (isHorizontal) {
+          const lw = final ? Math.round(w * 0.28) : Math.round(w * 0.14);
+          const lh = (logo.height / logo.width) * lw;
+          c.drawImage(
+            logo,
+            final ? (w - lw) / 2 : Math.round(w * 0.965 - lw),
+            final ? Math.round(h * 0.16) : Math.round(h * 0.055),
+            lw,
+            lh,
+          );
+        } else if (isQuadrado) {
+          const lw = final ? Math.round(w * 0.46) : Math.round(w * 0.2);
+          const lh = (logo.height / logo.width) * lw;
+          c.drawImage(
+            logo,
+            final ? (w - lw) / 2 : Math.round(w * 0.95 - lw),
+            final ? Math.round(h * 0.2) : Math.round(h * 0.055),
+            lw,
+            lh,
+          );
+        } else {
+          const lw = w * (final ? 0.65 : 0.26);
+          const lh = (logo.height / logo.width) * lw;
+          c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.26 : h * 0.055, lw, lh);
+        }
       } else if (!final) {
-        const badgeLogoW = Math.max(w * 0.38, c.measureText(site.marca.nomeCurto).width + w * 0.08);
-        const badgeLogoH = w * 0.054;
-        const badgeLogoX = w * 0.95 - badgeLogoW;
-        const badgeLogoY = h * 0.058;
+        const badgeLogoW = Math.max(
+          isHorizontal ? w * 0.18 : isQuadrado ? w * 0.28 : w * 0.38,
+          c.measureText(site.marca.nomeCurto).width + (isHorizontal ? h * 0.08 : w * 0.08),
+        );
+        const badgeLogoH = isHorizontal
+          ? Math.round(h * 0.048)
+          : isQuadrado
+            ? Math.round(h * 0.05)
+            : Math.round(w * 0.054);
+        const badgeLogoX = (isHorizontal ? w * 0.965 : w * 0.95) - badgeLogoW;
+        const badgeLogoY = isHorizontal ? Math.round(h * 0.055) : Math.round(h * 0.058);
         c.fillStyle = "rgba(11, 25, 44, 0.86)";
         c.beginPath();
         c.roundRect(badgeLogoX, badgeLogoY, badgeLogoW, badgeLogoH, 6);
@@ -775,11 +918,15 @@ export async function comporFilme(
         c.arc(badgeLogoX + badgeLogoH * 0.45, badgeLogoY + badgeLogoH * 0.5, badgeLogoH * 0.18, 0, Math.PI * 2);
         c.fill();
         c.fillStyle = "#ffffff";
-        c.font = `800 ${Math.round(w * 0.021)}px "Public Sans Variable", sans-serif`;
+        c.font = `800 ${Math.round(isHorizontal ? h * 0.022 : isQuadrado ? h * 0.022 : w * 0.021)}px "Public Sans Variable", sans-serif`;
         c.textAlign = "left";
         c.fillText(site.marca.nomeCurto.toUpperCase(), badgeLogoX + badgeLogoH * 0.8, badgeLogoY + badgeLogoH * 0.68);
       } else {
-        texto(site.marca.nomeCurto, w * 0.04, h * 0.3);
+        texto(
+          site.marca.nomeCurto,
+          isHorizontal ? Math.round(h * 0.042) : Math.round(w * 0.04),
+          isHorizontal ? Math.round(h * 0.24) : Math.round(h * 0.3),
+        );
       }
 
       // Barra de progresso contínua (estilo Reels / Stories / TikTok)

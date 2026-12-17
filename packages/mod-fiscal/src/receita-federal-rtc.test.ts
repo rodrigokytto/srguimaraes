@@ -233,7 +233,7 @@ describe("Motor Fiscal Oficial da Receita Federal (RTC / Lei Complementar 2026)"
         numeroNfse: 105,
         prestador: {
           cnpj: "11.222.333/0001-81",
-          razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+          razaoSocial: "GUIMARÃES GESTAO IMOBILIARIA LTDA",
           inscricaoMunicipal: "123456",
           endereco: "Avenida Brasil, 500, Centro",
           municipio: "Tangará da Serra",

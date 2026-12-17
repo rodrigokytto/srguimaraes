@@ -445,7 +445,7 @@ export class ServicoCliente360 {
         empresaId: entrada.empresaId,
         empresaNome: entrada.empresaNome,
         empresaTipo: entrada.empresaTipo,
-        sistema: "crm_casanova",
+        sistema: "crm_guimaraes",
         idExterno: `atendimento:${pessoaId}`,
         documento: null,
         nascimento: null,
@@ -482,7 +482,7 @@ export class ServicoCliente360 {
       await this.inserirEvento(tx, tenantId, registro, {
         tipo: "atendimento",
         ocorridoEm: agora,
-        canal: "crm_casanova",
+        canal: "crm_guimaraes",
         resumo: entrada.motivo,
         chave: `atendimento:${registro.id}`,
       });
@@ -1220,7 +1220,7 @@ export class ServicoCliente360 {
       if (!id) return null;
       const dados = await this.dados(tx, id);
       const registros = dados.registros.filter(
-        (r) => r.empresaId === empresaId && !r.anonimizadoEm && ["imobiliaria", "crm_casanova"].includes(r.sistema),
+        (r) => r.empresaId === empresaId && !r.anonimizadoEm && ["imobiliaria", "crm_guimaraes"].includes(r.sistema),
       );
       const decisoes = efetivosPorEmpresa({
         registros,
@@ -1251,7 +1251,7 @@ export class ServicoCliente360 {
     if (cursor) z.string().uuid().parse(cursor);
     z.number().int().min(1).max(100).parse(limite);
     return this.armazem.transacao(tenantId, async (tx) => {
-      const fontes = new Set(["imobiliaria", "crm_casanova", "meta-leads"]);
+      const fontes = new Set(["imobiliaria", "crm_guimaraes", "meta-leads"]);
       const registros = (await tx.listar<RegistroFonte>("registro_fonte", { empresaId })).filter(
         (r) => !r.anonimizadoEm,
       );
@@ -2406,7 +2406,7 @@ export class ServicoCliente360 {
               lotesMap.set(loteId, {
                 loteId,
                 executadoEm: ev.ocorridoEm,
-                canal: ev.canal ?? "cadencia_casito",
+                canal: ev.canal ?? "cadencia_guimaraes",
                 resumo: ev.resumo ?? "Lote de cadência autônoma auditada",
                 totalDisparos: 1,
                 destinatarios: [{ pessoaId: p.id, nome: p.nome, qualidade: p.qualidade }],
@@ -2463,7 +2463,7 @@ export class ServicoCliente360 {
   }
 
   /**
-   * Registra uma abordagem individual de prospecção ativa (WhatsApp Casito ou corretor),
+   * Registra uma abordagem individual de prospecção ativa (WhatsApp Guimaraes ou corretor),
    * bloqueando no servidor caso falte consentimento (`marketing_proprio` ou `compartilhamento_grupo`)
    * ou caso o titular esteja no intervalo mínimo de 48h ou limite de 4 contatos em 30 dias.
    */
@@ -2504,11 +2504,11 @@ export class ServicoCliente360 {
       const eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
         tipo: "contato_ativo",
         ocorridoEm: agora.toISOString(),
-        canal: entrada.canal ?? "whatsapp_casito",
+        canal: entrada.canal ?? "whatsapp_guimaraes",
         referencia: `prospeccao:${gov.empresaAlvoTipo}:${gov.finalidadeExigida}`,
         resumo:
           entrada.resumo?.trim() ||
-          `Abordagem ativa Casito (${gov.empresaAlvoNome}) — base: ${gov.finalidadeExigida} (${gov.ofertaCruzada ? "oferta cruzada no grupo" : "relacionamento próprio"})`,
+          `Abordagem ativa Guimaraes (${gov.empresaAlvoNome}) — base: ${gov.finalidadeExigida} (${gov.ofertaCruzada ? "oferta cruzada no grupo" : "relacionamento próprio"})`,
       });
       await this.registrarAcesso(tx, tenantId, pessoaId, autor, "ferramenta_agente", false);
       const atualizado = avaliarGovernancaProspeccao(await this.dados(tx, pessoaId), empresas, agora, { empresaTipo });
@@ -2550,7 +2550,7 @@ export class ServicoCliente360 {
         qualificacao_ouro: "Qualificação consultiva Perfil Ouro + imóvel aderente",
         video_tour_1min: "Envio de vídeo-tour de 1 minuto + convite de visita",
         agendamento_visita: "Convite direto para agendamento de visita assistida",
-        oferta_cruzada_grupo: "Oferta cruzada autorizada entre empresas do Grupo Casa Nova",
+        oferta_cruzada_grupo: "Oferta cruzada autorizada entre empresas do Grupo Guimarães",
       };
 
       const recorte = await tx.pesquisarPessoas({
@@ -2618,9 +2618,9 @@ export class ServicoCliente360 {
           eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
             tipo: "contato_ativo",
             ocorridoEm: agora.toISOString(),
-            canal: entrada.canal ?? "cadencia_casito",
+            canal: entrada.canal ?? "cadencia_guimaraes",
             referencia: `cadencia:${loteId}`,
-            resumo: `Cadência autônoma Casito (${gov.empresaAlvoNome}) · [${rotulosTemplate[template] ?? template}] — ${gov.ofertaCruzada ? "oferta cruzada com compartilhamento_grupo" : "marketing_proprio"} · lote ${loteId.slice(0, 8)}`,
+            resumo: `Cadência autônoma Guimaraes (${gov.empresaAlvoNome}) · [${rotulosTemplate[template] ?? template}] — ${gov.ofertaCruzada ? "oferta cruzada com compartilhamento_grupo" : "marketing_proprio"} · lote ${loteId.slice(0, 8)}`,
           });
           await this.registrarAcesso(tx, tenantId, pessoa.id, autor, "ferramenta_agente", false);
         }
@@ -2744,7 +2744,7 @@ export class ServicoCliente360 {
       gerarContatoAtivo?: boolean;
       empresaTipo?: TipoEmpresa;
     },
-    autor: string,
+    _autor: string,
   ) {
     if (entrada.resumo) garantirSemSaude({ resumo: entrada.resumo }, "evento");
     return this.armazem.transacao(tenantId, async (tx) => {

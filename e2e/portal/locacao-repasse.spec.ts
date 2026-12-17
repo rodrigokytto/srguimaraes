@@ -8,7 +8,7 @@ test("simulação locatícia divide centavos entre dois proprietários sem pagam
 }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente teste local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   await page.addInitScript(

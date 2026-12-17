@@ -8,13 +8,13 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
 }, testInfo) => {
   const login = `ficticio-${randomUUID().slice(0, 8)}`;
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBeTruthy();
   const equipe = (await resposta.json()).token;
   const headers = { authorization: `Bearer ${equipe}`, "x-portal-request": "1" };
   async function admin(caminho: string, data: unknown) {
-    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
+    const r = await request.post(`/api/gestao-portal${caminho}?site=guimaraes`, { headers, data });
     expect(r.ok(), await r.text()).toBeTruthy();
     return r.json();
   }
@@ -79,7 +79,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await expect(page.getByRole("heading", { name: "Seu portal", exact: true })).toBeVisible();
   await expect(page.getByText("Aluguel fictício de novembro")).toBeVisible();
   await expect(page.getByText("Liquidada", { exact: true })).toBeVisible();
-  await page.screenshot({ path: `/tmp/nossacasa-resumo-${testInfo.project.name}.png`, fullPage: false });
+  await page.screenshot({ path: `/tmp/nossaguimaraes-resumo-${testInfo.project.name}.png`, fullPage: false });
   const secoes = page.getByRole("navigation", { name: "Seções do portal" });
   await secoes.getByRole("button", { name: /Extrato & Recibos/ }).click();
   await expect(page.getByRole("cell", { name: "Liquidação", exact: true })).toBeVisible();
@@ -124,7 +124,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     .fill("Solicito análise de um reparo fictício para validar o atendimento.");
   await page.getByRole("button", { name: "Enviar solicitação", exact: true }).click();
   await expect(page.getByText("Reparo fictício na torneira · Aberto")).toBeVisible();
-  const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const resumo = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   const ch = (await resumo.json()).chamados.find((x: { clienteId: string }) => x.clienteId === c.cliente.id);
   await admin(`/chamados/${ch.id}/responder`, {
     mensagem: "Recebemos sua solicitação fictícia e vamos acompanhar.",
@@ -136,7 +136,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     ["caixa", "Instituição fictícia", 10],
     ["bb", "Outra instituição fictícia", 12],
   ] as const) {
-    const cadastroTaxa = await request.post("/api/financiamento/taxas?site=casanova", {
+    const cadastroTaxa = await request.post("/api/financiamento/taxas?site=guimaraes", {
       headers,
       data: {
         banco,
@@ -196,7 +196,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
         .toBeLessThan(180);
     }
   }
-  await page.screenshot({ path: `/tmp/nossacasa-portal-${testInfo.project.name}.png`, fullPage: true });
+  await page.screenshot({ path: `/tmp/nossaguimaraes-portal-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
@@ -207,7 +207,7 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   request,
 }, testInfo) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBeTruthy();
   const sessao = await resposta.json();
@@ -258,7 +258,7 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await page.getByRole("button", { name: "Cadastrar conexão" }).click();
   await expect(page.getByRole("heading", { name: `Conta fictícia ${chave}` })).toBeVisible();
   await expect(page.getByText("Aguardando adaptador/credencial vinculada à empresa").last()).toBeVisible();
-  await page.screenshot({ path: `/tmp/nossacasa-gestao-${testInfo.project.name}.png`, fullPage: true });
+  await page.screenshot({ path: `/tmp/nossaguimaraes-gestao-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -268,7 +268,7 @@ test("construtora: orçamento aprovado, medição de um e aprovação única de 
   request,
 }, testInfo) => {
   const entrar = async (usuario: string, senha: string) => {
-    const r = await request.post("/painel/entrar", { data: { site: "casanova", usuario, senha } });
+    const r = await request.post("/painel/entrar", { data: { site: "guimaraes", usuario, senha } });
     expect(r.ok()).toBeTruthy();
     return (await r.json()) as { token: string; expiraEm: number };
   };
@@ -342,5 +342,5 @@ test("construtora: orçamento aprovado, medição de um e aprovação única de 
   await expect(page.getByText("Aprovada", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Aprovar", exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: `/tmp/nossacasa-construtora-${testInfo.project.name}.png`, fullPage: true });
+  await page.screenshot({ path: `/tmp/nossaguimaraes-construtora-${testInfo.project.name}.png`, fullPage: true });
 });

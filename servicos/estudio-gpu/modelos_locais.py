@@ -29,7 +29,7 @@ class ModelosLocais:
                     if p.exists():p.unlink()
                 itens=self.selecionar(familia);total=sum(a['bytes']for a in itens)
                 titulo='tratamento de imagens'if familia in ['qwen','klein']else'animação';self.progresso('Preparando '+titulo,0)
-                token=self.token();bucket=os.environ.get('ESTUDIO_BUCKET_MODELOS','avd-uisa-sistema-vision-casanova-gpu-modelos')
+                token=self.token();bucket=os.environ.get('ESTUDIO_BUCKET_MODELOS','avd-uisa-sistema-vision-guimaraes-gpu-modelos')
                 if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,220}',bucket):raise ValueError('Bucket inválido')
                 tarefas=[];descritores=[];baixado=0
                 try:

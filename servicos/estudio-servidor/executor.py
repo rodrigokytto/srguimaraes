@@ -135,7 +135,7 @@ def produzir(t,pasta,baixar,progresso,obter_locucao=None):
  cor_transicao='0x%02x%02x%02x'%azul
  w,h,logotipo=marca_imagens(t,pasta,logo,cinema_marca)
  trilha_marca=None
- if cinema_marca and p.get('trilha')=='marca' and t.get('site')=='casanova':
+ if cinema_marca and p.get('trilha')=='marca' and t.get('site')=='guimaraes':
   trilha_marca=pasta/'trilha-marca.mp3'
   try:baixar('trilha-marca',trilha_marca)
   except (OSError,RuntimeError):trilha_marca=None

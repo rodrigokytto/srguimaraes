@@ -41,16 +41,16 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     ],
     pastaAcervo: "fabiano",
     titulo: "Casa Contemporânea 176,90m² · Projeto Arquitetônico Completo (Estudo 2)",
-    videoUrl: "/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4",
-    arquivoVideo: "CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4",
+    videoUrl: "/videos/Guimaraes_176m2_Filme_Realista_Encantar_16x9.mp4",
+    arquivoVideo: "Guimaraes_176m2_Filme_Realista_Encantar_16x9.mp4",
     tamanho: 139222000,
     duracao: 66,
     voz: "masculina",
     locutor: "Narrador Comercial Sênior (pt-BR)",
     chamada:
-      "Casa Nova Imóveis & Construtora · Projeto Arquitetônico Completo 176,90 m² com 3D Fotorrealista e Efeitos Visuais.",
+      "Guimarães Imóveis & Construtora · Projeto Arquitetônico Completo 176,90 m² com 3D Fotorrealista e Efeitos Visuais.",
     narracao:
-      "Bem-vindo à sua nova história em Tangará da Serra. Apresentamos este projeto contemporâneo com cento e setenta e seis vírgula noventa metros quadrados de pura sofisticação. Uma fachada imponente com iluminação cênica, garagem coberta para dois veículos e acabamento de altíssimo padrão. No interior, um living amplo com pé-direito duplo integrado à cozinha gourmet e churrasqueira, criando o cenário perfeito para receber amigos e celebrar a vida. Na área íntima, o conforto absoluto de uma suíte master com closet espaçoso, além de duas demi-suítes acolhedoras e funcionais. Tudo planejado nos mínimos detalhes com a garantia e solidez da Casa Nova Imóveis. Do projeto à chave na mão: seu sonho construído com quem entende de realizar.",
+      "Bem-vindo à sua nova história em Tangará da Serra. Apresentamos este projeto contemporâneo com cento e setenta e seis vírgula noventa metros quadrados de pura sofisticação. Uma fachada imponente com iluminação cênica, garagem coberta para dois veículos e acabamento de altíssimo padrão. No interior, um living amplo com pé-direito duplo integrado à cozinha gourmet e churrasqueira, criando o cenário perfeito para receber amigos e celebrar a vida. Na área íntima, o conforto absoluto de uma suíte master com closet espaçoso, além de duas demi-suítes acolhedoras e funcionais. Tudo planejado nos mínimos detalhes com a garantia e solidez da Guimarães Imóveis. Do projeto à chave na mão: seu sonho construído com quem entende de realizar.",
     confirmados: [
       "176,90m2 de area construida",
       "fachada moderna platibanda",
@@ -100,15 +100,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     uuid: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
     pastaAcervo: "leopastel",
     titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista (09b0b0f3)",
-    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    arquivoVideo: "CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    arquivoVideo: "Guimaraes_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
     tamanho: 3785922,
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Acolhedora)",
-    chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
+    chamada: "Guimarães Imóveis · Do projeto à chave na mão.",
     narracao:
-      "Mais do que quatro paredes: um verdadeiro refúgio de paz. Arquitetura linear minimalista com pedra natural e garagem coberta. Ambientes internos amplos em tons suaves e conceito aberto. Varanda gourmet integrada ao jardim e piscina privativa. Construa com a Casa Nova Imóveis: do projeto à chave na mão!",
+      "Mais do que quatro paredes: um verdadeiro refúgio de paz. Arquitetura linear minimalista com pedra natural e garagem coberta. Ambientes internos amplos em tons suaves e conceito aberto. Varanda gourmet integrada ao jardim e piscina privativa. Construa com a Guimarães Imóveis: do projeto à chave na mão!",
     confirmados: [
       "garagem",
       "varanda",
@@ -146,7 +146,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c5000000-0005-4000-8000-000000000005",
-        legenda: "Iluminação Noturna Golden Hour · Casa Nova Imóveis",
+        legenda: "Iluminação Noturna Golden Hour · Guimarães Imóveis",
         movimento: "fixo",
         prompt: "Transição dia para noite acendendo os perfis de LED arquitetônicos da fachada.",
       },
@@ -158,15 +158,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     uuid: "fab1a000-0001-4000-8000-000000000001",
     pastaAcervo: "fabiano",
     titulo: "Residencial Fabiano · Fachada Nobre & Paisagismo Tropical",
-    videoUrl: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    arquivoVideo: "CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    arquivoVideo: "Guimaraes_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
     tamanho: 3826785,
     duracao: 23,
     voz: "masculina",
     locutor: "Antônio Neural (Voz Masculina Emotiva)",
-    chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+    chamada: "Guimarães Imóveis · Seu sonho tem endereço.",
     narracao:
-      "Do canteiro de obras à realização do seu maior sonho. O Residencial Fabiano une fachada imponente e iluminação em LED. Living integrado com pé-direito alto e acabamento em porcelanato. Área gourmet completa com piscina privativa para sua família. Casa Nova Imóveis: segurança e perfeição do terreno à chave!",
+      "Do canteiro de obras à realização do seu maior sonho. O Residencial Fabiano une fachada imponente e iluminação em LED. Living integrado com pé-direito alto e acabamento em porcelanato. Área gourmet completa com piscina privativa para sua família. Guimarães Imóveis: segurança e perfeição do terreno à chave!",
     confirmados: ["garagem", "varanda", "gourmet", "piscina", "churrasqueira", "suite", "sala de estar"],
     cenas: [
       {
@@ -195,7 +195,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c1000000-0001-4000-8000-000000000005",
-        legenda: "Iluminação Noturna Golden Hour · Casa Nova Imóveis",
+        legenda: "Iluminação Noturna Golden Hour · Guimarães Imóveis",
         movimento: "fixo",
         prompt: "Fachada noturna em Golden Hour com iluminação LED quente e destaque arquitetônico.",
       },
@@ -208,15 +208,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     aliases: ["1e0a57e1-0002-4000-8000-000000000002"],
     pastaAcervo: "leopastel",
     titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista",
-    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    arquivoVideo: "CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    arquivoVideo: "Guimaraes_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
     tamanho: 3785922,
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Acolhedora)",
-    chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
+    chamada: "Guimarães Imóveis · Do projeto à chave na mão.",
     narracao:
-      "Mais do que quatro paredes: um verdadeiro refúgio de paz. Arquitetura linear minimalista com pedra natural e garagem coberta. Ambientes internos amplos em tons suaves e conceito aberto. Varanda gourmet integrada ao jardim e piscina privativa. Construa com a Casa Nova Imóveis: do projeto à chave na mão!",
+      "Mais do que quatro paredes: um verdadeiro refúgio de paz. Arquitetura linear minimalista com pedra natural e garagem coberta. Ambientes internos amplos em tons suaves e conceito aberto. Varanda gourmet integrada ao jardim e piscina privativa. Construa com a Guimarães Imóveis: do projeto à chave na mão!",
     confirmados: [
       "garagem",
       "varanda",
@@ -254,7 +254,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2000000-0002-4000-8000-000000000005",
-        legenda: "Iluminação Noturna Golden Hour · Casa Nova Imóveis",
+        legenda: "Iluminação Noturna Golden Hour · Guimarães Imóveis",
         movimento: "fixo",
         prompt: "Fachada noturna em Golden Hour com perfis de LED e balizadores no jardim.",
       },
@@ -267,15 +267,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     aliases: ["fa741c1a-0003-4000-8000-000000000003", "9a7b1c1a-0003-4000-8000-000000000003"],
     pastaAcervo: "patricia",
     titulo: "Residencial Patrícia · Alto Padrão com Garagem Dupla",
-    videoUrl: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    arquivoVideo: "CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    arquivoVideo: "Guimaraes_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
     tamanho: 3792955,
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Sofisticada)",
-    chamada: "Casa Nova Imóveis · Excelência em Tangará da Serra.",
+    chamada: "Guimarães Imóveis · Excelência em Tangará da Serra.",
     narracao:
-      "Engenharia de precisão que transforma o terreno em obra-prima. Residencial Patrícia: pórtico monumental, brise e iluminação LED. Sala monumental com pé-direito duplo e iluminação abundante. Piscina revestida em pedra natural e espaço gourmet completo. Casa Nova Imóveis: excelência absoluta em Tangará da Serra!",
+      "Engenharia de precisão que transforma o terreno em obra-prima. Residencial Patrícia: pórtico monumental, brise e iluminação LED. Sala monumental com pé-direito duplo e iluminação abundante. Piscina revestida em pedra natural e espaço gourmet completo. Guimarães Imóveis: excelência absoluta em Tangará da Serra!",
     confirmados: ["garagem", "varanda", "gourmet", "piscina", "churrasqueira", "suite", "sala de estar"],
     cenas: [
       {
@@ -304,7 +304,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c3000000-0003-4000-8000-000000000005",
-        legenda: "Iluminação Noturna Golden Hour · Casa Nova Imóveis",
+        legenda: "Iluminação Noturna Golden Hour · Guimarães Imóveis",
         movimento: "fixo",
         prompt: "Iluminação cênica noturna em Golden Hour destacando o pórtico e o brise amadeirado.",
       },
@@ -317,15 +317,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     aliases: ["f1a10000-0004-4000-8000-000000000004", "f1a10004-0004-4000-8000-000000000004"],
     pastaAcervo: "sobrado",
     titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
-    videoUrl: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    arquivoVideo: "CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    arquivoVideo: "Guimaraes_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
     tamanho: 3856296,
     duracao: 23,
     voz: "masculina",
     locutor: "Antônio Neural (Voz Masculina Inspiradora)",
-    chamada: "Casa Nova Imóveis · Realize seu projeto de alto padrão.",
+    chamada: "Guimarães Imóveis · Realize seu projeto de alto padrão.",
     narracao:
-      "A evolução de uma grande conquista, planejada em cada detalhe. Sobrado Contemporâneo com brises amadeirados e varanda panorâmica. Living com escada escultural iluminada e pé-direito duplo. Área de lazer com cascata, deck de madeira e espaço gourmet. Casa Nova Imóveis: realize seu projeto de alto padrão conosco!",
+      "A evolução de uma grande conquista, planejada em cada detalhe. Sobrado Contemporâneo com brises amadeirados e varanda panorâmica. Living com escada escultural iluminada e pé-direito duplo. Área de lazer com cascata, deck de madeira e espaço gourmet. Guimarães Imóveis: realize seu projeto de alto padrão conosco!",
     confirmados: ["sobrado", "garagem", "varanda", "gourmet", "piscina", "churrasqueira", "suite", "sala de estar"],
     cenas: [
       {
@@ -354,7 +354,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c4000000-0004-4000-8000-000000000005",
-        legenda: "Iluminação Noturna Golden Hour · Casa Nova Imóveis",
+        legenda: "Iluminação Noturna Golden Hour · Guimarães Imóveis",
         movimento: "fixo",
         prompt: "Sobrado iluminado ao entardecer com sancas quentes de LED e paisagismo tropical.",
       },
@@ -367,15 +367,15 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     aliases: ["ca2235", "565b5ada-cee2-4e21-a4b0-912b07e24810"],
     pastaAcervo: "leopastel",
     titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque (CA2235)",
-    videoUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    arquivoVideo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    videoUrl: "/videos/Guimaraes_v2_WhatsApp_23s_Oficial.mp4",
+    arquivoVideo: "Guimaraes_v2_WhatsApp_23s_Oficial.mp4",
     tamanho: 7240192,
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Acolhedora)",
-    chamada: "Casa Nova Imóveis · Oportunidade no Parque do Bosque.",
+    chamada: "Guimarães Imóveis · Oportunidade no Parque do Bosque.",
     narracao:
-      "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Casa Nova Imóveis em Tangará da Serra!",
+      "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Guimarães Imóveis em Tangará da Serra!",
     confirmados: [
       "suite",
       "3 quartos",
@@ -413,9 +413,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c7960000-0005-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Apta a Financiamento",
+        legenda: "Guimarães Imóveis · Apta a Financiamento",
         movimento: "fixo",
-        prompt: "Fachada diurna com selo de apta a financiamento da Casa Nova Imóveis.",
+        prompt: "Fachada diurna com selo de apta a financiamento da Guimarães Imóveis.",
       },
     ],
   },
@@ -432,9 +432,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Acolhedora)",
-    chamada: "Casa Nova Imóveis · O lar que sua família sempre sonhou na Reserva do Parque.",
+    chamada: "Guimarães Imóveis · O lar que sua família sempre sonhou na Reserva do Parque.",
     narracao:
-      "Seja muito bem-vindo à Reserva do Parque em Tangará da Serra. Esta residência impecável conta com cento e trinta metros quadrados de área construída em terreno de duzentos e cinquenta metros. São três dormitórios, sendo uma ampla suíte com closet privativo e banheiro com duas cubas, sala de jantar e estar integradas em conceito aberto, além de cozinha e área gourmet completa para seus momentos de celebração. Agende sua visita com a equipe Casa Nova Imóveis!",
+      "Seja muito bem-vindo à Reserva do Parque em Tangará da Serra. Esta residência impecável conta com cento e trinta metros quadrados de área construída em terreno de duzentos e cinquenta metros. São três dormitórios, sendo uma ampla suíte com closet privativo e banheiro com duas cubas, sala de jantar e estar integradas em conceito aberto, além de cozinha e área gourmet completa para seus momentos de celebração. Agende sua visita com a equipe Guimarães Imóveis!",
     confirmados: [
       "3 quartos",
       "suite com closet",
@@ -471,7 +471,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2660-c5",
-        legenda: "Casa Nova Imóveis · Agende sua visita na Reserva do Parque",
+        legenda: "Guimarães Imóveis · Agende sua visita na Reserva do Parque",
         movimento: "fixo",
         prompt: "Perspectiva noturna iluminada da fachada pronta para morar",
       },
@@ -490,9 +490,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     duracao: 23,
     voz: "masculina",
     locutor: "Antônio Neural (Voz Masculina Elegante)",
-    chamada: "Casa Nova Imóveis · Exclusividade e sofisticação no Jardim Itália.",
+    chamada: "Guimarães Imóveis · Exclusividade e sofisticação no Jardim Itália.",
     narracao:
-      "Apresentamos uma oportunidade verdadeiramente única no Jardim Itália. Uma magnífica residência com duzentos e cinquenta metros quadrados de construção, complementada por trinta e dois metros de piscina privativa e pergolado climatizado. Fachada marcante com muro de vidro frontal, garagem coberta para quatro veículos e área gourmet sofisticada. O imóvel ideal para quem exige o mais alto padrão em Tangará da Serra. Casa Nova Imóveis, seu novo lar está aqui.",
+      "Apresentamos uma oportunidade verdadeiramente única no Jardim Itália. Uma magnífica residência com duzentos e cinquenta metros quadrados de construção, complementada por trinta e dois metros de piscina privativa e pergolado climatizado. Fachada marcante com muro de vidro frontal, garagem coberta para quatro veículos e área gourmet sofisticada. O imóvel ideal para quem exige o mais alto padrão em Tangará da Serra. Guimarães Imóveis, seu novo lar está aqui.",
     confirmados: [
       "250 m2 construidos",
       "piscina privativa de 32 m2",
@@ -529,7 +529,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2648-c5",
-        legenda: "Casa Nova Imóveis · Sua mansão no Jardim Itália",
+        legenda: "Guimarães Imóveis · Sua mansão no Jardim Itália",
         movimento: "fixo",
         prompt: "Vista externa crepuscular com iluminação cenográfica elegante",
       },
@@ -541,16 +541,16 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     uuid: "c2644000-0003-4000-8000-000000002644",
     aliases: ["CA2644", "ca2644", "jardim-tanaka-ca2644"],
     pastaAcervo: "leopastel",
-    titulo: "Casa Nova com Pé-Direito de 4,5m no Jardim Tanaka (CA2644)",
+    titulo: "Guimarães com Pé-Direito de 4,5m no Jardim Tanaka (CA2644)",
     videoUrl: "/videos/tour_ca2644_jardim_tanaka.mp4",
     arquivoVideo: "tour_ca2644_jardim_tanaka.mp4",
     tamanho: 3785922,
     duracao: 20,
     voz: "feminina",
     locutor: "Camila Neural (Voz Dinâmica e Jovem)",
-    chamada: "Casa Nova Imóveis · Conforto moderno a 3 minutos do centro.",
+    chamada: "Guimarães Imóveis · Conforto moderno a 3 minutos do centro.",
     narracao:
-      "Conheça esta casa novinha no Jardim Tanaka, localizada a apenas três minutos do centro de Tangará da Serra. Com cento e setenta e nove metros quadrados de construção, o imóvel impressiona pelo living integrado com pé-direito de quatro metros e meio. São três dormitórios, incluindo uma suíte master exuberante, espaço gourmet para receber amigos e garagem coberta. Um projeto moderno e pronto para financiar. Venha conhecer com a Casa Nova!",
+      "Conheça esta casa novinha no Jardim Tanaka, localizada a apenas três minutos do centro de Tangará da Serra. Com cento e setenta e nove metros quadrados de construção, o imóvel impressiona pelo living integrado com pé-direito de quatro metros e meio. São três dormitórios, incluindo uma suíte master exuberante, espaço gourmet para receber amigos e garagem coberta. Um projeto moderno e pronto para financiar. Venha conhecer com a Guimarães!",
     confirmados: [
       "pe-direito de 4,5m",
       "3 quartos",
@@ -587,7 +587,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2644-c5",
-        legenda: "Casa Nova Imóveis · Pronto para morar no Jardim Tanaka",
+        legenda: "Guimarães Imóveis · Pronto para morar no Jardim Tanaka",
         movimento: "fixo",
         prompt: "Vista final noturna da residência iluminada",
       },
@@ -606,9 +606,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     duracao: 21,
     voz: "masculina",
     locutor: "Ricardo Neural (Voz Masculina Institucional)",
-    chamada: "Casa Nova Imóveis · Excelente oportunidade no Parque do Bosque.",
+    chamada: "Guimarães Imóveis · Excelente oportunidade no Parque do Bosque.",
     narracao:
-      "Excelente oportunidade no Parque do Bosque, com valor vinte por cento abaixo da média da região! Esta casa com cento e sessenta e quatro metros quadrados construídos dispõe de três quartos, sendo uma suíte master com closet privativo, sala integrada à cozinha gourmet, despensa e garagem ampla em terreno de duzentos e cinquenta metros. O equilíbrio perfeito entre espaço, localização e investimento seguro. Fale com a equipe Casa Nova Imóveis!",
+      "Excelente oportunidade no Parque do Bosque, com valor vinte por cento abaixo da média da região! Esta casa com cento e sessenta e quatro metros quadrados construídos dispõe de três quartos, sendo uma suíte master com closet privativo, sala integrada à cozinha gourmet, despensa e garagem ampla em terreno de duzentos e cinquenta metros. O equilíbrio perfeito entre espaço, localização e investimento seguro. Fale com a equipe Guimarães Imóveis!",
     confirmados: [
       "3 quartos",
       "suite master com closet",
@@ -645,7 +645,7 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2623-c5",
-        legenda: "Casa Nova Imóveis · Agende sua visita no Parque do Bosque",
+        legenda: "Guimarães Imóveis · Agende sua visita no Parque do Bosque",
         movimento: "fixo",
         prompt: "Fachada ao entardecer pronta para receber novos moradores",
       },
@@ -664,9 +664,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
     duracao: 23,
     voz: "feminina",
     locutor: "Francisca Neural (Voz Feminina Acolhedora)",
-    chamada: "Casa Nova Imóveis · Apartamento completo para locação no Jardim Europa.",
+    chamada: "Guimarães Imóveis · Apartamento completo para locação no Jardim Europa.",
     narracao:
-      "Apartamento completo no Jardim Europa para locação imediata! Com três quartos amplos, sala arejada, cozinha planejada, banheiro social e vaga coberta de garagem. O condomínio oferece piscina privativa e quiosque com churrasqueira para seus momentos de lazer. Viva com conforto e praticidade a minutos do centro de Tangará da Serra. Alugue sem burocracia com a Casa Nova Imóveis!",
+      "Apartamento completo no Jardim Europa para locação imediata! Com três quartos amplos, sala arejada, cozinha planejada, banheiro social e vaga coberta de garagem. O condomínio oferece piscina privativa e quiosque com churrasqueira para seus momentos de lazer. Viva com conforto e praticidade a minutos do centro de Tangará da Serra. Alugue sem burocracia com a Guimarães Imóveis!",
     confirmados: [
       "3 quartos",
       "sala arejada",
@@ -704,9 +704,9 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
       {
         id: "c2670-c5",
-        legenda: "Casa Nova Imóveis · Agende sua visita no Jardim Europa",
+        legenda: "Guimarães Imóveis · Agende sua visita no Jardim Europa",
         movimento: "fixo",
-        prompt: "Fachada e contato Casa Nova Imóveis",
+        prompt: "Fachada e contato Guimarães Imóveis",
       },
     ],
   },
@@ -786,7 +786,7 @@ export function converterProjetoOficial(info: ProjetoOficialInfo, empresaId: str
       selosInfo: true,
       legendas: true,
       estiloLegenda: "karaoke",
-      motor: "nossacasa",
+      motor: "nossaguimaraes",
       simularConstrucao: true,
     },
     ativos: [
@@ -800,7 +800,7 @@ export function converterProjetoOficial(info: ProjetoOficialInfo, empresaId: str
       },
       {
         id: musicaAtivoId,
-        nome: "Trilha Instrumental Cinematográfica Casa Nova.mp3",
+        nome: "Trilha Instrumental Cinematográfica Guimarães.mp3",
         mime: "audio/mpeg",
         tamanho: 350000,
         tipo: "audio",
@@ -811,7 +811,7 @@ export function converterProjetoOficial(info: ProjetoOficialInfo, empresaId: str
     aprovado: {
       em: agora,
       autorId,
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Imóveis",
     },
     render: {
       id: `render-${info.slug}`,

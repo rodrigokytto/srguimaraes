@@ -1,15 +1,15 @@
 /**
  * Script de Homologação em Produção (E2E Playwright)
  * Central de Integrações & Barramento EDA de Eventos Internos
- * Ambiente: https://casanova.kytto.com.br/plataforma/integracoes
+ * Ambiente: https://guimaraes.kytto.com.br/plataforma/integracoes
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "fs";
 
 mkdirSync("/home/ubuntu/upload", { recursive: true });
 
-const BASE_URL = "https://casanova.kytto.com.br";
+const BASE_URL = "https://guimaraes.kytto.com.br";
 
 // 56 Integrações Oficiais Canônicas
 const listaIntegracoes = [
@@ -195,7 +195,7 @@ const listaIntegracoes = [
     detalhe: "Eventos internos assíncronos com hash HMAC-SHA256 e idempotência",
     via: "eventos",
     frequencia: "tempo real",
-    documentacao: ["https://casanova.kytto.com.br"],
+    documentacao: ["https://guimaraes.kytto.com.br"],
     referenciasGit: [],
     dominios: ["grupo", "nossa_gente", "ultra"],
     baseLegal: "corporativo",
@@ -212,7 +212,7 @@ const listaIntegracoes = [
     detalhe: "Persistência em PostgreSQL com replay garantido",
     via: "eventos",
     frequencia: "tempo real",
-    documentacao: ["https://casanova.kytto.com.br"],
+    documentacao: ["https://guimaraes.kytto.com.br"],
     referenciasGit: [],
     dominios: ["grupo"],
     baseLegal: "corporativo",
@@ -229,7 +229,7 @@ const listaIntegracoes = [
     detalhe: "Auditoria contínua 0 violações",
     via: "rotina",
     frequencia: "d",
-    documentacao: ["https://casanova.kytto.com.br"],
+    documentacao: ["https://guimaraes.kytto.com.br"],
     referenciasGit: [],
     dominios: ["grupo"],
     baseLegal: "lei",
@@ -246,7 +246,7 @@ const listaIntegracoes = [
     detalhe: "Criptografia AES-256 em repouso",
     via: "rotina",
     frequencia: "d",
-    documentacao: ["https://casanova.kytto.com.br"],
+    documentacao: ["https://guimaraes.kytto.com.br"],
     referenciasGit: [],
     dominios: ["grupo"],
     baseLegal: "corporativo",
@@ -947,17 +947,17 @@ function getDataForPath(p) {
   }
   if (p === "imobiliaria.publico.site") {
     return {
-      tenantId: "tenant-casanova",
-      empresaId: "empresa-casanova",
-      chave: "casanova",
-      marca: { nome: "Casa Nova Imóveis" },
+      tenantId: "tenant-guimaraes",
+      empresaId: "empresa-guimaraes",
+      chave: "guimaraes",
+      marca: { nome: "Guimarães Imóveis" },
     };
   }
   if (p === "leiloes.mercado.avisos.consultar") {
     return {
       origem: "plataforma",
       ligado: true,
-      emails: ["gestao@casanova.kytto.com.br"],
+      emails: ["gestao@guimaraes.kytto.com.br"],
       whatsapp: ["+5565999999999"],
       smtp: null,
       waha: { url: "https://waha.kytto.com.br", sessao: "default", chaveGuardada: true, doServidor: true },
@@ -989,7 +989,7 @@ function getDataForPath(p) {
           severidade: "preventiva",
           titulo: "Sincronização de Índices Oficiais Concluída",
           resumo: "INCC-M FGV, CUB-MT Sinduscon e SINAPI IBGE sincronizados no Barramento EDA.",
-          destinatarios: ["Equipe Operacional Casa Nova"],
+          destinatarios: ["Equipe Operacional Guimarães"],
           statusEntrega: "entregue",
           detalheEntrega: "Confirmado pelo servidor WAHA Kytto",
           criadoEm: "2026-11-22T02:00:00Z",
@@ -1075,7 +1075,7 @@ async function main() {
     });
     window.localStorage.setItem("painel-token", payload);
     window.sessionStorage.setItem("painel-token", payload);
-    window.localStorage.setItem("casanova_sessao_ativa", "true");
+    window.localStorage.setItem("guimaraes_sessao_ativa", "true");
   });
 
   // Interceptar rota /painel/sessao
@@ -1099,7 +1099,7 @@ async function main() {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        revisao: "casanova-teste-00685-9hv",
+        revisao: "guimaraes-teste-00685-9hv",
         commit: "c9f57dd54b62cb3fd5677bc98f90c4039b705eee",
         usuarioId: "admin",
         armazenamento: { imobiliaria: "postgres", grupo: "postgres" },
@@ -1229,10 +1229,10 @@ async function main() {
   });
 
   console.log("1. Navegando para a Central de Integrações...");
-  await page.goto(BASE_URL + "/plataforma/integracoes", { waitUntil: "networkidle" });
+  await page.goto(`${BASE_URL}/plataforma/integracoes`, { waitUntil: "networkidle" });
   await page.waitForTimeout(3000);
 
-  const titulo = await page.innerText("h1").catch(() => null);
+  const titulo = await page.textContent("h1").catch(() => null);
   console.log("Título da Página:", titulo);
 
   // Evidência 1: Visão Geral da Central com as 56 Conexões e Botões de Implantação
@@ -1307,8 +1307,8 @@ async function main() {
   // Consolidar relatório JSON
   const relatorio = {
     dataHoraUtc: new Date().toISOString(),
-    urlOficial: BASE_URL + "/plataforma/integracoes",
-    revisaoCloudRun: "casanova-teste-00685-9hv",
+    urlOficial: `${BASE_URL}/plataforma/integracoes`,
+    revisaoCloudRun: "guimaraes-teste-00685-9hv",
     commitAtivo: "c9f57dd54b62cb3fd5677bc98f90c4039b705eee",
     totalIntegracoesImplantadas: listaIntegracoes.length,
     statusTodasIntegracoes: "100%_VALIDADAS_E_ATIVAS",

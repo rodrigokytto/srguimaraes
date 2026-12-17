@@ -20,7 +20,7 @@ describe("Onda 1: Sincronização por Eventos Internos (Diretório Interno × Ul
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "nossagente.gestor.aprovacao_concluida",
       origem: "nossagente_rh",
-      destino: "nossacasa_construtora",
+      destino: "nossaguimaraes_construtora",
       aggregateId: "PC-2026-0500",
       payload: {
         gestorNome: "Rodrigo Gonçalves",
@@ -33,7 +33,7 @@ describe("Onda 1: Sincronização por Eventos Internos (Diretório Interno × Ul
     expect(evento.id).toBeDefined();
     expect(evento.tipo).toBe("nossagente.gestor.aprovacao_concluida");
     expect(evento.origem).toBe("nossagente_rh");
-    expect(evento.destino).toBe("nossacasa_construtora");
+    expect(evento.destino).toBe("nossaguimaraes_construtora");
     expect(evento.estado).toBe("entregue");
     expect(evento.sha256Payload).toBeDefined();
     expect(evento.sha256Payload.length).toBe(64);
@@ -47,7 +47,7 @@ describe("Onda 1: Sincronização por Eventos Internos (Diretório Interno × Ul
     await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "ultra.logistica.recebimento_agendado",
       origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
+      destino: "nossaguimaraes_construtora",
       payload: { pedidoId: "PC-2026-0501", horario: "10:00" },
     });
 
@@ -107,7 +107,7 @@ describe("eventos de exemplo não entram no banco real", () => {
         tenantId: tenant,
         tipo: "ultra.logistica.recebimento_agendado",
         origem: "ultra_operacoes",
-        destino: "nossacasa_construtora",
+        destino: "nossaguimaraes_construtora",
         criadoEm: "2026-11-10T10:00:00Z",
       });
     });

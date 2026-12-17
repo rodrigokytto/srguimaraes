@@ -2,8 +2,8 @@ export type { DimensaoCincoCs, ResultadoCincoCs } from "./cinco-cs-credito.ts";
 
 import { sha256Hex } from "./sha256.ts";
 /**
- * Módulo Soberano de Correspondente Bancário (Corban Casa Nova)
- * Casa Nova Imóveis & Construtora · Correspondente Bancário Multibancos
+ * Módulo Soberano de Correspondente Bancário (Corban Guimarães)
+ * Guimarães Imóveis & Construtora · Correspondente Bancário Multibancos
  *
  * Legislação & Normativos:
  * - Resolução CMN nº 3.954/2011 e Resolução CMN nº 4.935/2021 (Atuação de correspondentes no País)
@@ -807,7 +807,7 @@ export function criarPropostaCorban(dados: {
       {
         etapa: "1_simulacao_qualificacao",
         dataHoraUtc: agora,
-        responsavel: "Casa Nova Corban",
+        responsavel: "Guimarães Corban",
         observacao: `Proposta cadastrada para ${(BANCOS_CORBAN[dados.bancoEscolhido] || BANCOS_CORBAN.caixa)!.nome}. Simulação ${dados.sistemaAmortizacao}: ${simulacao.comprometimentoRendaPct}% da renda${dados.fonteTaxa ? ` (taxa: ${dados.fonteTaxa})` : ""}. Ainda não enviada ao banco.`,
       },
     ],
@@ -839,14 +839,14 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   p1.statusBanco = "em_analise_risco";
   p1.protocoloBancoOficial = "SIOPI-CX-2026-884129";
   p1.parecerAprovacaoBanco =
-    "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
+    "Proposta pré-qualificada com Score 895 no Bureau Guimaraes e margem DTI 24,1% aprovada pela Mesa Corban.";
 
   const p2 = criarPropostaCorban({
     nomeProponente: "Rodrigo Ribeiro Gonçalves",
     cpfProponente: "000.000.001-91",
     dataNascimento: "1985-03-22",
     telefoneWhatsApp: "+55 65 99660-4681",
-    email: "rodrigo@casanova.kytto.com.br",
+    email: "rodrigo@guimaraes.kytto.com.br",
     rendaBrutaMensalCentavos: 28_500_00,
     fgtsDisponivelCentavos: 4_200_000,
     codigoImovel: "TGA-BUR-52190",
@@ -874,7 +874,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
     rendaBrutaMensalCentavos: 780_000,
     fgtsDisponivelCentavos: 3_800_000,
     codigoImovel: "TGA-MCMV-34812",
-    tituloImovel: "Casa Nova Residencial Tangará II (MCMV Faixa 3)",
+    tituloImovel: "Guimarães Residencial Tangará II (MCMV Faixa 3)",
     bairroImovel: "Residencial Tangará II - Tangará da Serra/MT",
     valorImovelCentavos: 28_000_000,
     valorEntradaCentavos: 5_600_000,
@@ -935,7 +935,7 @@ export const NOMES_ETAPAS_CORBAN: Record<EtapaCorban, { titulo: string; descrica
   },
   "9_liberacao_recursos": {
     titulo: "9. Liberação de Recursos & Comissão",
-    descricao: "Comprovação do registro, crédito do valor ao vendedor e liquidação de honorários Corban da Casa Nova.",
+    descricao: "Comprovação do registro, crédito do valor ao vendedor e liquidação de honorários Corban da Guimarães.",
     prazoMedioDias: 2,
   },
 };
@@ -1021,7 +1021,7 @@ export function gerarDossieProbatorioCorban(p: PropostaFinanciamentoCorban): Dos
     checklistDocumentos: p.documentosChecklist,
     trilhaAuditoria: p.historicoEtapas,
     certificacaoCorrespondente: {
-      entidade: "Casa Nova Imóveis e Construtora Ltda",
+      entidade: "Guimarães Imóveis e Construtora Ltda",
       registroCorban: "Resoluções CMN 3.954 e 4.935 / Banco Central do Brasil",
       cidade: "Tangará da Serra - MT",
       carimboTempo: agora,
@@ -1035,7 +1035,7 @@ export function gerarDossieProbatorioCorban(p: PropostaFinanciamentoCorban): Dos
  * Exige analista e parecer escritos por quem analisou: nada de texto padrão. Não é aprovação do banco e não tem
  * validade regulatória; a carta deixa isso claro.
  */
-export function aprovarCreditoCasaNovaCorban(params: {
+export function aprovarCreditoGuimaraesCorban(params: {
   proposta: PropostaFinanciamentoCorban;
   valorAprovadoCentavos?: number;
   prazoMeses?: number;
@@ -1212,7 +1212,7 @@ export function atualizarStatusDocumentoCorban(params: {
   p.historicoEtapas.push({
     etapa: p.etapaAtual,
     dataHoraUtc: agora,
-    responsavel: params.responsavel || "Correspondente Casa Nova",
+    responsavel: params.responsavel || "Correspondente Guimarães",
     observacao: `Documento '${doc?.titulo || params.documentoId}' atualizado para o status: ${params.status.toUpperCase()}${params.motivoExigencia ? ` (Exigência: ${params.motivoExigencia})` : ""}.`,
   });
 

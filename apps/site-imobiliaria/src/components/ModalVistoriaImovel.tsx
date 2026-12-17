@@ -156,7 +156,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
 
-  // Paleta e textos dinâmicos por marca (Casa Nova vs Gama Patrimonial)
+  // Paleta e textos dinâmicos por marca (Guimarães Construtora vs Gama Patrimonial)
   const tema = useMemo(() => {
     if (ehGama) {
       return {
@@ -202,9 +202,9 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
       bordaCartao: "#e2e8f0",
       botaoFecharBg: "#E0531A",
       botaoFecharCor: "#ffffff",
-      nomeMarca: "Casa Nova Imóveis",
+      nomeMarca: "Guimarães Construtora",
       subtituloTopo: "Vistoria Imobiliária · Tangará da Serra - MT (CRECI J 6949)",
-      carimbo: "CASA NOVA IMÓVEIS · VISTORIA · TANGARÁ DA SERRA - MT",
+      carimbo: "GUIMARÃES CONSTRUTORA · VISTORIA · TANGARÁ DA SERRA - MT",
     };
   }, [ehGama]);
 
@@ -246,7 +246,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
       setCarregando(true);
       setErro(null);
       const vistoriadorPadrao = !ehGama
-        ? "Vistoriador Credenciado Casa Nova (CRECI J 6949 MT)"
+        ? "Vistoriador Credenciado Guimarães Construtora (CRECI J 6949 MT)"
         : "Vistoriador Gama Patrimonial";
       const locadorPadrao = !ehGama ? "Proprietário do Imóvel (Tangará da Serra)" : "Proprietário do Acervo";
       const locatarioPadrao = "Locatário Titular";

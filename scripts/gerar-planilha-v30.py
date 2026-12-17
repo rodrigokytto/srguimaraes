@@ -1,8 +1,8 @@
 import openpyxl
 
-orig_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v29.xlsx"
-dest_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v30.xlsx"
-dest_local = "/home/ubuntu/workspace/Imob_facil/relatorios/Comparativo_CasaNova_x_Concorrentes_v30.xlsx"
+orig_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v29.xlsx"
+dest_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v30.xlsx"
+dest_local = "/home/ubuntu/workspace/Imob_facil/relatorios/Comparativo_Guimaraes_x_Concorrentes_v30.xlsx"
 
 print("Carregando", orig_path)
 wb = openpyxl.load_workbook(orig_path)
@@ -34,7 +34,7 @@ if "1 Imobiliária" in wb.sheetnames:
     ws.cell(28, 4).value = "Sim"
     ws.cell(28, 5).value = (
         "Servidor Kytto (instância autônoma de WhatsApp no GCP Cloud Run) operando com pareamento por Pairing Code e QR Code ao vivo, "
-        "atendimento preditivo por IA Casito, histórico unificado no Cliente 360 e roleta com transbordo por SLA de 15 minutos."
+        "atendimento preditivo por IA Guimaraes, histórico unificado no Cliente 360 e roleta com transbordo por SLA de 15 minutos."
     )
     ws.cell(28, 13).value = "Empate"
 
@@ -64,7 +64,7 @@ if "0 Plataforma e IA" in wb.sheetnames:
     # Linha 14: SDR no WhatsApp que qualifica e agenda
     ws.cell(14, 4).value = "Sim"
     ws.cell(14, 5).value = (
-        "IA Casito integrada ao Servidor Kytto WhatsApp com roleta preditiva de corretores por SLA de 15 min, transbordo inteligente "
+        "IA Guimaraes integrada ao Servidor Kytto WhatsApp com roleta preditiva de corretores por SLA de 15 min, transbordo inteligente "
         "e motor de matchmaking preditivo que calcula o potencial de compra em 7 bancos e sugere o imóvel ideal durante a conversa."
     )
     ws.cell(14, 14).value = "Empate"
@@ -93,7 +93,7 @@ if "Comparativo ampliado" in wb.sheetnames:
 # -------------------------------------------------------------
 if "Exclusivos" in wb.sheetnames:
     ws = wb["Exclusivos"]
-    # Inserir novos diferenciais exclusivos Casa Nova
+    # Inserir novos diferenciais exclusivos Guimarães
     novos_exclusivos = [
         ("Imobiliária", "Inteligência Artificial", "Matchmaking Preditivo Comprador x Acervo de Imóveis x Crédito de 7 Bancos (SAC vs PRICE) com recomendação explicável"),
         ("Imobiliária", "Jurídico & Visão Computacional", "Extrator Pericial de Matrícula Imobiliária por IA com leitura estruturada de cadeia dominial e detecção automática de gravames e ônus reais"),
@@ -107,21 +107,21 @@ if "Exclusivos" in wb.sheetnames:
         ws.cell(r_base + idx, 2).value = sub
         ws.cell(r_base + idx, 3).value = desc
         ws.cell(r_base + idx, 4).value = "Sim"
-        ws.cell(r_base + idx, 5).value = "Recurso nativo soberano desenvolvido e validado em produção na Casa Nova (casanova.kytto.com.br)"
+        ws.cell(r_base + idx, 5).value = "Recurso nativo soberano desenvolvido e validado em produção na Guimarães (guimaraes.kytto.com.br)"
     print(f"Aba 'Exclusivos' atualizada ({len(novos_exclusivos)} novos diferenciais exclusivos inseridos).")
 
 # -------------------------------------------------------------
-# 5. ABA: Inventário Casa Nova
+# 5. ABA: Inventário Guimarães
 # -------------------------------------------------------------
-if "Inventário Casa Nova" in wb.sheetnames:
-    ws = wb["Inventário Casa Nova"]
+if "Inventário Guimarães" in wb.sheetnames:
+    ws = wb["Inventário Guimarães"]
     # Linha 17: Extrator Matrícula IA
     ws.cell(17, 4).value = "Sim"
     # Linha 26: Feeds Portais
     ws.cell(26, 4).value = "Sim"
     # Linha 28: WhatsApp
     ws.cell(28, 4).value = "Sim"
-    print("Aba 'Inventário Casa Nova' atualizada.")
+    print("Aba 'Inventário Guimarães' atualizada.")
 
 # -------------------------------------------------------------
 # 6. ABA: Evolução %
@@ -138,7 +138,7 @@ if "Evolução %" in wb.sheetnames:
 # -------------------------------------------------------------
 if "Resumo" in wb.sheetnames:
     ws = wb["Resumo"]
-    ws.cell(1, 1).value = "Resumo comparativo: Casa Nova × Concorrentes (v30 - Onda Completa IA, Imobiliária e Integrações)"
+    ws.cell(1, 1).value = "Resumo comparativo: Guimarães × Concorrentes (v30 - Onda Completa IA, Imobiliária e Integrações)"
     print("Aba 'Resumo' atualizada para v30.")
 
 wb.save(dest_path)

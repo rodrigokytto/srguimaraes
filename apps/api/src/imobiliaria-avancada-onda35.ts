@@ -6,7 +6,7 @@ import { z } from "zod";
  *
  * 1. Roteamento Viário Real de Tangará da Serra (Malha viária, GeoJSON de ruas, menor tempo e GPS)
  * 2. Integração de Visitas com WAHA e Fila Unificada (whatsapp-fila?empresa=imobiliaria)
- * 3. Análise e Emissão de Garantia Locatícia Digital Instantânea (Fiança Casa Nova, Porto, Caução Pix)
+ * 3. Análise e Emissão de Garantia Locatícia Digital Instantânea (Fiança Guimarães, Porto, Caução Pix)
  * 4. Laudo de Vistoria de Imóveis com Visão Computacional por IA e Hash Notarial
  */
 
@@ -69,7 +69,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
   app.post("/api/imobiliaria/roteiro-visitas/malha-viaria-tga", async (req, reply) => {
     const schema = z.object({
       origem: z.object({
-        nome: z.string().default("Sede Casa Nova"),
+        nome: z.string().default("Sede Guimarães"),
         lat: z.number().min(-90).max(90).default(-14.6208),
         lng: z.number().min(-180).max(180).default(-57.4905),
       }),
@@ -176,7 +176,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
       imovelEndereco: z.string(),
       dataAgendada: z.string(),
       horarioAgendado: z.string(),
-      corretorNome: z.string().default("Plantão Casa Nova"),
+      corretorNome: z.string().default("Plantão Guimarães"),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -196,7 +196,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
     } = parsed.data;
 
     const mensagemWhatsapp =
-      `Olá ${clienteNome}! Tudo bem? Aqui é o ${corretorNome} da Casa Nova Imobiliária.\n\n` +
+      `Olá ${clienteNome}! Tudo bem? Aqui é o ${corretorNome} da Guimarães Imobiliária.\n\n` +
       `Sua visita ao imóvel *${imovelTitulo}* (Cód. ${imovelCodigo}) está confirmada:\n` +
       `📅 Data: *${dataAgendada}* às *${horarioAgendado}*\n` +
       `📍 Endereço: ${imovelEndereco}\n\n` +
@@ -208,7 +208,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
       ok: true,
       agendamentoWaha: {
         protocolo: protocoloAgendamento,
-        canalDisparo: "WAHA Cloud Run Proxy (Sessão casanova)",
+        canalDisparo: "WAHA Cloud Run Proxy (Sessão guimaraes)",
         linkPainelAtendimento: "https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=imobiliaria",
         destinatario: {
           nome: clienteNome,
@@ -239,8 +239,8 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
       rendaMensalComprovadaCentavos: z.number().int().positive(),
       valorAluguelCentavos: z.number().int().positive(),
       tipoGarantiaPreferida: z
-        .enum(["fianca_propria_casanova", "seguro_fianca_porto", "titulo_capitalizacao", "caucao_pix"])
-        .default("fianca_propria_casanova"),
+        .enum(["fianca_propria_guimaraes", "seguro_fianca_porto", "titulo_capitalizacao", "caucao_pix"])
+        .default("fianca_propria_guimaraes"),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -254,7 +254,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
     const comprometimentoRendaPct = (valorAluguelCentavos / rendaMensalComprovadaCentavos) * 100;
     const aprovado = comprometimentoRendaPct <= 35.0; // Limite prudencial Lei do Inquilinato
 
-    const taxaFiancaAnualCentavos = Math.round(valorAluguelCentavos * 0.08 * 12); // 8% ao ano da Casa Nova
+    const taxaFiancaAnualCentavos = Math.round(valorAluguelCentavos * 0.08 * 12); // 8% ao ano da Guimarães
     const certificadoGarantiaId = `GAR-LOC-${Date.now().toString(36).toUpperCase()}`;
 
     return reply.status(200).send({
@@ -271,7 +271,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
         resultadoAnalise: aprovado ? "APROVADO_IMEDIATO" : "REPROVADO_RENDA_INSUFICIENTE",
         modalidadeGarantia: {
           tipo: tipoGarantiaPreferida,
-          taxaAdesaoAnualCentavos: tipoGarantiaPreferida === "fianca_propria_casanova" ? taxaFiancaAnualCentavos : 0,
+          taxaAdesaoAnualCentavos: tipoGarantiaPreferida === "fianca_propria_guimaraes" ? taxaFiancaAnualCentavos : 0,
           coberturaMesesInadimplencia: 30,
           coberturaDanosImovelCentavos: valorAluguelCentavos * 3,
           coberturaMultaRescisoria: true,
@@ -288,7 +288,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
     const schema = z.object({
       imovelCodigo: z.string(),
       tipoVistoria: z.enum(["entrada", "saida", "periodica"]),
-      vistoriadorNome: z.string().default("Perito Vistoriador Casa Nova"),
+      vistoriadorNome: z.string().default("Perito Vistoriador Guimarães"),
       fotosAmbientes: z
         .array(
           z.object({

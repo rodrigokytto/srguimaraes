@@ -11,10 +11,10 @@ tópicos abaixo.
 
 | Campo | Valor |
 |---|---|
-| URI de redirect | `https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback` |
+| URI de redirect | `https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback` |
 | PKCE | Ligado (o código manda `code_challenge` S256) |
 | Escopos | Leitura, escrita e `offline_access` (renovação do token) |
-| URL de notificações | `https://casanova.kytto.com.br/integracoes/mercadolivre/notificacoes?chave=<MERCADO_LIVRE_NOTIFICACOES_SEGREDO>` |
+| URL de notificações | `https://guimaraes.kytto.com.br/integracoes/mercadolivre/notificacoes?chave=<MERCADO_LIVRE_NOTIFICACOES_SEGREDO>` |
 | Tópicos | `orders_v2`, `items`, `questions` |
 
 O redirect cadastrado precisa ser igual, caractere por caractere, ao de `MERCADO_LIVRE_VENDEDOR_REDIRECT_URI` (ou
@@ -28,7 +28,7 @@ ao padrão acima).
 | `MERCADO_LIVRE_VENDEDOR_CLIENT_SECRET` | Sim | Chave secreta da aplicação (só no cofre) |
 | `MERCADO_LIVRE_NOTIFICACOES_SEGREDO` | Sim, para notificações | Valor aleatório com 24 caracteres ou mais (`openssl rand -hex 24`). Sem ele, as notificações respondem 503 e só a sincronização manual funciona |
 | `MERCADO_LIVRE_VENDEDOR_REDIRECT_URI` | Não | Troca o retorno padrão. Precisa ser HTTPS público, senão a integração fica desligada |
-| `MERCADO_LIVRE_VENDEDOR_SITES` | Não | Sites (empresas) que podem conectar conta, separados por vírgula. Padrão: `IMOB_SITE_PADRAO` ou `casanova` |
+| `MERCADO_LIVRE_VENDEDOR_SITES` | Não | Sites (empresas) que podem conectar conta, separados por vírgula. Padrão: `IMOB_SITE_PADRAO` ou `guimaraes` |
 
 Os tokens ficam cifrados (AES-256-GCM, mesmo cofre de Integrações, chave derivada de `AVISOS_SEGREDO` ou
 `PAINEL_SEGREDO`) e nunca vão para log, URL ou resposta. A aplicação de compras (`MERCADO_LIVRE_CLIENT_ID` e
@@ -37,7 +37,7 @@ Os tokens ficam cifrados (AES-256-GCM, mesmo cofre de Integrações, chave deriv
 ## 3. Conectar e conferir
 
 1. Um administrador da empresa entra no painel e chama `POST /api/erp/vendas/marketplaces/mercadolivre/conectar`
-   com `{ "confirmado": true }`, a partir de `https://casanova.kytto.com.br`. Ele é levado ao Mercado Livre,
+   com `{ "confirmado": true }`, a partir de `https://guimaraes.kytto.com.br`. Ele é levado ao Mercado Livre,
    autoriza e volta para `/plataforma/erp?marketplaces=mercadolivre&situacao=conectado`.
 2. `POST /api/erp/vendas/marketplaces/mercadolivre/sincronizar` com `{ "confirmado": true, "completo": true }`
    traz pedidos e anúncios. As próximas leituras são incrementais e as notificações mantêm tudo em dia.

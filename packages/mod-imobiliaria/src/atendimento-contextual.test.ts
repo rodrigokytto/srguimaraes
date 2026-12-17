@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { prepararAtendimento } from "./atendimento-contextual.ts";
-import { imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import type { Lead } from "./tipos.ts";
 
 const agora = new Date("2026-10-21T15:00:00Z");
-const site = siteCasaNova();
+const site = siteGuimaraes();
 const pedido: Lead = {
   id: "p",
   protocolo: "CN-TESTE",

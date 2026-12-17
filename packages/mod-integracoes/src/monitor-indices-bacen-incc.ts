@@ -92,7 +92,7 @@ export async function buscarSerieBacenSgs(
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "PlataformaCasaNova/2026 (TangaraDaSerra; Engenharia)",
+        "User-Agent": "PlataformaGuimaraes/2026 (TangaraDaSerra; Engenharia)",
         Accept: "application/json",
       },
     });

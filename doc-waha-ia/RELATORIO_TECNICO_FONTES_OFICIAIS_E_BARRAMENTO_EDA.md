@@ -1,5 +1,5 @@
 # Relatório Técnico Executivo: Expansão de Fontes Oficiais, APIs Completas e Barramento EDA
-**Plataforma Integrada**: Casa Nova Imóveis (`casanova.kytto.com.br`)  
+**Plataforma Integrada**: Guimarães Imóveis (`guimaraes.kytto.com.br`)  
 **Sistemas Integrados**: Diretório Interno (Empresa Fictícia) & Ultra Construtora  
 **Módulos Operacionais**: Consulta CPF 360, Diligência Imobiliária Notarial, Hub Híbrido Kytto, OSINT & Clipping de Imprensa, Motor Antifraude Cognitivo e Barramento de Eventos Internos (EDA)  
 **Ambiente**: Produção (PRD) — Monorepo `Imob_facil`  
@@ -10,7 +10,7 @@
 
 ## 1. Sumário Executivo
 
-O presente documento consolida a evolução da infraestrutura analítica e cadastral da plataforma **Casa Nova Imóveis**, conectando as esteiras operacionais da **Empresa Fictícia (Diretório Interno)** e da **Ultra Construtora**.
+O presente documento consolida a evolução da infraestrutura analítica e cadastral da plataforma **Guimarães Imóveis**, conectando as esteiras operacionais da **Empresa Fictícia (Diretório Interno)** e da **Ultra Construtora**.
 
 Atendendo às diretrizes de conformidade jurídica (LGPD, Provimento CNJ nº 88/2019 e Resolução COAF nº 36), a plataforma opera com **21 fontes governamentais e de crédito oficiais**, arquitetura **Free First** com fallback corporativo Kytto, investigação multicanal OSINT com clipping de notícias na íntegra, **APIs completas de backend Fastify/REST** e barramento de eventos internos desacoplado (**Event-Driven Architecture - EDA**) com entrega garantida e assinatura digital `HMAC-SHA256`.
 

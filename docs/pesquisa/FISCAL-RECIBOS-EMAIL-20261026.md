@@ -10,7 +10,7 @@ Recomendação: conservar PDFKit e o adaptador Focus existentes, acrescentar Nod
 
 ## Evidências locais e limite da verificação
 
-A URL https://nossacasa.kytto.com.br/plataforma/fiscal apresentou login. Não foi possível verificar a operação autenticada nem confirmar se a versão publicada corresponde ao checkout local.
+A URL https://nossaguimaraes.kytto.com.br/plataforma/fiscal apresentou login. Não foi possível verificar a operação autenticada nem confirmar se a versão publicada corresponde ao checkout local.
 
 Arquivos examinados, relativos à raiz do projeto:
 

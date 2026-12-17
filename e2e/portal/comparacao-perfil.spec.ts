@@ -7,7 +7,7 @@ test("comparação por perfil reordena sem nova consulta e compartilha só os im
 }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const { token } = await login.json();
@@ -30,7 +30,7 @@ test("comparação por perfil reordena sem nova consulta e compartilha só os im
   async function criar(titulo: string, extra: object, publicar = true) {
     const r = await request.post("/trpc/imobiliaria.admin.imoveis.salvar", {
       headers,
-      data: { site: "casanova", dados: { ...base, titulo, ...extra } },
+      data: { site: "guimaraes", dados: { ...base, titulo, ...extra } },
     });
     expect(r.ok()).toBeTruthy();
     const imovel = (await r.json()).result.data.imovel;
@@ -39,7 +39,7 @@ test("comparação por perfil reordena sem nova consulta e compartilha só os im
         (
           await request.post("/trpc/imobiliaria.admin.imoveis.alterarStatus", {
             headers,
-            data: { site: "casanova", id: imovel.id, status: "publicado" },
+            data: { site: "guimaraes", id: imovel.id, status: "publicado" },
           })
         ).ok(),
       ).toBeTruthy();

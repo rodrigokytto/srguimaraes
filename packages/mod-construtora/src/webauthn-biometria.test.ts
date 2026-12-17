@@ -15,7 +15,7 @@ describe("ServicoWebAuthnBiometria (FIDO2 / WebAuthn real com ECDSA P-256)", () 
     // 1. Cerimônia de Registro (navigator.credentials.create)
     const desafioReg = await ServicoWebAuthnBiometria.gerarDesafio(tenantId, usuarioId, {
       acao: "registro_passkey",
-      rpId: "nossacasa.kytto.com.br",
+      rpId: "nossaguimaraes.kytto.com.br",
     });
     expect(desafioReg.challenge.length).toBeGreaterThan(20);
 
@@ -23,7 +23,7 @@ describe("ServicoWebAuthnBiometria (FIDO2 / WebAuthn real com ECDSA P-256)", () 
       JSON.stringify({
         type: "webauthn.create",
         challenge: desafioReg.challenge,
-        origin: "https://nossacasa.kytto.com.br",
+        origin: "https://nossaguimaraes.kytto.com.br",
       }),
       "utf8",
     ).toString("base64url");
@@ -42,19 +42,19 @@ describe("ServicoWebAuthnBiometria (FIDO2 / WebAuthn real com ECDSA P-256)", () 
     // 2. Cerimônia de Asserção (navigator.credentials.get)
     const desafioAuth = await ServicoWebAuthnBiometria.gerarDesafio(tenantId, usuarioId, {
       acao: "aprovar_pedido_compra",
-      rpId: "nossacasa.kytto.com.br",
+      rpId: "nossaguimaraes.kytto.com.br",
     });
 
     const clientDataGetBuf = Buffer.from(
       JSON.stringify({
         type: "webauthn.get",
         challenge: desafioAuth.challenge,
-        origin: "https://nossacasa.kytto.com.br",
+        origin: "https://nossaguimaraes.kytto.com.br",
       }),
       "utf8",
     );
 
-    const rpIdHash = createHash("sha256").update("nossacasa.kytto.com.br").digest();
+    const rpIdHash = createHash("sha256").update("nossaguimaraes.kytto.com.br").digest();
     const flags = Buffer.from([0x05]); // UP (0x01) + UV (0x04)
     const signCount = Buffer.alloc(4);
     signCount.writeUInt32BE(1, 0);

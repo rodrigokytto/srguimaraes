@@ -94,7 +94,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     return reply.code(410).send({ ok: false, erro: `Rota desativada. Use ${destino}.` });
   };
   // --------------------------------------------------------------------------
-  // 1. PÓS-VENDA UNIFICADO POR IA (Público / WhatsApp Casito)
+  // 1. PÓS-VENDA UNIFICADO POR IA (Público / WhatsApp Guimaraes)
   // --------------------------------------------------------------------------
   app.post("/api/publico/ia/pos-venda/consultar", async (req: FastifyRequest, reply: FastifyReply) => {
     const { cpfCnpj, telefone } = (req.body || {}) as { cpfCnpj?: string; telefone?: string };

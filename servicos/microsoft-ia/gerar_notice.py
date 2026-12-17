@@ -12,7 +12,7 @@ def gerar(auditoria, lock, distribuicoes, destino, complementos):
     verificar(auditoria, lock, distribuicoes, complementos)
     presentes = {d.metadata['Name'].lower().replace('_', '-'): d for d in distribuicoes}
     partes = ['AVISOS DE TERCEIROS — MICROSOFT IA\n\n'
-              'Agent Framework 1.23.0 e GraphRAG 3.3.0 (derivação de metadados +nossacasa.1).\n'
+              'Agent Framework 1.23.0 e GraphRAG 3.3.0 (derivação de metadados +nossaguimaraes.1).\n'
               'Os textos abaixo conservam as condições originais; este arquivo não as substitui.\n'
               'A autorização do responsável não altera as obrigações de cada licença.\n'
               'LICENSE/NOTICE originais permanecem em /opt/runtime; avisos complementares em /app/avisos-complementares.\n'

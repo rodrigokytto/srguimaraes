@@ -3,20 +3,18 @@ import { mesDe, somarDias, somarMesesAoMes } from "../../../packages/mod-constru
 import { ServicoConstrutora } from "../../../packages/mod-construtora/src/servico.ts";
 import { SinapiPostgres } from "../../../packages/mod-construtora/src/sinapi.ts";
 import type { Obra } from "../../../packages/mod-construtora/src/tipos.ts";
-import { RepositorioPostgres, siteGuimaraesConstrutora } from "../../../packages/mod-imobiliaria/src/index.ts";
+import { RepositorioPostgres, siteGuimaraes } from "../../../packages/mod-imobiliaria/src/index.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
-const dbUrl =
-  process.env.MIGRACAO_DATABASE_URL ||
-  process.env.DATABASE_URL ||
-  "postgresql://srguimaraes_user:cG1MS9KnJjvBGnQfFhuGHYY3loMkcKPj@dpg-dcg8coq9lscs73btsc50-a.oregon-postgres.render.com/srguimaraes_db?ssl=true";
+const dbUrl = process.env.MIGRACAO_DATABASE_URL || process.env.DATABASE_URL;
+if (!dbUrl) throw new Error("Defina MIGRACAO_DATABASE_URL ou DATABASE_URL para semear o banco.");
 
 console.log("Conectando ao PostgreSQL do Render...");
 const { banco, pool } = conectar(dbUrl);
 
 async function semear() {
   try {
-    const site = siteGuimaraesConstrutora("https://guimaraes.kytto.com.br");
+    const site = siteGuimaraes("https://guimaraes.kytto.com.br");
     const tenantId = site.tenantId; // "00000000-0000-4000-8000-000000000001"
     const empresaId = site.empresaId; // "00000000-0000-4000-8000-000000000021"
 

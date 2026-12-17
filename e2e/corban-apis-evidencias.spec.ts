@@ -12,7 +12,7 @@ test("Correspondente Bancário: Hub de 16 APIs Oficiais, Simulador Multi-Bancos,
 
   // 1. Autenticação no painel
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBeTruthy();
   const sessao = await resposta.json();

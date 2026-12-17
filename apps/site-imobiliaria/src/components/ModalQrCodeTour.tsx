@@ -252,7 +252,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       </head>
       <body>
         <div class="topo">
-          <div class="marca">Casa Nova · Imóveis & Construtora</div>
+          <div class="marca">Guimarães Construtora · Imóveis & Construtora</div>
           <div class="submarca">Tangará da Serra · Mato Grosso · Kytto Gestão</div>
         </div>
         <div class="chamada-caixa">
@@ -457,7 +457,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         <div class="placa-grafica">
           <div class="topo-placa">
             <div class="logo-box">
-              <h1>CASA NOVA</h1>
+              <h1>GUIMARÃES</h1>
               <span>Imóveis & Construtora · Kytto Gestão</span>
             </div>
             <div class="creci-tag">CRECI J 6949</div>
@@ -710,7 +710,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         <div class="cabecalho-doc">
           <div>
             <h1>FICHA TÉCNICA E HOMOLOGAÇÃO DE PLACA 3D</h1>
-            <span>CASA NOVA IMÓVEIS & CONSTRUTORA · KYTTO TECNOLOGIA</span>
+            <span>GUIMARÃES CONSTRUTORA & ENGENHARIA · KYTTO TECNOLOGIA</span>
           </div>
           <div class="badge-norma">PADRÃO ENGENHARIA ABNT · 2026</div>
         </div>
@@ -725,7 +725,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <div class="cavalete-metal">
             <div class="mockup-topo">
               <div class="mockup-marca">
-                CASA NOVA<br/>
+                GUIMARÃES<br/>
                 <span style="font-size: 9px; color: #059669;">Imóveis & Construtora</span>
               </div>
               <div class="mockup-creci">CRECI J 6949</div>
@@ -797,7 +797,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <div>
             <div class="linha-assinatura">
               Diretoria Operacional & CRECI<br/>
-              <span style="font-size: 11px; font-weight: normal; color: #64748b;">Casa Nova Imóveis & Construtora</span>
+              <span style="font-size: 11px; font-weight: normal; color: #64748b;">Guimarães Construtora & Engenharia</span>
             </div>
           </div>
         </div>
@@ -1133,7 +1133,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                     >
                       <div style={{ textAlign: "left" }}>
                         <div style={{ fontSize: "13px", fontWeight: 900, color: "#062b19", lineHeight: 1 }}>
-                          CASA NOVA
+                          GUIMARÃES
                         </div>
                         <div style={{ fontSize: "8px", fontWeight: 700, color: "#059669" }}>Imóveis & Construtora</div>
                       </div>
@@ -1294,7 +1294,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                         letterSpacing: "1px",
                       }}
                     >
-                      Casa Nova Imóveis · Kytto Gestão
+                      Guimarães Construtora · Kytto Gestão
                     </span>
                     <span
                       style={{

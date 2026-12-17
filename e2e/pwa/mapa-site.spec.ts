@@ -5,13 +5,13 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   for (const bairro of ["Centro", "Bairro fictício sem coordenada"]) {
     const r = await request.post("/trpc/imobiliaria.publico.registrarBusca", {
       data: {
-        site: "casanova",
+        site: "guimaraes",
         filtros: { cidade: "Tangará da Serra", bairros: [bairro], finalidade: "venda", tipos: ["casa"], precoMax: 1 },
       },
     });

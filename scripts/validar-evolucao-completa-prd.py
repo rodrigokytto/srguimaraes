@@ -28,10 +28,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -40,7 +40,7 @@ def main():
 
         # 1. Carregar primeiro a Loja Resolve para fixar o domínio e storage
         print("1. Abrindo Loja Resolve...")
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=45000)
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=45000)
         time.sleep(2)
 
         # 2. Navegar via SPA para o ERP Operação do Dia
@@ -100,7 +100,7 @@ def main():
             locale="pt-BR"
         )
         page_mobile = context_mobile.new_page()
-        page_mobile.goto("https://casanova.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
+        page_mobile.goto("https://guimaraes.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
         time.sleep(2)
         # Rolar para baixo até a área de laudo e assinatura
         page_mobile.mouse.wheel(0, 800)

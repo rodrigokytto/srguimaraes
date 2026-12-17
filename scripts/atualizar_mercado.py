@@ -26,9 +26,9 @@ class SemRedirecionamento(HTTPRedirectHandler):
 def conferir_base(base):
     u = urlsplit(base)
     permitido = u.hostname in {
-        "nossacasa.kytto.com.br",
-        "casanova-teste-nedqnqyahq-uc.a.run.app",
-    } or bool(re.fullmatch(r"[a-z0-9-]+---casanova-teste-nedqnqyahq-uc\.a\.run\.app", u.hostname or ""))
+        "nossaguimaraes.kytto.com.br",
+        "guimaraes-teste-nedqnqyahq-uc.a.run.app",
+    } or bool(re.fullmatch(r"[a-z0-9-]+---guimaraes-teste-nedqnqyahq-uc\.a\.run\.app", u.hostname or ""))
     if (u.scheme != "https" or not permitido or u.username is not None or u.password is not None
             or u.port is not None or u.path not in ("", "/") or u.query or u.fragment):
         raise FalhaColeta("Use somente o endereço HTTPS autorizado da plataforma.")
@@ -85,7 +85,7 @@ def main():
     p.add_argument("--executar", action="store_true")
     args = p.parse_args()
     try:
-        resultado = rodar(os.environ.get("MERCADO_PLATAFORMA_URL", "https://nossacasa.kytto.com.br"),
+        resultado = rodar(os.environ.get("MERCADO_PLATAFORMA_URL", "https://nossaguimaraes.kytto.com.br"),
                           args.fonte, os.environ.get("MERCADO_AGENDADOR_TOKEN", ""), args.executar)
         print(json.dumps(resultado, ensure_ascii=False))
         return 0

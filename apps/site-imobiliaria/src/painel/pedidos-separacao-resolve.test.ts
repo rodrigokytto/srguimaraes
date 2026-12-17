@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 
 describe("Separação de Pedidos Imobiliária e Módulo Resolve", () => {
-  it("deve identificar pedidos originados do Resolve Casa Nova", () => {
+  it("deve identificar pedidos originados do Resolve Guimarães", () => {
     const pedidoResolveEmergencial = {
       tipo: "contato",
       mensagem:
-        "[RESOLVE CASA NOVA · 🚨 ATENDIMENTO EMERGENCIAL (EM ATÉ 1 HORA · COBRANÇA +100%)] OS: OS-2026-914 | Protocolo: RES-2026-376350 - Instalação de Torneira",
+        "[RESOLVE GUIMARÃES · 🚨 ATENDIMENTO EMERGENCIAL (EM ATÉ 1 HORA · COBRANÇA +100%)] OS: OS-2026-914 | Protocolo: RES-2026-376350 - Instalação de Torneira",
     };
 
     const pedidoResolveNormal = {

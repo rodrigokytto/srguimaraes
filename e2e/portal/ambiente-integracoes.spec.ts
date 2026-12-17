@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 async function entrar(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext) {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   await page.addInitScript(

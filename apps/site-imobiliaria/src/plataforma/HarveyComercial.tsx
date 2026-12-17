@@ -21,7 +21,7 @@ function Revisao({
   const [evidencias, setEvidencias] = useState(item.evidencias);
   const [texto, setTexto] = useState(
     item.texto ||
-      `Olá, equipe da ${item.nome}. Somos da Casa Nova Imóveis. Podemos conversar para entender se há uma necessidade imobiliária em que possamos ajudar?`,
+      `Olá, equipe da ${item.nome}. Somos da Guimarães Construtora. Podemos conversar para entender se há uma necessidade imobiliária em que possamos ajudar?`,
   );
   const [ocupado, setOcupado] = useState(false);
   const alterado = texto !== item.texto || JSON.stringify(evidencias) !== JSON.stringify(item.evidencias);

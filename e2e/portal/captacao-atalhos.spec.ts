@@ -5,7 +5,7 @@ test("atalhos de captação usam cadastro persistente sem pesquisar clientes aut
   request,
 }) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await resposta.json());

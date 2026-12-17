@@ -2,13 +2,13 @@
   "data": "2026-10-22",
   "commitCodigo": "1ed9c469a0dccf4f69411024615ae7d6d198f892",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "cloudBuild": {
     "id": "667459d4-ab7b-4ef3-a297-26069ab50df9",
     "status": "SUCCESS",
     "projeto": "avd-uisa-sistema-vision"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:ab0c18c17b42af0fd5566da71134fcd32f9bbfdd9ab2fc02b377666da0768779",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:ab0c18c17b42af0fd5566da71134fcd32f9bbfdd9ab2fc02b377666da0768779",
   "validacaoImagem": {
     "altasCriticasComCorrecao": 0,
     "componentesSbom": 81,
@@ -44,10 +44,10 @@
     "revisorIA": "Credencial Gemini inválida, correção adiada explicitamente pelo usuário; check não desativado."
   },
   "publicacao": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-ux1ed9c46",
+    "servico": "guimaraes-teste",
+    "revisao": "guimaraes-teste-ux1ed9c46",
     "trafegoPercentual": 100,
-    "base": "casanova-pg",
+    "base": "guimaraes-pg",
     "migracoesNovas": 0,
     "credenciaisAlteradas": false,
     "envAlterado": false,
@@ -56,7 +56,7 @@
     "ferramentasAgente": 14,
     "prontidaoPersistente": true,
     "candidataValidadaAntesDaPromocao": true,
-    "reversaoAplicacao": "casanova-teste-prd87b5f99",
+    "reversaoAplicacao": "guimaraes-teste-prd87b5f99",
     "etiquetasParalelasPreservadas": true,
     "gravacoesFicticiasProducao": false,
     "provedorFiscalAtivado": false,

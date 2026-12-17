@@ -29,7 +29,7 @@ import {
  * A Guimarães não trabalha com locação: o domínio "Operação e locação" vira "Operação & Pós-venda" e as telas de
  * garantias/reajustes de aluguel e de cobrança DIMOB de locação ficam fora do menu.
  */
-/** Rótulos de telas que, na Guimarães, não podem carregar o número/marca do grupo Casa Nova. */
+/** Rótulos de telas que, na Guimarães, não podem carregar o número/marca do grupo Guimarães Construtora. */
 export const ROTULOS_GUIMARAES: Record<string, string> = {
   "Empresas & Instâncias (53 ativas)": "Empresas da Guimarães (3 ativas)",
 };
@@ -218,7 +218,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
         l.includes("catálogo & serviços") ||
         l.includes("gestão de pedidos") ||
         l.includes("bloco k") ||
-        l.includes("casa nova") ||
+        l.includes("Guimarães") ||
         l.includes("marido de aluguel") ||
         l.includes("tef") ||
         l.includes("maquininhas") ||

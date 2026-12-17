@@ -204,7 +204,7 @@ export function Pedidos() {
             }}
           >
             <Wrench size={16} />
-            Resolve Casa Nova (Serviços & Manutenção)
+            Resolve Guimarães (Serviços & Manutenção)
             <span
               style={{
                 background: abaModulo === "resolve" ? "#16a34a" : "#fed7aa",
@@ -900,7 +900,7 @@ function CartaoPedidoResolve({
 
   const _whatsResolve = linkWhatsApp(
     p.telefone,
-    `Olá, ${p.nome.split(" ")[0]}! Aqui é da Central Resolve Casa Nova sobre o seu pedido de atendimento ${numeroOs} (${protocoloRes}). Como podemos ajudar?`,
+    `Olá, ${p.nome.split(" ")[0]}! Aqui é da Central Resolve Guimarães sobre o seu pedido de atendimento ${numeroOs} (${protocoloRes}). Como podemos ajudar?`,
   );
 
   return (
@@ -925,7 +925,7 @@ function CartaoPedidoResolve({
             gap: 4,
           }}
         >
-          <Wrench size={12} /> RESOLVE CASA NOVA
+          <Wrench size={12} /> RESOLVE GUIMARÃES
         </span>
         {ehEmergencial ? (
           <span
@@ -1060,7 +1060,7 @@ function CartaoPedidoResolve({
               telefone: p.telefone,
               nome: p.nome,
               pedidoId: p.id,
-              mensagem: `Olá, ${p.nome.split(" ")[0]}! Aqui é da Casa Nova Resolve, sobre o seu pedido de serviços ${p.protocolo}.`,
+              mensagem: `Olá, ${p.nome.split(" ")[0]}! Aqui é da Guimarães Construtora Resolve, sobre o seu pedido de serviços ${p.protocolo}.`,
               origem: "painel_pedidos_resolve",
             })}
             title="Abrir conversa monitorada no WhatsApp Oficial"

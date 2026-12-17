@@ -41,7 +41,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
       valorCentavos: 150000, // R$ 1.500,00
       tipoCobranca: "sinal_reserva",
       beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
+        nome: "Guimarães Imóveis e Construtora Ltda",
         cnpj: "11.222.333/0001-81",
         endereco: "Av. Brasil, Centro, Tangará da Serra/MT",
         agencia: "1234",
@@ -81,15 +81,15 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
 
   it("gera Bolecode Pix dinâmico EMVCo com CRC16 válido", () => {
     const pix = gerarBolecodePix(
-      "financeiro@casanovaimoveis.com.br",
-      "Casa Nova Imoveis",
+      "financeiro@guimaraesimoveis.com.br",
+      "Guimarães Imoveis",
       "Tangara da Serra",
       250000,
       "BOL12345",
     );
     expect(pix).toMatch(/^000201/);
     expect(pix).toContain("br.gov.bcb.pix");
-    expect(pix).toContain("financeiro@casanovaimoveis.com.br");
+    expect(pix).toContain("financeiro@guimaraesimoveis.com.br");
     expect(pix.length).toBeGreaterThan(60);
   });
 
@@ -102,7 +102,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
       valorCentavos: 500000, // R$ 5.000,00
       tipoCobranca: "corretagem_intermediacao",
       beneficiario: {
-        nome: "Casa Nova Imóveis Ltda",
+        nome: "Guimarães Imóveis Ltda",
         cnpj: "12345678000199",
         endereco: "Av. Brasil, Centro",
         agencia: "1234",

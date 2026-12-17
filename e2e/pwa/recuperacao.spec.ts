@@ -5,7 +5,7 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page, request }) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript(
@@ -71,7 +71,7 @@ test("instalação recusada pelo navegador explica como continuar sem erro não 
     });
     window.dispatchEvent(evento);
   });
-  await painel.getByRole("button", { name: "Instalar aplicativo Casa Nova", exact: true }).click();
+  await painel.getByRole("button", { name: "Instalar aplicativo Guimarães", exact: true }).click();
   await expect(painel.getByText("Não foi possível iniciar a instalação.", { exact: false })).toBeVisible();
   expect(erros).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
@@ -92,7 +92,7 @@ test("instalação em andamento bloqueia repetição e conclusão remove convite
     });
     window.dispatchEvent(evento);
   });
-  await painel.getByRole("button", { name: "Instalar aplicativo Casa Nova", exact: true }).click();
+  await painel.getByRole("button", { name: "Instalar aplicativo Guimarães", exact: true }).click();
   await expect(painel.getByRole("button", { name: "Aguardando instalação…", exact: true })).toBeDisabled();
   await page.evaluate(() => window.dispatchEvent(new Event("teste-concluir-instalacao")));
   await expect(painel.getByText("Instalação solicitada.", { exact: true })).toBeVisible();

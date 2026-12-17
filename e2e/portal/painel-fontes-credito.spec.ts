@@ -8,7 +8,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   request,
 }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();
@@ -19,7 +19,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   const consultas: string[] = [];
   let pendencias = true;
   await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
-    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
+    expect(["guimaraes", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     expect(rota.request().method()).toBe("GET");
     expect(rota.request().postData()).toBe(null);
     const banco = new URL(rota.request().url()).pathname.split("/").at(-1)!;
@@ -78,7 +78,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
 
 test("parar a consulta limita a fila e libera o botão para nova consulta", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   await page.addInitScript(
@@ -91,7 +91,7 @@ test("parar a consulta limita a fila e libera o botão para nova consulta", asyn
     liberar = resolve;
   });
   await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
-    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
+    expect(["guimaraes", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     recebidas++;
     await espera;
     await rota.abort();
@@ -116,7 +116,7 @@ test("parar a consulta limita a fila e libera o botão para nova consulta", asyn
 
 test("perda de permissão interrompe a fila e apresenta a mensagem de acesso", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   await page.addInitScript(
@@ -125,7 +125,7 @@ test("perda de permissão interrompe a fila e apresenta a mensagem de acesso", a
   );
   let recebidas = 0;
   await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
-    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
+    expect(["guimaraes", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     recebidas++;
     await rota.fulfill({ status: 403, json: { erro: "Permissão financeira necessária." } });
   });
@@ -142,7 +142,7 @@ test("perda de permissão interrompe a fila e apresenta a mensagem de acesso", a
 
 test("homologação prioriza Santander e exporta roteiro sem habilitar envio", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   await page.addInitScript(
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),

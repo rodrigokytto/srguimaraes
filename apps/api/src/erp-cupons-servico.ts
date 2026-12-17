@@ -1,13 +1,13 @@
 /**
  * Serviço de Gestão de Cupons Promocionais, Campanhas de Desconto & Integração WhatsApp/IA
- * ERP Kytto / Casa Nova Imóveis & Construtora
+ * ERP Kytto / Guimarães Imóveis & Construtora
  *
  * Funcionalidades:
  * - CRUD completo de cupons e promoções com persistência em memória e suporte PostgreSQL/JSON.
  * - Motor de regras estritas: valor mínimo, teto de desconto, limites de uso globais e por CPF,
  *   bairros elegíveis em Tangará da Serra (MT), categorias específicas ou toda a loja, primeira compra.
  * - Ciclo de vida e publicação: rascunho, ativo, agendado, pausado, expirado e esgotado.
- * - Geração de copies persuasivas pela IA Casito adaptadas para WhatsApp com gatilhos mentais.
+ * - Geração de copies persuasivas pela IA Guimaraes adaptadas para WhatsApp com gatilhos mentais.
  * - Conexão com orquestrador de servidores de WhatsApp (WAHA GCP e Meta Cloud API) com proteção anti-ban.
  * - Validação em tempo real para o e-commerce público da Loja Resolve e PDV Balcão.
  */
@@ -147,7 +147,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🔧 *RESOLVA HOJE COM 10% OFF!* Olá! A equipe técnica da Casa Nova Resolve preparou o cupom especial *RESOLVE10* com 10% de desconto para sua manutenção ou reparo em Tangará da Serra. Aplique agora: https://guimaraes.kytto.com.br/loja-resolve?cupom=RESOLVE10",
+          "🔧 *RESOLVA HOJE COM 10% OFF!* Olá! A equipe técnica da Guimarães Resolve preparou o cupom especial *RESOLVE10* com 10% de desconto para sua manutenção ou reparo em Tangará da Serra. Aplique agora: https://guimaraes.kytto.com.br/loja-resolve?cupom=RESOLVE10",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "panfleto_qr"],
         totalEconomizadoCentavos: 188000,
         totalVendasGeradasCentavos: 1880000,
@@ -158,7 +158,7 @@ export class ServicoCuponsErpKytto {
       },
       {
         id: "cup-bosque15",
-        empresaId: "casanova_imoveis",
+        empresaId: "guimaraes_imoveis",
         codigo: "BOSQUE15",
         titulo: "15% OFF em Vistorias e Reparos no Parque do Bosque",
         descricao: "Promoção exclusiva para moradores e proprietários do bairro Parque do Bosque e imediações.",
@@ -182,7 +182,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🌳 *VANTAGEM EXCLUSIVA PARQUE DO BOSQUE!* Olá! Para quem valoriza o Parque do Bosque, a Casa Nova liberou o cupom *BOSQUE15* com 15% de desconto em manutenções preventivas e vistorias técnicas. Confira: https://guimaraes.kytto.com.br/loja-resolve?cupom=BOSQUE15",
+          "🌳 *VANTAGEM EXCLUSIVA PARQUE DO BOSQUE!* Olá! Para quem valoriza o Parque do Bosque, a Guimarães liberou o cupom *BOSQUE15* com 15% de desconto em manutenções preventivas e vistorias técnicas. Confira: https://guimaraes.kytto.com.br/loja-resolve?cupom=BOSQUE15",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "meta_ads"],
         totalEconomizadoCentavos: 99000,
         totalVendasGeradasCentavos: 660000,
@@ -212,7 +212,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimAno.toISOString(),
         },
         copyWhatsappSugerida:
-          "🎁 *SEU PRIMEIRO SERVIÇO COM R$ 50 DE BÔNUS!* Seja muito bem-vindo à Casa Nova! Use o cupom *PRIMEIRAOBRA* e ganhe R$ 50 de desconto imediato no seu primeiro chamado em Tangará da Serra: https://guimaraes.kytto.com.br/loja-resolve?cupom=PRIMEIRAOBRA",
+          "🎁 *SEU PRIMEIRO SERVIÇO COM R$ 50 DE BÔNUS!* Seja muito bem-vindo à Guimarães! Use o cupom *PRIMEIRAOBRA* e ganhe R$ 50 de desconto imediato no seu primeiro chamado em Tangará da Serra: https://guimaraes.kytto.com.br/loja-resolve?cupom=PRIMEIRAOBRA",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "balcao_pdv", "panfleto_qr"],
         totalEconomizadoCentavos: 590000,
         totalVendasGeradasCentavos: 3540000,
@@ -242,7 +242,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🚜 *ATENDIMENTO RURAL COM DESLOCAMENTO GRÁTIS!* A Casa Nova leva técnicos até sua chácara ou fazenda em Tangará da Serra sem taxa de deslocamento com o cupom *DESLOCAMENTOGRATIS*! Agende: https://guimaraes.kytto.com.br/loja-resolve?cupom=DESLOCAMENTOGRATIS",
+          "🚜 *ATENDIMENTO RURAL COM DESLOCAMENTO GRÁTIS!* A Guimarães leva técnicos até sua chácara ou fazenda em Tangará da Serra sem taxa de deslocamento com o cupom *DESLOCAMENTOGRATIS*! Agende: https://guimaraes.kytto.com.br/loja-resolve?cupom=DESLOCAMENTOGRATIS",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha"],
         totalEconomizadoCentavos: 70000,
         totalVendasGeradasCentavos: 560000,
@@ -325,7 +325,7 @@ export class ServicoCuponsErpKytto {
       empresaId: dados.empresaId || "resolve_tga",
       codigo: codigoLimpo,
       titulo: dados.titulo?.trim() || `Cupom Promocional ${codigoLimpo}`,
-      descricao: dados.descricao?.trim() || "Desconto exclusivo para serviços e produtos da Casa Nova.",
+      descricao: dados.descricao?.trim() || "Desconto exclusivo para serviços e produtos da Guimarães.",
       tipoDesconto: dados.tipoDesconto || "porcentagem",
       valorDesconto: Number(dados.valorDesconto) || 10,
       status: dados.status || "ativo",
@@ -647,9 +647,9 @@ export class ServicoCuponsErpKytto {
   }
 
   /**
-   * IA Casito: Gera copies persuasivas para WhatsApp com gatilhos mentais
+   * IA Guimaraes: Gera copies persuasivas para WhatsApp com gatilhos mentais
    */
-  public gerarCopyIaCasito(
+  public gerarCopyIaGuimaraes(
     cupomId: string,
     tom: "urgencia" | "amigavel" | "corporativo" = "amigavel",
   ): {
@@ -681,7 +681,7 @@ export class ServicoCuponsErpKytto {
     const variacoes: string[] = [];
 
     if (tom === "urgencia") {
-      copyPrincipal = `🚨 *OPORTUNIDADE POR TEMPO LIMITADO EM TANGARÁ!* ⏳\n\nA Casa Nova liberou o cupom especial *${cupom.codigo}* garantindo *${descontoStr}* para contratações acima de ${minimoStr}!\n\nRestam apenas *${Math.max(1, cupom.regras.limiteUsoGlobal - cupom.regras.usosAtuais)} utilizações disponíveis* antes de esgotar o lote.\n\n👉 *Ative seu cupom e agende seu técnico em 1 minuto:*\n${link}\n\n_Casa Nova Imóveis & Construtora · CRECI J 6949_`;
+      copyPrincipal = `🚨 *OPORTUNIDADE POR TEMPO LIMITADO EM TANGARÁ!* ⏳\n\nA Guimarães liberou o cupom especial *${cupom.codigo}* garantindo *${descontoStr}* para contratações acima de ${minimoStr}!\n\nRestam apenas *${Math.max(1, cupom.regras.limiteUsoGlobal - cupom.regras.usosAtuais)} utilizações disponíveis* antes de esgotar o lote.\n\n👉 *Ative seu cupom e agende seu técnico em 1 minuto:*\n${link}\n\n_Guimarães Imóveis & Construtora · CRECI J 6949_`;
       variacoes.push(
         `⚡ *Últimas vagas com desconto!* Use o código *${cupom.codigo}* e garanta *${descontoStr}* em reformas e consertos. Clique para aplicar: ${link}`,
       );
@@ -689,15 +689,15 @@ export class ServicoCuponsErpKytto {
         `⏳ *Alerta de desconto exclusivo:* Economize *${descontoStr}* no seu chamado em Tangará com o cupom *${cupom.codigo}*. Acesse direto: ${link}`,
       );
     } else if (tom === "corporativo") {
-      copyPrincipal = `🏢 *CASA NOVA IMÓVEIS & ENGENHARIA — BENEFÍCIO INSTITUCIONAL*\n\nPrezado(a) cliente, visando a contínua valorização patrimonial e conformidade predial em Tangará da Serra, disponibilizamos o cupom *${cupom.codigo}* concedendo *${descontoStr}* em manutenções e obras elétricas, hidráulicas e de infraestrutura.\n\n• Válido para pedidos a partir de ${minimoStr}.\n• Emissão de Nota Fiscal e Garantia Formal de 90 dias.\n\n🔗 *Acesse o catálogo homologado com o benefício aplicado:*\n${link}`;
+      copyPrincipal = `🏢 *GUIMARÃES IMÓVEIS & ENGENHARIA — BENEFÍCIO INSTITUCIONAL*\n\nPrezado(a) cliente, visando a contínua valorização patrimonial e conformidade predial em Tangará da Serra, disponibilizamos o cupom *${cupom.codigo}* concedendo *${descontoStr}* em manutenções e obras elétricas, hidráulicas e de infraestrutura.\n\n• Válido para pedidos a partir de ${minimoStr}.\n• Emissão de Nota Fiscal e Garantia Formal de 90 dias.\n\n🔗 *Acesse o catálogo homologado com o benefício aplicado:*\n${link}`;
       variacoes.push(
         `📄 *Condição Especial para Condomínios e Empresas:* Utilize o código *${cupom.codigo}* e obtenha *${descontoStr}* com laudo técnico e nota fiscal. Acesse: ${link}`,
       );
     } else {
-      // Amigável / Mascote Casito
-      copyPrincipal = `👋 Olá! Aqui é o *Casito*, mascote da Casa Nova em Tangará da Serra! 🏠✨\n\nTenho uma excelente notícia para você: liberei o cupom *${cupom.codigo}* que te dá *${descontoStr}* em qualquer serviço da nossa Loja Resolve (reparos, ar split, poço artesiano e reformas)!\n\nPara aproveitar, basta abrir o link abaixo que o desconto já entra automaticamente na sua sacola:\n👉 ${link}\n\nSe precisar de ajuda para escolher o técnico, é só me responder por aqui! 🛠️🤝`;
+      // Amigável / Mascote Guimaraes
+      copyPrincipal = `👋 Olá! Aqui é o *Guimaraes*, mascote da Guimarães em Tangará da Serra! 🏠✨\n\nTenho uma excelente notícia para você: liberei o cupom *${cupom.codigo}* que te dá *${descontoStr}* em qualquer serviço da nossa Loja Resolve (reparos, ar split, poço artesiano e reformas)!\n\nPara aproveitar, basta abrir o link abaixo que o desconto já entra automaticamente na sua sacola:\n👉 ${link}\n\nSe precisar de ajuda para escolher o técnico, é só me responder por aqui! 🛠️🤝`;
       variacoes.push(
-        `Oi! O Casito preparou um presente para você: o cupom *${cupom.codigo}* com *${descontoStr}* na Casa Nova Resolve! Aproveite aqui: ${link}`,
+        `Oi! O Guimaraes preparou um presente para você: o cupom *${cupom.codigo}* com *${descontoStr}* na Guimarães Resolve! Aproveite aqui: ${link}`,
       );
       variacoes.push(
         `Seu imóvel merece o melhor cuidado de Tangará! Use o cupom *${cupom.codigo}* e ganhe *${descontoStr}* agora: ${link}`,
@@ -742,7 +742,7 @@ export class ServicoCuponsErpKytto {
     }
 
     const servidor = orquestradorServidores.selecionarServidorParaEnvio();
-    const { copyPrincipal } = this.gerarCopyIaCasito(cupomId, params.tom || "amigavel");
+    const { copyPrincipal } = this.gerarCopyIaGuimaraes(cupomId, params.tom || "amigavel");
     const textoBase = params.mensagemCustomizada?.trim() || copyPrincipal;
 
     const envios: DisparoHistoricoWhatsApp[] = [];
@@ -787,7 +787,7 @@ export class ServicoCuponsErpKytto {
   private gerarCopyAutomatica(codigo: string, tipo: string, valor: number): string {
     const descontoStr =
       tipo === "porcentagem" ? `${valor}% OFF` : `R$ ${(valor / 100).toFixed(2).replace(".", ",")} OFF`;
-    return `🔥 *CUPOM ESPECIAL CASA NOVA:* Use o código *${codigo}* e garanta *${descontoStr}* em consertos, reformas e produtos! Acesse: https://guimaraes.kytto.com.br/loja-resolve?cupom=${codigo}`;
+    return `🔥 *CUPOM ESPECIAL GUIMARÃES:* Use o código *${codigo}* e garanta *${descontoStr}* em consertos, reformas e produtos! Acesse: https://guimaraes.kytto.com.br/loja-resolve?cupom=${codigo}`;
   }
 }
 

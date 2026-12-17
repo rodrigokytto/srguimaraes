@@ -29,7 +29,7 @@ sub_novo = '''      // 1. Gera imediatamente a rota local inicial
       // 2. Otimização viária real: calcula a ordem de menor tempo pelas ruas da cidade via OSRM TSP
       try {
         const resTSP = await otimizarOrdemViariaMaisRapida(
-          SEDE_CASA_NOVA_PADRAO,
+          SEDE_GUIMARAES_PADRAO,
           roteiroCalculado.imoveisOrdemOtimizada,
         );
         if (resTSP?.itensOrdenados?.length) {

@@ -1,7 +1,7 @@
 import { sha256Hex } from "./sha256.ts";
 
 /**
- * Motor de Avaliação de Risco — 5 Cs do Crédito Imobiliário Casa Nova Corban
+ * Motor de Avaliação de Risco — 5 Cs do Crédito Imobiliário Guimarães Corban
  *
  * Fundamentação Normativa:
  * - Resoluções CMN nº 4.676/2018 e nº 4.935/2021 (Critérios de Concessão de Financiamento Habitacional)

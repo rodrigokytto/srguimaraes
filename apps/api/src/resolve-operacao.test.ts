@@ -17,13 +17,13 @@ async function montar() {
   const relogio = () => agora;
   const sessao = async (cab?: string) =>
     cab === "Bearer equipe"
-      ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+      ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
       : cab === "Bearer tecnico"
-        ? { tenantId: TENANT, usuarioId: "u-tec", permissoes: ["resolve.tecnico"], site: "casanova", expiraEm: 0 }
+        ? { tenantId: TENANT, usuarioId: "u-tec", permissoes: ["resolve.tecnico"], site: "guimaraes", expiraEm: 0 }
         : cab === "Bearer outro"
-          ? { tenantId: TENANT, usuarioId: "u-outro", permissoes: ["resolve.tecnico"], site: "casanova", expiraEm: 0 }
+          ? { tenantId: TENANT, usuarioId: "u-outro", permissoes: ["resolve.tecnico"], site: "guimaraes", expiraEm: 0 }
           : null;
-  const resolverSite = async (c: string) => (c === "casanova" ? { tenantId: TENANT, empresaId: EMPRESA } : null);
+  const resolverSite = async (c: string) => (c === "guimaraes" ? { tenantId: TENANT, empresaId: EMPRESA } : null);
   const razao = await registrarRazaoErp(app, { repositorio, resolverSite, sessao, agora: relogio });
   const servico = await registrarResolveServidor(app, {
     repositorio,
@@ -96,7 +96,7 @@ async function ordemAgendada(m: Awaited<ReturnType<typeof montar>>, tipo: "propr
       method: "POST",
       url: "/api/publico/resolve/ordens",
       payload: {
-        site: "casanova",
+        site: "guimaraes",
         nome: faker.person.fullName(),
         telefone: fone,
         endereco: faker.location.streetAddress(),
@@ -199,7 +199,7 @@ describe("operação da Resolve no servidor", () => {
     const g = await m.app.inject({
       method: "POST",
       url: "/api/publico/resolve/garantia",
-      payload: { site: "casanova", protocolo, final4 },
+      payload: { site: "guimaraes", protocolo, final4 },
     });
     expect(g.json().garantias[0]).toMatchObject({ dias: 90, validaAte: "2027-02-17", vigente: true });
     expect(
@@ -207,18 +207,18 @@ describe("operação da Resolve no servidor", () => {
         await m.app.inject({
           method: "POST",
           url: "/api/publico/resolve/garantia",
-          payload: { site: "casanova", protocolo, final4: "0000" },
+          payload: { site: "guimaraes", protocolo, final4: "0000" },
         })
       ).statusCode,
     ).toBe(404);
-    const av = { site: "casanova", protocolo, final4, nota: 5, comentario: "Ótimo", autorizaPublicar: true };
+    const av = { site: "guimaraes", protocolo, final4, nota: 5, comentario: "Ótimo", autorizaPublicar: true };
     expect((await m.app.inject({ method: "POST", url: "/api/publico/resolve/avaliar", payload: av })).statusCode).toBe(
       201,
     );
     expect((await m.app.inject({ method: "POST", url: "/api/publico/resolve/avaliar", payload: av })).statusCode).toBe(
       409,
     );
-    const pub = (await m.app.inject({ url: "/api/publico/resolve/avaliacoes?site=casanova" })).json();
+    const pub = (await m.app.inject({ url: "/api/publico/resolve/avaliacoes?site=guimaraes" })).json();
     expect(pub).toMatchObject({ media: 5, total: 1 });
     expect(pub.avaliacoes[0].protocolo).toBeUndefined();
     const acion = await m.app.inject({
@@ -359,7 +359,7 @@ describe("operação da Resolve no servidor", () => {
         method: "POST",
         url: "/api/publico/resolve/ordens",
         payload: {
-          site: "casanova",
+          site: "guimaraes",
           nome: faker.person.fullName(),
           telefone: fone,
           endereco: faker.location.streetAddress(),

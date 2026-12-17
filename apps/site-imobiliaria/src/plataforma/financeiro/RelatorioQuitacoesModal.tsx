@@ -145,7 +145,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `espelho_quitacoes_nsu_casanova_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `espelho_quitacoes_nsu_guimaraes_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast?.("Relatório em Excel (.csv formatado com NSUs) exportado com sucesso!");
@@ -184,7 +184,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
         <body>
           <div class="cabecalho">
             <div>
-              <h1 class="titulo">CASA NOVA IMÓVEIS & CONSTRUTORA</h1>
+              <h1 class="titulo">GUIMARÃES CONSTRUTORA & ENGENHARIA</h1>
               <div class="subtitulo">Relatório Oficial de Auditoria Contábil · Espelho de Quitações com NSUs e Evidências Bancárias</div>
               <div class="subtitulo">CNPJ: 14.880.123/0001-90 · Tangará da Serra - MT</div>
             </div>

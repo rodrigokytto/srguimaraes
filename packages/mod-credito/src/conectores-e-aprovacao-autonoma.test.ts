@@ -72,7 +72,7 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
       rendaBrutaMensalCentavos: 1500000,
       fgtsDisponivelCentavos: 3000000,
       codigoImovel: "CASA-TARUMA",
-      tituloImovel: "Casa Nova Alto Padrão - Tarumã",
+      tituloImovel: "Guimarães Alto Padrão - Tarumã",
       bairroImovel: "Tarumã",
       valorImovelCentavos: 60000000,
       valorEntradaCentavos: 12000000,
@@ -99,7 +99,7 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
 
     const resultado = MotorAprovacaoAutonomaCorban.executarAnaliseAutonoma({
       proposta: propostaMock,
-      analistaSoberano: "IA Soberana Casa Nova Corban",
+      analistaSoberano: "IA Soberana Guimarães Corban",
     });
 
     expect(resultado.indicadores.scoreFinal360).toBeGreaterThanOrEqual(700);

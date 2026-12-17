@@ -1,5 +1,5 @@
 #set document(
-  title: "Manual Mestre Operacional e Técnico: Plataforma Imobiliária & Construtora Casa Nova & Kytto ERP",
+  title: "Manual Mestre Operacional e Técnico: Plataforma Imobiliária & Construtora Guimarães & Kytto ERP",
   author: "Rodrigo Ribeiro Gonçalves - Diretoria de Tecnologia e Operações",
   date: datetime(year: 2026, month: 11, day: 26),
 )
@@ -12,7 +12,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 5 {
       align(right, text(size: 8.5pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-        *CASA NOVA & KYTTO ERP* | Manual Mestre Operacional e Técnico #h(1fr) #page_num
+        *GUIMARÃES & KYTTO ERP* | Manual Mestre Operacional e Técnico #h(1fr) #page_num
       ])
     }
   },
@@ -20,7 +20,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 5 {
       align(center, text(size: 8.5pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-        Casa Nova Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
+        Guimarães Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
       ])
     }
   }
@@ -102,7 +102,7 @@
     columns: (1fr, 1fr),
     align: (left, right),
     [
-      #image("assets/logo-casanova.png", width: 45%)
+      #image("assets/logo-guimaraes.png", width: 45%)
     ],
     [
       #image("assets/logo-kytto.svg", width: 40%)
@@ -112,7 +112,7 @@
   #v(2.0cm)
   
   #text(size: 13pt, weight: "bold", fill: rgb("#0F172A"))[
-    CONSTRUTORA & IMOBILIÁRIA CASA NOVA\
+    CONSTRUTORA & IMOBILIÁRIA GUIMARÃES\
     KYTTO ERP GESTÃO INTEGRADA MULTIMÓDULO\
     DIRETORIA DE TECNOLOGIA, ENGENHARIA E OPERAÇÕES
   ]
@@ -159,7 +159,7 @@
     #block(width: 65%)[
       #set par(justify: true, first-line-indent: 0cm)
       #text(size: 9.5pt, fill: rgb("#334155"))[
-        Manual de instrução normativa e operacional elaborado para os departamentos de Vendas, Marketing, Engenharia de Obras, Locação e Diretoria da Casa Nova Imóveis e Kytto ERP. Contempla desde os procedimentos de login institucional, gestão do acervo e copywriting comercial de alto padrão até o funcionamento do motor de inteligência artificial para produção de filmes a partir de plantas arquitetônicas, modelos SketchUp e fotografias, com distribuição multicanal, agenda multi-template e vistorias periciais.
+        Manual de instrução normativa e operacional elaborado para os departamentos de Vendas, Marketing, Engenharia de Obras, Locação e Diretoria da Guimarães Imóveis e Kytto ERP. Contempla desde os procedimentos de login institucional, gestão do acervo e copywriting comercial de alto padrão até o funcionamento do motor de inteligência artificial para produção de filmes a partir de plantas arquitetônicas, modelos SketchUp e fotografias, com distribuição multicanal, agenda multi-template e vistorias periciais.
       ]
     ]
   ]
@@ -206,17 +206,17 @@
 // -------------------------------------------------------------
 = 1. ARQUITETURA, ACESSO INSTITUCIONAL E SEGURANÇA OPERACIONAL
 
-A plataforma *Casa Nova & Kytto ERP* (`casanova.kytto.com.br`) opera como um ambiente proptech unificado, concebido para atender às exigências de segurança corporativa, conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei 13.709/2018) e às normas técnicas de engenharia da ABNT.
+A plataforma *Guimarães & Kytto ERP* (`guimaraes.kytto.com.br`) opera como um ambiente proptech unificado, concebido para atender às exigências de segurança corporativa, conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei 13.709/2018) e às normas técnicas de engenharia da ABNT.
 
 #figure(
   image("assets/figura01_login.png", width: 68%),
   caption: [Tela Oficial de Login Institucional com Proteção em Duas Etapas e Passkey Biométrico.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Autenticação Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/entrar")
+#link_acesso("https://guimaraes.kytto.com.br/painel/entrar")
 
 == 1.1. Procedimento de Autenticação Segura
-1. Acesse o portal administrativo em `https://casanova.kytto.com.br/painel/entrar`;
+1. Acesse o portal administrativo em `https://guimaraes.kytto.com.br/painel/entrar`;
 2. Insira o seu *Nome de Usuário* cadastrado (ex.: `rodrigo.goncalves`);
 3. Digite a sua senha forte corporativa;
 4. Se o segundo fator estiver habilitado, insira o código numérico de 6 dígitos gerado pelo aplicativo autenticador (Google Authenticator ou Microsoft Authenticator) ou utilize a autenticação biométrica por Passkey WebAuthn;
@@ -233,7 +233,7 @@ A plataforma *Casa Nova & Kytto ERP* (`casanova.kytto.com.br`) opera como um amb
   caption: [Visão Modular do Painel Kytto ERP: Acesso Rápido a Imóveis, Vídeos, Agenda e Vistorias.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel Modular Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel")
+#link_acesso("https://guimaraes.kytto.com.br/painel")
 
 #pagebreak()
 
@@ -248,12 +248,12 @@ O acervo de imóveis constitui a base patrimonial da imobiliária. A plataforma 
   image("assets/admin_01_acervo_lista.png", width: 78%),
   caption: [Visão Geral do Acervo de Imóveis com Indicadores de Conversão, Filtros e Ações de Edição.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Acervo de Imóveis Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Acervo de Imóveis Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis")
 
-== 2.1. Como Cadastrar uma Casa Nova do Zero
+== 2.1. Como Cadastrar uma Guimarães do Zero
 Para inserir uma nova propriedade no catálogo:
-1. Acesse `https://casanova.kytto.com.br/painel/imoveis/novo`;
+1. Acesse `https://guimaraes.kytto.com.br/painel/imoveis/novo`;
 2. O formulário é organizado em 4 abas estruturadas:
    - *Aba 1 (Dados Básicos):* Título comercial, finalidade (Venda ou Locação), tipo de imóvel (Casa, Sobrado, Terreno), preço de venda (R\$), valor do IPTU e taxa condominial;
    - *Aba 2 (Endereço e Localização):* CEP de Tangará da Serra, Bairro (Jardim Europa, Tarumã, Residencial Buritis, etc.), Logradouro, Número, Complemento e Georreferenciamento de mapa;
@@ -266,7 +266,7 @@ Para inserir uma nova propriedade no catálogo:
   caption: [Aba 1 do Cadastro: Preenchimento da Casa CA2660 no Jardim Europa em Tangará da Serra.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Edição de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 == 2.2. Curadoria da Galeria de Fotos e Mídias
 A Aba 3 do cadastro permite o gerenciamento da galeria visual do imóvel:
@@ -278,8 +278,8 @@ A Aba 3 do cadastro permite o gerenciamento da galeria visual do imóvel:
   image("assets/admin_03_galeria_fotos_completa.png", width: 75%),
   caption: [Aba 3: Galeria de Fotos do Imóvel com Ordenação Visual e Indicação de Foto Principal.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Galeria de Mídias Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Galeria de Mídias Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 #pagebreak()
 
@@ -307,7 +307,7 @@ Na Aba 4, o administrador cadastra detalhadamente cada cômodo e facilidade do i
   caption: [Aba 4: Ficha Técnica Detalhada por Ambientes, Medidas e Comodidades do Imóvel.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Edição de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 == 3.3. Gestão de Status e Ciclo de Vida do Anúncio
 A plataforma oferece 5 status operacionais com impactos automáticos na visibilidade:
@@ -320,8 +320,8 @@ A plataforma oferece 5 status operacionais com impactos automáticos na visibili
   [#text(fill: white, weight: "bold")[Status]],
   [#text(fill: white, weight: "bold")[Visibilidade]],
   [#text(fill: white, weight: "bold")[Comportamento do Sistema e Regras de Negócio]],
-  [*Ativo*], [Público Geral], [O imóvel é exibido no portal público (`casanova.kytto.com.br`) e sincronizado em tempo real com ZAP Imóveis, VivaReal, Imovelweb e Catálogo WhatsApp.],
-  [*Rascunho*], [Apenas Equipe], [Visível exclusivamente internamente para a equipe da Casa Nova durante a fase de captação e coleta de documentos do proprietário.],
+  [*Ativo*], [Público Geral], [O imóvel é exibido no portal público (`guimaraes.kytto.com.br`) e sincronizado em tempo real com ZAP Imóveis, VivaReal, Imovelweb e Catálogo WhatsApp.],
+  [*Rascunho*], [Apenas Equipe], [Visível exclusivamente internamente para a equipe da Guimarães durante a fase de captação e coleta de documentos do proprietário.],
   [*Reservado*], [Bloqueio Comercial], [Indica que o imóvel possui proposta aceita ou contrato em confecção jurídica. O sistema bloqueia automaticamente o agendamento de novas visitas concorrentes na agenda.],
   [*Vendido*], [Histórico Fechado], [A negociação foi concluída com sucesso. O imóvel sai da vitrine pública e permanece no histórico para cálculo de comissões e relatórios fiscais DIMOB.],
   [*Suspenso*], [Inativo Temporário], [Imóvel temporariamente indisponível por deliberação do proprietário (ex.: reforma ou viagem).]
@@ -340,7 +340,7 @@ Sempre que o proprietário solicitar alteração do valor de venda ou locação:
 // -------------------------------------------------------------
 = 4. TÉCNICAS DE COPYWRITING IMOBILIÁRIO E SEO LOCAL EM TANGARÁ DA SERRA
 
-A redação do anúncio é a ponte emocional que transforma um visitante digital em um lead qualificado. A Casa Nova padroniza a aplicação do método *AIDA* (Atenção, Interesse, Desejo e Ação):
+A redação do anúncio é a ponte emocional que transforma um visitante digital em um lead qualificado. A Guimarães padroniza a aplicação do método *AIDA* (Atenção, Interesse, Desejo e Ação):
 
 #table(
   columns: (95pt, 1fr, 1fr),
@@ -349,7 +349,7 @@ A redação do anúncio é a ponte emocional que transforma um visitante digital
   fill: (col, row) => if row == 0 { rgb("#0F172A") } else if calc.odd(row) { rgb("#F8FAFC") } else { rgb("#FFFFFF") },
   [#text(fill: white, weight: "bold")[Etapa AIDA]],
   [#text(fill: white, weight: "bold")[Descrição Burocrática (Evitar)]],
-  [#text(fill: white, weight: "bold")[Padrão Ouro Casa Nova (Recomendado)]],
+  [#text(fill: white, weight: "bold")[Padrão Ouro Guimarães (Recomendado)]],
   [*1. Atenção (Gancho)*], ["Casa com 3 quartos à venda no Jardim Europa."], ["Espetacular residência contemporânea no Jardim Europa: sofisticação arquitetônica, conforto térmico e exclusividade no bairro mais nobre de Tangará da Serra."],
   [*2. Interesse (Social)*], ["Sala de estar e cozinha conjugada."], ["Living imponente com pé-direito duplo de 4,50 metros, proporcionando iluminação natural cênica e ventilação cruzada. Espaço gourmet perfeitamente integrado à cozinha americana com bancada em quartzo."],
   [*3. Desejo (Íntima)*], ["3 quartos sendo 1 suíte."], ["Ala privativa com 3 suítes plenas climatizadas, com destaque absoluto para a suíte master com closet generoso e sala de banho com duas cubas e metais nobres."],
@@ -373,8 +373,8 @@ O Estúdio de Vídeos da Kytto permite que arquitetos e engenheiros convertam ar
   image("assets/video3d_04_modal_importar_skp.png", width: 68%),
   caption: [Modal de Importação de Arquivos SketchUp (.SKP) e Projetos CAD com Análise Automática de Câmeras.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/sketchup-video-obras")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras")
 
 == 5.1. Importação e Decomposição de Arquivos SketchUp (.SKP)
 1. Acesse o módulo no menu lateral: *Estúdio de Vídeo 3D (SketchUp & Canteiro)* (`/plataforma/sketchup-video-obras`);
@@ -387,8 +387,8 @@ O Estúdio de Vídeos da Kytto permite que arquitetos e engenheiros convertam ar
   image("assets/video3d_01_painel_sketchup.png", width: 75%),
   caption: [Painel de Engenharia da Construtora: Cenas, Fases de Obra e Indicadores CUB-MT / SINAPI.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo de Construtora & SketchUp Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/sketchup-video-obras")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo de Construtora & SketchUp Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras")
 
 == 5.2. Produção a Partir de Plantas Arquitetônicas em PDF ou DWG
 Para empreendimentos onde a construtora dispõe apenas da planta baixa humanizada:
@@ -401,7 +401,7 @@ Para empreendimentos onde a construtora dispõe apenas da planta baixa humanizad
   image("assets/video3d_02_cenas_fases_obra.png", width: 75%),
   caption: [Simulação de Fases de Obra: Fundação, Alvenaria, Cobertura e Acabamento Final.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Simulador 3D Construtora Casa Nova (2026).]]
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Simulador 3D Construtora Guimarães (2026).]]
 
 #pagebreak()
 
@@ -416,8 +416,8 @@ A plataforma Kytto conta com um sintetizador neural com vozes brasileiras de est
   image("assets/passo_01_vozes_e_trilha.png", width: 68%),
   caption: [Aba de Configuração de Áudio: Seleção de Voz Neural, Trilha Sonora, Slider de Volume e Roteiro da Locução.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 6.1. Catálogo Oficial de Vozes Neurais Brasileiras (pt-BR)
 
@@ -433,7 +433,7 @@ No seletor de *Locução*, o usuário pode escolher entre 6 perfis vocais consag
   [#text(fill: white, weight: "bold")[Perfil Vocal]],
   [#text(fill: white, weight: "bold")[Indicação Comercial Recomendada]],
   [*Marina · MT*], [Feminino], [Acolhedor e regional], [Excelente para residências familiares nos bairros Jardim Europa e Tarumã, com dicção próxima ao público mato-grossense.],
-  [*Rafael · MT*], [Masculino], [Firme e conversacional], [Ideal para lançamentos da Construtora Casa Nova, obras rurais e empreendimentos com foco no agronegócio.],
+  [*Rafael · MT*], [Masculino], [Firme e conversacional], [Ideal para lançamentos da Construtora Guimarães, obras rurais e empreendimentos com foco no agronegócio.],
   [*Francisca*], [Feminino], [Calorosa e suave], [Casas de luxo, condomínios fechados e sobrados contemporâneos de altíssimo padrão.],
   [*Camila*], [Feminino], [Dinâmica e expressiva], [Vídeos ágeis de 23s para WhatsApp Status, Instagram Reels e promoções relâmpago.],
   [*Antônio*], [Masculino], [Conversacional guiado], [Estilo "visita presencial acompanhada pelo corretor", muito empático e amigável.],
@@ -446,14 +446,14 @@ No seletor de *Locução*, o usuário pode escolher entre 6 perfis vocais consag
 - *Roteiro da Locução:* Edite qualquer frase na caixa de texto. O contador informa: *115 palavras equivalem a ~53 segundos de fala*.
 
 == 6.3. Trilha Sonora e Equalização Dinâmica (Auto-Ducking)
-- Selecione a *Trilha instrumental Casa Nova* ou importe um arquivo próprio;
+- Selecione a *Trilha instrumental Guimarães* ou importe um arquivo próprio;
 - Mantenha o slider de volume da música em *15% a 20%*. A tecnologia de *Auto-Ducking* reduz automaticamente a música em *-14 dB* enquanto o narrador fala, devolvendo a plenitude sonora nos intervalos entre cenas.
 
 #figure(
   image("assets/passo_02_roteiro_cenas.png", width: 72%),
   caption: [Aba de Roteiro e Cenas: Associação de Textos, Duração em Segundos e Transições por Ambiente.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
 
 #pagebreak()
 
@@ -468,8 +468,8 @@ A pós-produção cinematográfica e a inserção de elementos visuais dinâmico
   image("assets/multicanal_02_seletor_canais.png", width: 68%),
   caption: [Painel de Efeitos Especiais Visuais: Modulação Laser, Glow, Crepúsculo, Biofilia e Cinema Nobre.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 7.1. Catálogo dos 5 Efeitos Especiais Disponíveis
 
@@ -490,7 +490,7 @@ A pós-produção cinematográfica e a inserção de elementos visuais dinâmico
 
 == 7.2. Como Ativar Etiquetas e Badges em Motion Graphics
 1. *Legenda na Tela por Cena:* Na aba *Roteiro e cenas*, selecione cada cena e digite a etiqueta descritiva (ex.: *"Living Pé-Direito Duplo 4,50m · Iluminação Cênica em LED"*);
-2. *Badges em Motion Graphics:* Marque a opção `☑ Exibir badges em Motion Graphics (Localização, Metragem e Cômodos)`. Pequenos cartões gráficos surgem nos cantos superiores informando metragem útil, georreferenciamento e o selo da Construtora Casa Nova (CRECI J 6949);
+2. *Badges em Motion Graphics:* Marque a opção `☑ Exibir badges em Motion Graphics (Localização, Metragem e Cômodos)`. Pequenos cartões gráficos surgem nos cantos superiores informando metragem útil, georreferenciamento e o selo da Construtora Guimarães (CRECI J 6949);
 3. *Cotas 3D Flutuantes:* Ative a opção `cotas3d: true` para que rótulos de metragem acompanhem o espaço tridimensional do modelo SketchUp.
 
 #pagebreak()
@@ -506,10 +506,10 @@ Uma vez configurados os efeitos, o roteiro, a voz neural e as etiquetas, o admin
   image("assets/multicanal_04_botoes_completos.png", width: 72%),
   caption: [Barra de Ações de Publicação: Gerar Filme, Assistir Vídeo, Compartilhar no WhatsApp e Pacote ZIP.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
-== 8.1. Como Publicar o Vídeo Diretamente no Anúncio do Site Oficial (`casanova.kytto.com.br`)
+== 8.1. Como Publicar o Vídeo Diretamente no Anúncio do Site Oficial (`guimaraes.kytto.com.br`)
 1. *Passo 1 (Gerar o Filme):* Role até a seção *Gerar e aprovar o filme* no rodapé da página. Clique no botão azul #botao_interface(rgb("#2563eb"), "🎬 Gerar filme completo"). A barra de progresso do servidor indicará a renderização em tempo real (10% a 100%);
 2. *Passo 2 (Conferir o Filme):* Ao término da renderização, clique no botão #botao_interface(rgb("#475569"), "▶️ Conferir filme"). O player integrado exibirá o resultado com a trilha, a voz e as legendas;
 3. *Passo 3 (Aprovar o Filme):* Estando o resultado satisfatório, clique no botão verde #botao_interface(rgb("#16a34a"), "✔ Aprovar filme");
@@ -520,8 +520,8 @@ Uma vez configurados os efeitos, o roteiro, a voz neural e as etiquetas, o admin
   image("assets/passo_03_modal_qrcode_tour.png", width: 68%),
   caption: [Central de Emissão de Placas & Tour Virtual (Mockup 3D, Placa Gráfica A3 e Cartaz Vitrine A4).],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 8.2. Emissão de Placas Gráficas e Cartazes de Vitrine
 A central de placas gera arquivos prontos para impressão gráfica ou colagem no imóvel:
@@ -563,7 +563,7 @@ A central de placas gera arquivos prontos para impressão gráfica ou colagem no
 
 === C. Para Stories do Instagram
 1. Utilize a versão vertical 9:16 de 15s ou 23s;
-2. No Story do Instagram, utilize a ferramenta de figurinha de *Link* inserindo o endereço direto do imóvel (ex.: `https://casanova.kytto.com.br/imovel/CA2660`);
+2. No Story do Instagram, utilize a ferramenta de figurinha de *Link* inserindo o endereço direto do imóvel (ex.: `https://guimaraes.kytto.com.br/imovel/CA2660`);
 3. Adicione a chamada para ação: *"Toque no link para ver a ficha completa e agendar sua visita!"*.
 
 == 8.4. Como Publicar e Enviar no WhatsApp (Conversa Direta, Fila e Status)
@@ -600,12 +600,12 @@ A gestão do relacionamento com clientes e corretores durante as visitas presenc
   caption: [Agenda de Visitas com Visão Semanal e Seletor de Templates (Google, Office e Padrão).],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Agenda de Visitas (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/agenda")
+#link_acesso("https://guimaraes.kytto.com.br/painel/agenda")
 
 == 9.1. Três Templates Visuais Disponíveis
 1. *Template Google Calendar:* Interface com cartões arredondados e cores vibrantes, ideal para corretores habituados ao ecossistema Google Workspace no Android;
 2. *Template Microsoft Office 365:* Linhas limpas, fontes sólidas e paleta azul clássica do Outlook corporativo;
-3. *Template Padrão Casa Nova:* Foco imobiliário com badges de status de visita (Agendada, Confirmada, Realizada, Não Compareceu), foto da fachada do imóvel e botão de WhatsApp direto para o cliente.
+3. *Template Padrão Guimarães:* Foco imobiliário com badges de status de visita (Agendada, Confirmada, Realizada, Não Compareceu), foto da fachada do imóvel e botão de WhatsApp direto para o cliente.
 
 #grid(
   columns: (1fr, 1fr),
@@ -635,10 +635,10 @@ O corretor em trânsito utiliza a Central do Corretor no smartphone:
   caption: [Central do Corretor no Smartphone: Roteiro do Dia, Chaves e Acesso Rápido a Imóveis.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Central do Corretor Mobile PWA (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/corretor")
+#link_acesso("https://guimaraes.kytto.com.br/painel/corretor")
 
 == 9.3. Vistorias em Campo e Checklist de Entrada/Saída
-Pelo aplicativo móvel PWA/APK instalado no celular ou tablet do vistoriador (`https://casanova.kytto.com.br/painel/vistoria-locacao`):
+Pelo aplicativo móvel PWA/APK instalado no celular ou tablet do vistoriador (`https://guimaraes.kytto.com.br/painel/vistoria-locacao`):
 - O corretor inspeciona cômodo a cômodo (Pisos, Pintura, Louças, Vidros e Elétrica);
 - Captura fotos em tempo real com carimbo de data, hora e geolocalização por satélite;
 - Ao finalizar, o sistema gera o laudo pericial em PDF assinado eletronicamente pelo proprietário e inquilino com validade jurídica (Lei 14.063/2020).
@@ -656,8 +656,8 @@ Para potencializar as conversões comerciais e viabilizar o financiamento bancá
   image("assets/figura12_dossie_credito_360.png", width: 75%),
   caption: [Dossiê de Crédito Imobiliário 360° com Diagnóstico Bancário Multi-Institucional.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Mesa de Crédito Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/consulta-cpf")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Mesa de Crédito Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/consulta-cpf")
 
 == 10.1. Dossiê de Crédito Imobiliário 360°
 - Comparativo automatizado entre as principais instituições financeiras (Caixa Econômica Federal, Banco do Brasil, Bradesco, Itaú, Santander e cooperativas regionais Sicredi e Sicoob);
@@ -709,6 +709,6 @@ Para potencializar as conversões comerciais e viabilizar o financiamento bancá
   #line(length: 60%, stroke: 0.5pt + rgb("#94A3B8"))
   #v(0.3em)
   #text(weight: "bold")[RODRIGO RIBEIRO GONÇALVES]\
-  #text(size: 9.5pt, fill: rgb("#64748B"))[Diretoria de Tecnologia e Operações · Construtora & Imobiliária Casa Nova · Kytto ERP\
+  #text(size: 9.5pt, fill: rgb("#64748B"))[Diretoria de Tecnologia e Operações · Construtora & Imobiliária Guimarães · Kytto ERP\
   CRECI J 6949 • Tangará da Serra - MT]
 ]

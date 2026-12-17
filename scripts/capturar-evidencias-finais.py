@@ -10,12 +10,12 @@ async def main():
         )
 
         # Injetar script de inicialização para definir token de operador antes do carregamento da página
-        token_payload = '{"token":"operador-demo-casanova-2026","expiraEm":9999999999999}'
+        token_payload = '{"token":"operador-demo-guimaraes-2026","expiraEm":9999999999999}'
         await context.add_init_script(f"""
             try {{
                 localStorage.setItem('painel-token', '{token_payload}');
                 sessionStorage.setItem('painel-token', '{token_payload}');
-                localStorage.setItem('site_selecionado', 'casanova');
+                localStorage.setItem('site_selecionado', 'guimaraes');
                 localStorage.setItem('wa_fila_empresa', 'construtora');
             }} catch(e) {{}}
         """)

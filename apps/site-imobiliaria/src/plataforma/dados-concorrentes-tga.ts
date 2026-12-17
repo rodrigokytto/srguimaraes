@@ -175,7 +175,7 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     robotsTxtStatus: "permitido",
     robotsTxtUrl: "https://www.kcfimobiliaria.com.br/robots.txt",
     termosUsoStatus: "conferido_publico",
-    termosUsoDescricao: "Estrutura JSON-LD lida com User-Agent CasaNovaRadar/1.0.",
+    termosUsoDescricao: "Estrutura JSON-LD lida com User-Agent GuimaraesRadar/1.0.",
     conformidadeRfc9309: true,
   },
   {
@@ -499,7 +499,7 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
 ];
 
 export const NOMES_CONCORRENTES: Record<string, string> = {
-  acervo: "Casa Nova Imóveis",
+  acervo: "Guimarães Construtora",
   pompeu: "Pompeu Imobiliária",
   "edna-telles": "Edna Telles Imóveis",
   realize: "Realize Imóveis TGA",

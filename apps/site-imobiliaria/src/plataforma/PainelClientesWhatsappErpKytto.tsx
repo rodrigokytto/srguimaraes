@@ -72,7 +72,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
     clienteNome: "Dra. Beatriz Albuquerque",
     clienteTelefone: "+55 (65) 99981-2244",
     departamento: "resolve_reformas",
-    departamentoNome: "Resolve Casa Nova (Reformas)",
+    departamentoNome: "Resolve Guimarães (Reformas)",
     ultimaMensagem:
       "O técnico Marcos chegou no horário e trocou o disjuntor perfeitamente. Como faço o pagamento via Pix?",
     dataHora: "14/11 11:24",
@@ -86,11 +86,11 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
     clienteNome: "Rodrigo Mendes Fagundes",
     clienteTelefone: "+55 (65) 99654-1188",
     departamento: "imobiliaria_vendas",
-    departamentoNome: "CasaNossa Vendas & Imóveis",
+    departamentoNome: "Guimarães Vendas & Imóveis",
     ultimaMensagem: "Gostei da casa no Jardim Europa de R$ 680 mil. Consigo agendar uma visita amanhã às 15h?",
     dataHora: "14/11 11:15",
     status: "ia_triagem",
-    atendenteNome: "Casito IA",
+    atendenteNome: "Guimaraes IA",
     intencaoIa: "Agendamento de Visita Imobiliária",
     scoreUrgencia: "alto",
   },
@@ -99,7 +99,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
     clienteNome: "Condomínio Edifício Royal Park",
     clienteTelefone: "+55 (65) 98112-9900",
     departamento: "resolve_reformas",
-    departamentoNome: "Resolve Casa Nova (Reformas)",
+    departamentoNome: "Resolve Guimarães (Reformas)",
     ultimaMensagem: "Precisamos de uma cotação para impermeabilização da laje da piscina.",
     dataHora: "14/11 10:48",
     status: "humano_espera",
@@ -129,7 +129,7 @@ const REGUAS_PADRAO: ReguaEtapa[] = [
     nome: "Confirmação & Pós-Serviço Imediato",
     gatilhoDias: 3,
     descricaoGatilho: "3 dias após conclusão da Ordem de Serviço ou Entrega de Chaves",
-    templateHsm: "casanossa_pos_servico_avaliacao_v1",
+    templateHsm: "guimaraes_pos_servico_avaliacao_v1",
     taxaEntregaPct: 99.4,
     taxaRespostaPct: 78.2,
     disparosMes: 142,
@@ -141,7 +141,7 @@ const REGUAS_PADRAO: ReguaEtapa[] = [
     nome: "Garantia & Verificação de Qualidade",
     gatilhoDias: 30,
     descricaoGatilho: "30 dias após serviço para atestar ausência de vazamentos ou ruídos",
-    templateHsm: "casanossa_garantia_30dias_check_v2",
+    templateHsm: "guimaraes_garantia_30dias_check_v2",
     taxaEntregaPct: 98.9,
     taxaRespostaPct: 62.5,
     disparosMes: 118,
@@ -203,7 +203,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
     telefone: "+55 (65) 99872-3311",
     nota: 10,
     categoria: "promotor",
-    comentario: "O Casito no WhatsApp me atendeu em segundos no domingo e já mandou o técnico na segunda cedo.",
+    comentario: "O Guimaraes no WhatsApp me atendeu em segundos no domingo e já mandou o técnico na segunda cedo.",
     ordemServicoRef: "OS-2026-098",
     data: "13/11/2026 16:45",
     statusTratamento: "sem_pendencia",
@@ -265,7 +265,9 @@ export default function PainelClientesWhatsappErpKytto({
   const [wahaGerandoCodigo, setWahaGerandoCodigo] = useState(false);
   const [wahaReiniciando, setWahaReiniciando] = useState(false);
   const [wahaTelTeste, setWahaTelTeste] = useState("+55 (65) 99812-4500");
-  const [wahaMsgTeste, setWahaMsgTeste] = useState("Olá! Teste de comunicação oficial do Servidor Kytto Casa Nova.");
+  const [wahaMsgTeste, setWahaMsgTeste] = useState(
+    "Olá! Teste de comunicação oficial do Servidor Kytto Guimarães Construtora.",
+  );
   const [wahaEnviandoTeste, setWahaEnviandoTeste] = useState(false);
   const [wahaResultadoEnvio, setWahaResultadoEnvio] = useState<string | null>(null);
 
@@ -273,7 +275,7 @@ export default function PainelClientesWhatsappErpKytto({
     setWahaQrCarregando(true);
     setWahaPairingCode(null);
     try {
-      const payload = `2@CasaNovaWahaSessionToken_${Date.now()},WAHA,998124500,MultiDevice`;
+      const payload = `2@GuimaraesWahaSessionToken_${Date.now()},WAHA,998124500,MultiDevice`;
       const uri = await QRCode.toDataURL(payload, {
         width: 280,
         margin: 1,
@@ -363,7 +365,7 @@ export default function PainelClientesWhatsappErpKytto({
     setConversas((prev) =>
       prev.map((c) => (c.id === conv.id ? { ...c, status: "em_atendimento", atendenteNome: "Você (Atendente)" } : c)),
     );
-    exibirToast?.(`Conversa assumida com sucesso! Casito IA transferiu o contexto.`);
+    exibirToast?.(`Conversa assumida com sucesso! Guimaraes IA transferiu o contexto.`);
   };
 
   return (
@@ -383,7 +385,7 @@ export default function PainelClientesWhatsappErpKytto({
         {[
           { id: "whatsapp_oficial", label: "WhatsApp Cloud API & Meta", icon: MessageCircle },
           { id: "servidor_waha", label: "Servidor Kytto & Conexão", icon: Server },
-          { id: "triagem_fila", label: "Fila de Atendimento & Casito IA", icon: Bot },
+          { id: "triagem_fila", label: "Fila de Atendimento & Guimaraes IA", icon: Bot },
           { id: "regua_preventiva", label: "Régua Preventiva Pós-Venda", icon: Calendar },
           { id: "avaliacoes_nps", label: "NPS & Satisfação (98.4%)", icon: Heart },
         ].map((tab) => {
@@ -501,28 +503,28 @@ export default function PainelClientesWhatsappErpKytto({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
               {[
                 {
-                  nome: "casanossa_boasvindas_os",
+                  nome: "guimaraes_boasvindas_os",
                   categoria: "UTILIDADE",
                   texto: "Olá, {{1}}! Sua Ordem de Serviço #{{2}} foi aberta. Técnico: {{3}}. Acompanhe aqui: {{4}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_deslocamento_tecnico",
+                  nome: "guimaraes_deslocamento_tecnico",
                   categoria: "UTILIDADE",
                   texto:
                     "O técnico {{1}} está a caminho do seu endereço (tempo estimado: {{2}} min). Veja no mapa: {{3}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_cobranca_pix_os",
+                  nome: "guimaraes_cobranca_pix_os",
                   categoria: "UTILIDADE",
                   texto: "Olá {{1}}, seu serviço foi concluído! Segue chave Pix Copia e Cola no valor de {{2}}: {{3}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_pesquisa_nps_pos_reforma",
+                  nome: "guimaraes_pesquisa_nps_pos_reforma",
                   categoria: "PESQUISA",
-                  texto: "Como foi sua experiência com a Resolve Casa Nova? De 0 a 10, que nota você daria? {{1}}",
+                  texto: "Como foi sua experiência com a Resolve Guimarães? De 0 a 10, que nota você daria? {{1}}",
                   status: "APROVADO",
                 },
               ].map((tpl) => (
@@ -565,7 +567,7 @@ export default function PainelClientesWhatsappErpKytto({
       )}
 
       {/* ========================================================================= */}
-      {/* ABA 2: FILA DE ATENDIMENTO & CASITO IA */}
+      {/* ABA 2: FILA DE ATENDIMENTO & GUIMARAES IA */}
       {/* ========================================================================= */}
       {subAba === "triagem_fila" && (
         <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: 20 }}>
@@ -584,7 +586,7 @@ export default function PainelClientesWhatsappErpKytto({
               <div style={{ fontWeight: 800, fontSize: 14, color: "#0f172a", marginBottom: 4 }}>
                 Fila de Conversas ao Vivo ({conversas.length})
               </div>
-              <span style={{ fontSize: 12, color: "#64748b" }}>Meta Cloud API & Casito Bot</span>
+              <span style={{ fontSize: 12, color: "#64748b" }}>Meta Cloud API & Guimaraes Bot</span>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", maxHeight: 540, overflowY: "auto" }}>
@@ -650,7 +652,7 @@ export default function PainelClientesWhatsappErpKytto({
                         {c.status === "em_atendimento"
                           ? `Atendido por ${c.atendenteNome}`
                           : c.status === "ia_triagem"
-                            ? "🤖 Casito IA"
+                            ? "🤖 Guimaraes IA"
                             : "Aguardando Operador"}
                       </span>
                     </div>
@@ -730,7 +732,7 @@ export default function PainelClientesWhatsappErpKytto({
                 background: "#f1f5f9",
               }}
             >
-              {/* CARTÃO DE RESUMO CASITO IA */}
+              {/* CARTÃO DE RESUMO GUIMARAES IA */}
               <div
                 style={{
                   background: "#ede9fe",
@@ -744,7 +746,7 @@ export default function PainelClientesWhatsappErpKytto({
               >
                 <Bot size={20} color="#7c3aed" style={{ marginTop: 2 }} />
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: "#5b21b6" }}>Triagem Autônoma Casito IA</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#5b21b6" }}>Triagem Autônoma Guimaraes IA</div>
                   <div style={{ fontSize: 12, color: "#4c1d95" }}>
                     Intenção Identificada: <strong>{conversaAtiva.intencaoIa}</strong> · Prioridade:{" "}
                     <strong>{conversaAtiva.scoreUrgencia.toUpperCase()}</strong>
@@ -1054,7 +1056,7 @@ export default function PainelClientesWhatsappErpKytto({
       )}
 
       {/* ========================================================================= */}
-      {/* ABA 5: SERVIDOR KYTTO PRIVADO (KYTTO / CASA NOVA) */}
+      {/* ABA 5: SERVIDOR KYTTO PRIVADO (KYTTO / GUIMARÃES) */}
       {/* ========================================================================= */}
       {subAba === "servidor_waha" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -1095,7 +1097,7 @@ export default function PainelClientesWhatsappErpKytto({
                   <span style={{ fontSize: 11, fontWeight: 700, color: "#a7f3d0" }}>Multi-Device WebJS</span>
                 </div>
                 <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px 0" }}>
-                  Servidor Kytto Privado — Casa Nova Imóveis
+                  Servidor Kytto Privado — Guimarães Construtora
                 </h2>
                 <p style={{ fontSize: 13, opacity: 0.9, margin: 0, maxWidth: 820, lineHeight: 1.5 }}>
                   Ambiente de execução privado na Nuvem Kytto com terminação TLS Cloud Run Caddy. Permite operação
@@ -1138,7 +1140,7 @@ export default function PainelClientesWhatsappErpKytto({
               </div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>ONLINE (16ms)</div>
               <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
-                Nuvem Kytto <code>casanova-waha</code>
+                Nuvem Kytto <code>guimaraes-waha</code>
               </div>
             </div>
 
@@ -1148,7 +1150,9 @@ export default function PainelClientesWhatsappErpKytto({
                 <span style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase" }}>Sessão Ativa</span>
               </div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>WORKING</div>
-              <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>+55 (65) 99812-4500 (Casa Nova)</div>
+              <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                +55 (65) 99812-4500 (Guimarães Construtora)
+              </div>
             </div>
 
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 18 }}>

@@ -1,5 +1,5 @@
 /**
- * Barramento de Eventos Internos em Tempo Real (Resolve Casa Nova & ERP Kytto)
+ * Barramento de Eventos Internos em Tempo Real (Resolve Guimarães & ERP Kytto)
  * Implementa comunicação síncrona e assíncrona entre sistemas via BroadcastChannel,
  * window.dispatchEvent (CustomEvent) e sincronização cross-tab via Storage Events.
  */

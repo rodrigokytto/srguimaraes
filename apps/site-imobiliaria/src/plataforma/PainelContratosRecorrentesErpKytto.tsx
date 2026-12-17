@@ -80,7 +80,7 @@ const CONTRATOS_PADRAO: ContratoRecorrente[] = [
     endereco: "Avenida Brasil, 800, Centro, Tangará da Serra",
     locatarioNome: "Condomínio Edifício Royal Park",
     locatarioTelefone: "65999334455",
-    proprietarioNome: "Resolve Casa Nova Serviços Operacionais",
+    proprietarioNome: "Resolve Guimarães Serviços Operacionais",
     proprietarioCpfCnpj: "08.058.100/0001-81",
     valorMensalBruto: 1850.0,
     taxaAdministracaoPct: 0.0,

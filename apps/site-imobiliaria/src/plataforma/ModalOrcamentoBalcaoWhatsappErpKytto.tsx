@@ -167,7 +167,7 @@ export default function ModalOrcamentoBalcaoWhatsappErpKytto({
     const telFormatado = clienteTelefone.replace(/\D/g, "");
     const telefoneFinal = telFormatado.length <= 11 ? `55${telFormatado}` : telFormatado;
 
-    const textoMensagem = `🛠️ *RESOLVE CASA NOVA · MARIDO DE ALUGUEL & OBRAS*
+    const textoMensagem = `🛠️ *RESOLVE GUIMARÃES · MARIDO DE ALUGUEL & OBRAS*
 📍 *Tangará da Serra - MT* · Atendimento Oficial
 
 Olá, *${clienteNome || "Prezado(a) Cliente"}*! Segue a proposta detalhada para seu atendimento:

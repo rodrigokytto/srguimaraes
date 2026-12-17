@@ -1,7 +1,7 @@
 import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { agenteCaptador, agentePosVisita, agenteReativador } from "./agentes.ts";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { criarModuloImobiliaria, type OpcoesModuloImobiliaria } from "./index.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
@@ -9,7 +9,7 @@ import type { Imovel, Lead } from "./tipos.ts";
 import { estimarValor, montarPainelProprietario, responderAssistente } from "./valor.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
-const site = siteCasaNova();
+const site = siteGuimaraes();
 
 /** Acervo com 6 casas no mesmo bairro a R$ 4.000/m² ± para a avaliação ter amostra. */
 function acervo(): Imovel[] {
@@ -192,7 +192,7 @@ describe("assistente do site", () => {
               },
       }));
       const { visitante } = montar(undefined, atender);
-      const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+      const resposta = await visitante.publico.assistente({ site: "guimaraes", mensagem: "casa no jardim teste" });
       expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
       expect(resposta.origem).toBe("regra");
       expect(resposta.texto).toContain("Encontrei");
@@ -206,14 +206,14 @@ describe("assistente do site", () => {
       moderacao: { entrada: { acao: "seguir" }, saida: { acao: "seguir" } },
     }));
     const { visitante } = montar(undefined, atender);
-    const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+    const resposta = await visitante.publico.assistente({ site: "guimaraes", mensagem: "casa no jardim teste" });
     expect(resposta.origem).toBe("ia");
     expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
   });
   it("não usa o redator editorial na rota pública", async () => {
     const redigir = vi.fn(async () => "Texto editorial aguardando aprovação.");
     const { visitante } = montar(redigir);
-    const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+    const resposta = await visitante.publico.assistente({ site: "guimaraes", mensagem: "casa no jardim teste" });
     expect(redigir).not.toHaveBeenCalled();
     expect(resposta.origem).toBe("regra");
   });
@@ -269,7 +269,7 @@ describe("assistente do site", () => {
 
   it("pela API registra a busca e devolve cartões sem dado interno", async () => {
     const { visitante, repo } = montar();
-    const r = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste até 500 mil" });
+    const r = await visitante.publico.assistente({ site: "guimaraes", mensagem: "casa no jardim teste até 500 mil" });
     expect(r.cartoes.length).toBeGreaterThan(0);
     expect(JSON.stringify(r.cartoes)).not.toContain("enderecoPrivado");
     expect(repo.buscas).toHaveLength(1);
@@ -299,7 +299,7 @@ describe("portal do proprietário", () => {
     const { visitante, equipe, repo } = montar();
     const imovel = [...repo.imoveis.values()].find((i) => i.codigo === "CA905")!;
     await visitante.publico.enviarPedido({
-      site: "casanova",
+      site: "guimaraes",
       tipo: "visita",
       imovel: imovel.codigo,
       nome: "Bruno Lima",
@@ -307,13 +307,13 @@ describe("portal do proprietário", () => {
       visita: { data: "2026-10-25", periodo: "manha" },
       consentimentoContato: true,
     });
-    const { url } = await equipe.admin.imoveis.linkProprietario({ site: "casanova", id: imovel.id });
+    const { url } = await equipe.admin.imoveis.linkProprietario({ site: "guimaraes", id: imovel.id });
     const token = url.split("/proprietario/")[1]!;
-    const p = await visitante.publico.proprietario({ site: "casanova", token });
+    const p = await visitante.publico.proprietario({ site: "guimaraes", token });
     expect(p.numeros).toMatchObject({ pedidos: 1, visitas: 1 });
     expect(p.recomendacoes.length).toBeGreaterThan(0);
     expect(JSON.stringify(p)).not.toMatch(/Bruno|98888/);
-    await expect(visitante.publico.proprietario({ site: "casanova", token: "aaaa.bbbbbbbbbb" })).rejects.toThrow(
+    await expect(visitante.publico.proprietario({ site: "guimaraes", token: "aaaa.bbbbbbbbbb" })).rejects.toThrow(
       /Link inválido/,
     );
   });
@@ -364,7 +364,7 @@ describe("agentes novos", () => {
 it("descoberta pública só devolve cartão público e evento estruturado sem contato", async () => {
   const { visitante, repo } = montar();
   const r = await visitante.publico.descobrir({
-    site: "casanova",
+    site: "guimaraes",
     preferencias: {
       finalidade: "venda",
       tipos: ["casa"],
@@ -387,7 +387,7 @@ it("descoberta respeita aprovação exigida pelo roteador específico", async ()
     exigeAprovacao: true,
   }));
   const r = await visitante.publico.descobrir({
-    site: "casanova",
+    site: "guimaraes",
     preferencias: { finalidade: "venda", bairros: ["Jardim Teste"], objetivo: "equilibrio" },
   });
   expect(r.origem).toBe("regra");
@@ -402,7 +402,7 @@ it("descoberta aceita somente ordem completa do roteador específico", async () 
   }));
   const { visitante } = montar(undefined, undefined, atender);
   const r = await visitante.publico.descobrir({
-    site: "casanova",
+    site: "guimaraes",
     preferencias: { finalidade: "venda", bairros: ["Jardim Teste"], objetivo: "equilibrio" },
   });
   expect(r.origem).toBe("ia");
@@ -414,7 +414,7 @@ it("descoberta não chama atendimento de texto livre", async () => {
   const atender = vi.fn();
   const { visitante } = montar(undefined, atender);
   const r = await visitante.publico.descobrir({
-    site: "casanova",
+    site: "guimaraes",
     preferencias: { finalidade: "venda", objetivo: "equilibrio" },
   });
   expect(atender).not.toHaveBeenCalled();

@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { acervoCasaNova, DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, saiuDoSiteAntigoCasaNova, siteCasaNova } from "./demo.ts";
+import {
+  acervoGuimaraes,
+  DEMO_EMPRESA_GUIMARAES,
+  DEMO_TENANT,
+  saiuDoSiteAntigoGuimaraes,
+  siteGuimaraes,
+} from "./demo.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import { sincronizarAcervo } from "./sincronizar-acervo.ts";
 import { STATUS_VISIVEIS } from "./tipos.ts";
 
-const site = { tenantId: DEMO_TENANT, empresaId: DEMO_EMPRESA_CASA_NOVA };
+const site = { tenantId: DEMO_TENANT, empresaId: DEMO_EMPRESA_GUIMARAES };
 const agora = new Date("2026-11-25T12:00:00Z");
 
 describe("sincronização do acervo do site antigo", () => {
   it("cria os que faltam, completa só o vazio e não troca o que a equipe preencheu", async () => {
-    const acervo = acervoCasaNova();
+    const acervo = acervoGuimaraes();
     const repo = new RepositorioMemoria();
-    await repo.salvarSite(siteCasaNova());
+    await repo.salvarSite(siteGuimaraes());
     const [a, b, c] = acervo;
     // a: no banco sem área e sem fotos; b: equipe já pôs outra área e outro preço; c: ausente do banco.
     await repo.salvarImovel({ ...a!, areaConstruida: undefined, areaTerreno: undefined, fotos: [] });
@@ -40,7 +46,7 @@ describe("sincronização do acervo do site antigo", () => {
   });
 
   it("tira do site só quem saiu do site antigo e não foi mexido; cadastro do painel fica", async () => {
-    const [modelo] = acervoCasaNova();
+    const [modelo] = acervoGuimaraes();
     const repo = new RepositorioMemoria();
     const publicado = new Date("2026-10-21T12:00:00Z");
     const base = { ...modelo!, publicadoEm: publicado, criadoEm: publicado, atualizadoEm: publicado };
@@ -64,6 +70,6 @@ describe("sincronização do acervo do site antigo", () => {
   });
 
   it("a coleta de 24/11 lista os 10 que saíram do site antigo", () => {
-    expect(saiuDoSiteAntigoCasaNova()).toHaveLength(10);
+    expect(saiuDoSiteAntigoGuimaraes()).toHaveLength(10);
   });
 });

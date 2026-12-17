@@ -1,8 +1,8 @@
 # RELATÓRIO TÉCNICO EXECUTIVO — PRODUÇÃO (PRD)
-## Evolução Plataforma Casa Nova Imóveis: Telemetria M-LED, Busca 360 com Dados Reais, Grafo de Relacionamento Dinâmico e Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)
+## Evolução Plataforma Guimarães Imóveis: Telemetria M-LED, Busca 360 com Dados Reais, Grafo de Relacionamento Dinâmico e Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)
 
 **Data de Emissão:** 16 de Novembro de 2026  
-**Ambiente de Produção (PRD):** Google Cloud Run (`casanova-teste` / `https://casanova.kytto.com.br`)  
+**Ambiente de Produção (PRD):** Google Cloud Run (`guimaraes-teste` / `https://guimaraes.kytto.com.br`)  
 **Servidor WhatsApp Integrado:** Servidor Kytto (`+55 65 99660-4681`)  
 **Status do Monorepo:** 100% Aprovado (`pnpm verificar` — 42/42 tarefas verdes, 0 violações de arquitetura)  
 **Diretriz Arquitetural:** Sincronização Prioritária por Evento Interno Desacoplado (Diretório Interno ⇄ Ultra)
@@ -11,7 +11,7 @@
 
 ### 1. Resumo Executivo e Contexto da Intervenção
 
-Atendendo às diretrizes estratégicas para o ambiente de produção da **Casa Nova Imóveis (`casanova.kytto.com.br`)**, foi realizada uma evolução profunda e estruturada da plataforma, abrangendo:
+Atendendo às diretrizes estratégicas para o ambiente de produção da **Guimarães Imóveis (`guimaraes.kytto.com.br`)**, foi realizada uma evolução profunda e estruturada da plataforma, abrangendo:
 
 1. **Restauração e Ampliação da Busca 360 de CPF e Data de Nascimento:** Retorno integral dos dados reais de qualificação civil, bancária e fiscal, ampliando com busca multifatorial por CPF, Nome Completo ou Parcial, Telefone, Data de Nascimento ou Ocupação.
 2. **Telemetria Visual M-LED:** Criação e incorporação do componente `PainelStatusMled.tsx` com 6 micro-LEDs de telemetria em tempo real (RFB Módulo 11 com memória de cálculo passo a passo, SERPRO 9º dígito fiscal, Servidor Kytto, Barramento EDA Diretório Interno ⇄ Ultra, SUSEP 621 regra de 80a6m, Notarial 1º Ofício RI/RC de Tangará da Serra/MT).
@@ -21,7 +21,7 @@ Atendendo às diretrizes estratégicas para o ambiente de produção da **Casa N
    - **Vínculos Empregatícios e Societários:** Informações oficiais de eSocial/CAGED/CBO e quadro societário QSA da JUCEMAT/RFB.
    - **Árvore Familiar e Matrimonial:** Parentesco com averbação notarial, regime de bens e outorga uxória (Art. 1.647 do Código Civil), sob estrita observância ao sigilo fiscal e legal (Art. 198 do Código Tributário Nacional).
 4. **Sincronização por Evento Interno (Diretório Interno ⇄ Ultra):** Botão de ação direta no Grafo 360 que dispara o evento corporativo `nossagente.grafo.relacionamento_atualizado` via `/api/admin/erp/sincronizacao-eventos/despachar` com assinatura criptográfica SHA-256 e entrega garantida.
-5. **Servidor Kytto (+55 65 99660-4681):** Preservação integral da conectividade e das rotinas anti-meta, human handoff e IA Casito, mantendo o padrão nominal corporativo "Servidor Kytto".
+5. **Servidor Kytto (+55 65 99660-4681):** Preservação integral da conectividade e das rotinas anti-meta, human handoff e IA Guimaraes, mantendo o padrão nominal corporativo "Servidor Kytto".
 
 ---
 
@@ -87,11 +87,11 @@ A esteira de verificação completa do monorepo (`pnpm verificar`) foi executada
 
 | Rota / Serviço | URL de Produção | Descrição da Funcionalidade |
 | :--- | :--- | :--- |
-| **Consulta CPF 360 & M-LED** | `https://casanova.kytto.com.br/plataforma/consulta-cpf` | Busca 360 por CPF, Nascimento e Multifatorial, Telemetria M-LED e Dossiê Completo |
-| **Grafo de Relacionamentos 360** | `https://casanova.kytto.com.br/plataforma/consulta-cpf` (Seção Grafo) | Topologia dinâmica de pessoas, bens imóveis RI, frota DETRAN, bancos e evento EDA |
-| **Servidor Kytto WhatsApp** | `https://casanova.kytto.com.br/plataforma/atendimento` | Fila oficial de atendimento, QR Code em tempo real e monitoramento da linha +55 65 99660-4681 |
-| **Barramento de Eventos Internos** | `https://casanova.kytto.com.br/api/admin/erp/sincronizacao-eventos/despachar` | Endpoint corporativo de sincronização por eventos desacoplados Diretório Interno ⇄ Ultra |
-| **Score Detalhado & Open Finance** | `https://casanova.kytto.com.br/plataforma/score-detalhe` | Análise multiagência de risco, bonificação de taxas e simulação habitacional |
+| **Consulta CPF 360 & M-LED** | `https://guimaraes.kytto.com.br/plataforma/consulta-cpf` | Busca 360 por CPF, Nascimento e Multifatorial, Telemetria M-LED e Dossiê Completo |
+| **Grafo de Relacionamentos 360** | `https://guimaraes.kytto.com.br/plataforma/consulta-cpf` (Seção Grafo) | Topologia dinâmica de pessoas, bens imóveis RI, frota DETRAN, bancos e evento EDA |
+| **Servidor Kytto WhatsApp** | `https://guimaraes.kytto.com.br/plataforma/atendimento` | Fila oficial de atendimento, QR Code em tempo real e monitoramento da linha +55 65 99660-4681 |
+| **Barramento de Eventos Internos** | `https://guimaraes.kytto.com.br/api/admin/erp/sincronizacao-eventos/despachar` | Endpoint corporativo de sincronização por eventos desacoplados Diretório Interno ⇄ Ultra |
+| **Score Detalhado & Open Finance** | `https://guimaraes.kytto.com.br/plataforma/score-detalhe` | Análise multiagência de risco, bonificação de taxas e simulação habitacional |
 
 ---
 

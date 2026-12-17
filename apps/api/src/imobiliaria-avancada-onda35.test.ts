@@ -17,7 +17,7 @@ describe("Imobiliária Avançada - Onda v35", () => {
       url: "/api/imobiliaria/roteiro-visitas/malha-viaria-tga",
       payload: {
         origem: {
-          nome: "Sede Casa Nova",
+          nome: "Sede Guimarães",
           lat: -14.6208,
           lng: -57.4905,
         },
@@ -86,7 +86,7 @@ describe("Imobiliária Avançada - Onda v35", () => {
         locatarioCpf: "12345678900",
         rendaMensalComprovadaCentavos: 1200000,
         valorAluguelCentavos: 280000,
-        tipoGarantiaPreferida: "fianca_propria_casanova",
+        tipoGarantiaPreferida: "fianca_propria_guimaraes",
       },
     });
 
@@ -105,7 +105,7 @@ describe("Imobiliária Avançada - Onda v35", () => {
       payload: {
         imovelCodigo: "CS-TAR-102",
         tipoVistoria: "entrada",
-        vistoriadorNome: "Perito Técnico Casa Nova",
+        vistoriadorNome: "Perito Técnico Guimarães",
         fotosAmbientes: [
           {
             ambiente: "Sala de Estar Integrada",

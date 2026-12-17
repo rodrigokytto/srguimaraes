@@ -4,7 +4,7 @@ import re
 src_dir = '/home/ubuntu/srguimaraes/apps/site-imobiliaria/src'
 
 replacements = [
-    # 1. Teals principais Casa Nova
+    # 1. Teals principais Guimarães
     (re.compile(r'#0080a9\b', re.I), '#E0531A'),
     (re.compile(r'#005f7e\b', re.I), '#0B192C'),
     (re.compile(r'#005f7d\b', re.I), '#0B192C'),
@@ -37,7 +37,7 @@ replacements = [
     (re.compile(r'rgba\(5,\s*150,\s*105,', re.I), 'rgba(224, 83, 26,'),
 ]
 
-# Arquivos que não devem ter substituição cega (ex: marca.tsx tem a definição explícita de Casa Nova e Gama)
+# Arquivos que não devem ter substituição cega (ex: marca.tsx tem a definição explícita de Guimarães e Gama)
 ignored_files = {'marca.tsx'}
 
 altered_files = []

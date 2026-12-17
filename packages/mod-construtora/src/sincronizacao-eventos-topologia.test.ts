@@ -18,7 +18,7 @@ describe("Integrações Cross-Business e Sincronização por Evento Interno (Dir
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "nossagente.colaborador.alocacao_canteiro",
       origem: "nossagente_rh",
-      destino: "nossacasa_construtora",
+      destino: "nossaguimaraes_construtora",
       aggregateId: "EQ-TARUMA-01",
       payload: {
         obra: "Residencial Tarumã Casa 12",
@@ -38,7 +38,7 @@ describe("Integrações Cross-Business e Sincronização por Evento Interno (Dir
   it("deve despachar evento de transferência de estoque de insumos no canteiro (Ultra)", async () => {
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "ultra.estoque.transferencia_solicitada",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "ultra_operacoes",
       aggregateId: "SKU-ACO-CA50-10",
       payload: {
@@ -51,14 +51,14 @@ describe("Integrações Cross-Business e Sincronização por Evento Interno (Dir
 
     expect(evento.id).toBeDefined();
     expect(evento.tipo).toBe("ultra.estoque.transferencia_solicitada");
-    expect(evento.origem).toBe("nossacasa_construtora");
+    expect(evento.origem).toBe("nossaguimaraes_construtora");
     expect(evento.destino).toBe("ultra_operacoes");
   });
 
   it("deve registrar Boletim Diário de Obra (BDO) georreferenciado e laudo ABNT", async () => {
     const bdo = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "construtora.bdo.diario_obra_registrado",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "todos",
       aggregateId: "BDO-TARUMA-20261113",
       payload: {
@@ -74,7 +74,7 @@ describe("Integrações Cross-Business e Sincronização por Evento Interno (Dir
 
     const laudo = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "construtora.qualidade.laudo_rompimento_emitido",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "todos",
       aggregateId: "LAUDO-NBR5739-01",
       payload: {

@@ -1,6 +1,6 @@
 /**
  * Módulo de Inteligência Fiscal e Logística de Mato Grosso (Onda 2).
- * Plataforma Casa Nova / Guimarães Construtora & Engenharia & Ultra Operações.
+ * Plataforma Guimarães / Guimarães Construtora & Engenharia & Ultra Operações.
  *
  * Funcionalidades:
  * 1. Validador Fiscal Automatizado SEFAZ-MT (Chave de NF-e e CT-e c/ Módulo 11).
@@ -43,7 +43,7 @@ export const POLOS_REGIONAIS_MT: PoloRegionalMt[] = [
         especialidades: ["Cimento Votoran", "Aço Gerdau", "Areia & Brita", "Tijolos Cerâmicos"],
         slaMedioDiasTga: 1,
         tipoFretePadrao: "CIF",
-        seloVerificacao: "Parceiro Regional Homologado Casa Nova (Score 100 TOP)",
+        seloVerificacao: "Parceiro Regional Homologado Guimarães (Score 100 TOP)",
         condicaoFaturamento: "Faturamento Quinzenal 15/30 dias",
       },
       {
@@ -400,7 +400,7 @@ export const ESTOQUE_ALMOXARIFADO_ULTRA_BASE: ItemEstoqueAlmoxarifadoUltra[] = [
     codigoSku: "ACO-CA50-10MM",
     descricao: "Aço CA-50 10.0mm (3/8) Barra 12m Gerdau",
     categoria: "Aço e Armações",
-    deposito: "Pátio Operacional Tarumã - Casa Nova",
+    deposito: "Pátio Operacional Tarumã - Guimarães",
     saldoDisponivel: 85,
     unidadeMedida: "Barras 12m",
     custoMedioUnitarioCentavos: 5850, // R$ 58,50

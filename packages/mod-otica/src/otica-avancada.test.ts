@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gerenciarOsLaboratorio, preverDemandaCrostonSba, simularEspessuraEPesoLente } from "./otica-avancada.ts";
 
-describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Competitiva", () => {
+describe("Módulo Avançado de Ótica Guimarães - Homologação Pericial e Competitiva", () => {
   it("1. deve simular espessura e peso de lentes comparando índices 1.50 a 1.74", () => {
     const sim = simularEspessuraEPesoLente({
       grauEsferico: -5.0, // Alta miopia

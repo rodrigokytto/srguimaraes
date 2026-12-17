@@ -28,7 +28,7 @@
     "leiloes/0003_fontes_parceiros.sql",
     "leiloes/0004_analise_unificada.sql",
     "leiloes/0005_mercado_regional.sql",
-    "leiloes/0006_mercado_casanova_rls.sql",
+    "leiloes/0006_mercado_guimaraes_rls.sql",
     "oportunidades/0001_oportunidades.sql",
     "otica/0001_otica.sql",
     "otica/0001_registros.sql",
@@ -146,7 +146,7 @@
       "sha256": "8fdc758c7f28e8e9d7ccc352ae76b7dd1a7cd9d9f9e2029fb9af365da12a7200"
     },
     {
-      "nome": "leiloes/0006_mercado_casanova_rls.sql",
+      "nome": "leiloes/0006_mercado_guimaraes_rls.sql",
       "sha256": "0d980db6e9aac022ec2930435c4e57521f771623674a12acbdb0d857479045b4"
     },
     {

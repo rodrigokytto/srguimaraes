@@ -30,9 +30,9 @@ if (
 // Garantir aliases dos vídeos 3D da Construtora e SketchUp a partir dos masters oficiais
 const pastaVideos = join(raiz, "public/videos");
 try {
-  const masterFinal = join(pastaVideos, "CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4");
-  const masterTaruma = join(pastaVideos, "CasaNova_Tour_Longo_Completo_76s.mp4");
-  const masterBuritis = join(pastaVideos, "CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
+  const masterFinal = join(pastaVideos, "Guimaraes_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4");
+  const masterTaruma = join(pastaVideos, "Guimaraes_Tour_Longo_Completo_76s.mp4");
+  const masterBuritis = join(pastaVideos, "Guimaraes_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
   if (existsSync(masterFinal)) {
     copyFileSync(masterFinal, join(pastaVideos, "video_obra_sketchup_final.mp4"));
   }

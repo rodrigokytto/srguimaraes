@@ -19,7 +19,7 @@ test("navegador: /cliente sem sessão mostra só o login", async ({ page }) => {
 test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o portal real", async ({ page, request }) => {
   await page.addInitScript(() => {
     // Mesma ponte que a WKWebView do app iOS registra (MainViewController.swift).
-    Object.assign(window, { webkit: { messageHandlers: { casaNovaNative: { postMessage: () => undefined } } } });
+    Object.assign(window, { webkit: { messageHandlers: { guimaraesNative: { postMessage: () => undefined } } } });
   });
   await page.goto("/cliente?aba=vistorias");
   await conferirSoLogin(page);
@@ -31,10 +31,10 @@ test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o por
   const login = `entrada-${randomUUID().slice(0, 8)}`;
   const senha = "Senha-cliente-ficticia-E2E";
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const equipe = (await resposta.json()).token;
-  const convite = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const convite = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers: { authorization: `Bearer ${equipe}`, "x-portal-request": "1" },
     data: { nome: "Cliente fictício entrada", login, papel: "locatario" },
   });

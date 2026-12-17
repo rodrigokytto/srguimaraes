@@ -37,12 +37,12 @@ describe("FichaOnpageCliente - Resumo Executivo em 1 Página A4", () => {
     podeConsultarCrm: true,
   };
 
-  it("renderiza o cabeçalho executivo institucional da Casa Nova", () => {
+  it("renderiza o cabeçalho executivo institucional da Guimarães Construtora", () => {
     const html = renderToStaticMarkup(
       // @ts-expect-error mock simplificado para renderização estática
       <FichaOnpageCliente perfil={perfilMock} resumo={resumoMock} />,
     );
-    expect(html).toContain("CASA NOVA IMÓVEIS · GESTÃO IMOBILIÁRIA &amp; ERP");
+    expect(html).toContain("GUIMARÃES CONSTRUTORA · GESTÃO IMOBILIÁRIA &amp; ERP");
     expect(html).toContain("Tangará da Serra - MT");
     expect(html).toContain("CRECI J 6949");
     expect(html).not.toMatch(/Gama Patrimonial|Planejamento em Consórcio/i);

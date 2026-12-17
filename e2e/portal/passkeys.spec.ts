@@ -21,7 +21,7 @@ test("cadastra, usa e revoga uma passkey com verificação do autenticador", asy
     },
   });
   const origemInvalida = await request.post("/painel/passkeys/entrada/iniciar", {
-    data: { site: "casanova" },
+    data: { site: "guimaraes" },
     headers: { origin: "https://outro.example.com" },
   });
   expect(origemInvalida.status()).toBe(401);

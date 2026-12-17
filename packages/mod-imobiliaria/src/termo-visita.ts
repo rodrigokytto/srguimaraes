@@ -84,7 +84,7 @@ export const entradaAssinarTermoVisita = z.object({
 export type EntradaAssinarTermoVisita = z.infer<typeof entradaAssinarTermoVisita>;
 
 const DECLARACAO_PADRAO =
-  "Declaro, para os devidos fins de direito, que nesta data visitei o(s) imóvel(is) acima relacionado(s) acompanhado pelo corretor de imóveis credenciado pela Casa Nova / Nossa Casa Imobiliária. Comprometo-me formalmente a realizar qualquer proposta, negociação ou conclusão de negócio relativa a tais imóveis exclusivamente por intermédio desta imobiliária, sob pena de incidência dos honorários de corretagem devidos conforme art. 727 do Código Civil Brasileiro.";
+  "Declaro, para os devidos fins de direito, que nesta data visitei o(s) imóvel(is) acima relacionado(s) acompanhado pelo corretor de imóveis credenciado pela Guimarães / Nossa Guimarães Imobiliária. Comprometo-me formalmente a realizar qualquer proposta, negociação ou conclusão de negócio relativa a tais imóveis exclusivamente por intermédio desta imobiliária, sob pena de incidência dos honorários de corretagem devidos conforme art. 727 do Código Civil Brasileiro.";
 
 // biome-ignore lint/complexity/noStaticOnlyClass: serviço com persistência estática
 export class ServicoTermoVisita {

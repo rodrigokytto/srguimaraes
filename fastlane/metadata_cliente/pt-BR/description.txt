@@ -1,10 +1,10 @@
-O aplicativo oficial do cliente da Casa Nova Imóveis reúne tudo o que o inquilino e o proprietário precisam na palma da mão, com inteligência artificial, máxima segurança jurídica e total conformidade com a Lei do Inquilinato (Lei 8.245/91).
+O aplicativo oficial do cliente da Guimarães Imóveis reúne tudo o que o inquilino e o proprietário precisam na palma da mão, com inteligência artificial, máxima segurança jurídica e total conformidade com a Lei do Inquilinato (Lei 8.245/91).
 
 RECURSOS PRINCIPAIS:
-• AUTOVISTORIA DIGITAL COM IA: Fotografe cada cômodo do imóvel. A IA da Casa Nova analisa as imagens, verifica a conservação, extrai os dados dos medidores (Energisa e SAMAE) e calcula o Escore de Conservação com carimbo de tempo, hash SHA-256 e coordenadas GPS invioláveis.
+• AUTOVISTORIA DIGITAL COM IA: Fotografe cada cômodo do imóvel. A IA da Guimarães analisa as imagens, verifica a conservação, extrai os dados dos medidores (Energisa e SAMAE) e calcula o Escore de Conservação com carimbo de tempo, hash SHA-256 e coordenadas GPS invioláveis.
 • COMPARATIVO ANTES X DEPOIS: Compare lado a lado o estado do imóvel na entrada e na devolução de chaves, com categorização precisa de desgastes naturais e avarias.
 • ASSINATURA TOUCH NO IPHONE: Assine o laudo de vistoria diretamente na tela touch com validade jurídica selada ICP-Brasil e baixe o laudo em PDF A4 padrão pericial.
 • 2ª VIA DE BOLETOS & PIX: Emita a 2ª via do seu aluguel, copie o código Pix Copia e Cola instantâneo e acompanhe o comprovante de liquidação em tempo real.
-• ATENDIMENTO CASITO IA: Converse 24/7 com o Casito, o assistente inteligente que tira dúvidas sobre o seu contrato e agenda visitas.
+• ATENDIMENTO GUIMARAES IA: Converse 24/7 com o Guimaraes, o assistente inteligente que tira dúvidas sobre o seu contrato e agenda visitas.
 
 Desenvolvido para Tangará da Serra e região pela Kytto Plataforma.

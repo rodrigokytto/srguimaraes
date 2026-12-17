@@ -237,7 +237,7 @@ export default function BoletoImpresso({ boleto, aoFechar }: BoletoImpressoProps
               <div className="boleto-instrucoes-e-pix">
                 <div className="boleto-bloco-instrucoes">
                   <span className="boleto-label-txt">
-                    Instruções de Responsabilidade do Beneficiário (Texto de responsabilidade da Casa Nova)
+                    Instruções de Responsabilidade do Beneficiário (Texto de responsabilidade da Guimarães Construtora)
                   </span>
                   <ul>
                     {boleto.instrucoes.map((instrucao: string, _idx: number) => (

@@ -12,7 +12,7 @@ test("oportunidade identificada chega ao contrato e à receita sem contar tercei
   );
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Use somente a instância local isolada.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -23,7 +23,7 @@ test("oportunidade identificada chega ao contrato e à receita sem contar tercei
   const headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
   const id = randomUUID().slice(0, 8);
   const nome = `Pessoa fictícia fechamento ${id}`;
-  const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const resumo = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   expect(resumo.ok()).toBe(true);
   const empresaId = (await resumo.json()).empresaId;
   async function listar() {
@@ -37,7 +37,7 @@ test("oportunidade identificada chega ao contrato e à receita sem contar tercei
   const anteriores = new Set((await listar()).map((o) => o.id));
   const pedido = await request.post("/trpc/imobiliaria.publico.enviarPedido", {
     data: {
-      site: "casanova",
+      site: "guimaraes",
       tipo: "contato",
       nome,
       telefone: `659${String(Date.now()).slice(-8)}`,
@@ -92,10 +92,10 @@ test("oportunidade identificada chega ao contrato e à receita sem contar tercei
   await contrato.getByRole("button", { name: "Registrar conferência administrativa", exact: true }).click();
   await expect(contrato.getByText(/Conferência administrativa registrada/)).toBeVisible();
   // A liquidação é preparada pela API local: não depende de banco externo nem movimenta dinheiro.
-  const dados = await (await request.get("/api/gestao-portal/resumo?site=casanova", { headers })).json();
+  const dados = await (await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers })).json();
   const c = dados.contratos.find((c: { referencia: string }) => c.referencia === `FECH-${id}`);
   for (const classificacao of ["comissao", "terceiros"]) {
-    const r = await request.post("/api/gestao-portal/cobrancas?site=casanova", {
+    const r = await request.post("/api/gestao-portal/cobrancas?site=guimaraes", {
       headers,
       data: {
         clienteId: c.clienteId,
@@ -110,7 +110,7 @@ test("oportunidade identificada chega ao contrato e à receita sem contar tercei
     });
     expect(r.ok()).toBe(true);
     const cobranca = await r.json();
-    const liquidacao = await request.post(`/api/gestao-portal/cobrancas/${cobranca.id}/conciliar?site=casanova`, {
+    const liquidacao = await request.post(`/api/gestao-portal/cobrancas/${cobranca.id}/conciliar?site=guimaraes`, {
       headers,
       data: {
         tipo: "liquidacao",

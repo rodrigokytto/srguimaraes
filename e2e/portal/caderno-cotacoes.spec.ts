@@ -60,7 +60,7 @@ test("caderno: importa, exige conferência, compara, persiste, evita duplicata e
   request,
 }, info) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript(
@@ -134,7 +134,7 @@ test("CSV e Central: importa modelo tabular e registra andamento sem ativar a in
   request,
 }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   await page.addInitScript(
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),

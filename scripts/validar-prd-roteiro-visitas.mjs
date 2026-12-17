@@ -43,8 +43,8 @@ async function run() {
     window.sessionStorage.setItem("painel-token", payload);
   });
 
-  console.log("1. Navegando para https://casanova.kytto.com.br/plataforma/roteiro-visitas ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/roteiro-visitas", {
+  console.log("1. Navegando para https://guimaraes.kytto.com.br/plataforma/roteiro-visitas ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/roteiro-visitas", {
     waitUntil: "networkidle",
     timeout: 60000,
   });

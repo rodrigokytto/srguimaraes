@@ -28,7 +28,7 @@ Já no main: E2 valorize antes de anunciar, E4 imóvel parado com preço explic�
 Entram neste pacote:
 - **E7 Score de liquidez explicável:** probabilidade de vender/alugar em 30, 60 e 90 dias com fatores; regressão logística com validação (Brier) a partir de 200 negócios fechados, senão "estimativa preliminar".
 - **E1 Dossiê de due diligence:** matrícula e certidões (arquivo no bucket privado ou só metadados e SHA-256), leitura assistida sem nome/CPF, checklist de validade, semáforo e relatório com SHA-256 e versões.
-- **E6 Pós-chave "Casa nova, vida nova":** checklist do cliente por link com token, lembretes de manutenção enviados pelo WhatsApp oficial (WAHA, Cloud API como alternativa) por rotina diária, dentro do limite de contato do grupo, e oferta da Resolve só com consentimento `compartilhamento_grupo` conferido no Core (revogação vence).
+- **E6 Pós-chave "Guimarães, vida nova":** checklist do cliente por link com token, lembretes de manutenção enviados pelo WhatsApp oficial (WAHA, Cloud API como alternativa) por rotina diária, dentro do limite de contato do grupo, e oferta da Resolve só com consentimento `compartilhamento_grupo` conferido no Core (revogação vence).
 
 Revisadas na segunda rodada: E2 e E4 usam o modelo hedônico; E5 cobra o sinal no Asaas e confirma pelo webhook com token (Parcial até haver `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`); E8 sem dado fixo.
 
@@ -43,11 +43,11 @@ Revisadas na segunda rodada: E2 e E4 usam o modelo hedônico; E5 cobra o sinal n
 ## Segunda rodada
 
 - Telas consumindo as APIs novas: hedônico e liquidez, parcerias, ordens da Resolve no portal, perguntar aos dados, minutas, vistoria, taxas de financiamento, boletos e atendimento sem contadores fixos.
-- Sem dado fixo ou memória no backend: roleta, DIMOB, mesa Corban, dossiê e cérebro do Casito, funil da jornada, sincronização com o ERP, fotos de parceria, webhook do Meta, boletos/Pix, número de recibo, 12 rotas `/api/admin` sem sessão.
+- Sem dado fixo ou memória no backend: roleta, DIMOB, mesa Corban, dossiê e cérebro do Guimaraes, funil da jornada, sincronização com o ERP, fotos de parceria, webhook do Meta, boletos/Pix, número de recibo, 12 rotas `/api/admin` sem sessão.
 - Chave e URL do WAHA fora da roleta e dos lembretes de aluguel; lembrete sem provedor falha em vez de inventar id; CPF fora da URL do Asaas (busca por referência externa com hash).
 
 ## Validação
 
 `pnpm verificar` inteiro. Testes de 401 sem sessão, isolamento entre empresas, caminho feliz e falha honesta sem configuração em cada rota nova. Em produção, conferir com login cada item antes de mudar a planilha (v37.2).
 
-Antes do deploy, conferir no `casanova-teste`: `IMOB_ACERVO` não pode ser `demonstracao` (o servidor recusa), `PORTAIS_WEBHOOK_SEGREDO` e as chaves VAPID precisam existir para o webhook e o push, e `WAHA_URL`/`WAHA_CHAVE`/`WAHA_SESSAO` precisam estar no ambiente (a chave antiga do WAHA estava no código e precisa ser trocada).
+Antes do deploy, conferir no `guimaraes-teste`: `IMOB_ACERVO` não pode ser `demonstracao` (o servidor recusa), `PORTAIS_WEBHOOK_SEGREDO` e as chaves VAPID precisam existir para o webhook e o push, e `WAHA_URL`/`WAHA_CHAVE`/`WAHA_SESSAO` precisam estar no ambiente (a chave antiga do WAHA estava no código e precisa ser trocada).

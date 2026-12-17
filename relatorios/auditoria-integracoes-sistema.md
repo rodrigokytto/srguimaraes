@@ -1,7 +1,7 @@
-# Auditoria Geral de Conexões e Integrações · Sistema Casa Nova & Plataforma Imob_facil
+# Auditoria Geral de Conexões e Integrações · Sistema Guimarães & Plataforma Imob_facil
 
 Data da Auditoria: 21 de Novembro de 2026  
-Ambiente: Produção (PRD) · Google Cloud Run · [casanova.kytto.com.br](https://casanova.kytto.com.br)
+Ambiente: Produção (PRD) · Google Cloud Run · [guimaraes.kytto.com.br](https://guimaraes.kytto.com.br)
 
 ---
 
@@ -19,7 +19,7 @@ O sistema conta com um ecossistema de **74 integrações e fontes de dados** map
 
 ## 2. O que significa "Não Oficial" no Sistema?
 
-No contexto do sistema Casa Nova, uma integração é classificada como **Não Oficial** quando se enquadra em um dos 4 pilares:
+No contexto do sistema Guimarães, uma integração é classificada como **Não Oficial** quando se enquadra em um dos 4 pilares:
 1. **Scrapers e Crawlers Web Públicos**: Mecanismos que realizam leitura pública de anúncios em portais imobiliários concorrentes (OLX, Viva Real, ZAP, Imovelweb) para monitorar preços de metro quadrado sem depender de contratos comerciais onerosos.
 2. **Conexão WhatsApp Web Independente (Servidor Kytto / Waha)**: Instância autônoma rodando Chromium/Baileys com emparelhamento por QR Code ou Pairing Code, utilizada para entrar no ar imediatamente sem as barreiras e aprovações lentas do Meta Business Manager.
 3. **Bases Locais e Feeds Amostrais de Concorrentes**: Amostras de dados de imobiliárias de Tangará da Serra (Bem Mais, Moradda, Potencial, Remax, etc.) estruturadas internamente para alimentar o algoritmo de Precificação AVM.

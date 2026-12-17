@@ -463,7 +463,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                Centro de Inteligência Artificial & Conexões Casa Nova
+                Centro de Inteligência Artificial & Conexões Guimarães Construtora
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold">
                   v30 Oficial
                 </span>
@@ -761,7 +761,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                   </button>
                   <a
                     href={`https://wa.me/5565999990000?text=${encodeURIComponent(
-                      `Olá ${cli.nome}, aqui é da Casa Nova Imobiliária Tangará da Serra. Temos uma oportunidade exclusiva para o seu perfil.`,
+                      `Olá ${cli.nome}, aqui é da Guimarães Construtora Imobiliária Tangará da Serra. Temos uma oportunidade exclusiva para o seu perfil.`,
                     )}`}
                     target="_blank"
                     rel="noreferrer"
@@ -1317,7 +1317,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                         <ShieldCheck className="w-4 h-4" /> Parecer de Aptidão Jurídica da Operação
                       </span>
                       <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-300 font-mono text-[11px]">
-                        Diligência Casa Nova
+                        Diligência Guimarães Construtora
                       </span>
                     </div>
                     <ul className="space-y-1 text-slate-300">
@@ -1366,12 +1366,12 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-mono text-xs text-slate-700 dark:text-slate-300 break-all select-all">
-                https://guimaraes.kytto.com.br/imobiliaria/casanova/vrsync.xml
+                https://guimaraes.kytto.com.br/imobiliaria/guimaraes/vrsync.xml
               </div>
 
               <div className="flex items-center gap-2">
                 <a
-                  href="/imobiliaria/casanova/vrsync.xml"
+                  href="/imobiliaria/guimaraes/vrsync.xml"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 hover:text-sky-700 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/40"
@@ -1404,12 +1404,12 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-mono text-xs text-slate-700 dark:text-slate-300 break-all select-all">
-                https://guimaraes.kytto.com.br/imobiliaria/casanova/opennavent.xml
+                https://guimaraes.kytto.com.br/imobiliaria/guimaraes/opennavent.xml
               </div>
 
               <div className="flex items-center gap-2">
                 <a
-                  href="/imobiliaria/casanova/opennavent.xml"
+                  href="/imobiliaria/guimaraes/opennavent.xml"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 hover:text-sky-700 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/40"
@@ -1849,7 +1849,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                     "Motor de inteligência artificial generativa para leitura pericial e prospecção preditiva.",
                 },
                 {
-                  codigo: "CASITO_WHATSAPP_KYTTO",
+                  codigo: "GUIMARAES_WHATSAPP_KYTTO",
                   nome: "Servidor Kytto WhatsApp API Oficial",
                   status: "OPERACIONAL",
                   latenciaMs: 19,

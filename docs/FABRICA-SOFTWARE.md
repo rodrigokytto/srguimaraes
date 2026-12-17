@@ -1,4 +1,4 @@
-# Fábrica de software do NossaCasa
+# Fábrica de software do NossaGuimaraes
 
 ## Objetivo e estado
 

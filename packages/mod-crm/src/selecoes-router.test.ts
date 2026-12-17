@@ -12,7 +12,7 @@ it("seleção pública exige segredo e empresa, operador precisa permissão de p
     repositorio: new RegistrosMemoria(),
     empresas: async () => [{ id: e, nome: "Teste", origem: "imobiliaria" }],
     selecoes: {
-      resolverSite: async (s) => (s === "casanova" ? { tenantId: t, empresaId: e } : null),
+      resolverSite: async (s) => (s === "guimaraes" ? { tenantId: t, empresaId: e } : null),
       validarPedido: async (_t, _e, p) => p === pedido,
       itens: async (_t, _e, ids) =>
         ids.includes(imovel)
@@ -31,7 +31,7 @@ it("seleção pública exige segredo e empresa, operador precisa permissão de p
   const equipe = m.router.createCaller(contexto),
     anonimo = m.router.createCaller({ ...contexto, tenantId: null, usuarioId: null, permissoes: new Set() });
   const d = {
-    site: "casanova",
+    site: "guimaraes",
     id: crypto.randomUUID(),
     pedidoId: pedido,
     imovelIds: [imovel],
@@ -96,7 +96,7 @@ it("preserva a ordem da seleção quando o catálogo devolve outra ordem e omite
     servicos: new RegistroServicos(),
   });
   const entrada = {
-    site: "casanova",
+    site: "guimaraes",
     id: crypto.randomUUID(),
     pedidoId: pedido,
     imovelIds: [imovel, segundo],

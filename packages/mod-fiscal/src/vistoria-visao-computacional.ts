@@ -254,7 +254,7 @@ export class ServicoVistoriaVisaoComputacional {
       codigoImovel: dados.codigoImovel,
       enderecoImovel: dados.enderecoImovel,
       dataHoraInspecao: new Date().toLocaleString("pt-BR"),
-      vistoriadorResponsavel: dados.vistoriadorResponsavel || "Casito IA Perito (Visão Computacional Kytto)",
+      vistoriadorResponsavel: dados.vistoriadorResponsavel || "Guimaraes IA Perito (Visão Computacional Kytto)",
       locatarioOuProprietario: dados.locatarioOuProprietario,
       comodosInspecionados: comodos,
       scoreGeralImovel: Math.round(scoreMedio),

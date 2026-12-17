@@ -15,7 +15,7 @@ import {
   criarModuloImobiliaria,
   imoveisDemonstracao,
   RepositorioMemoria,
-  siteCasaNova,
+  siteGuimaraes,
 } from "@plataforma/mod-imobiliaria";
 import { ArmazemPessoasMemoria, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { BarramentoMemoria, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
@@ -67,7 +67,7 @@ async function preparar() {
 describe("operação comercial integrada", () => {
   it("pedido público percorre imobiliária, C360 e CRM com a mesma referência", async () => {
     const { eventos, pessoas, ctx, crmRouter } = await preparar();
-    const site = siteCasaNova();
+    const site = siteGuimaraes();
     const modulo = criarModuloImobiliaria({
       repositorio: new RepositorioMemoria({ sites: [site], imoveis: imoveisDemonstracao() }),
     });

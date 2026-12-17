@@ -69,17 +69,17 @@ for (const fonte of ["bem-mais", "habitabem", "moradda", "potencial", "remax-tga
 docker exec "$api" node -e 'if(require("node:fs").existsSync("/usr/local/lib/node_modules/npm"))process.exit(1);console.log(JSON.stringify({node:process.version,undici:process.versions.undici,runtimeSemNpm:true}))'
 resultado_validacao="$(docker exec "$api" node --input-type=module -e '
 const base="http://localhost:8080";
-const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({site:"casanova",usuario:"admin",senha:"senha-equipe-apenas-ficticia"})});
+const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({site:"guimaraes",usuario:"admin",senha:"senha-equipe-apenas-ficticia"})});
 if(!login.ok)throw new Error("Falha no acesso da equipe na imagem");
 const {token}=await login.json();
 const headers={"content-type":"application/json","x-portal-request":"1",authorization:`Bearer ${token}`};
-const analise=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers,body:JSON.stringify({valorBemCentavos:30000000,entradaCentavos:6000000,rendaCentavos:1000000,compromissosCentavos:100000,limiteComprometimento:30,taxaAnual:0,prazoMeses:360})});
+const analise=await fetch(`${base}/api/gestao-portal/credito/analisar?site=guimaraes`,{method:"POST",headers,body:JSON.stringify({valorBemCentavos:30000000,entradaCentavos:6000000,rendaCentavos:1000000,compromissosCentavos:100000,limiteComprometimento:30,taxaAnual:0,prazoMeses:360})});
 if(!analise.ok)throw new Error("Falha na análise explicável na imagem");
 const calculo=await analise.json();
 if(calculo.alternativas.length!==2||calculo.cenarios.length!==3||calculo.alternativas[0].primeiraParcelaCentavos!==66667)throw new Error("Cálculo divergente na imagem");
-const bloqueada=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers:{"content-type":"application/json","x-portal-request":"1"},body:"{}"});
+const bloqueada=await fetch(`${base}/api/gestao-portal/credito/analisar?site=guimaraes`,{method:"POST",headers:{"content-type":"application/json","x-portal-request":"1"},body:"{}"});
 if(bloqueada.status!==401)throw new Error("Análise permite acesso sem sessão");
-const emprestimo=await fetch(`${base}/api/gestao-portal/credito/emprestimos/analisar?site=casanova`,{method:"POST",headers,body:JSON.stringify({modalidade:"emprestimo_pessoal",solicitadoCentavos:1200000,custosFinanciadosCentavos:0,taxaMensal:0,prazoMeses:12,rendaCentavos:500000,compromissosCentavos:0,limiteComprometimento:30})});
+const emprestimo=await fetch(`${base}/api/gestao-portal/credito/emprestimos/analisar?site=guimaraes`,{method:"POST",headers,body:JSON.stringify({modalidade:"emprestimo_pessoal",solicitadoCentavos:1200000,custosFinanciadosCentavos:0,taxaMensal:0,prazoMeses:12,rendaCentavos:500000,compromissosCentavos:0,limiteComprometimento:30})});
 const resultadoEmprestimo=await emprestimo.json();
 if(!emprestimo.ok||resultadoEmprestimo.parcelaCentavos!==100000||resultadoEmprestimo.concessaoAutomatica!==false)throw new Error("Falha na simulação de empréstimos na imagem");
 const rotasValidadas=[];
@@ -90,7 +90,7 @@ for (const rota of ["ia.painel.resumo","pessoas.clientes.resumo","canais.resumo"
  rotasValidadas.push(rota);
 }
 for (const rota of ["fiscal.resumo","ia.conhecimento.resumo","integracoes.mercado.saude"]) {
- const r=await fetch(`${base}/trpc/${rota}?input=${encodeURIComponent(JSON.stringify({site:"casanova"}))}`,{headers});
+ const r=await fetch(`${base}/trpc/${rota}?input=${encodeURIComponent(JSON.stringify({site:"guimaraes"}))}`,{headers});
  const j=await r.json();
  if(!r.ok||j.error||!j.result)throw new Error(`Falha nos módulos novos: ${rota}`);
  if(rota.includes("conhecimento")&&r.headers.get("cache-control")!=="no-store")throw new Error("Busca documental sem proteção de cache");
@@ -107,15 +107,15 @@ for(const empresa of empresas){
 }
 rotasValidadas.push("crm.negocios.painel");
 for (const rota of ["integracoes.mercado.consultar","leiloes.mercado.consultar","integracoes.coletas.listar"]) {
- const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify({site:"casanova"})});const j=await r.json();
+ const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify({site:"guimaraes"})});const j=await r.json();
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no radar/controles persistentes: ${rota}`);rotasValidadas.push(rota);
 }
-const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
+const convite=await fetch(`${base}/api/gestao-portal/clientes?site=guimaraes`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
 const j=await convite.json();
-const ativar=await fetch(`${base}/api/cliente/ativar`,{method:"POST",headers,body:JSON.stringify({site:"casanova",codigo:j.codigo,senha:"senha-cliente-apenas-ficticia"})});
+const ativar=await fetch(`${base}/api/cliente/ativar`,{method:"POST",headers,body:JSON.stringify({site:"guimaraes",codigo:j.codigo,senha:"senha-cliente-apenas-ficticia"})});
 if(!ativar.ok)throw new Error("Falha na ativação do cliente na imagem");
-const cliente=await fetch(`${base}/api/cliente/entrar`,{method:"POST",headers,body:JSON.stringify({site:"casanova",login:"imagem-ficticia",senha:"senha-cliente-apenas-ficticia"})});
+const cliente=await fetch(`${base}/api/cliente/entrar`,{method:"POST",headers,body:JSON.stringify({site:"guimaraes",login:"imagem-ficticia",senha:"senha-cliente-apenas-ficticia"})});
 const cookie=cliente.headers.get("set-cookie")??"";
 if(!cliente.ok||!cookie.includes("Secure")||!cookie.includes("HttpOnly"))throw new Error("Falha no acesso/cookie de produção");
 const painel=await fetch(`${base}/api/cliente/resumo`,{headers:{cookie:cookie.split(";")[0]}});

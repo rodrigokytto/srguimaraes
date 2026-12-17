@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prepararRoteamento } from "./rotear-revisoes-compativeis.mjs";
 
-const nome = "projects/avd-uisa-sistema-vision/locations/us-central1/services/casanova-teste";
-const origem = "casanova-teste-anterior",
-  retorno = "casanova-teste-retorno",
-  destino = "casanova-teste-nova";
+const nome = "projects/avd-uisa-sistema-vision/locations/us-central1/services/guimaraes-teste";
+const origem = "guimaraes-teste-anterior",
+  retorno = "guimaraes-teste-retorno",
+  destino = "guimaraes-teste-nova";
 const alvo = (tag, revision, percent = 0) => ({
   tag,
   revision,
@@ -115,7 +115,7 @@ test("aceita status duplicado por alias da mesma revisão", () => {
 
 test("payload usa nome curto aceito pelo Cloud Run, sem caminho de recurso", () => {
   const { atual, plano } = fixture();
-  for (const t of prepararRoteamento(atual, plano).traffic) assert.match(t.revision, /^casanova-teste-[a-z0-9-]+$/);
+  for (const t of prepararRoteamento(atual, plano).traffic) assert.match(t.revision, /^guimaraes-teste-[a-z0-9-]+$/);
 });
 
 test("promoção completa não deixa leitor de contingência publicamente roteado", () => {

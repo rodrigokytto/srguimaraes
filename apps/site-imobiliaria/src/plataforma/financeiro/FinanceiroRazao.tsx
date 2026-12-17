@@ -334,7 +334,7 @@ export default function FinanceiroRazao({
 
   const handleExportarTabelaCsv = (tipo: "pagar" | "receber") => {
     const lista = tipo === "pagar" ? listaExibicaoPagar : listaExibicaoReceber;
-    const nomeArquivo = tipo === "pagar" ? "contas_a_pagar_casanova" : "contas_a_receber_casanova";
+    const nomeArquivo = tipo === "pagar" ? "contas_a_pagar_guimaraes" : "contas_a_receber_guimaraes";
     const cabecalho = [
       "ID",
       "Vencimento",

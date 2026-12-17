@@ -211,13 +211,13 @@ it("a API fiscal recusa vínculo de outra empresa antes de gravar", async () => 
   });
   await expect(
     api.recibos.criar({
-      site: "casanova",
+      site: "guimaraes",
       dados: { ...recibo("vinculo-001"), origem: { tipo: "pedido", id: "00000000-0000-4000-8000-000000000098" } },
     }),
   ).rejects.toThrow(/Atendimento não encontrado/);
   expect(await modulo.recibos.listar(T, E)).toEqual([]);
   const valido = await api.recibos.criar({
-    site: "casanova",
+    site: "guimaraes",
     dados: { ...recibo("vinculo-002"), origem: { tipo: "pedido", id: "00000000-0000-4000-8000-000000000099" } },
   });
   expect(typeof valido.origem === "object" ? valido.origem.tipo : undefined).toBe("pedido");

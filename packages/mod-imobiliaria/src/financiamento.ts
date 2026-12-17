@@ -273,7 +273,7 @@ export function simularMultiBancos(
     const cetAnual = arred(b.taxaAnual + 0.85);
 
     const msg = encodeURIComponent(
-      `Olá! Simulei um financiamento para o ${b.nomeCurto} na Casa Nova Imóveis:
+      `Olá! Simulei um financiamento para o ${b.nomeCurto} na Guimarães Imóveis:
 ` +
         `• Imóvel: R$ ${e.valorImovel.toLocaleString("pt-BR")}
 ` +

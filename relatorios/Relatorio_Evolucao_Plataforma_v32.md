@@ -1,19 +1,19 @@
-# Relatório Executivo de Evolução da Plataforma Casa Nova Kytto — Versão 32 (v32)
+# Relatório Executivo de Evolução da Plataforma Guimarães Kytto — Versão 32 (v32)
 
 **Data de Emissão:** 23 de Novembro de 2026  
 **Autor:** Rodrigo Ribeiro Gonçalves / Manus AI  
 **Ambiente:** Produção (PRD) — Google Cloud Platform (GCP Cloud Run)  
-**Domínio Oficial:** `https://casanova.kytto.com.br`  
+**Domínio Oficial:** `https://guimaraes.kytto.com.br`  
 **Repositório:** `git@github.com:rodrigoribeirog/imob_facil.git` (Branch: `main`)  
 **Artefatos Entregues:**
-- Planilha Executiva: `Comparativo_CasaNova_x_Concorrentes_v32.xlsx`
+- Planilha Executiva: `Comparativo_Guimaraes_x_Concorrentes_v32.xlsx`
 - Relatório Oficial: `Relatorio_Evolucao_Plataforma_v32.md`
 
 ---
 
 ## 1. Sumário Executivo & Destaques da Versão v32
 
-A Versão 32 (v32) consolida o patamar de excelência tecnológica e operacional da plataforma integrada Casa Nova Kytto em Tangará da Serra e Mato Grosso. Esta versão foca no aprofundamento das 6 frentes estratégicas de negócio da holding, unificando a engenharia de obras com base no SINAPI Caixa MT, a esteira pericial de crédito imobiliário multi-bancos, a operação da Resolve Casa Nova (OS 360), o ecossistema óptico da Ótica Kytto com 4 lojas físicas reais e o ERP com apuração de DRE em 3 bases e conciliação de taxas MDR.
+A Versão 32 (v32) consolida o patamar de excelência tecnológica e operacional da plataforma integrada Guimarães Kytto em Tangará da Serra e Mato Grosso. Esta versão foca no aprofundamento das 6 frentes estratégicas de negócio da holding, unificando a engenharia de obras com base no SINAPI Caixa MT, a esteira pericial de crédito imobiliário multi-bancos, a operação da Resolve Guimarães (OS 360), o ecossistema óptico da Ótica Kytto com 4 lojas físicas reais e o ERP com apuração de DRE em 3 bases e conciliação de taxas MDR.
 
 ### Principais Marcos Entregues na v32:
 1. **Blindagem Definitiva do ERP Resolve (`operacao_dia`):** Eliminação de qualquer vulnerabilidade de inicialização em arrays vazios de técnicos e viaturas, garantindo carregamento resiliente tanto deslogado quanto autenticado.
@@ -63,7 +63,7 @@ A Versão 32 (v32) consolida o patamar de excelência tecnológica e operacional
 
 ---
 
-### Frente 3: Resolve Casa Nova & Obras 360 (Engenharia de Serviços)
+### Frente 3: Resolve Guimarães & Obras 360 (Engenharia de Serviços)
 - **Localização dos Componentes:**
   - `apps/site-imobiliaria/src/plataforma/ErpKyttoMultiModulo.tsx`
   - `apps/site-imobiliaria/src/plataforma/ModalOrcamentoBalcaoWhatsappErpKytto.tsx`
@@ -134,9 +134,9 @@ A Versão 32 (v32) consolida o patamar de excelência tecnológica e operacional
 
 ---
 
-## 4. Comparativo de Competitividade: Casa Nova Kytto vs Concorrentes de Mercado
+## 4. Comparativo de Competitividade: Guimarães Kytto vs Concorrentes de Mercado
 
-| Funcionalidade / Frente Estratégica | Casa Nova Kytto (v32) | Vista Software | Kenlo | Superlógica | Sienge | Sankhya |
+| Funcionalidade / Frente Estratégica | Guimarães Kytto (v32) | Vista Software | Kenlo | Superlógica | Sienge | Sankhya |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Gestão Integrada de Obras & SINAPI MT** | **Sim (Nativo)** | Não | Não | Não | Sim (Módulo) | Parcial |
 | **Boletim de Medição com Retenção INSS/ISS** | **Sim (Automático)** | Não | Não | Não | Parcial | Parcial |

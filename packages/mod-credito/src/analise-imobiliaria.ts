@@ -1,5 +1,5 @@
 /**
- * Análise imobiliária Casa Nova: nota explicável e capacidade de pagamento, a partir do dossiê.
+ * Análise imobiliária Guimarães: nota explicável e capacidade de pagamento, a partir do dossiê.
  *
  * Princípios (LGPD art. 20 e CDC art. 43):
  * - Só usa o que está no dossiê: valores informados, documentos e consultas realizadas com consentimento. Nada é

@@ -1,4 +1,4 @@
-# Operação de Meta e WhatsApp no Casa Nova
+# Operação de Meta e WhatsApp no Guimarães
 
 ## WhatsApp Cloud API
 
@@ -10,7 +10,7 @@
 
 ## Leads de anúncios do Facebook e Instagram
 
-1. Confirme o aplicativo, o acesso à Página, o formulário de cadastro, a permissão `leads_retrieval` e os acessos aos leads para a credencial usada pelo Casa Nova. Confira os requisitos de revisão e do modo do aplicativo no painel da Meta.
+1. Confirme o aplicativo, o acesso à Página, o formulário de cadastro, a permissão `leads_retrieval` e os acessos aos leads para a credencial usada pelo Guimarães. Confira os requisitos de revisão e do modo do aplicativo no painel da Meta.
 2. Configure `META_LEADS_ROTAS_JSON` com o vínculo entre Página, formulário, tenant e empresa. Cada rota tem referência do token, campo e valor de consentimento e versão/URL da política. Configure também `META_LEADS_APP_SECRET`, `META_LEADS_VERIFY_TOKEN` e `META_LEADS_GRAPH_VERSAO`. Mantenha tokens e App Secret no Secret Manager.
 3. Inscreva a Página no campo `leadgen` e use `https://<domínio-oficial>/integracoes/meta/webhook`. O processamento pode ser iniciado pelo painel. Para o agendador, configure `META_LEADS_WORKER_TOKEN` e o POST autenticado em `/interno/meta/leads/processar`.
 4. Crie um lead de teste no formulário vinculado, processe a fila e confirme a entrada no CRM da empresa correta. Repita o evento e confirme a deduplicação. Envie um teste sem consentimento e confira que não é entregue ao CRM. Acompanhe pendentes, falhas e entregues pelo painel.

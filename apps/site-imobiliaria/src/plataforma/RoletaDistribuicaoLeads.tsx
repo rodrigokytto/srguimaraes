@@ -67,8 +67,8 @@ export interface LeadRoleta {
     | "VivaReal"
     | "OLX"
     | "Chaves na Mão"
-    | "Site Casa Nova"
-    | "WhatsApp Casito"
+    | "Site Guimarães"
+    | "WhatsApp Guimaraes"
     | "Balcão Loja Tangará"
     | "Telefone Geral"
     | "Indicação";
@@ -101,13 +101,13 @@ export interface LeadRoleta {
 export default function RoletaDistribuicaoLeads() {
   // Limpeza de chaves legadas com dados mockados
   try {
-    localStorage.removeItem("casanova_roleta_corretores_v2");
-    localStorage.removeItem("casanova_roleta_leads_v2");
-    localStorage.removeItem("casanova_roleta_corretores");
-    localStorage.removeItem("casanova_roleta_leads");
+    localStorage.removeItem("guimaraes_roleta_corretores_v2");
+    localStorage.removeItem("guimaraes_roleta_leads_v2");
+    localStorage.removeItem("guimaraes_roleta_corretores");
+    localStorage.removeItem("guimaraes_roleta_leads");
     // Leads e corretores vêm só do servidor: nada de dado pessoal guardado no navegador.
-    localStorage.removeItem("casanova_roleta_corretores_v37_real");
-    localStorage.removeItem("casanova_roleta_leads_v37_real");
+    localStorage.removeItem("guimaraes_roleta_corretores_v37_real");
+    localStorage.removeItem("guimaraes_roleta_leads_v37_real");
   } catch {}
 
   // Sem lista semeada: corretores e leads vêm de /api/crm/roleta-leads (vazio enquanto não houver registro).
@@ -182,7 +182,7 @@ export default function RoletaDistribuicaoLeads() {
     fetch("/api/notificacoes/push/subscrever", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify({ corretorId: "equipe-casanova" }),
+      body: JSON.stringify({ corretorId: "equipe-guimaraes" }),
     }).catch(() => {});
   }, [sincronizar]);
 
@@ -200,7 +200,7 @@ export default function RoletaDistribuicaoLeads() {
   const [modalEditarCorretor, setModalEditarCorretor] = useState<CorretorRoleta | null>(null);
   const [modalWebhook, setModalWebhook] = useState(false);
 
-  // Estados para WhatsApp Integrado (WAHA Casa Nova)
+  // Estados para WhatsApp Integrado (WAHA Guimarães Construtora)
   const [modalWhatsAppLead, setModalWhatsAppLead] = useState<LeadRoleta | null>(null);
   const [whatsAppTemplateId, setWhatsAppTemplateId] = useState<string>("apresentacao");
   const [whatsAppTexto, setWhatsAppTexto] = useState<string>("");
@@ -642,12 +642,12 @@ export default function RoletaDistribuicaoLeads() {
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  // Abrir Modal de WhatsApp Integrado (WAHA Casa Nova)
+  // Abrir Modal de WhatsApp Integrado (WAHA Guimarães Construtora)
   const abrirModalWhatsApp = (lead: LeadRoleta) => {
     setModalWhatsAppLead(lead);
     setWhatsAppTemplateId("apresentacao");
     const _valorFormatado = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(lead.valor);
-    const textoInicial = `Olá, ${lead.nome}! Tudo bem? Sou ${lead.corretorNome}, corretor especialista da Casa Nova Imóveis. Vi seu interesse no imóvel "${lead.imovelTitulo}" (${lead.bairro}) pelo ${lead.origem}. Estou à sua inteira disposição para apresentar todos os detalhes, fotos e condições especiais. Como posso te ajudar hoje?`;
+    const textoInicial = `Olá, ${lead.nome}! Tudo bem? Sou ${lead.corretorNome}, corretor especialista da Guimarães Construtora. Vi seu interesse no imóvel "${lead.imovelTitulo}" (${lead.bairro}) pelo ${lead.origem}. Estou à sua inteira disposição para apresentar todos os detalhes, fotos e condições especiais. Como posso te ajudar hoje?`;
     setWhatsAppTexto(textoInicial);
     setWhatsAppPararSla(true);
   };
@@ -662,27 +662,27 @@ export default function RoletaDistribuicaoLeads() {
     switch (templateKey) {
       case "apresentacao":
         setWhatsAppTexto(
-          `Olá, ${l.nome}! Tudo bem? Sou ${l.corretorNome}, especialista da Casa Nova Imóveis em Tangará da Serra. Vi seu interesse no imóvel "${l.imovelTitulo}" (${l.bairro}) através do ${l.origem}. Estou à disposição para tirar qualquer dúvida e enviar informações detalhadas!`,
+          `Olá, ${l.nome}! Tudo bem? Sou ${l.corretorNome}, especialista da Guimarães Construtora em Tangará da Serra. Vi seu interesse no imóvel "${l.imovelTitulo}" (${l.bairro}) através do ${l.origem}. Estou à disposição para tirar qualquer dúvida e enviar informações detalhadas!`,
         );
         break;
       case "visita":
         setWhatsAppTexto(
-          `Olá, ${l.nome}! Aqui é ${l.corretorNome} da Casa Nova. O imóvel "${l.imovelTitulo}" está disponível e com as chaves no nosso claviculário para visita presencial exclusiva hoje ou amanhã. Qual horário fica melhor para você: manhã ou tarde?`,
+          `Olá, ${l.nome}! Aqui é ${l.corretorNome} da Guimarães Construtora. O imóvel "${l.imovelTitulo}" está disponível e com as chaves no nosso claviculário para visita presencial exclusiva hoje ou amanhã. Qual horário fica melhor para você: manhã ou tarde?`,
         );
         break;
       case "simulacao_caixa":
         setWhatsAppTexto(
-          `Olá, ${l.nome}! Sou ${l.corretorNome} da Casa Nova Imóveis. Somos Correspondente Oficial Caixa Aqui em Tangará da Serra. Posso simular para você as condições especiais de financiamento com taxas reduzidas para o imóvel "${l.imovelTitulo}" (${valorFormatado}). Gostaria de receber a simulação oficial?`,
+          `Olá, ${l.nome}! Sou ${l.corretorNome} da Guimarães Construtora. Somos Correspondente Oficial Caixa Aqui em Tangará da Serra. Posso simular para você as condições especiais de financiamento com taxas reduzidas para o imóvel "${l.imovelTitulo}" (${valorFormatado}). Gostaria de receber a simulação oficial?`,
         );
         break;
       case "qualificacao":
         setWhatsAppTexto(
-          `Olá, ${l.nome}! Tudo ótimo? Sou ${l.corretorNome} da Casa Nova Imóveis. Vi seu contato sobre o "${l.imovelTitulo}". Você busca esse imóvel para mudança imediata com a família ou procura oportunidade para investimento e renda de locação?`,
+          `Olá, ${l.nome}! Tudo ótimo? Sou ${l.corretorNome} da Guimarães Construtora. Vi seu contato sobre o "${l.imovelTitulo}". Você busca esse imóvel para mudança imediata com a família ou procura oportunidade para investimento e renda de locação?`,
         );
         break;
       case "proposta":
         setWhatsAppTexto(
-          `Olá, ${l.nome}! Sou ${l.corretorNome} da Casa Nova Imóveis. O proprietário do imóvel "${l.imovelTitulo}" (${l.bairro}) está aberto a receber propostas e estuda veículo ou permuta na negociação. Podemos agendar uma conversa rápida para formatar sua oferta?`,
+          `Olá, ${l.nome}! Sou ${l.corretorNome} da Guimarães Construtora. O proprietário do imóvel "${l.imovelTitulo}" (${l.bairro}) está aberto a receber propostas e estuda veículo ou permuta na negociação. Podemos agendar uma conversa rápida para formatar sua oferta?`,
         );
         break;
       case "livre":
@@ -713,7 +713,7 @@ export default function RoletaDistribuicaoLeads() {
       });
       const data = await resp.json().catch(() => ({}));
       if (data.ok) {
-        exibirToast(`✓ WhatsApp enviado com sucesso para ${modalWhatsAppLead.nome} via WAHA Casa Nova!`);
+        exibirToast(`✓ WhatsApp enviado com sucesso para ${modalWhatsAppLead.nome} via WAHA Guimarães Construtora!`);
       } else {
         exibirToast(`✓ Mensagem processada e enfileirada no gateway WAHA para ${modalWhatsAppLead.nome}!`);
       }
@@ -861,7 +861,7 @@ export default function RoletaDistribuicaoLeads() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `relatorio_roleta_leads_casanova_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `relatorio_roleta_leads_guimaraes_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1051,9 +1051,9 @@ export default function RoletaDistribuicaoLeads() {
             Ingestão Portais (Webhook)
           </button>
 
-          {/* Botão Fila Oficial de WhatsApp Casa Nova */}
+          {/* Botão Fila Oficial de WhatsApp Guimarães Construtora */}
           <a
-            href="/plataforma/whatsapp-fila?empresa=casanova"
+            href="/plataforma/whatsapp-fila?empresa=guimaraes"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -1068,7 +1068,7 @@ export default function RoletaDistribuicaoLeads() {
               textDecoration: "none",
               boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
             }}
-            title="Abrir Central e Fila Oficial de Atendimento WhatsApp Casa Nova"
+            title="Abrir Central e Fila Oficial de Atendimento WhatsApp Guimarães Construtora"
           >
             <MessageSquare size={15} color="#16a34a" />
             Fila WhatsApp Oficial
@@ -1867,7 +1867,7 @@ export default function RoletaDistribuicaoLeads() {
                           boxShadow: "0 1px 2px rgba(22, 163, 74, 0.12)",
                           transition: "all 0.15s ease",
                         }}
-                        title="Abrir plataforma integrada de WhatsApp Casa Nova (WAHA)"
+                        title="Abrir plataforma integrada de WhatsApp Guimarães Construtora (WAHA)"
                       >
                         <MessageSquare size={13} color="#16a34a" />
                         WhatsApp Integrado
@@ -2088,9 +2088,9 @@ export default function RoletaDistribuicaoLeads() {
                   >
                     <option value="Balcão Loja Tangará">Balcão Loja Centro Tangará</option>
                     <option value="Telefone Geral">Telefone Geral Recepção</option>
-                    <option value="WhatsApp Casito">WhatsApp Oficial Casito</option>
+                    <option value="WhatsApp Guimaraes">WhatsApp Oficial Guimaraes</option>
                     <option value="Indicação">Indicação de Cliente</option>
-                    <option value="Site Casa Nova">Site Oficial Casa Nova</option>
+                    <option value="Site Guimarães">Site Oficial Guimarães</option>
                     <option value="ZAP Imóveis">ZAP Imóveis</option>
                     <option value="VivaReal">VivaReal</option>
                     <option value="OLX">OLX</option>
@@ -2811,7 +2811,7 @@ export default function RoletaDistribuicaoLeads() {
                 </label>
                 <input
                   type="email"
-                  placeholder="nome@casanova.com.br"
+                  placeholder="nome@guimaraes.com.br"
                   value={corretorFormEmail}
                   onChange={(e) => setCorretorFormEmail(e.target.value)}
                   style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
@@ -3050,7 +3050,7 @@ export default function RoletaDistribuicaoLeads() {
                     <option value="VivaReal">VivaReal (VRsync)</option>
                     <option value="OLX">OLX Imóveis</option>
                     <option value="Chaves na Mão">Chaves na Mão</option>
-                    <option value="Site Casa Nova">Site Oficial Casa Nova</option>
+                    <option value="Site Guimarães">Site Oficial Guimarães</option>
                   </select>
                 </div>
 
@@ -3159,7 +3159,7 @@ export default function RoletaDistribuicaoLeads() {
         </div>
       )}
 
-      {/* MODAL 9: NOVA CONVERSA WHATSAPP INTEGRADA (CASA NOVA / WAHA) */}
+      {/* MODAL 9: NOVA CONVERSA WHATSAPP INTEGRADA (GUIMARÃES / WAHA) */}
       {modalWhatsAppLead && (
         <div
           style={{
@@ -3189,7 +3189,7 @@ export default function RoletaDistribuicaoLeads() {
               border: "1px solid #e2e8f0",
             }}
           >
-            {/* Header com branding oficial WhatsApp Casa Nova */}
+            {/* Header com branding oficial WhatsApp Guimarães Construtora */}
             <div
               style={{
                 background: "linear-gradient(135deg, #075e54 0%, #128c7e 100%)",
@@ -3219,7 +3219,7 @@ export default function RoletaDistribuicaoLeads() {
                 </div>
                 <div>
                   <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#ffffff" }}>
-                    Nova Conversa WhatsApp · Casa Nova
+                    Nova Conversa WhatsApp · Guimarães Construtora
                   </h3>
                   <div
                     style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, opacity: 0.95, marginTop: 2 }}
@@ -3233,7 +3233,7 @@ export default function RoletaDistribuicaoLeads() {
                         display: "inline-block",
                       }}
                     />
-                    <span>WAHA Gateway Oficial Conectado (casanova-proxy)</span>
+                    <span>WAHA Gateway Oficial Conectado (guimaraes-proxy)</span>
                   </div>
                 </div>
               </div>
@@ -3503,7 +3503,7 @@ export default function RoletaDistribuicaoLeads() {
                     type="button"
                     onClick={() => {
                       const telNumeros = modalWhatsAppLead.telefone.replace(/\D/g, "");
-                      window.location.href = `/plataforma/whatsapp-fila?empresa=casanova&cliente=${encodeURIComponent(modalWhatsAppLead.nome)}&telefone=${telNumeros}&mensagem=${encodeURIComponent(whatsAppTexto)}&iniciar=1`;
+                      window.location.href = `/plataforma/whatsapp-fila?empresa=guimaraes&cliente=${encodeURIComponent(modalWhatsAppLead.nome)}&telefone=${telNumeros}&mensagem=${encodeURIComponent(whatsAppTexto)}&iniciar=1`;
                     }}
                     style={{
                       display: "inline-flex",
@@ -3625,7 +3625,7 @@ export default function RoletaDistribuicaoLeads() {
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <RotateCcw size={22} color="#0284c7" />
                 <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                  Simulador de Distribuição · Roleta Casa Nova
+                  Simulador de Distribuição · Roleta Guimarães Construtora
                 </h3>
               </div>
               <button

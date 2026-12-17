@@ -6,7 +6,7 @@ import { novoEvento } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CONFIG_PADRAO } from "./agentes.ts";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { buscarImoveis } from "./regras.ts";
 import { RepositorioPostgres } from "./repositorio-pg.ts";
 import { type Lead, STATUS_VISIVEIS } from "./tipos.ts";
@@ -28,7 +28,7 @@ describe("repositório Postgres", () => {
     await pg.exec(readFileSync(new URL("../migrations/0006_videos_ficha.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0007_fotos_ia_e_embeddings.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
-    await repo.salvarSite(siteCasaNova());
+    await repo.salvarSite(siteGuimaraes());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
   }, 30000);
 
@@ -37,7 +37,7 @@ describe("repositório Postgres", () => {
       id: crypto.randomUUID(),
       protocolo: "TESTE-AGENDA",
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       tipo: "contato",
       status: "novo",
       imovelId: null,
@@ -71,14 +71,14 @@ describe("repositório Postgres", () => {
       registradoEm: agora.toISOString(),
     };
     expect(await repo.agendarVisita(DEMO_TENANT, crypto.randomUUID(), modelo.id, agenda, agora)).toBeNull();
-    expect((await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, agenda, agora))?.status).toBe(
+    expect((await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, modelo.id, agenda, agora))?.status).toBe(
       "visita_agendada",
     );
-    expect(await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, agenda, agora)).toBeNull();
+    expect(await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, segundo.id, agenda, agora)).toBeNull();
     expect(
       await repo.agendarVisita(
         DEMO_TENANT,
-        DEMO_EMPRESA_CASA_NOVA,
+        DEMO_EMPRESA_GUIMARAES,
         modelo.id,
         { ...agenda, responsavelId: "outra-pessoa" },
         agora,
@@ -89,7 +89,7 @@ describe("repositório Postgres", () => {
     expect(
       await repo.atualizarLead(
         DEMO_TENANT,
-        DEMO_EMPRESA_CASA_NOVA,
+        DEMO_EMPRESA_GUIMARAES,
         modelo.id,
         { responsavelId: "outra-pessoa" },
         agora,
@@ -97,7 +97,7 @@ describe("repositório Postgres", () => {
     ).toBeNull();
     const anotado = await repo.atualizarLead(
       DEMO_TENANT,
-      DEMO_EMPRESA_CASA_NOVA,
+      DEMO_EMPRESA_GUIMARAES,
       modelo.id,
       { observacoesInternas: "Confirmar com cliente" },
       agora,
@@ -106,18 +106,18 @@ describe("repositório Postgres", () => {
     expect(
       await repo.agendarVisita(
         DEMO_TENANT,
-        DEMO_EMPRESA_CASA_NOVA,
+        DEMO_EMPRESA_GUIMARAES,
         segundo.id,
         { ...agenda, inicio: agenda.fim, fim: "2026-10-23T16:00:00Z" },
         agora,
       ),
     ).not.toBeNull();
-    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, { status: "perdido" }, agora);
-    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, { status: "perdido" }, agora);
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, modelo.id, { status: "perdido" }, agora);
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, segundo.id, { status: "perdido" }, agora);
   });
 
   it("pedido e evento gravam juntos: colisão no outbox reverte o pedido e replay não duplica", async () => {
-    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES);
     const pedido = { ...modelo!, id: crypto.randomUUID() };
     const evento = novoEvento(
       "imobiliaria.lead.recebido",
@@ -140,7 +140,7 @@ describe("repositório Postgres", () => {
   });
 
   it("fila de pedidos: reserva sem entrega dupla, recua após falha e apaga dados pessoais ao entregar", async () => {
-    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES);
     const criar = async (n: string) => {
       const pedido = { ...modelo!, id: crypto.randomUUID() };
       const evento = novoEvento(
@@ -194,23 +194,23 @@ describe("repositório Postgres", () => {
   });
 
   it("acha o site pela chave e pelo domínio", async () => {
-    expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Guimarães Construtora");
-    expect((await repo.resolverSite("www.casanovaimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
-    expect((await repo.resolverSite("guimaraes.kytto.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
+    expect((await repo.resolverSite("guimaraes"))?.marca.nome).toBe("Guimarães Construtora");
+    expect((await repo.resolverSite("www.guimaraesimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_GUIMARAES);
+    expect((await repo.resolverSite("guimaraes.kytto.com.br"))?.empresaId).toBe(DEMO_EMPRESA_GUIMARAES);
     expect(await repo.resolverSite("nada.com")).toBeNull();
   });
 
   it("grava e lê o imóvel com números, listas e fotos", async () => {
-    const i = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "ca2615");
+    const i = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, "ca2615");
     expect(i).toMatchObject({ codigo: "CA2615", precoVenda: 700000, quartos: 3, finalidades: ["venda"] });
     expect(i?.fotos).toHaveLength(4);
     expect(i?.caracteristicas).toContain("Piscina");
-    const pelaUrl = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, i!.slug);
+    const pelaUrl = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, i!.slug);
     expect(pelaUrl?.id).toBe(i?.id);
   });
 
   it("persiste vídeos e ficha detalhada preservando desconhecido, falso e térreo", async () => {
-    const original = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "CA2615"))!;
+    const original = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, "CA2615"))!;
     const atualizado = {
       ...original,
       videos: [
@@ -233,27 +233,27 @@ describe("repositório Postgres", () => {
   });
 
   it("a busca dá o mesmo resultado que em memória", async () => {
-    const lista = await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, STATUS_VISIVEIS);
+    const lista = await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, STATUS_VISIVEIS);
     const r = buscarImoveis(lista, { finalidade: "venda", bairros: ["parque do bosque"], quartosMin: 3 });
     expect(r.itens.map((x) => x.codigo).sort()).toEqual(["CA2615", "CA2623"]);
   });
 
   it("sequencial continua do maior código e não repete", async () => {
-    const a = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
-    const b = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const a = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES);
+    const b = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES);
     expect(a).toBe(2711);
     expect(b).toBe(2712);
   });
 
   it("conta visualização e grava pedidos com filtros", async () => {
-    const i = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "AP2690"))!;
+    const i = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, "AP2690"))!;
     await repo.registrarVisualizacao(DEMO_TENANT, i.id);
     expect((await repo.obterImovel(DEMO_TENANT, i.id))?.visualizacoes).toBe(i.visualizacoes + 1);
     const lead: Lead = {
       id: "00000000-0000-4000-b000-000000000001",
       protocolo: "CA-2110-1234",
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       tipo: "visita",
       status: "novo",
       imovelId: i.id,
@@ -277,8 +277,8 @@ describe("repositório Postgres", () => {
     };
     await repo.salvarLead(lead);
     await repo.salvarLead({ ...lead, status: "visita_agendada" });
-    expect(await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { status: ["novo"] })).toHaveLength(0);
-    const [lido] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { tipo: ["visita"] });
+    expect(await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, { status: ["novo"] })).toHaveLength(0);
+    const [lido] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, { tipo: ["visita"] });
     const tarefa = {
       id: "00000000-0000-4000-b000-000000000090",
       descricao: "Conferir disponibilidade",
@@ -286,12 +286,12 @@ describe("repositório Postgres", () => {
       concluidaEm: null,
     };
     expect(
-      (await repo.salvarProximaAcao(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, lead.id, tarefa, agora))?.proximaAcao?.prazo,
+      (await repo.salvarProximaAcao(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, lead.id, tarefa, agora))?.proximaAcao?.prazo,
     ).toEqual(tarefa.prazo);
     expect(
       await repo.salvarProximaAcao(
         DEMO_TENANT,
-        DEMO_EMPRESA_CASA_NOVA,
+        DEMO_EMPRESA_GUIMARAES,
         lead.id,
         { ...tarefa, concluidaEm: agora },
         agora,
@@ -300,7 +300,7 @@ describe("repositório Postgres", () => {
     ).toBeNull();
     const concluida = await repo.salvarProximaAcao(
       DEMO_TENANT,
-      DEMO_EMPRESA_CASA_NOVA,
+      DEMO_EMPRESA_GUIMARAES,
       lead.id,
       { ...tarefa, concluidaEm: agora },
       agora,
@@ -316,7 +316,7 @@ describe("repositório Postgres", () => {
   });
 
   it("grava buscas, sugestões, execuções e a configuração dos agentes", async () => {
-    const e = DEMO_EMPRESA_CASA_NOVA;
+    const e = DEMO_EMPRESA_GUIMARAES;
     await repo.registrarBusca({
       id: "00000000-0000-4000-b000-000000000001",
       tenantId: DEMO_TENANT,
@@ -377,7 +377,7 @@ describe("repositório Postgres", () => {
   });
   it("decide anúncio e sugestão na mesma transação; recusa versão e empresa incorretas", async () => {
     const { assinaturaImovel } = await import("./decisao-atomica.ts");
-    const i = (await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA)).find((i) => i.status === "publicado")!;
+    const i = (await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES)).find((i) => i.status === "publicado")!;
     const s = {
       id: "00000000-0000-4000-a000-000000099001",
       tenantId: DEMO_TENANT,
@@ -417,7 +417,7 @@ describe("repositório Postgres", () => {
     const b = {
       id: crypto.randomUUID(),
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       texto: null,
       filtros: {},
       total: 0,
@@ -428,7 +428,7 @@ describe("repositório Postgres", () => {
     const segunda = { ...b, id: crypto.randomUUID() };
     await outra.registrarBusca(segunda);
     expect(
-      (await repo.listarBuscas(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, agora)).filter(
+      (await repo.listarBuscas(DEMO_TENANT, DEMO_EMPRESA_GUIMARAES, agora)).filter(
         (x) => x.id === b.id || x.id === segunda.id,
       ),
     ).toHaveLength(2);

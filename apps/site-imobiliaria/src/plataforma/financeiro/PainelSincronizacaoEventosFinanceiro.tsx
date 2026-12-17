@@ -484,7 +484,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             </h2>
             <p style={{ fontSize: "14px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
               Sincronização reativa e autônoma entre todos os módulos da Plataforma Gama Patrimonial (Imobiliária,
-              Resolve Casa Nova, Loja Virtual, Fiscal SEFAZ-MT e Construtora). Cada ação de negócio emite eventos
+              Resolve Guimarães, Loja Virtual, Fiscal SEFAZ-MT e Construtora). Cada ação de negócio emite eventos
               tipados que alimentam o Razão Único, o DRE Gerencial, as Contas a Pagar/Receber e o Split Payment sem
               acoplamento direto de banco de dados.
             </p>

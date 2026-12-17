@@ -4,10 +4,10 @@ O usuário autorizou explicitamente o envio para GitHub e GCP e informou que far
 
 ## Artefato entregue
 
-- Projeto: `gcp-projeto-casanova`.
+- Projeto: `gcp-projeto-guimaraes`.
 - Commit da imagem: `2a01641f480d87ed2a8659bee1a048b5219869cc`.
-- Imagem imutável: `us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:99a68736d4213c1fc29869968c20b7c97272f9fe826df7c92f7587f16f326473`.
-- [Cloud Build concluído com sucesso](https://console.cloud.google.com/cloud-build/builds/cbc156ee-6650-4498-a281-321ac6e083ea?project=gcp-projeto-casanova).
+- Imagem imutável: `us-central1-docker.pkg.dev/gcp-projeto-guimaraes/imob-facil/guimaraes-producao@sha256:99a68736d4213c1fc29869968c20b7c97272f9fe826df7c92f7587f16f326473`.
+- [Cloud Build concluído com sucesso](https://console.cloud.google.com/cloud-build/builds/cbc156ee-6650-4498-a281-321ac6e083ea?project=gcp-projeto-guimaraes).
 - Manifesto, hashes e referências dos relatórios: `infra/gcp/producao/liberacao-20261021.json`.
 
 O teste executou a própria imagem com Node 26.12.1, usuário de sistema `node` e PostgreSQL 16 descartável em rede Docker sem saída. Aplicou 16 migrations, concedeu permissões ao usuário restrito, executou bootstrap, confirmou que esse usuário não pode criar tabelas, conferiu prontidão, login da equipe, convite/ativação/login do cliente, cookie Secure/HttpOnly e rejeição de acesso sem sessão. O encerramento terminou com código zero. Nenhum banco remoto foi utilizado nesse teste.
@@ -39,4 +39,4 @@ O workflow existente de revisão por IA falhou com `API_KEY_INVALID` na credenci
 
 Conforme a orientação do responsável, não foram inventados CNPJ, pagadores, contratos bancários ou decisões de crédito. A emissão Asaas permanece dependente de conta/cliente válidos, credenciais no cofre e opt-in da conexão após homologação. Os demais bancos ainda exigem conectores e homologação; transferências reais e aprovação bancária de crédito não estão implementadas.
 
-A imagem está preparada para a próxima etapa. Para publicar uma candidata de produção, será necessário definir e provisionar destino/base próprios, ensaiar restauração de backup, revisar dados/cadastros e preencher o plano de produção. A autorização desta etapa foi para branch/proposta e construção/verificação de imagem, sem alterar bancos ou tráfego. O serviço `casanova-teste`, suas tags e a frente paralela não foram substituídos.
+A imagem está preparada para a próxima etapa. Para publicar uma candidata de produção, será necessário definir e provisionar destino/base próprios, ensaiar restauração de backup, revisar dados/cadastros e preencher o plano de produção. A autorização desta etapa foi para branch/proposta e construção/verificação de imagem, sem alterar bancos ou tráfego. O serviço `guimaraes-teste`, suas tags e a frente paralela não foram substituídos.

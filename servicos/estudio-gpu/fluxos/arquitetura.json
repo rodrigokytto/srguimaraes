@@ -137,7 +137,7 @@
       "class_type": "SaveImage",
       "inputs": {
         "images": ["18", 0],
-        "filename_prefix": "casanova/fotografia"
+        "filename_prefix": "guimaraes/fotografia"
       }
     }
   },

@@ -1,4 +1,4 @@
-# Vídeos e ficha detalhada para a Casa Nova
+# Vídeos e ficha detalhada para a Guimarães
 
 Pedido: permitir armazenamento de vídeos completos além de fotos, pesquisar sistemas para corretores e melhorar apresentação e dados para decisão.
 

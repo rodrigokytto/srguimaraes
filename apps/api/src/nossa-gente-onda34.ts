@@ -13,7 +13,7 @@ import { z } from "zod";
  * 3. eSocial Trabalhista e SST (S-2200, S-2206, S-2210, S-2220, S-2240, S-2299)
  * 4. Desempenho 360, Matriz 9-Box e OKRs Corporativos
  * 5. Clima Organizacional, eNPS e Pesquisa de Pulso
- * 6. Benefícios Flexíveis e Convênios do Grupo Casa Nova
+ * 6. Benefícios Flexíveis e Convênios do Grupo Guimarães
  * 7. Matriz de Polivalência, Treinamentos Obrigatórios (NRs) e LNT
  * 8. R&S com Triagem Curricular por IA e Admissão Digital Paperless
  */
@@ -243,8 +243,8 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
         },
         okrsCorporativos: [
           {
-            objetivo: "Excelência Operacional e Satisfação do Cliente Casa Nova",
-            responsavel: "Grupo Casa Nova Unificado",
+            objetivo: "Excelência Operacional e Satisfação do Cliente Guimarães",
+            responsavel: "Grupo Guimarães Unificado",
             progressoPct: 91.5,
             status: "NO_RUMO",
           },
@@ -292,7 +292,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
     });
   });
 
-  // 6. BENEFÍCIOS FLEXÍVEIS E CONVÊNIOS GRUPO CASA NOVA
+  // 6. BENEFÍCIOS FLEXÍVEIS E CONVÊNIOS GRUPO GUIMARÃES
   app.get("/api/nossa-gente/beneficios/carteira-flexivel", async (req, reply) => {
     const matricula = (req.query as { matricula?: string })?.matricula || "CN-00481";
 
@@ -306,7 +306,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
         beneficiosAtivos: [
           {
             categoria: "Alimentação & Refeição (VA/VR)",
-            provedor: "Flash / Casa Nova Card Multibenefícios",
+            provedor: "Flash / Guimarães Card Multibenefícios",
             saldoCentavos: 75000,
             regraPAT: "Conforme Lei do PAT e Decretos Vigentes",
           },
@@ -317,8 +317,8 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
             status: "ATIVO",
           },
           {
-            categoria: "Convênio Exclusivo Ótica Casa Nova",
-            provedor: "Ótica Casa Nova Tangará (4 lojas)",
+            categoria: "Convênio Exclusivo Ótica Guimarães",
+            provedor: "Ótica Guimarães Tangará (4 lojas)",
             beneficio: "100% gratuito para óculos de segurança de grau + 50% subsídio em óculos solares e receituário",
             status: "ATIVO_LIBERADO",
           },
@@ -338,7 +338,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
     return reply.status(200).send({
       ok: true,
       matrizTreinamentos: {
-        empresa: "Ecossistema Grupo Casa Nova Tangará da Serra",
+        empresa: "Ecossistema Grupo Guimarães Tangará da Serra",
         totalCursosAtivos: 14,
         taxaConformidadeGeralPct: 98.6,
         cursosNormativos: [
@@ -424,7 +424,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
           competenciasDestacadas: [
             "Experiência prática compatível comprovada",
             "Residência em Tangará da Serra (disponibilidade presencial imediata)",
-            "Perfil alinhado à cultura corporativa Casa Nova",
+            "Perfil alinhado à cultura corporativa Guimarães",
           ],
         },
         etapaPipeline: "ENTREVISTA_GESTOR_AGENDADA",

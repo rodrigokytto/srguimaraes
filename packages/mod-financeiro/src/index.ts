@@ -460,7 +460,7 @@ export const ferramentaDreEmpresa: FerramentaAgente<typeof entradaDre> = {
 export const moduloFinanceiro = definirModulo({
   nome: "financeiro",
   versao: "0.1.0",
-  descricao: "Módulo ERP Financeiro, Razão Contábil Único, Conciliação Bancária OFX e TEF da CasaNossa",
+  descricao: "Módulo ERP Financeiro, Razão Contábil Único, Conciliação Bancária OFX e TEF da Guimarães",
   dependeDe: ["core"],
   permissoes: ["financeiro.ler", "financeiro.operar", "financeiro.fechar", "financeiro.conciliar", "financeiro.admin"],
   eventosPublicados: [

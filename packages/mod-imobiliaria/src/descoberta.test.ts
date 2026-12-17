@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { descobrirImoveis } from "./descoberta.ts";
 
-const site = siteCasaNova();
+const site = siteGuimaraes();
 const modelo = imoveisDemonstracao().find((i) => i.tipo === "casa")!;
 const escopo = { tenantId: site.tenantId, empresaId: site.empresaId };
 const acervo = [400000, 500000, 600000].map((precoVenda, n) => ({

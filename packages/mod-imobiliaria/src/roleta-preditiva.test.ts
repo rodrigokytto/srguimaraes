@@ -5,7 +5,7 @@ const corretoresMock: CorretorRoleta[] = [
   {
     id: "corr-1",
     nome: "Carlos Eduardo",
-    email: "carlos@casanova.com.br",
+    email: "carlos@guimaraes.com.br",
     telefone: "65999991111",
     especialidades: ["alto_padrao", "venda"],
     ativoNoPlantao: true,
@@ -16,7 +16,7 @@ const corretoresMock: CorretorRoleta[] = [
   {
     id: "corr-2",
     nome: "Mariana Alencar",
-    email: "mariana@casanova.com.br",
+    email: "mariana@guimaraes.com.br",
     telefone: "65999992222",
     especialidades: ["alto_padrao", "venda"],
     ativoNoPlantao: true,
@@ -27,7 +27,7 @@ const corretoresMock: CorretorRoleta[] = [
   {
     id: "corr-3",
     nome: "João Batista",
-    email: "joao@casanova.com.br",
+    email: "joao@guimaraes.com.br",
     telefone: "65999993333",
     especialidades: ["locacao"],
     ativoNoPlantao: false, // Fora do plantão

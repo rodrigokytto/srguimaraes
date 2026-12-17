@@ -7,15 +7,15 @@ steps:
       - --build-arg
       - REVISAO=ca123a6c
       - --build-arg
-      - VITE_SITE=casanova
+      - VITE_SITE=guimaraes
       - -t
-      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:ca123a6c
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:ca123a6c
 images:
-  - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+  - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:ca123a6c
 options:
   logging: CLOUD_LOGGING_ONLY

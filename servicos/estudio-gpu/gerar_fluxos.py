@@ -19,7 +19,7 @@ def tratamento():
       "11":no("VAEEncode",pixels=["2",0],vae=["5",0]),
       "12":no("KSampler",model=["8",0],seed=314159,steps=4,cfg=1.0,sampler_name="euler",scheduler="simple",positive=["9",0],negative=["10",0],latent_image=["11",0],denoise=1.0),
       "13":no("VAEDecode",samples=["12",0],vae=["5",0]),
-      "14":no("SaveImage",images=["13",0],filename_prefix="casanova/perspectiva")}
+      "14":no("SaveImage",images=["13",0],filename_prefix="guimaraes/perspectiva")}
     return {"prompt":p,"vinculos":{"imagem":vinc(1,"image"),"texto":vinc(9,"prompt"),"largura":vinc(2,"width"),"altura":vinc(2,"height")},"saida":"14","fps":24,"maxSegundos":8}
 
 def tratamento_klein():
@@ -42,7 +42,7 @@ def tratamento_klein():
       "16":no("RandomNoise",noise_seed=314159),
       "17":no("SamplerCustomAdvanced",noise=["16",0],guider=["11",0],sampler=["12",0],sigmas=["14",0],latent_image=["15",0]),
       "18":no("VAEDecode",samples=["17",0],vae=["5",0]),
-      "19":no("SaveImage",images=["18",0],filename_prefix="casanova/fotografia")}
+      "19":no("SaveImage",images=["18",0],filename_prefix="guimaraes/fotografia")}
     return {"familia":"klein","prompt":p,"vinculos":{"imagem":vinc(1,"image"),"texto":vinc(6,"text"),"largura":vinc(2,"width"),"altura":vinc(2,"height")},"saida":"19","fps":24,"maxSegundos":8}
 
 def video(final=False):
@@ -63,7 +63,7 @@ def video(final=False):
       "14":no("KSamplerAdvanced",model=["9",0],add_noise="disable",noise_seed=0,steps=4,cfg=1.0,sampler_name="euler",scheduler="simple",positive=["12",0],negative=["12",1],latent_image=["13",0],start_at_step=2,end_at_step=10000,return_with_leftover_noise="disable"),
       "15":no("VAEDecode",samples=["14",0],vae=["5",0]),
       "16":no("CreateVideo",images=["15",0],fps=24.0),
-      "17":no("SaveVideo",video=["16",0],filename_prefix="casanova/clipe",format="mp4")}
+      "17":no("SaveVideo",video=["16",0],filename_prefix="guimaraes/clipe",format="mp4")}
     v={"imagem":vinc(1,"image"),"texto":vinc(10,"text"),"quadros":vinc(12,"length"),"largura":vinc(12,"width"),"altura":vinc(12,"height")}
     if final:p["18"]=no("LoadImage",image="final.png");p["12"]["inputs"]["end_image"]=["18",0];v["imagemFinal"]=vinc(18,"image")
     return {"prompt":p,"vinculos":v,"saida":"17","fps":24,"maxSegundos":8}

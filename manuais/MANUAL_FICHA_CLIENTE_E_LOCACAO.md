@@ -1,14 +1,14 @@
 # MANUAL OPERACIONAL DE LOCAÇÃO IMOBILIÁRIA
 ## Ficha de Cadastro de Cliente (Inquilino) & Gestão do Imóvel do Proprietário (Locador)
-**Casa Nova Imóveis · Tangará da Serra / MT**  
+**Guimarães Imóveis · Tangará da Serra / MT**  
 *Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05*  
-*Versão da Plataforma: Produção (PRD) · casanova.kytto.com.br*
+*Versão da Plataforma: Produção (PRD) · guimaraes.kytto.com.br*
 
 ---
 
 ## 1. Apresentação & Propósito
 
-Este manual é o guia definitivo para o setor de **Locação e Administração de Imóveis** da Casa Nova Imóveis. O objetivo é estabelecer um padrão operacional seguro, ágil e 100% digital em duas frentes fundamentais:
+Este manual é o guia definitivo para o setor de **Locação e Administração de Imóveis** da Guimarães Imóveis. O objetivo é estabelecer um padrão operacional seguro, ágil e 100% digital em duas frentes fundamentais:
 1. **Atuação com o Cliente Inquilino (Locatário):** Da atração no CRM, preenchimento da ficha cadastral e comprovação de renda, até a análise de crédito e garantia locatícia;
 2. **Atuação com o Cliente Proprietário (Locador):** Da captação do imóvel, conferência das contas de consumo (ENERGISA e SAMAE), assinatura do contrato de administração (50% 1º aluguel + 10% mensais) até a prestação de contas e repasse seguro.
 
@@ -25,7 +25,7 @@ Este manual é o guia definitivo para o setor de **Locação e Administração d
 
 ### Passo 1: Atendimento e Triagem no CRM Cliente 360
 Quando um cliente entra em contato para alugar um imóvel (por WhatsApp, telefone ou balcão):
-1. Acesse o CRM em: [https://casanova.kytto.com.br/plataforma/clientes](https://casanova.kytto.com.br/plataforma/clientes);
+1. Acesse o CRM em: [https://guimaraes.kytto.com.br/plataforma/clientes](https://guimaraes.kytto.com.br/plataforma/clientes);
 2. Digite o nome, CPF ou número de WhatsApp na barra de busca;
 3. O sistema verifica instantaneamente se a pessoa já possui histórico na imobiliária, indicando o perfil de qualificação (**Perfil Ouro**, alertas de consentimento LGPD e atendimentos anteriores).
 
@@ -44,7 +44,7 @@ Para formalizar a proposta de locação, o pretendente deve fornecer as seguinte
 * **Endereço Residencial Atual:** Comprovante recente em nome do pretendente (conta de luz, água ou telefone dos últimos 60 dias).
 
 #### 2. Comprovação de Renda e Capacidade Financeira
-* **Regra de Ouro da Casa Nova:** A renda líquida comprovada familiar deve ser equivalente a no mínimo **3x (três vezes) o valor do aluguel + encargos** (condomínio + IPTU);
+* **Regra de Ouro da Guimarães:** A renda líquida comprovada familiar deve ser equivalente a no mínimo **3x (três vezes) o valor do aluguel + encargos** (condomínio + IPTU);
 * **Comprovantes Aceitos:**
   * *Assalariados (CLT):* 3 últimos holerites/contracheques + cópia da CTPS (carteira de trabalho digital);
   * *Servidores Públicos:* 3 últimos contracheques emitidos pelo órgão municipal, estadual ou federal;
@@ -60,7 +60,7 @@ Para formalizar a proposta de locação, o pretendente deve fornecer as seguinte
 
 ### Passo 3: Modalidades de Garantia Locatícia Homologadas
 
-A Casa Nova Imóveis trabalha com 3 modalidades seguras de garantia:
+A Guimarães Imóveis trabalha com 3 modalidades seguras de garantia:
 
 | Modalidade | Como Funciona | Prazos & Exigências |
 | :--- | :--- | :--- |
@@ -72,7 +72,7 @@ A Casa Nova Imóveis trabalha com 3 modalidades seguras de garantia:
 
 ### Passo 4: Análise de Crédito e Score de Risco na Plataforma
 Antes da confecção do contrato, o departamento de locação submete os dados do pretendente e do fiador à análise em:  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito)
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/analise-credito](https://guimaraes.kytto.com.br/plataforma/analise-credito)
 
 O motor analisa:
 * Ausência de protestos em cartórios de Mato Grosso e do Brasil;
@@ -84,7 +84,7 @@ O motor analisa:
 ---
 
 ### Passo 5: Elaboração do Contrato, Vistoria e Entrega das Chaves
-1. **Emissão do Contrato de Locação:** Emitido na Central de Contratos ([https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)) com prazo de 12 a 30 meses, data de vencimento fixada e índice de reajuste (IPCA ou IGP-M);
+1. **Emissão do Contrato de Locação:** Emitido na Central de Contratos ([https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas)) com prazo de 12 a 30 meses, data de vencimento fixada e índice de reajuste (IPCA ou IGP-M);
 2. **Vistoria de Entrada Obrigatória:** Laudo técnico com fotos de todos os cômodos, estado de pintura, louças sanitárias, portas, janelas e hidrômetro/relógio;
 3. **Condição Inegociável para Entrega das Chaves:** O inquilino deve apresentar o protocolo de **transferência de titularidade da ENERGISA e do SAMAE** para o seu próprio nome. Nunca entregue a chave com as contas em nome do proprietário ou da imobiliária!
 
@@ -102,7 +102,7 @@ O motor analisa:
 ### Passo 1: Captação e Preenchimento da Ficha Oficial de Locação
 
 Ao visitar o imóvel disponibilizado para locação:
-1. Acesse o cadastro de imóveis em: [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo);
+1. Acesse o cadastro de imóveis em: [https://guimaraes.kytto.com.br/plataforma/imoveis/novo](https://guimaraes.kytto.com.br/plataforma/imoveis/novo);
 2. Abra a aba **"Proprietários, Documentos & Arquivos"** e clique no botão azul: **"Ficha & Autorização para LOCAÇÃO"**;
 3. Preencha e confira o Checklist Oficial:
    * **Chave do Claviculário:** Identificação física na imobiliária;
@@ -128,7 +128,7 @@ Para que a imobiliária possa divulgar, fechar contratos e cobrar aluguéis legi
 1. **Honorários de Intermediação (Locação):** **50% (cinquenta por cento)** sobre o valor do primeiro aluguel auferido, cobrado uma única vez no primeiro mês da locação;
 2. **Taxa de Administração Mensal:** **10% (dez por cento)** sobre o valor dos aluguéis recebidos nos meses subsequentes;
 3. **Prorrogação e Renovação:** Percentuais resguardados em caso de renovação ou continuidade do inquilino;
-4. **Poderes de Administração:** A Casa Nova fica autorizada a emitir boletos bancários, promover cobranças administrativas e extrajudiciais, contratar vistorias técnicas e representar o proprietário perante órgãos públicos e concessionárias de Tangará da Serra (ENERGISA, SAMAE, Prefeitura);
+4. **Poderes de Administração:** A Guimarães fica autorizada a emitir boletos bancários, promover cobranças administrativas e extrajudiciais, contratar vistorias técnicas e representar o proprietário perante órgãos públicos e concessionárias de Tangará da Serra (ENERGISA, SAMAE, Prefeitura);
 5. **Declaração de Rendimentos (DIMOB):** A imobiliária fornece o informe anual de rendimentos locatícios para a Receita Federal (DIMOB).
 
 ---
@@ -160,8 +160,8 @@ Assim como na venda, a autorização de locação não exige papel:
 | **Exigência Financeira** | Renda líquida familiar $\ge 3\times$ aluguel | Conta bancária / PIX de mesma titularidade |
 | **Garantia Obrigatória** | CredPago / Seguro Fiança / Fiador Imóvel / Caução | Matrícula atualizada no 1º Ofício |
 | **Concessionárias** | Transferir titularidade ENERGISA e SAMAE | Fornecer número das UCs e foto do medidor |
-| **Remuneração Casa Nova** | Isento de taxa de corretagem | 50% 1º mês + 10% mensal de administração |
+| **Remuneração Guimarães** | Isento de taxa de corretagem | 50% 1º mês + 10% mensal de administração |
 | **Assinatura** | Digital via celular com OTP (Lei 14.063/20) | Digital via celular com OTP (Lei 14.063/20) |
 
 ---
-*Casa Nova Imóveis · Tangará da Serra/MT · Excelência, Segurança e Eficiência em Gestão de Locação.*
+*Guimarães Imóveis · Tangará da Serra/MT · Excelência, Segurança e Eficiência em Gestão de Locação.*

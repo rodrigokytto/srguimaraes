@@ -3,7 +3,7 @@ import type { RepositorioImobiliaria } from "./repositorio.ts";
 import type { Imovel, SiteImobiliaria } from "./tipos.ts";
 
 /**
- * Leva o acervo coletado do site antigo da Casa Nova (dados/casanova-acervo.json) para o banco.
+ * Leva o acervo coletado do site antigo da Guimarães (dados/guimaraes-acervo.json) para o banco.
  *
  * O carregamento inicial só grava imóveis quando o banco está vazio; depois disso, imóvel novo no site antigo
  * nunca chegava ao site novo. Regras, pensadas para não apagar o trabalho da equipe:

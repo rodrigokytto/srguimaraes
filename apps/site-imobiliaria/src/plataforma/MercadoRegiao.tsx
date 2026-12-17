@@ -96,7 +96,7 @@ export function MercadoRegiao() {
   const [mensagemSincronizacao, setMensagemSincronizacao] = useState<string | null>(null);
 
   // 1. Carregar nossos imóveis
-  const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
+  const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "guimaraes" : SITE;
   const rNossos = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site: siteId }), [siteId]);
   const imoveisNossos = useMemo(() => {
     if (rNossos.dados && rNossos.dados.length > 0) return rNossos.dados;
@@ -159,7 +159,7 @@ export function MercadoRegiao() {
     setApenasBairroSelecionado(false);
   };
 
-  // 3. Filtrar acervo próprio da Casa Nova de forma reativa
+  // 3. Filtrar acervo próprio da Guimarães Construtora de forma reativa
   const nossosFiltrados = useMemo(() => {
     return imoveisNossos.filter((i) => {
       if (tipoFiltro === "casas" && i.tipo !== "casa" && i.tipo !== "sobrado") return false;
@@ -489,7 +489,7 @@ export function MercadoRegiao() {
           <p style={{ margin: 0, fontSize: "14px", color: "#64748b" }}>
             Cruzamento em tempo real de{" "}
             <strong>
-              {totaisRecorte.nossos} imóveis da Casa Nova
+              {totaisRecorte.nossos} imóveis da Guimarães Construtora
               {imoveisNossos.length > 0 && totaisRecorte.nossos !== imoveisNossos.length
                 ? ` (recorte filtrado de ${imoveisNossos.length} imóveis no acervo geral)`
                 : imoveisNossos.length > 0
@@ -1967,7 +1967,8 @@ export function MercadoRegiao() {
                   </strong>
                 </div>
                 <p style={{ margin: 0, fontSize: "13px", color: "#334155", lineHeight: 1.5 }}>
-                  A Casa Nova detém <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}% de participação</strong> em{" "}
+                  A Guimarães Construtora detém{" "}
+                  <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}% de participação</strong> em{" "}
                   <strong>{dadosBairroAtual.bairro}</strong> com {dadosBairroAtual.totalNosso} imóveis cadastrados
                   frente a {dadosBairroAtual.totalConcorrente} ofertas ativas de outras imobiliárias locais.
                 </p>
@@ -2438,7 +2439,8 @@ export function MercadoRegiao() {
                 Nossas Casas em {dadosBairroAtual.bairro} ({dadosBairroAtual.totalNosso})
               </h2>
               <span style={{ fontSize: "12px", color: "#64748b" }}>
-                Fatia de mercado da Casa Nova no bairro: <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}%</strong>
+                Fatia de mercado da Guimarães Construtora no bairro:{" "}
+                <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}%</strong>
               </span>
             </div>
 
@@ -2856,11 +2858,11 @@ export function MercadoRegiao() {
                   Conferência de Termos de Uso e Robots.txt de cada Site Público Real
                 </h3>
                 <p style={{ fontSize: 12, color: "#475569", margin: 0, maxWidth: 840, lineHeight: 1.5 }}>
-                  A sentinela de mercado da Casa Nova monitora exclusivamente listagens públicas abertas na internet,
-                  identificando-se com o User-Agent <code>CasaNovaRadar/1.0</code> e respeitando estritamente o{" "}
-                  <code>robots.txt</code> e os Termos de Uso de cada portal. Dados pessoais (telefones de proprietários,
-                  nomes e CPFs) são descartados automaticamente na camada de extração, garantindo 100% de conformidade
-                  com a LGPD.
+                  A sentinela de mercado da Guimarães Construtora monitora exclusivamente listagens públicas abertas na
+                  internet, identificando-se com o User-Agent <code>GuimaraesRadar/1.0</code> e respeitando estritamente
+                  o <code>robots.txt</code> e os Termos de Uso de cada portal. Dados pessoais (telefones de
+                  proprietários, nomes e CPFs) são descartados automaticamente na camada de extração, garantindo 100% de
+                  conformidade com a LGPD.
                 </p>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -3065,7 +3067,7 @@ export function MercadoRegiao() {
                     textTransform: "uppercase",
                   }}
                 >
-                  Inteligência Estratégica Casa Nova
+                  Inteligência Estratégica Guimarães Construtora
                 </span>
                 <h2 style={{ fontSize: 22, fontWeight: 900, margin: "10px 0 6px 0", color: "#ffffff" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -3075,8 +3077,8 @@ export function MercadoRegiao() {
                 </h2>
                 <p style={{ margin: 0, fontSize: 13, opacity: 0.9, maxWidth: 850 }}>
                   Cruzamento algorítmico dos bairros onde a concorrência possui alta concentração de anúncios, mas a
-                  Casa Nova ainda possui menos de 20% de market share. Destrave este potencial captando imóveis-chave
-                  com auxílio de IA.
+                  Guimarães Construtora ainda possui menos de 20% de market share. Destrave este potencial captando
+                  imóveis-chave com auxílio de IA.
                 </p>
               </div>
             </div>
@@ -3150,7 +3152,7 @@ export function MercadoRegiao() {
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ESTOQUE CASA NOVA</div>
+                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ESTOQUE GUIMARÃES</div>
                           <div
                             style={{ fontSize: 15, fontWeight: 800, color: b.totalNosso > 0 ? "#059669" : "#dc2626" }}
                           >
@@ -3172,7 +3174,7 @@ export function MercadoRegiao() {
                       </div>
                       <p style={{ margin: "0 0 14px 0", fontSize: 12, color: "#475569", lineHeight: 1.4 }}>
                         A concorrência domina este bairro com {b.totalConcorrente} ofertas. Com a captação de{" "}
-                        {metaCaptacao} imóveis exclusivos, a Casa Nova salta para liderança local.
+                        {metaCaptacao} imóveis exclusivos, a Guimarães Construtora salta para liderança local.
                       </p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
@@ -3195,7 +3197,7 @@ export function MercadoRegiao() {
                         type="button"
                         className="botao botao-pequeno botao-contorno"
                         onClick={() => {
-                          const msg = `Olá! O setor de captações da Casa Nova Imóveis identificou uma alta procura de compradores qualificados por imóveis no bairro ${b.bairro}. Como nosso estoque na região está esgotando rapidamente, gostaríamos de avaliar seu imóvel sem custo para apresentação aos clientes cadastrados.`;
+                          const msg = `Olá! O setor de captações da Guimarães Construtora identificou uma alta procura de compradores qualificados por imóveis no bairro ${b.bairro}. Como nosso estoque na região está esgotando rapidamente, gostaríamos de avaliar seu imóvel sem custo para apresentação aos clientes cadastrados.`;
                           navigator.clipboard.writeText(msg);
                           alert(`Pitch de Captação para o bairro ${b.bairro} copiado para a área de transferência!`);
                         }}
@@ -3341,7 +3343,7 @@ export function MercadoRegiao() {
                         type="button"
                         className="botao botao-pequeno"
                         onClick={() => {
-                          const msg = `Olá! Notamos que seu imóvel no ${c.bairro} (${c.titulo}) está anunciado há semanas sem receber ofertas firmes. O radar de inteligência da Casa Nova identificou que nosso método de aceleração com vídeo fotorrealista 3D e divulgação para mais de 1.500 compradores ativos em Tangará da Serra pode destravar a venda rapidamente. Gostaria de uma proposta de exclusividade?`;
+                          const msg = `Olá! Notamos que seu imóvel no ${c.bairro} (${c.titulo}) está anunciado há semanas sem receber ofertas firmes. O radar de inteligência da Guimarães Construtora identificou que nosso método de aceleração com vídeo fotorrealista 3D e divulgação para mais de 1.500 compradores ativos em Tangará da Serra pode destravar a venda rapidamente. Gostaria de uma proposta de exclusividade?`;
                           navigator.clipboard.writeText(msg);
                           alert("Pitch de Re-Captação copiado com sucesso!");
                         }}

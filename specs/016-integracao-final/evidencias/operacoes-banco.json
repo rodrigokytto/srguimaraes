@@ -1,10 +1,10 @@
 {
-  "migracoesIniciais": "casanova-unificada-migrar-xkcxt",
-  "permissoes": "casanova-unificada-permissoes-7q9j6",
-  "dominio": "casanova-unificada-dominio-gzw25",
-  "migracaoRls": "casanova-unificada-migrar-j2f5h",
-  "segredoMigracaoReferencia": "casanova-database-url:2",
+  "migracoesIniciais": "guimaraes-unificada-migrar-xkcxt",
+  "permissoes": "guimaraes-unificada-permissoes-7q9j6",
+  "dominio": "guimaraes-unificada-dominio-gzw25",
+  "migracaoRls": "guimaraes-unificada-migrar-j2f5h",
+  "segredoMigracaoReferencia": "guimaraes-database-url:2",
   "valoresSegredosLidos": false,
   "runtimeSemDDL": true,
-  "dominioPrincipal": "https://nossacasa.kytto.com.br"
+  "dominioPrincipal": "https://nossaguimaraes.kytto.com.br"
 }

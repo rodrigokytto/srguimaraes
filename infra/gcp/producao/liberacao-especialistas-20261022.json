@@ -1,10 +1,10 @@
 {
   "projeto": "avd-uisa-sistema-vision",
-  "servico": "casanova-teste",
+  "servico": "guimaraes-teste",
   "regiao": "us-central1",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "codigoImagem": "dd27db64c1eae5951f4cd147f8db5536afb2de4b",
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:6ae8b7248e28ae5de008387352caf1ee8762a09c2b482381b6b072e3357781ff",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:6ae8b7248e28ae5de008387352caf1ee8762a09c2b482381b6b072e3357781ff",
   "build": {
     "id": "70d39bbe-5238-4c01-a481-040b64c6d964",
     "status": "SUCCESS",
@@ -12,9 +12,9 @@
     "vulnerabilidades": true,
     "sbom": true
   },
-  "revisao": "casanova-teste-espdd27db6",
+  "revisao": "guimaraes-teste-espdd27db6",
   "trafego": 100,
-  "reversao": "casanova-teste-00070-fen",
+  "reversao": "guimaraes-teste-00070-fen",
   "operacaoPromocao": "add961de-7693-4391-a8fe-1ba5123ea9df",
   "backup": {
     "id": "1792711067248",
@@ -24,8 +24,8 @@
   "modulos": 14,
   "tagsPreservadas": 14,
   "configuracaoPreservada": {
-    "origem": "casanova-teste-00070-fen",
-    "candidata": "casanova-teste-espdd27db6",
+    "origem": "guimaraes-teste-00070-fen",
+    "candidata": "guimaraes-teste-espdd27db6",
     "contaPreservada": true,
     "envPreservado": true,
     "volumesPreservados": true,

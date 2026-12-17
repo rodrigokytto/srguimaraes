@@ -112,13 +112,13 @@ class PonteCompletion(LLMCompletion):
         return r
     def completion(self, **kwargs): return asyncio.run(self.completion_async(**kwargs))
 
-register_completion("nossacasa", PonteCompletion)
+register_completion("nossaguimaraes", PonteCompletion)
 register_tokenizer("litellm", lambda **kwargs: TiktokenTokenizer(encoding_name="cl100k_base"))
 
 def configuracao(root):
     root = Path(root)
     return GraphRagConfig.model_validate({
-        "completion_models":{"default_completion_model":{"type":"nossacasa","model_provider":"ponte","model":"cerebro","metrics":None}},
+        "completion_models":{"default_completion_model":{"type":"nossaguimaraes","model_provider":"ponte","model":"cerebro","metrics":None}},
         "concurrent_requests":1,
         "async_mode":"asyncio",
         "input_storage":{"type":"file","base_dir":str(root/"input")},
@@ -159,7 +159,7 @@ async def indexar(documentos, modelo):
     validar_entrada(documentos)
     token = CALLBACK.set(modelo)
     try:
-        with tempfile.TemporaryDirectory(prefix="nossacasa-indice-") as root:
+        with tempfile.TemporaryDirectory(prefix="nossaguimaraes-indice-") as root:
             cfg = configuracao(root)
             df = pd.DataFrame([{"id":d["id"],"title":d["titulo"],"text":d["texto"],"creation_date":datetime.now(timezone.utc).isoformat()} for d in documentos])
             etapas = await build_index(cfg, input_documents=df)
@@ -180,7 +180,7 @@ async def consultar(artefatos, documentos, pergunta, modelo):
     if set(artefatos) != TABELAS: raise ValueError("Índice inválido.")
     token = CALLBACK.set(modelo)
     try:
-        with tempfile.TemporaryDirectory(prefix="nossacasa-consulta-") as root:
+        with tempfile.TemporaryDirectory(prefix="nossaguimaraes-consulta-") as root:
             tabelas = {}
             for nome,a in artefatos.items():
                 if len(a["base64"]) > 1400000: raise ValueError("Artefato excedido.")

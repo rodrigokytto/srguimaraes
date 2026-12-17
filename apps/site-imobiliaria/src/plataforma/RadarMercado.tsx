@@ -106,7 +106,7 @@ export default function RadarMercado() {
         <div>
           <span className="grupo-eyebrow">Inteligência de mercado · TGA e região</span>
           <h2>Radar imobiliário regional</h2>
-          <p>Preços anunciados, comparativos com a Casa Nova e sinais para revisão da equipe.</p>
+          <p>Preços anunciados, comparativos com a Guimarães Construtora e sinais para revisão da equipe.</p>
         </div>
         <button
           type="button"

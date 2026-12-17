@@ -1475,7 +1475,7 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
-  /** Envio integrado de WhatsApp pelo WAHA Cloud Run (sessão casanova) ou contingência em 1 clique */
+  /** Envio integrado de WhatsApp pelo WAHA Cloud Run (sessão guimaraes) ou contingência em 1 clique */
   app.post(
     "/api/crm/roleta-leads/enviar-whatsapp",
     rota(async (req) => {
@@ -1496,12 +1496,12 @@ export async function registrarOperacaoImobiliaria(
 
       let wamidReal = "";
       let erroWaha = "";
-      const wahaUrl = (process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app").replace(
+      const wahaUrl = (process.env.WAHA_URL || "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app").replace(
         /\/$/,
         "",
       );
       const wahaChave = process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || process.env.WAHA_CHAVE_MESTRA || "";
-      const wahaSessao = process.env.WAHA_SESSAO || "casanova";
+      const wahaSessao = process.env.WAHA_SESSAO || "guimaraes";
 
       if (!wahaChave) erroWaha = "WhatsApp (WAHA) sem chave configurada.";
       else
@@ -1549,7 +1549,7 @@ export async function registrarOperacaoImobiliaria(
       return {
         ok: true,
         wamid: wamidReal || null,
-        enviadoVia: wamidReal ? "WAHA Cloud Run (sessão casanova)" : "Contingência WhatsApp Direto",
+        enviadoVia: wamidReal ? "WAHA Cloud Run (sessão guimaraes)" : "Contingência WhatsApp Direto",
         linkWhatsAppWeb: linkContingencia,
         linkWhatsAppApi: linkApiContingencia,
         erroEnvio: wamidReal ? undefined : erroWaha,
@@ -1712,7 +1712,7 @@ export async function registrarOperacaoImobiliaria(
         dados.listingId ?? dados.propertyCode ?? dados.publicationId ?? dados.imovelCodigo,
         40,
       ).toUpperCase() || null;
-    const chaveSite = textoLimpo((req.query as Record<string, string>)?.site, 60) || "casanova";
+    const chaveSite = textoLimpo((req.query as Record<string, string>)?.site, 60) || "guimaraes";
     if (nome.length < 2 || telefone.length < 10)
       return reply.code(400).send({ ok: false, erro: "Lead sem nome ou telefone válido." });
     const site = await deps.site(chaveSite);
@@ -1833,7 +1833,7 @@ export async function registrarOperacaoImobiliaria(
     try {
       const params = req.params as Record<string, string>;
       const query = req.query as Record<string, string>;
-      const empresaChave = textoLimpo(params.empresa || query.empresa || query.site, 60) || "casanova";
+      const empresaChave = textoLimpo(params.empresa || query.empresa || query.site, 60) || "guimaraes";
       const site = await deps.site(empresaChave);
       if (!site) {
         return reply
@@ -1955,7 +1955,7 @@ export async function registrarOperacaoImobiliaria(
       .default("09:00"),
     minutosPorImovel: z.number().int().min(10).max(180).default(30),
     pontoPartida: pontoPartidaSchema.default({
-      descricao: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+      descricao: "Sede Guimarães (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
       latitude: -14.6208,
       longitude: -57.4905,
     }),
@@ -3518,9 +3518,9 @@ export async function registrarOperacaoImobiliaria(
           tipoVistoria: "entrada",
           dataHora: momento,
           vistoriadorId: "sistema:homologacao",
-          vistoriadorNome: "Vistoriador Pericial Casa Nova Imóveis",
+          vistoriadorNome: "Vistoriador Pericial Guimarães Imóveis",
           locatarioNome: "Cliente Homologação (Apple Review)",
-          locadorNome: "Casa Nova Imóveis Ltda (Administradora)",
+          locadorNome: "Guimarães Imóveis Ltda (Administradora)",
           medidores: {
             energiaUc: "UC-489120-MT",
             energiaLeituraKwh: 1420,
@@ -3722,7 +3722,7 @@ export async function registrarOperacaoImobiliaria(
           vistoriadorId: `cliente:${s.clienteId}`,
           vistoriadorNome: "Autovistoria Digital do Cliente (App / PWA)",
           locatarioNome: clienteCad?.nome || entradaAnterior?.locatarioNome || "Locatário Titular",
-          locadorNome: entradaAnterior?.locadorNome || "Casa Nova Imóveis (Administradora)",
+          locadorNome: entradaAnterior?.locadorNome || "Guimarães Imóveis (Administradora)",
           medidores: {
             energiaUc: b.energiaUc ?? entradaAnterior?.medidores?.energiaUc ?? null,
             energiaLeituraKwh: b.energiaLeituraKwh ?? entradaAnterior?.medidores?.energiaLeituraKwh ?? null,
@@ -4402,7 +4402,7 @@ ${
 
 <div class="box-forense p">
   <strong>Integridade e validade:</strong><br>
-  As assinaturas deste laudo são eletrônicas simples (Lei 14.063/2020, art. 4º, I), registradas na plataforma Casa Nova
+  As assinaturas deste laudo são eletrônicas simples (Lei 14.063/2020, art. 4º, I), registradas na plataforma Guimarães
   com nome, data e hora (UTC-4, Mato Grosso), canal e SHA-256 do conteúdo. Não há certificado ICP-Brasil nem carimbo de
   tempo de terceiro neste documento. Fotos com SHA-256 do arquivo e, quando informado, GPS do aparelho.
 </div>
@@ -5755,7 +5755,7 @@ ${
       await notificar(tenant, empresa, usuarioId, {
         titulo,
         corpo: mensagem,
-        urlDestino: "/plataforma/whatsapp-fila?empresa=casanova",
+        urlDestino: "/plataforma/whatsapp-fila?empresa=guimaraes",
         evento: evento as EventoPushTipo,
       });
     },

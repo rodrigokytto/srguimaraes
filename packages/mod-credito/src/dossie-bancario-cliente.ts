@@ -615,7 +615,7 @@ export function gerarDossieCompleto(
       tamanhoBytes: 10_425_200,
       sha256: shaDossie,
       emitidoEm: new Date().toISOString(),
-      responsavelTecnico: "Comitê de Crédito e Correspondente Bancário Casa Nova",
+      responsavelTecnico: "Comitê de Crédito e Correspondente Bancário Guimarães",
     },
   };
 }
@@ -647,7 +647,7 @@ export function montarPayloadEventoInternoDossie(
 
   return {
     tipo: "nossagente.documentos.dossie_validado",
-    origem: "nossacasa_construtora" as const,
+    origem: "nossaguimaraes_construtora" as const,
     destino,
     aggregateId: dossie.clienteId,
     payload,

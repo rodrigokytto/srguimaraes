@@ -11,7 +11,7 @@ const moeda = (v: number | undefined) =>
   v == null ? "Não informado" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fontes: Record<string, string> = {
   imobiliaria: "Formulário do site",
-  crm_casanova: "Cadastro da equipe",
+  crm_guimaraes: "Cadastro da equipe",
   "meta-leads": "Formulário Meta",
 };
 const objetivos: Record<string, string> = {
@@ -84,8 +84,9 @@ export default function PreCadastro360() {
           formulários Meta. A disponibilidade de cada canal depende de sua configuração.
         </p>
         <p>
-          Os eventos próprios chegam durante a operação. A recuperação dos eventos do site Casa Nova está programada
-          para 04h30 de Tangará da Serra. Ela recupera eventos pendentes; não busca pessoas em novas bases externas.
+          Os eventos próprios chegam durante a operação. A recuperação dos eventos do site Guimarães Construtora está
+          programada para 04h30 de Tangará da Serra. Ela recupera eventos pendentes; não busca pessoas em novas bases
+          externas.
         </p>
         <p>
           Dados públicos de imóveis e indicadores regionais ficam no contexto de mercado. A fila não estima renda ou

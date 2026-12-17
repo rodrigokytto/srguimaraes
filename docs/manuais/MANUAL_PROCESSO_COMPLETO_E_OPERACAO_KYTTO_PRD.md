@@ -1,7 +1,7 @@
 # Manual Normativo, Operacional e Guia de Homologação de Processos Kytto PRD
 
 **Ecossistema Integrado de Gestão Imobiliária, Construtora, ERP Fiscal, Loja Resolve e Serviços Especializados**  
-*Ambiente de Produção Homologado: `https://casanova.kytto.com.br`*  
+*Ambiente de Produção Homologado: `https://guimaraes.kytto.com.br`*  
 *Versão do Manual: 3.1-PRD (Roleta de Leads 2.0, WhatsApp WAHA Integrado & Homologação PRD)*  
 
 ---
@@ -14,8 +14,8 @@ Tabela 1 — Metadados de Governança, Controle e Identificação Formal do Docu
 | :--- | :--- |
 | **Código do Documento** | `KYTTO-PRD-MAN-2026-V3` |
 | **Título Oficial** | Manual Normativo de Processos e Guia de Operação Kytto Enterprise |
-| **Organização Emissora** | Grupo Kytto Tecnologia & Casa Nova Imóveis e Construtora Ltda |
-| **CNPJ Matriz / Filial** | `53.338.003/0001-04` (Kytto) / `00.000.000/0001-91` (Casa Nova - CRECI J 6949) |
+| **Organização Emissora** | Grupo Kytto Tecnologia & Guimarães Imóveis e Construtora Ltda |
+| **CNPJ Matriz / Filial** | `53.338.003/0001-04` (Kytto) / `00.000.000/0001-91` (Guimarães - CRECI J 6949) |
 | **Localidade Operacional** | Tangará da Serra — Mato Grosso (MT) |
 | **Classificação de Segurança** | Uso Interno, Operacional e Auditoria Regulatória (Confidencial) |
 | **Elaboração Técnica** | Equipe de Engenharia de Software e Arquitetura Cloud Kytto |
@@ -25,7 +25,7 @@ Tabela 1 — Metadados de Governança, Controle e Identificação Formal do Docu
 | **Vigência e Validade** | 19/11/2026 a 19/11/2027 (Revisão Anual Obrigatória) |
 | **Repositório Oficial** | `rrodrigogon-byte/Imob_facil` (Branch `main` / Tag `v3.0.0-prd`) |
 
-Fonte: Elaborado pelo Comitê de Governança e Tecnologia Kytto Casa Nova (2026).
+Fonte: Elaborado pelo Comitê de Governança e Tecnologia Kytto Guimarães (2026).
 
 ---
 
@@ -45,7 +45,7 @@ Fonte: Trilha de Auditoria Git e Controle de Configuração Corporativa Kytto.
 
 ## 2. Sumário Executivo & Matriz de Conformidade Técnica (Tarefa 17)
 
-O ecossistema Kytto Casa Nova opera como uma plataforma integrada multi-tenant de missão crítica, conectando o atendimento imobiliário (corretagem e locação), o acompanhamento de obras e concreto normativo da construtora, o despacho operacional de serviços e reparos da Loja Resolve, a gestão fiscal do ERP em conformidade com o SPED/SEFAZ-MT e a esteira de crédito habitacional Caixa.
+O ecossistema Kytto Guimarães opera como uma plataforma integrada multi-tenant de missão crítica, conectando o atendimento imobiliário (corretagem e locação), o acompanhamento de obras e concreto normativo da construtora, o despacho operacional de serviços e reparos da Loja Resolve, a gestão fiscal do ERP em conformidade com o SPED/SEFAZ-MT e a esteira de crédito habitacional Caixa.
 
 Em estrita consonância com a diretriz de **honestidade técnica e transparência regulatória (Tarefa 17)**, a tabela abaixo categoriza todas as funcionalidades do ecossistema segundo o seu status real de implementação:
 
@@ -58,8 +58,8 @@ Tabela 3 — Matriz de Conformidade Técnica do Ecossistema Kytto PRD
 | **Isolamento de Receitas da Ótica** | **Real (Isolado)** | `apps/api/src/otica-isolamento-rotas.ts` | Rota genérica removida; rota exclusiva retorna HTTP 501 sem modelo e exige conferência manual de técnico optometrista (CLAUDE.md / LGPD). |
 | **Sessão Estrita SketchUp 3D** | **Real** | `apps/api/src/evolucao-plataforma-rotas.ts` | Todas as rotas `/api/construtora/sketchup-video/*` exigem autenticação ativa; sem exceção de cabeçalho ausente; URLs fixas removidas do front. |
 | **ERP MCP JSON-RPC 2.0 Seguro** | **Real** | `apps/api/src/evolucao-plataforma-rotas.ts` | Exige sessão com permissão `erp.ler`; registra cada chamada na trilha central de auditoria com hash SHA-256. |
-| **Anonimização & Sigilo Notarial** | **Real** | `homonimos-ia.ts`, `ia-kytto-casanova.ts` | Nomes de cônjuges reais, parentescos e empresas terceiras substituídos por qualificações notariais genéricas protegidas (Art. 198 CTN). |
-| **Protocolos Corban Caixa** | **Real** | `casito-brain-orchestrator.ts` | Protocolos dinâmicos e sequenciais (`CORBAN-CX-TGA-2026-SEQ`); eliminação de acurácia OCR inventada; encaminhamento para mesa humana. |
+| **Anonimização & Sigilo Notarial** | **Real** | `homonimos-ia.ts`, `ia-kytto-guimaraes.ts` | Nomes de cônjuges reais, parentescos e empresas terceiras substituídos por qualificações notariais genéricas protegidas (Art. 198 CTN). |
+| **Protocolos Corban Caixa** | **Real** | `guimaraes-brain-orchestrator.ts` | Protocolos dinâmicos e sequenciais (`CORBAN-CX-TGA-2026-SEQ`); eliminação de acurácia OCR inventada; encaminhamento para mesa humana. |
 | **Governança de IA (Modelos Abertos)** | **Real** | `apps/api/src/evolucao-plataforma-rotas.ts` | 4 modelos em nuvem privada auditados com custo zero por token e isolamento de soberania de dados. |
 | **Cofre A1 SEFAZ-MT & Alertas WAHA** | **Real** | `apps/api/src/evolucao-plataforma-rotas.ts` | Validade real do certificado A1 lida do cofre fiscal; envio WAHA com verificação de destinatário cadastrado, limite e consentimento. |
 | **Usina de Concreto NBR 7212/8953** | **Real** | `apps/api/src/evolucao-plataforma-rotas.ts` | Traços normativos Fck 20 a 40 MPa calculados com base nas tabelas de insumos do SINAPI-MT e CUB-MT. |
@@ -77,7 +77,7 @@ O sistema adota arquitetura de monorepo gerenciada por Turborepo e gerenciador d
 - **Servidor Backend (`apps/api`):** Fastify com alta performance, tipagem via schemas Zod e tRPC para comunicação RPC de tipagem ponta a ponta.
 - **Frontend SPA (`apps/site-imobiliaria`):** React 18, Vite, React Router, Lucide Icons e design system responsivo com suporte a modo offline via service workers PWA.
 - **Banco de Dados & Multi-Tenancy:** PostgreSQL / Supabase estruturado com colunas obrigatórias `tenant_id` e políticas de segurança em nível de linha (RLS - *Row Level Security*), garantindo segregação lógica absoluta entre diferentes empresas e unidades operacionais.
-- **Hospedagem em Produção:** Google Cloud Run (Serverless Container) na região `us-central1`, com escalabilidade horizontal automática de 0 a N instâncias, tráfego TLS 1.3 terminado por balanceador de carga global e certificado SSL gerenciado sob o domínio `casanova.kytto.com.br`.
+- **Hospedagem em Produção:** Google Cloud Run (Serverless Container) na região `us-central1`, com escalabilidade horizontal automática de 0 a N instâncias, tráfego TLS 1.3 terminado por balanceador de carga global e certificado SSL gerenciado sob o domínio `guimaraes.kytto.com.br`.
 
 ### 3.2. Integrações Governamentais e Bancárias Homologadas
 
@@ -115,17 +115,17 @@ O ecossistema consome fontes de dados oficiais em regime de alta disponibilidade
 - A interface explicita claramente ao corretor: *"Busca ampliada por filtros geográficos e faixa de valor"*, sem atribuir porcentagens matemáticas de similaridade de cosseno simuladas.
 
 #### 4.1.3. Roleta Inteligente de Distribuição de Leads & SLA 2.0 com WhatsApp Integrado (WAHA)
-O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/plataforma/roleta-leads`) foi concebido para superar os padrões de CRM imobiliário de mercado, combinando distribuição algorítmica de alta performance, compliance rígido de SLA de primeiro atendimento e comunicação conversacional nativa.
+O módulo de Roleta de Distribuição de Leads da Guimarães Imóveis (`/plataforma/roleta-leads`) foi concebido para superar os padrões de CRM imobiliário de mercado, combinando distribuição algorítmica de alta performance, compliance rígido de SLA de primeiro atendimento e comunicação conversacional nativa.
 
 - **Arquitetura da Roleta e Modos de Distribuição:**
   - **Round-Robin Clássico Ponderado:** Distribui os leads equitativamente entre os corretores disponíveis em regime de plantão, respeitando o peso configurado para cada profissional.
   - **Distribuição por Conversão e Histórico:** Privilegia corretores com maior taxa histórica de conversão e menor tempo médio de primeira resposta.
   - **Distribuição por Especialidade:** Mapeia atributos do lead (faixa de valor, Minha Casa Minha Vida / Caixa Aqui, alto padrão, loteamentos, locação) com as credenciais cadastradas do corretor.
-  - **Regime de Plantão vs. Horário Comercial:** Regras de distribuição automática com corte de horário e transbordo para fila de espera noturna com resposta de boas-vindas Casito IA.
+  - **Regime de Plantão vs. Horário Comercial:** Regras de distribuição automática com corte de horário e transbordo para fila de espera noturna com resposta de boas-vindas Guimaraes IA.
 
 - **Mensageria WhatsApp Integrada (WAHA Gateway):**
-  - Substituição total de redirecionamentos externos via `wa.me` por interface in-app ("Nova Conversa WhatsApp · Casa Nova / WAHA Gateway Oficial").
-  - Rota dedicada `POST /api/crm/roleta-leads/enviar-whatsapp` conectada diretamente ao servidor WAHA Casa Nova (`casanova-waha-proxy-nedqnqyahq-uc.a.run.app`).
+  - Substituição total de redirecionamentos externos via `wa.me` por interface in-app ("Nova Conversa WhatsApp · Guimarães / WAHA Gateway Oficial").
+  - Rota dedicada `POST /api/crm/roleta-leads/enviar-whatsapp` conectada diretamente ao servidor WAHA Guimarães (`guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app`).
   - Seletor inteligente de templates preenchidos dinamicamente: Apresentação Inicial, Agendamento de Visita, Simulação Caixa Aqui, Qualificação Financeira, Envio de Proposta Formal e Mensagem Livre.
   - Pré-visualização contextual em balão verde WhatsApp idêntico ao aplicativo oficial.
   - **Parada Automática do SLA:** Ao disparar a mensagem pelo WhatsApp integrado, o sistema registra automaticamente o timestamp `primeiraRespostaEm` e o canal `whatsapp_waha`, pausando o cronômetro do SLA com conformidade auditável.
@@ -159,13 +159,13 @@ O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/platafor
 
 #### 4.1.4. Painel do Corretor Expandido: Instalação de APK (Samsung Galaxy Tab) / PWA, Checklist de Visita e Vistoria de Locação & Devolução
 - **Rotas Oficiais da Aplicação:**
-  - `https://casanova.kytto.com.br/painel` — Central de Trabalho do Corretor e Gestão da Operação
-  - `https://casanova.kytto.com.br/painel/aplicativo` — Instalação Direta do App (APK Android Samsung Galaxy Tab v3.2 & PWA com 1 Toque)
-  - `https://casanova.kytto.com.br/painel/checklist-visita` — Checklist Presencial de Visitas com Percepção do Cliente e Rubrica Touch
-  - `https://casanova.kytto.com.br/painel/vistoria-locacao` — Vistoria Digital de Locação (Entrada & Devolução de Chaves) e Laudos A4
+  - `https://guimaraes.kytto.com.br/painel` — Central de Trabalho do Corretor e Gestão da Operação
+  - `https://guimaraes.kytto.com.br/painel/aplicativo` — Instalação Direta do App (APK Android Samsung Galaxy Tab v3.2 & PWA com 1 Toque)
+  - `https://guimaraes.kytto.com.br/painel/checklist-visita` — Checklist Presencial de Visitas com Percepção do Cliente e Rubrica Touch
+  - `https://guimaraes.kytto.com.br/painel/vistoria-locacao` — Vistoria Digital de Locação (Entrada & Devolução de Chaves) e Laudos A4
 - **Funcionalidades e Recursos Integrados:**
   1. *Instalação Direta do Aplicativo Móvel (APK & PWA):*
-     - Download do app oficial Casa Nova Campo (`CasaNovaCampoTablet.apk`) na página de aplicativos; versão e SHA-256 em `/downloads/manifesto-apks.json`.
+     - Download do app oficial Guimarães Campo (`GuimaraesCampoTablet.apk`) na página de aplicativos; versão e SHA-256 em `/downloads/manifesto-apks.json`.
      - Instalação nativa PWA com 1 toque através do evento `beforeinstallprompt`, sem dependência de lojas de aplicativos.
      - QR Code vetorial para leitura imediata pela câmera do dispositivo móvel.
      - Operação 100% Offline-First para cadastro e perícia em campo em áreas sem sinal de celular (subsolos, fazendas e condomínios).
@@ -229,7 +229,7 @@ O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/platafor
 
 ---
 
-### 4.4. Módulo 4: Loja Resolve Casa Nova (Manutenção & Reparos)
+### 4.4. Módulo 4: Loja Resolve Guimarães (Manutenção & Reparos)
 
 #### 4.4.1. Quadro de Despacho Operacional e Romaneio de Viaturas
 - **Operação:**
@@ -264,26 +264,26 @@ Conforme diretriz mandatória de compliance e arquitetura do sistema:
 
 ---
 
-### 4.7. Módulo 7: Casito IA Multimodal & Atendimento Caixa
+### 4.7. Módulo 7: Guimaraes IA Multimodal & Atendimento Caixa
 
 #### 4.7.1. Atendimento no WhatsApp e Protocolos Dinâmicos (Tarefa 19)
-- O motor conversacional do Casito aplica qualificação SDR com metodologia BANT (Budget, Authority, Need, Timeline).
-- Ao receber a intenção de financiamento habitacional, o Casito gera protocolo único e sequencial (`CORBAN-CX-TGA-2026-SEQ-XXXXXX`), eliminando números fixos pré-fabricados.
-- Ao receber fotos ou PDFs dos 5 documentos obrigatórios (CNH, Comprovante de Residência Energisa, Holerites, Certidão de Casamento e Extrato do FGTS), o Casito confirma o recebimento formal e informa que a pasta foi protocolada para **conferência humana do corretor e do correspondente bancário**, sem inventar índices fictícios de precisão OCR.
+- O motor conversacional do Guimaraes aplica qualificação SDR com metodologia BANT (Budget, Authority, Need, Timeline).
+- Ao receber a intenção de financiamento habitacional, o Guimaraes gera protocolo único e sequencial (`CORBAN-CX-TGA-2026-SEQ-XXXXXX`), eliminando números fixos pré-fabricados.
+- Ao receber fotos ou PDFs dos 5 documentos obrigatórios (CNH, Comprovante de Residência Energisa, Holerites, Certidão de Casamento e Extrato do FGTS), o Guimaraes confirma o recebimento formal e informa que a pasta foi protocolada para **conferência humana do corretor e do correspondente bancário**, sem inventar índices fictícios de precisão OCR.
 
 ---
 
 ## 5. PARTE III — Procedimentos Operacionais Padrão (POPs)
 
 ### POP-01: Cadastro de Imóvel via Nota de Áudio do Corretor
-1. O corretor acessa `casanova.kytto.com.br/plataforma/cadastro-imovel-ia`.
+1. O corretor acessa `guimaraes.kytto.com.br/plataforma/cadastro-imovel-ia`.
 2. Clica no botão *"Gravar Áudio"* ou seleciona um arquivo de áudio previamente gravado no smartphone.
 3. O sistema valida o formato e envia a requisição autenticada ao backend.
 4. O motor transcreve a fala e preenche automaticamente o formulário do imóvel.
 5. O corretor revisa os campos preenchidos, anexa as fotos tratadas pelo Agente Fotógrafo e clica em *"Salvar Imóvel"*.
 
 ### POP-02: Emissão e Validação de Traço de Concreto na Construtora
-1. O engenheiro da obra acessa `casanova.kytto.com.br/plataforma/construtora/concreto`.
+1. O engenheiro da obra acessa `guimaraes.kytto.com.br/plataforma/construtora/concreto`.
 2. Seleciona o canteiro de obras ativo (ex.: Residencial Tarumã Prime).
 3. Informa a classe Fck pretendida (ex.: 30 MPa) e o volume em metros cúbicos.
 4. O sistema gera a proporção em massa e volume dos agregados e emite o comprovante rastreável com selo NBR 7212.
@@ -295,10 +295,10 @@ Conforme diretriz mandatória de compliance e arquitetura do sistema:
 4. O log da operação é registrado na Trilha de Auditoria imutável.
 
 ### POP-04: Operação da Roleta de Leads, SLA de Primeira Resposta e Disparo WhatsApp via WAHA
-1. O gestor ou corretor acessa `casanova.kytto.com.br/plataforma/roleta-leads`.
+1. O gestor ou corretor acessa `guimaraes.kytto.com.br/plataforma/roleta-leads`.
 2. O sistema carrega a lista em tempo real com contagem regressiva de SLA de cada lead.
 3. Para atender um lead, o corretor clica no botão verde *"WhatsApp Integrado"*.
-4. Abre-se o modal *"Nova Conversa WhatsApp · Casa Nova / WAHA Gateway Oficial"*, com templates inteligentes preenchidos (ex.: Agendamento de Visita).
+4. Abre-se o modal *"Nova Conversa WhatsApp · Guimarães / WAHA Gateway Oficial"*, com templates inteligentes preenchidos (ex.: Agendamento de Visita).
 5. O corretor revisa o balão de mensagem e clica em *"Enviar pelo WhatsApp Integrado (WAHA)"*.
 6. O backend dispara a mensagem via gateway WAHA, registra o horário de primeira resposta e pausa imediatamente o cronômetro do SLA.
 7. O lead transita automaticamente para o status *"Em Atendimento"* e fica acessível na fila multicanal.
@@ -308,7 +308,7 @@ Conforme diretriz mandatória de compliance e arquitetura do sistema:
 
 ### POP-05: Instalação do Aplicativo do Corretor (APK v3.2 & PWA), Execução de Checklist de Visita e Emissão de Laudo de Vistoria de Locação/Devolução
 1. **Instalação do Aplicativo no Tablet Samsung Galaxy / Celular:**
-   - Acesse `https://casanova.kytto.com.br/painel/aplicativo` pelo navegador do aparelho.
+   - Acesse `https://guimaraes.kytto.com.br/painel/aplicativo` pelo navegador do aparelho.
    - Para APK Android: clique em "Baixar APK Corretor (v3.2)", permita a instalação da fonte segura nas configurações do Android e abra o app.
    - Para PWA (Chrome/Safari): clique em "Instalar PWA no Dispositivo" para criar o atalho com tela cheia e ícone oficial na grade de aplicativos.
 2. **Execução de Checklist de Visita Presencial:**
@@ -331,13 +331,13 @@ Tabela 4 — Guia Rápido de Falhas, Causas Raiz e Ações Corretivas
 
 | Código / Sintoma | Causa Raiz Identificada | Ação Corretiva Imediata |
 | :--- | :--- | :--- |
-| **HTTP 401 Unauthorized** | Token JWT expirado ou ausência do cabeçalho `Authorization: Bearer <token>`. | Realizar novo login na plataforma em `casanova.kytto.com.br/painel`. |
+| **HTTP 401 Unauthorized** | Token JWT expirado ou ausência do cabeçalho `Authorization: Bearer <token>`. | Realizar novo login na plataforma em `guimaraes.kytto.com.br/painel`. |
 | **HTTP 403 Forbidden no MCP** | O usuário logado não possui a permissão `erp.ler` associada ao seu perfil. | Solicitar ao administrador a atribuição do perfil fiscal/gestor no painel de acessos. |
 | **HTTP 501 em Leitura de Receita** | A rota de leitura de receitas oftalmológicas está isolada e desabilitada sem IA local. | Encaminhar a receita física para conferência manual da técnica óptica responsável da Ótica. |
 | **HTTP 503 na Transcrição de Áudio** | O serviço local do faster-whisper não está ativo ou a variável `IA_TRANSCRICAO_URL` está vazia. | Verificar a conectividade do contêiner de IA local conforme instruído em `docs/IA-LOCAL.md`. |
 | **BACEN SGS Indisponível** | Falha transitória na API pública de dados abertos do Banco Central. | O sistema ativa automaticamente o cache de segurança (TTL de 60 segundos) com a última cotação homologada. |
 
-Fonte: Engenharia de Confiabilidade de Sistemas (SRE) Kytto Casa Nova (2026).
+Fonte: Engenharia de Confiabilidade de Sistemas (SRE) Kytto Guimarães (2026).
 
 ---
 
@@ -363,7 +363,7 @@ Fonte: Relatório de Execução do Executor de Testes do Turborepo (Novembro/202
 
 ## 8. PARTE VI — Termo de Aceite e Homologação Definitiva Kytto PRD
 
-Por meio deste instrumento formal, declara-se que o ecossistema tecnológico **Kytto Casa Nova** foi integralmente submetido à auditoria técnica, revisão de código e validação de conformidade com as diretrizes do Adendo de 19/11 (Tarefas 11 a 21), encontrando-se plenamente apto, homologado e liberado para operação irrestrita em ambiente de produção (*PRD*).
+Por meio deste instrumento formal, declara-se que o ecossistema tecnológico **Kytto Guimarães** foi integralmente submetido à auditoria técnica, revisão de código e validação de conformidade com as diretrizes do Adendo de 19/11 (Tarefas 11 a 21), encontrando-se plenamente apto, homologado e liberado para operação irrestrita em ambiente de produção (*PRD*).
 
 ### Declarações Formais de Conformidade:
 1. **Conformidade LGPD e Dados de Saúde:** Fica certificado que as receitas oftalmológicas foram isoladas no domínio da ótica com conferência presencial de optometrista e que os dados cadastrais familiares foram rigorosamente anonimizados.
@@ -374,7 +374,7 @@ Tangará da Serra — MT, 19 de Novembro de 2026.
 
 ___________________________________________________________  
 **RODRIGO RIBEIRO GONÇALVES**  
-*Key User & Diretor Geral — Casa Nova Imóveis e Construtora*  
+*Key User & Diretor Geral — Guimarães Imóveis e Construtora*  
 *CRECI J 6949 • Grupo Kytto Tecnologia*  
 
 ___________________________________________________________  

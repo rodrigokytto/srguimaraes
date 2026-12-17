@@ -34,17 +34,17 @@ Depois de ligar, escolha o modelo da tarefa em `Cérebro e IA › Rotas e modelo
 Para o serviço que já está no ar (não gera imagem):
 
 ```bash
-bash infra/gcp/ia-provedores.sh <projeto> us-central1 casanova-teste            # mostra os comandos
-bash infra/gcp/ia-provedores.sh <projeto> us-central1 casanova-teste --aplicar  # aplica
+bash infra/gcp/ia-provedores.sh <projeto> us-central1 guimaraes-teste            # mostra os comandos
+bash infra/gcp/ia-provedores.sh <projeto> us-central1 guimaraes-teste --aplicar  # aplica
 ```
 
 O script habilita a Vertex AI e o Secret Manager, dá `roles/aiplatform.user` à conta do Cloud Run e cria o segredo
-`casanova-ia-segredo-chaves`, ligado como `IA_SEGREDO_CHAVES`. Nunca troca variável que já está no serviço. Só com
+`guimaraes-ia-segredo-chaves`, ligado como `IA_SEGREDO_CHAVES`. Nunca troca variável que já está no serviço. Só com
 `--vertex-servidor` acrescenta `IA_VERTEX_*` (muda a fila de modelos de todas as tarefas) e só com `--leitores-vertex`
-passa a leitura de fotos, documentos e receita para a Vertex. Numa instalação nova, `infra/gcp/casanova-teste.sh` já
+passa a leitura de fotos, documentos e receita para a Vertex. Numa instalação nova, `infra/gcp/guimaraes-teste.sh` já
 faz o mesmo.
 
-**Não troque o `casanova-ia-segredo-chaves` depois de criado:** as chaves gravadas deixariam de abrir e precisariam
+**Não troque o `guimaraes-ia-segredo-chaves` depois de criado:** as chaves gravadas deixariam de abrir e precisariam
 ser cadastradas de novo.
 
 ## Modelos abertos gratuitos no GCP

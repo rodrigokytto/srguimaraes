@@ -11,7 +11,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   browserName,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -27,9 +27,9 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const empresa = page.getByRole("combobox", { name: "Empresa", exact: true });
-  await expect(empresa.getByRole("option", { name: "Casa Nova Imóveis", exact: true })).toHaveCount(1);
-  await empresa.selectOption({ label: "Casa Nova Imóveis" });
-  await expect(empresa.locator("option:checked")).toHaveText("Casa Nova Imóveis");
+  await expect(empresa.getByRole("option", { name: "Guimarães Imóveis", exact: true })).toHaveCount(1);
+  await empresa.selectOption({ label: "Guimarães Imóveis" });
+  await expect(empresa.locator("option:checked")).toHaveText("Guimarães Imóveis");
   const numeros = Array.from({ length: 9 }, () => randomInt(0, 10));
   if (new Set(numeros).size === 1) numeros[0] = ((numeros[0] ?? 0) + 1) % 10;
   const digito = (n: number[]) => {
@@ -100,7 +100,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await page.getByLabel("Endereço privado do imóvel", { exact: true }).fill("Endereço fictício, Tangará da Serra");
     await page.getByLabel("Valor pretendido (R$)", { exact: true }).fill(objetivo === "locar" ? "1500" : "300000");
     await page.getByText("Remuneração e autorização", { exact: true }).click();
-    await page.getByRole("button", { name: "Aplicar dados do modelo Casa Nova para revisão", exact: true }).click();
+    await page.getByRole("button", { name: "Aplicar dados do modelo Guimarães para revisão", exact: true }).click();
     await expect(
       page.getByRole("textbox", { name: "Qualificação da intermediadora para a autorização", exact: true }),
     ).toHaveValue(/RAYANNA/);
@@ -200,7 +200,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await expect(copia).toContainText("Os documentos e a autorização continuam sujeitos à conferência");
     await expect(copia.getByRole("button", { name: /^Completar campo:/ })).toHaveCount(0);
     await expect(copia).toContainText(`FICTICIO_${objetivo}`);
-    await expect(copia.getByRole("img", { name: "Logo Casa Nova Imóveis", exact: true })).toBeVisible();
+    await expect(copia.getByRole("img", { name: "Logo Guimarães Imóveis", exact: true })).toBeVisible();
     await expect(copia).toContainText("Critérios do CRM");
     await copia.getByText("Análise assistida", { exact: true }).click();
     const organizar = copia.getByRole("button", { name: "Atualizar análise assistida", exact: true });

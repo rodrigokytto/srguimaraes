@@ -99,9 +99,9 @@ export default function PainelSpedFiscalErpKytto({
 
   const baixarArquivoSpedTxt = () => {
     const linhas = [
-      `|0000|020|0|01112026|30112026|CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA|08058100000181||MT|135678901|5107958|||A|1|`,
+      `|0000|020|0|01112026|30112026|GUIMARÃES MATERIAIS DE CONSTRUCAO E SERVICOS LTDA|08058100000181||MT|135678901|5107958|||A|1|`,
       `|0001|0|`,
-      `|0005|GRUPO CASA NOVA IMOVEIS E SERVICOS|78300000|AV BRASIL|1200||CENTRO|6533261234||contato@nossacasa.kytto.com.br|`,
+      `|0005|GRUPO GUIMARÃES IMOVEIS E SERVICOS|78300000|AV BRASIL|1200||CENTRO|6533261234||contato@guimaraes.kytto.com.br|`,
       `|0100|DR ROBERTO ALBUQUERQUE CONTABILIDADE|01234567000190|CRC-MT 004812/O|78300000|RUA 19|400||CENTRO|6533269988||contabilidade@albuquerque.com.br|5107958|`,
       `|C001|0|`,
       `|C100|1|0|FORN-001|55|00|1|3290|51261108058100000181550010000032901000000014|14112026|14112026|14500,00|1|0,00|0,00|14500,00|9|0,00|0,00|0,00|14500,00|2465,00|0,00|0,00|0,00|0,00|239,25|1102,00|0,00|`,
@@ -443,7 +443,7 @@ export default function PainelSpedFiscalErpKytto({
                 Data de Vencimento: <strong>10/12/2026</strong>
               </div>
               <div>
-                Contribuinte: <strong>CASA NOVA MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA</strong>
+                Contribuinte: <strong>GUIMARÃES MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA</strong>
               </div>
               <div>
                 Inscrição Estadual: <strong>13.567.890-1</strong>

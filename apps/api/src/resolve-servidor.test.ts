@@ -11,12 +11,12 @@ async function montar() {
   const repositorio = new RegistrosMemoria();
   await registrarResolveServidor(app, {
     repositorio,
-    resolverSite: async (chave) => (chave === "casanova" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
+    resolverSite: async (chave) => (chave === "guimaraes" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
     sessao: async (cab) =>
       cab === "Bearer equipe"
-        ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+        ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
         : cab === "Bearer leitor"
-          ? { tenantId: TENANT, usuarioId: "u-leitor", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 }
+          ? { tenantId: TENANT, usuarioId: "u-leitor", permissoes: ["imoveis.ver"], site: "guimaraes", expiraEm: 0 }
           : null,
     agora: () => new Date("2026-11-19T12:00:00Z"),
   });
@@ -25,7 +25,7 @@ async function montar() {
 }
 
 const pedido = {
-  site: "casanova",
+  site: "guimaraes",
   nome: "Cliente Teste",
   telefone: "(65) 90000-1234",
   endereco: "Rua A, 10",
@@ -79,13 +79,13 @@ describe("Resolve no servidor", () => {
     const errado = await app.inject({
       method: "POST",
       url: "/api/publico/resolve/acompanhar",
-      payload: { site: "casanova", protocolo, final4: "9999" },
+      payload: { site: "guimaraes", protocolo, final4: "9999" },
     });
     expect(errado.statusCode).toBe(404);
     const certo = await app.inject({
       method: "POST",
       url: "/api/publico/resolve/acompanhar",
-      payload: { site: "casanova", protocolo, final4: "1234" },
+      payload: { site: "guimaraes", protocolo, final4: "1234" },
     });
     expect(certo.json()).toMatchObject({ status: "recebida", agendamento: null, cobranca: null, pago: false });
     expect(JSON.stringify(certo.json())).not.toContain("90000");
@@ -109,7 +109,7 @@ describe("Resolve no servidor", () => {
       await app.inject({
         method: "POST",
         url: "/api/publico/resolve/acompanhar",
-        payload: { site: "casanova", protocolo, final4: "1234" },
+        payload: { site: "guimaraes", protocolo, final4: "1234" },
       })
     ).json();
     expect(depois).toMatchObject({
@@ -168,7 +168,7 @@ describe("Resolve no servidor", () => {
       method: "POST",
       url: "/api/publico/resolve/credenciamento",
       payload: {
-        site: "casanova",
+        site: "guimaraes",
         nome: "Parceiro",
         documento: "12.345.678/0001-95",
         whatsapp: "65900003333",
@@ -208,7 +208,7 @@ describe("Resolve no servidor", () => {
 
   it("catálogo vazio até a equipe cadastrar (nada semeado com preço do código) e não inventa técnicos", async () => {
     const { app, equipe } = await montar();
-    const vazio = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=casanova" });
+    const vazio = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=guimaraes" });
     expect(vazio.statusCode).toBe(200);
     expect(vazio.json().itens).toEqual([]);
 
@@ -243,7 +243,7 @@ describe("Resolve no servidor", () => {
         tenantId: TENANT,
         usuarioId: "u",
         permissoes: ["portal.gerenciar"],
-        site: "casanova",
+        site: "guimaraes",
         expiraEm: 0,
       }),
       referenciaSinapi: async (_t, _e, codigo, mes) => (codigo === "93112" ? { mes, precoCentavos: 8350 } : null),

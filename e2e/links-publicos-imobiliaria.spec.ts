@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Páginas públicas abertas por link com token: "Casa nova, vida nova" (pós-chave) e o aceite da rede de parcerias.
+// Páginas públicas abertas por link com token: "Guimarães, vida nova" (pós-chave) e o aceite da rede de parcerias.
 // O servidor é simulado pelas rotas abaixo (page.route), como nos outros testes de tela.
 
 const TOKEN = "A".repeat(32);
@@ -11,7 +11,7 @@ const json = (corpo: unknown, status = 200) => ({
   body: JSON.stringify(corpo),
 });
 
-test("casa nova: checklist do link, marcar item e lembretes", async ({ page }) => {
+test("Guimarães: checklist do link, marcar item e lembretes", async ({ page }) => {
   let feito = false;
   const visao = () => ({
     ok: true,
@@ -44,8 +44,8 @@ test("casa nova: checklist do link, marcar item e lembretes", async ({ page }) =
     await route.fulfill(json(visao()));
   });
 
-  await page.goto(`/casa-nova/${TOKEN}?site=casanova`);
-  await expect(page.getByRole("heading", { name: "Casa nova, vida nova" })).toBeVisible();
+  await page.goto(`/guimaraes/${TOKEN}?site=guimaraes`);
+  await expect(page.getByRole("heading", { name: "Guimarães, vida nova" })).toBeVisible();
   await expect(page.getByText("0 de 1 itens feitos")).toBeVisible();
   const item = page.getByRole("checkbox", { name: /Transferir a conta de luz/ });
   await item.click();
@@ -56,11 +56,11 @@ test("casa nova: checklist do link, marcar item e lembretes", async ({ page }) =
   await expect(page.getByText(/Serviços da Resolve/)).toHaveCount(0);
 });
 
-test("casa nova: link inválido mostra a mensagem do servidor", async ({ page }) => {
+test("Guimarães: link inválido mostra a mensagem do servidor", async ({ page }) => {
   await page.route("**/api/publico/pos-chave/**", (route) =>
     route.fulfill(json({ ok: false, erro: "Link inválido ou expirado." }, 404)),
   );
-  await page.goto(`/casa-nova/${TOKEN}?site=casanova`);
+  await page.goto(`/guimaraes/${TOKEN}?site=guimaraes`);
   await expect(page.getByText("Link inválido ou expirado.")).toBeVisible();
 });
 
@@ -99,7 +99,7 @@ test("parceria: lê o termo, aceita com o nome e abre a área da parceira", asyn
     await route.fulfill(json({ ok: true, imoveis: [], total: 0 }));
   });
 
-  await page.goto(`/parcerias/aceitar/${TOKEN}?site=casanova`);
+  await page.goto(`/parcerias/aceitar/${TOKEN}?site=guimaraes`);
   await expect(page.getByRole("heading", { name: "Convite para a rede de parcerias" })).toBeVisible();
   await expect(page.getByText("60% para a imobiliária captadora")).toBeVisible();
   await expect(page.getByText("TERMO DE PARCERIA E CO-CORRETAGEM IMOBILIÁRIA")).toBeVisible();
@@ -125,6 +125,6 @@ test("parceria: convite vencido mostra a recusa do servidor", async ({ page }) =
   await page.route(`**/api/publico/parcerias/convites/${TOKEN}?**`, (route) =>
     route.fulfill(json({ ok: false, erro: "Convite inválido ou expirado." }, 404)),
   );
-  await page.goto(`/parcerias/aceitar/${TOKEN}?site=casanova`);
+  await page.goto(`/parcerias/aceitar/${TOKEN}?site=guimaraes`);
   await expect(page.getByRole("alert")).toHaveText("Convite inválido ou expirado.");
 });

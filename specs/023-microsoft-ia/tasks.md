@@ -16,6 +16,6 @@
 - [x] T011 Integração com ferramentas, IAM privado, armazenamento isolado e cancelamento seguro.
 - [x] T012 Auditoria integral Linux/NOTICE/SBOM, scanner e testes/regras de licença automatizados: 141 distribuições, 239 avisos, SBOM com 242 componentes e zero HIGH/CRITICAL corrigíveis. Evidência: evidencias/auditoria-final.json.
 - [x] T013 pnpm verificar/test:prd, workflows remotos, candidata e homologação real.
-- [x] T014 Backup 1792782929396 SUCCESSFUL; promoção exata por origem/etag para casanova-teste-00085-gux, 100%; conferência autenticada no principal em 1440/390px, saúde persistente, evidências e reversão 00076-mil.
+- [x] T014 Backup 1792782929396 SUCCESSFUL; promoção exata por origem/etag para guimaraes-teste-00085-gux, 100%; conferência autenticada no principal em 1440/390px, saúde persistente, evidências e reversão 00076-mil.
 
 T005–T014 concluídos. T007/T009/T011 homologados no GCP com equipe real, duas indexações, duas consultas, snapshots e recusa de escopo cruzado no banco e no protocolo privado. T010 conferido com login da equipe em computador e formato de celular, antes e depois da promoção. T013: 756 testes Node, 21 Python, oito testes API/Postgres real, 40 jornadas de produção e quatro workflows técnicos remotos aprovados. T014 concluído em 23/10/2026, 15:18:47 (Cuiabá), após backup novo e candidata sem tráfego. PR24 aberto para aprovação humana, sem merge pelo agente. Revisor por IA do GitHub continua com chave Gemini inválida, conforme adiamento autorizado; falha não ocultada nem gate desativado.

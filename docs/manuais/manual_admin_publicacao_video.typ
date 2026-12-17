@@ -12,7 +12,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 5 {
       align(right, text(size: 9.5pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-        *CASA NOVA IMÓVEIS & KYTTO ERP* | Manual do Administrador #h(1fr) #page_num
+        *GUIMARÃES IMÓVEIS & KYTTO ERP* | Manual do Administrador #h(1fr) #page_num
       ])
     }
   },
@@ -20,7 +20,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 5 {
       align(center, text(size: 8.5pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-        Casa Nova Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
+        Guimarães Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
       ])
     }
   }
@@ -120,12 +120,12 @@
     columns: (1fr, 1fr),
     align: (center, center),
     image("assets/logo-kytto.svg", width: 55%),
-    image("assets/logo-casanova.png", width: 62%)
+    image("assets/logo-guimaraes.png", width: 62%)
   )
 
   #v(2.5cm)
   #text(size: 13pt, weight: "bold", fill: rgb("#0F172A"))[
-    CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA\
+    GUIMARÃES NEGÓCIOS IMOBILIÁRIOS LTDA\
     DIRETORIA DE TECNOLOGIA, GESTÃO E OPERAÇÕES\
     ECOSSISTEMA KYTTO ERP
   ]
@@ -167,7 +167,7 @@
     #box(width: 58%, [
       #set par(justify: true, leading: 0.65em, first-line-indent: 0cm)
       #text(size: 10pt, fill: rgb("#334155"))[
-        Manual técnico e prático de procedimentos operacionais padrão (POP), elaborado para a administração da Casa Nova Imóveis e operadores do Kytto ERP. Abrange todo o fluxo de inclusão de casas novas no acervo, parametrização de valores e taxas de Tangará da Serra, curadoria de fotografias em alta resolução, sincronização com portais nacionais e renderização de vídeo tours narrados por IA.
+        Manual técnico e prático de procedimentos operacionais padrão (POP), elaborado para a administração da Guimarães Imóveis e operadores do Kytto ERP. Abrange todo o fluxo de inclusão de casas novas no acervo, parametrização de valores e taxas de Tangará da Serra, curadoria de fotografias em alta resolução, sincronização com portais nacionais e renderização de vídeo tours narrados por IA.
       ]\
       #v(0.6em)
       #text(size: 10pt, weight: "bold", fill: rgb("#0F172A"))[
@@ -204,15 +204,15 @@
 
 = APRESENTAÇÃO E OBJETIVO DESTE MANUAL
 
-Este manual destina-se aos administradores da Casa Nova Imóveis e operadores credenciados da plataforma Kytto ERP. Seu objetivo principal é fornecer um roteiro claro, sistemático e livre de ambiguidades para duas das rotinas comerciais mais importantes da empresa:
-+ *Publicação Completa de uma Casa Nova no Acervo:* Cadastro minucioso da propriedade, precificação, dados de localização em Tangará da Serra, documentação jurídica, curadoria fotográfica e distribuição simultânea no portal oficial e nos canais integrados (ZAP Imóveis, VivaReal, Imovelweb e Catálogo do WhatsApp Business).
+Este manual destina-se aos administradores da Guimarães Imóveis e operadores credenciados da plataforma Kytto ERP. Seu objetivo principal é fornecer um roteiro claro, sistemático e livre de ambiguidades para duas das rotinas comerciais mais importantes da empresa:
++ *Publicação Completa de uma Guimarães no Acervo:* Cadastro minucioso da propriedade, precificação, dados de localização em Tangará da Serra, documentação jurídica, curadoria fotográfica e distribuição simultânea no portal oficial e nos canais integrados (ZAP Imóveis, VivaReal, Imovelweb e Catálogo do WhatsApp Business).
 + *Produção de Vídeo Tour com Inteligência Artificial a partir das Fotos:* Transformação das fotografias estáticas do imóvel em um filme cinematográfico com movimentos suaves de câmera (efeito Ken Burns), roteiro comercial persuasivo e locução em português brasileiro (pt-BR) com sincronia labial e áudio otimizado para redes sociais e WhatsApp.
 
 O cumprimento rigoroso dos procedimentos aqui descritos assegura a integridade dos dados cadastrais, reduz o tempo de publicação de horas para minutos e maximiza a taxa de conversão de clientes potenciais.
 
 #v(1.0em)
 
-= PARTE I: PUBLICAÇÃO DE UMA CASA NOVA PASSO A PASSO
+= PARTE I: PUBLICAÇÃO DE UMA GUIMARÃES PASSO A PASSO
 
 A publicação de um imóvel exige a execução ordenada de seis etapas no painel administrativo, garantindo que o anúncio seja aprovado nos motores de busca (SEO) e validado pelos portais imobiliários parceiros sem rejeições de formato.
 
@@ -220,12 +220,12 @@ A publicação de um imóvel exige a execução ordenada de seis etapas no paine
   image("assets/admin_01_acervo_lista.png", width: 85%),
   caption: [Visão Geral do Acervo de Imóveis no Painel Administrativo.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel da Imobiliária Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis")
 
 == Passo 1: Autenticação e Abertura do Formulário de Cadastro
 
-+ Acesse o endereço oficial do painel de equipe em `https://casanova.kytto.com.br/painel/entrar` ou acesse diretamente o link de novo cadastro.
++ Acesse o endereço oficial do painel de equipe em `https://guimaraes.kytto.com.br/painel/entrar` ou acesse diretamente o link de novo cadastro.
 + Insira suas credenciais corporativas (Usuário Administrativo e Senha). Caso utilize chave de acesso física ou biométrica, clique em *Entrar com Passkey*.
 + No menu lateral esquerdo (sidebar), clique no item *Cadastrar novo imóvel* (`/painel/imoveis/novo`) ou, se preferir, acesse a listagem geral em *Acervo de Imóveis* e pressione o botão azul superior *+ Cadastrar Novo Imóvel*.
 
@@ -234,7 +234,7 @@ A publicação de um imóvel exige a execução ordenada de seis etapas no paine
   caption: [Aba 1 (Anúncio & Dados Gerais) Preenchida com Título, Valores, Descrição e Checkboxes Comerciais.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Cadastro de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 == Passo 2: Aba 1 - Anúncio & Dados Gerais
 
@@ -277,7 +277,7 @@ A qualidade das imagens é o fator número um de decisão do comprador na intern
   caption: [Aba 3 (Fotos & Vídeos) com Galeria das 6 Fotografias Reais e Controles de Reordenação.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Edição de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 + *Regras de Fotografias:*
   - Recomenda-se entre 12 e 25 fotos de qualidade profissional por casa;
@@ -311,7 +311,7 @@ Nesta aba o administrador parametriza as características estruturais da casa:
   caption: [Aba 4 (Ficha Técnica por Ambientes) para Parametrização Estrutural da Casa.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Painel de Edição de Imóveis (2026).]]
-#link_acesso("https://casanova.kytto.com.br/painel/imoveis/novo")
+#link_acesso("https://guimaraes.kytto.com.br/painel/imoveis/novo")
 
 == Passo 6: Publicação e Distribuição Simultânea nos Portais
 
@@ -319,7 +319,7 @@ Após preencher as 4 abas:
 + Clique no botão azul no topo da página: *Salvar Alterações*. O sistema validará se todos os campos obrigatórios estão íntegros e emitirá o aviso de sucesso: *"Imóvel cadastrado com sucesso"*;
 + No seletor de status, altere o status de *Rascunho* para *Ativo / Publicado*;
 + O conector de sincronização automática distribui instantaneamente o anúncio para:
-  - *Portal Oficial Casa Nova Imóveis (`casanova.kytto.com.br`)*;
+  - *Portal Oficial Guimarães Imóveis (`guimaraes.kytto.com.br`)*;
   - *ZAP Imóveis & VivaReal (via Feed XML VRSync)*;
   - *Imovelweb & Chaves na Mão*;
   - *Catálogo WhatsApp Business da Imobiliária*.
@@ -328,11 +328,11 @@ Após preencher as 4 abas:
 
 Ao longo do período de captação e venda, anúncios publicados frequentemente demandam ajustes de preço de venda, atualização de fotos, inclusão de novas comodidades ou alteração de status operacional.
 
-+ *Localização Rápida no Acervo:* Acesse `https://casanova.kytto.com.br/painel/imoveis`. Utilize o campo de busca digitando o código do imóvel (ex.: `CA2660`), o nome do condomínio ou o nome do proprietário.
++ *Localização Rápida no Acervo:* Acesse `https://guimaraes.kytto.com.br/painel/imoveis`. Utilize o campo de busca digitando o código do imóvel (ex.: `CA2660`), o nome do condomínio ou o nome do proprietário.
 + *Abertura do Editor:* Na linha correspondente da tabela de resultados, clique no botão azul *Editar*. O sistema carregará todas as 4 abas já preenchidas com os dados salvos no banco.
 + *Gestão do Ciclo de Vida e Mudança de Status:* O administrador pode alternar o imóvel entre cinco status estratégicos:
   - *Ativo / Publicado:* O imóvel é exibido no portal público e sincronizado em tempo real com ZAP Imóveis, VivaReal e Imovelweb;
-  - *Em Captação / Rascunho:* Visível apenas internamente para a equipe da Casa Nova;
+  - *Em Captação / Rascunho:* Visível apenas internamente para a equipe da Guimarães;
   - *Reservado:* Imóvel com proposta aceita ou contrato em confecção jurídica (bloqueia novas visitas simultâneas);
   - *Vendido / Alugado:* Negociação concluída com êxito. O anúncio sai da vitrine pública e permanece no histórico para emissão de relatórios de desempenho e cálculo de comissão;
   - *Suspenso:* Propriedade temporariamente indisponível por decisão do proprietário.
@@ -349,7 +349,7 @@ A descrição textual é o principal instrumento de persuasão e conexão emocio
   fill: (col, row) => if row == 0 { rgb("#0F172A") } else if calc.odd(row) { rgb("#F8FAFC") } else { rgb("#FFFFFF") },
   [#text(fill: white, weight: "bold")[Bloco Textual]],
   [#text(fill: white, weight: "bold")[Descrição Burocrática (Evitar)]],
-  [#text(fill: white, weight: "bold")[Descrição Aprimorada Casa Nova (Padrão Ouro)]],
+  [#text(fill: white, weight: "bold")[Descrição Aprimorada Guimarães (Padrão Ouro)]],
   [*Gancho de Abertura (Atenção)*], ["Casa com 3 quartos à venda no Jardim Europa."], ["Espetacular residência contemporânea no Jardim Europa: o encontro perfeito entre sofisticação, conforto térmico e exclusividade em Tangará da Serra."],
   [*Área Social & Convivência (Interesse)*], ["Sala de estar, copa e cozinha com balcão."], ["Living imponente com pé-direito duplo de 4,5 metros, proporcionando iluminação natural cênica e ventilação cruzada. Espaço gourmet perfeitamente integrado à cozinha, com ilha em quartzo e churrasqueira a carvão."],
   [*Área Íntima (Desejo)*], ["Tem 3 quartos sendo 1 suíte."], ["Ala privativa com 3 suítes plenas climatizadas, com destaque para a suíte master com closet generoso e sala de banho com duas cubas e acabamentos de alto padrão."],
@@ -365,18 +365,18 @@ A descrição textual é o principal instrumento de persuasão e conexão emocio
 
 = PARTE II: PRODUÇÃO DO VÍDEO TOUR COM IA A PARTIR DAS FOTOS
 
-Com a casa nova cadastrada e as fotos de alta resolução salvas no sistema, o administrador não precisa contratar produtoras de vídeo externas para ter um material cinematográfico de alto padrão. O *Estúdio de Vídeos com IA* da plataforma Kytto cria automaticamente um filme profissional narrado em menos de 2 minutos.
+Com a Guimarães cadastrada e as fotos de alta resolução salvas no sistema, o administrador não precisa contratar produtoras de vídeo externas para ter um material cinematográfico de alto padrão. O *Estúdio de Vídeos com IA* da plataforma Kytto cria automaticamente um filme profissional narrado em menos de 2 minutos.
 
 #figure(
   image("assets/admin_05_estudio_videos_player.png", width: 85%),
   caption: [Estúdio de Vídeos com IA: Roteiro Narrado, Player Vertical 9:16 e Botões de Exportação.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo EstudioVideos Kytto Suite (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == Passo 1: Acesso ao Estúdio e Seleção do Imóvel
 
-+ Acesse a plataforma no menu de ferramentas em *Estúdio de Vídeos* (`https://casanova.kytto.com.br/plataforma/estudio-videos`);
++ Acesse a plataforma no menu de ferramentas em *Estúdio de Vídeos* (`https://guimaraes.kytto.com.br/plataforma/estudio-videos`);
 + No campo superior *Projeto Compartilhado*, abra o menu suspenso e selecione a casa recém-cadastrada (ou clique diretamente no botão *Criar Vídeo Tour* na própria ficha de edição do imóvel);
 + O sistema carregará automaticamente todas as fotos cadastradas no acervo e montará a estrutura inicial de cenas.
 
@@ -395,7 +395,7 @@ A inteligência artificial processa os dados cadastrais da casa (bairro em Tanga
   [*Área Social (Cena 2)*], ["Um living imponente com pé-direito duplo, integração perfeita com a cozinha gourmet e acabamentos de altíssimo padrão..."],
   [*Área Íntima (Cena 3)*], ["Na área privativa, o conforto absoluto de três suítes espaçosas, com destaque para a suíte master com closet e hidromassagem..."],
   [*Lazer (Cena 4)*], ["Para celebrar os melhores momentos com a família, uma área externa completa com piscina aquecida e espaço zen..."],
-  [*Chamada Final (CTA)*], ["Agende sua visita exclusiva com a equipe da Casa Nova Imóveis. Do projeto à chave na mão: seu sonho construído com quem entende de realizar."]
+  [*Chamada Final (CTA)*], ["Agende sua visita exclusiva com a equipe da Guimarães Imóveis. Do projeto à chave na mão: seu sonho construído com quem entende de realizar."]
 )
 
 #v(0.6em)
@@ -413,7 +413,7 @@ O motor conta com vozes neurais brasileiras de alta expressividade, desenvolvida
   caption: [Direção do Filme no Estúdio: Modos de Produção, Efeitos Laser Neon 3D e Exportação MP4.],
 )
 #align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Módulo EstudioVideos Kytto Suite (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == Passo 4: Efeitos Cinematográficos e Trilha Sonora
 
@@ -455,11 +455,11 @@ Ao acionar a renderização, o motor aplica algoritmos avançados de vídeo:
 
 = CONSIDERAÇÕES FINAIS E CANAIS DE SUPORTE
 
-Este manual consolida a autonomia operacional do administrador da Casa Nova Imóveis. Seguindo as diretrizes aqui expostas, a imobiliária mantém o padrão de excelência de Tangará da Serra, proporcionando aos proprietários máxima valorização dos seus bens e aos compradores uma experiência visual envolvente e transparente.
+Este manual consolida a autonomia operacional do administrador da Guimarães Imóveis. Seguindo as diretrizes aqui expostas, a imobiliária mantém o padrão de excelência de Tangará da Serra, proporcionando aos proprietários máxima valorização dos seus bens e aos compradores uma experiência visual envolvente e transparente.
 
 Para esclarecimento de dúvidas técnicas ou solicitações de customização na plataforma Kytto ERP:
-- *Suporte Técnico da Plataforma:* Diretoria de Tecnologia e Operações Casa Nova & Kytto;
-- *Ambiente de Produção Homologado:* `https://casanova.kytto.com.br`;
+- *Suporte Técnico da Plataforma:* Diretoria de Tecnologia e Operações Guimarães & Kytto;
+- *Ambiente de Produção Homologado:* `https://guimaraes.kytto.com.br`;
 - *Plantão de Atendimento Interno:* Suporte via WhatsApp Corporativo.
 
 #v(2.0cm)

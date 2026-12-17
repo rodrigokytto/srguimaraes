@@ -1,5 +1,5 @@
 /**
- * "Casa nova, vida nova" (pós-chave): a equipe registra a entrega das chaves e a plataforma cria o checklist de
+ * "Guimarães, vida nova" (pós-chave): a equipe registra a entrega das chaves e a plataforma cria o checklist de
  * mudança do cliente (link público), os lembretes de manutenção e, só com consentimento do cliente, a oferta da
  * Resolve. Lembretes respeitam o limite de contato do grupo; sem configuração, a tela diz o que falta.
  */
@@ -119,7 +119,7 @@ export default function PosChave() {
     <div className="op-pagina">
       <div className="op-topo">
         <div>
-          <h1>Pós-chave: casa nova, vida nova</h1>
+          <h1>Pós-chave: Guimarães, vida nova</h1>
           <p>Checklist de mudança para o cliente, lembretes de manutenção e serviços da Resolve com consentimento.</p>
         </div>
       </div>

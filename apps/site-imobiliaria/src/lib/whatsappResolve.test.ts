@@ -9,7 +9,7 @@ import {
   normalizarTelefoneWhats,
 } from "./whatsappResolve";
 
-describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
+describe("Módulo de WhatsApp da Loja Resolve Guimarães", () => {
   const osPadrao: AgendamentoOsResolve = {
     id: "os-teste-1",
     protocolo: "RES-2026-123456",
@@ -78,7 +78,7 @@ describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
 
   it("deve formatar mensagem padrão de confirmação com garantia e dados do chamado", () => {
     const msg = formatarMensagemConfirmacaoWhats(osPadrao);
-    expect(msg).toContain("RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO");
+    expect(msg).toContain("RESOLVE GUIMARÃES · AGENDAMENTO CONFIRMADO");
     expect(msg).toContain("Roberta Albuquerque");
     expect(msg).toContain("OS-2026-789");
     expect(msg).toContain("RES-2026-123456");
@@ -105,7 +105,7 @@ describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
 
   it("deve formatar notificação para o prestador de serviço com link para o Google Maps", () => {
     const msg = formatarMensagemPrestadorWhats(osPadrao);
-    expect(msg).toContain("NOVA OS ALOCADA · CASA NOVA RESOLVE");
+    expect(msg).toContain("NOVA OS ALOCADA · GUIMARÃES RESOLVE");
     expect(msg).toContain("Lucas Silveira");
     expect(msg).toContain("google.com/maps");
   });

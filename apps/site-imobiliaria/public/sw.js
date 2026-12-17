@@ -1,4 +1,4 @@
-// Service Worker Oficial Casa Nova Imóveis (PWA + Web Push Corretor)
+// Service Worker Oficial Guimarães Construtora (PWA + Web Push Corretor)
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -10,7 +10,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Novo Lead na Roleta · Casa Nova Imóveis",
+    title: "Novo Lead na Roleta · Guimarães Construtora",
     body: "Um cliente aguarda atendimento dentro do SLA.",
     url: "/plataforma/roleta-leads",
   };
@@ -40,7 +40,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/plataforma/roleta-leads";
+  const targetUrl = event.notification.data?.url || "/plataforma/roleta-leads";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {

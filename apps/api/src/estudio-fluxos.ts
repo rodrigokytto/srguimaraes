@@ -139,7 +139,7 @@ export const fluxosEstudio = {
         class_type: "SaveImage",
         inputs: {
           images: ["18", 0],
-          filename_prefix: "casanova/fotografia",
+          filename_prefix: "guimaraes/fotografia",
         },
       },
     },
@@ -277,7 +277,7 @@ export const fluxosEstudio = {
         class_type: "SaveImage",
         inputs: {
           images: ["13", 0],
-          filename_prefix: "casanova/perspectiva",
+          filename_prefix: "guimaraes/perspectiva",
         },
       },
     },
@@ -450,7 +450,7 @@ export const fluxosEstudio = {
         class_type: "SaveVideo",
         inputs: {
           video: ["16", 0],
-          filename_prefix: "casanova/clipe",
+          filename_prefix: "guimaraes/clipe",
           format: "mp4",
         },
       },
@@ -629,7 +629,7 @@ export const fluxosEstudio = {
         class_type: "SaveVideo",
         inputs: {
           video: ["16", 0],
-          filename_prefix: "casanova/clipe",
+          filename_prefix: "guimaraes/clipe",
           format: "mp4",
         },
       },

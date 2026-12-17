@@ -4,12 +4,12 @@ import { commitDoArtefato, identidadeDoArtefato, revisaoDoArtefato } from "./ver
 describe("identidade do artefato", () => {
   it("usa o commit e a revisão do Cloud Run quando presentes", () => {
     const ambiente = {
-      K_REVISION: "casanova-teste-00042-abc",
+      K_REVISION: "guimaraes-teste-00042-abc",
       RELEASE_SHA: "9f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192",
     };
-    expect(revisaoDoArtefato(ambiente)).toBe("casanova-teste-00042-abc");
+    expect(revisaoDoArtefato(ambiente)).toBe("guimaraes-teste-00042-abc");
     expect(commitDoArtefato(ambiente)).toBe("9f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192");
-    expect(identidadeDoArtefato(ambiente)).toBe("casanova-teste-00042-abc:9f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192");
+    expect(identidadeDoArtefato(ambiente)).toBe("guimaraes-teste-00042-abc:9f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192");
   });
 
   it("usa o commit do Render quando não há RELEASE_SHA", () => {

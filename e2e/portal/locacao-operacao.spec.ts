@@ -12,7 +12,7 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
 }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente teste local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json();
   await page.addInitScript(
@@ -21,7 +21,7 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
   );
   const headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
   async function admin(caminho: string, data: unknown) {
-    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
+    const r = await request.post(`/api/gestao-portal${caminho}?site=guimaraes`, { headers, data });
     expect(r.ok(), await r.text()).toBe(true);
     return r.json();
   }
@@ -81,7 +81,7 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
     .fill("Texto fictício revisado para teste local, sem efeito contratual real.");
   await c.getByRole("button", { name: "Publicar cópia para conferência" }).click();
   await expect(c.getByRole("status").filter({ hasText: "publicada. Confira" })).toBeVisible();
-  const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const resumo = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   const contrato = (await resumo.json()).contratos.find((x: { referencia: string }) => x.referencia === referencia);
   expect(contrato.locacaoOrigem.revisao).toBe(1);
   await admin(`/contratos/${contrato.id}/confirmar`, {
@@ -166,12 +166,12 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
   });
   expect(criado.ok()).toBe(true);
   const outroLoginResposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: outroLogin, senha },
+    data: { site: "guimaraes", usuario: outroLogin, senha },
   });
   expect(outroLoginResposta.ok()).toBe(true);
   const outrosHeaders = { authorization: `Bearer ${(await outroLoginResposta.json()).token}`, "x-portal-request": "1" };
   async function conferir(caminho: string, data: unknown) {
-    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers: outrosHeaders, data });
+    const r = await request.post(`/api/gestao-portal${caminho}?site=guimaraes`, { headers: outrosHeaders, data });
     expect(r.ok(), await r.text()).toBe(true);
     return r.json();
   }

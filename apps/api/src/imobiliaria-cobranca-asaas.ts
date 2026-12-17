@@ -1,6 +1,6 @@
 /**
  * Módulo de Cobrança Real (Boleto + Pix Asaas) e Conciliação Bancária
- * Casa Nova Imóveis & Construtora
+ * Guimarães Imóveis & Construtora
  *
  * Emissão de cobrança com linha digitável e QR Code vindos do provedor oficial Asaas
  * (nunca montados localmente).
@@ -381,7 +381,7 @@ export function registrarCobrancaEConciliacaoRotas(app: FastifyInstance, deps: D
       if (["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"].includes(evento)) {
         // Localiza a cobrança por asaasId ou externalReference
         // Para localizar o tenant correspondente, iteramos no repositório
-        // Na Casa Nova, as cobranças ficam registradas com tenant do site padrão
+        // Na Guimarães, as cobranças ficam registradas com tenant do site padrão
         const tenantPadrao = "00000000-0000-4000-8000-00000000000a"; // Fallback para tenant A se isolado
         const resultadoBaixa = await deps.portal.transacao(tenantPadrao, async (tx) => {
           const todas = await tx.listar<CobrancaPortalDb>("cobranca");
@@ -694,7 +694,7 @@ export function registrarCobrancaEConciliacaoRotas(app: FastifyInstance, deps: D
         nsu: ultimoMov.nsu,
         origem: ultimoMov.origem,
         hashAutenticidade,
-        autenticacaoEletronica: `CASANOVA-QUITACAO-${hashAutenticidade.slice(0, 16).toUpperCase()}`,
+        autenticacaoEletronica: `GUIMARAES-QUITACAO-${hashAutenticidade.slice(0, 16).toUpperCase()}`,
       };
     }
 

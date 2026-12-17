@@ -42,12 +42,12 @@ async function preparar(falha = false, creditoAtivo = false) {
     },
     producao: false,
     habilitado: () => true,
-    resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
+    resolverSite: async (s) => (s === "guimaraes" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
     sessaoEquipe: async (h) =>
       h === "Bearer equipe" || h === "Bearer outro" || h === "Bearer atendimento"
         ? {
             tenantId: h === "Bearer outro" ? empresa : tenant,
-            site: "casanova",
+            site: "guimaraes",
             usuarioId: "equipe-ficticia",
             permissoes: h === "Bearer atendimento" ? ["portal.gerenciar"] : ["portal.financeiro"],
             expiraEm: Date.now() + 10000,
@@ -94,7 +94,7 @@ describe("conexões de crédito na mesa do portal", () => {
   it("mostra o catálogo bloqueado sem o módulo nativo e preserva o acesso financeiro", async () => {
     const { app, consultas } = await preparar();
     try {
-      const url = "/api/gestao-portal/credito/conexoes?site=casanova";
+      const url = "/api/gestao-portal/credito/conexoes?site=guimaraes";
       expect((await app.inject({ url })).statusCode).toBe(401);
       expect((await app.inject({ url, headers: { authorization: "Bearer atendimento" } })).statusCode).toBe(403);
       expect((await app.inject({ url, headers: { authorization: "Bearer outro" } })).statusCode).toBe(404);
@@ -116,7 +116,7 @@ describe("conexões de crédito na mesa do portal", () => {
   it("mantém os canais bloqueados sem autorização de envio por empresa", async () => {
     const { app, consultas } = await preparar(false, true);
     try {
-      const resposta = await app.inject({ url: "/api/gestao-portal/credito/conexoes?site=casanova", headers });
+      const resposta = await app.inject({ url: "/api/gestao-portal/credito/conexoes?site=guimaraes", headers });
       expect(resposta.statusCode).toBe(200);
       expect(resposta.json()).toMatchObject({
         moduloCreditoAtivo: true,
@@ -134,7 +134,7 @@ describe("conexões de crédito na mesa do portal", () => {
 describe("comparação por instituição na mesa", () => {
   it("exige acesso, empresa e versão e calcula sem alterar nem enviar a bancos", async () => {
     const { app, mesa, d, e, consultas } = await preparar();
-    const url = `/api/gestao-portal/credito/${d.id}/comparar-instituicoes?site=casanova`;
+    const url = `/api/gestao-portal/credito/${d.id}/comparar-instituicoes?site=guimaraes`;
     expect((await app.inject({ method: "POST", url, headers: { "x-portal-request": "1" }, payload })).statusCode).toBe(
       401,
     );
@@ -163,7 +163,7 @@ describe("comparação por instituição na mesa", () => {
     const { app, d } = await preparar(true);
     const r = await app.inject({
       method: "POST",
-      url: `/api/gestao-portal/credito/${d.id}/comparar-instituicoes?site=casanova`,
+      url: `/api/gestao-portal/credito/${d.id}/comparar-instituicoes?site=guimaraes`,
       headers,
       payload,
     });

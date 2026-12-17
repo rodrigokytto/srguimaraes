@@ -173,7 +173,7 @@ const INCIDENTES_INICIAIS: IncidenteSeguranca[] = [
     dadosAfetados: ["Nenhum dado pessoal de titular vazado ou violado."],
     medidasAdotadas: [
       "17h52: Fechamento imediato e bloqueio com HTTP 401 das rotas públicas de conversas e eventos EDA.",
-      "17h54: Redirecionamento mandatório de todo tráfego de mensageria para o proxy oficial WAHA na sessão 'casanova' isolada.",
+      "17h54: Redirecionamento mandatório de todo tráfego de mensageria para o proxy oficial WAHA na sessão 'guimaraes' isolada.",
       "18h02: Rotação de credenciais de barramento e ativação de assinaturas HMAC-SHA256 para eventos internos.",
       "18h15: Verificação de integridade dos bancos de dados (100% íntegros, sem extração indevida).",
     ],
@@ -196,12 +196,12 @@ function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
       versaoFormulario: "Guia ANPD v2.1",
       dataGeracao: new Date().toISOString(),
       controlador: {
-        razaoSocial: "Casa Nova Imóveis & Construtora Ultra Ltda",
+        razaoSocial: "Guimarães Construtora & Engenharia Ultra Ltda",
         cnpj: "03.245.981/0001-80",
         cidade: "Tangará da Serra",
         uf: "MT",
         encarregadoDpo: {
-          nome: "Comitê de Privacidade e DPO Casa Nova",
+          nome: "Comitê de Privacidade e DPO Guimarães Construtora",
           email: "dpo@guimaraes.kytto.com.br",
           telefone: "(65) 99812-4401",
         },
@@ -210,7 +210,7 @@ function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
       avaliacaoRisco: {
         riscoAosTitulares: "Inexistente / Baixo risco",
         justificativa:
-          "A falha 401 foi contida em menos de 4 minutos com isolamento de rotas e migração de canal de mensageria para o proxy WAHA sessão casanova. Nenhuma informação pessoal foi exposta a terceiros não autorizados.",
+          "A falha 401 foi contida em menos de 4 minutos com isolamento de rotas e migração de canal de mensageria para o proxy WAHA sessão guimaraes. Nenhuma informação pessoal foi exposta a terceiros não autorizados.",
         necessidadeComunicacaoTitulares: false,
       },
     };

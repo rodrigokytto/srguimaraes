@@ -5,7 +5,7 @@ import { ServicoWebAuthnBiometria as S } from "./webauthn-biometria.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001";
 const usuario = "usuario-teste";
-const rp = "nossacasa.kytto.com.br";
+const rp = "nossaguimaraes.kytto.com.br";
 beforeEach(() => S.configurarRepositorio(new RegistrosMemoria()));
 async function preparar(
   op: {

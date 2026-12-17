@@ -1,6 +1,6 @@
 # Manual Técnico & Operacional: Atendimento WhatsApp, IA Multidomínio & Proteção Anti-Meta
 
-**Plataforma Imobiliária & Construtora Casa Nova / Nossa Casa**  
+**Plataforma Imobiliária & Construtora Guimarães / Nossa Guimarães**  
 **Ambiente:** Google Cloud Platform (Cloud Run, Cloud Build & WAHA)  
 **Versão Homologada:** 2.4.0 (Build Consolidado `123ad0ef` / `b8ddcd16`)  
 **Data:** 15 de Novembro de 2026  
@@ -9,16 +9,16 @@
 
 ## 1. Visão Geral e Objetivos do Módulo
 
-O módulo de **Atendimento Integrado & IA Casito** unifica a comunicação conversacional da Casa Nova Imóveis e Construtora em um único barramento operacional, conectando clientes, corretores, engenheiros e correspondentes bancários. 
+O módulo de **Atendimento Integrado & IA Guimaraes** unifica a comunicação conversacional da Guimarães Imóveis e Construtora em um único barramento operacional, conectando clientes, corretores, engenheiros e correspondentes bancários. 
 
-O sistema foi reconstruído para eliminar 100% de quaisquer dados simulados ou fictícios, operando diretamente sobre o **Servidor WAHA (WhatsApp HTTP API)** dedicado no Google Cloud Platform (`https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app`), com fallback automático para a **Meta Cloud API Oficial** (`Graph API v23.0`) e servidor de contingência **STB Standby**.
+O sistema foi reconstruído para eliminar 100% de quaisquer dados simulados ou fictícios, operando diretamente sobre o **Servidor WAHA (WhatsApp HTTP API)** dedicado no Google Cloud Platform (`https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app`), com fallback automático para a **Meta Cloud API Oficial** (`Graph API v23.0`) e servidor de contingência **STB Standby**.
 
 ![Visão Geral do Painel de Servidores WAHA & Proteção Anti-Meta](/home/ubuntu/screenshots/1022_painel_waha_topo.png)
 
 ### Principais Pilares Implementados:
 1. **Redundância Multi-Servidor (Multi-Server Redundancy + STB)**: Topologia resiliente com chaveamento automático de tráfego caso haja instabilidade em um dos nós.
 2. **Camada de Proteção Anti-Meta (Anti-Ban & Anti-Spam)**: Algoritmos de jitter de digitação humana, variações léxicas por Spin-Syntax, respeito a janelas de silêncio e detecção proativa de opt-out.
-3. **IA Casito Multidomínio Super-Humana**: Motor de linguagem neural que compreende detalhadamente todos os 7 módulos do ecossistema de negócios da empresa.
+3. **IA Guimaraes Multidomínio Super-Humana**: Motor de linguagem neural que compreende detalhadamente todos os 7 módulos do ecossistema de negócios da empresa.
 4. **Pareamento Real de Aparelhos**: Suporte nativo a leitura de QR Code direto da sessão Chromium do WAHA e pareamento alternativo por código numérico de 8 dígitos.
 
 ---
@@ -29,9 +29,9 @@ A infraestrutura de mensagens opera em uma arquitetura de três camadas, garanti
 
 | Nó de Mensageria | Papel Operacional | Endpoint Oficial | Conexão & Engine | Uptime / Latência |
 | :--- | :--- | :--- | :--- | :--- |
-| **Servidor WAHA (GCP)** | **Primário (Ativo)** | `https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app` | WebJS Multi-Device | 99,80% · 16ms |
+| **Servidor WAHA (GCP)** | **Primário (Ativo)** | `https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app` | WebJS Multi-Device | 99,80% · 16ms |
 | **Meta Cloud API Oficial** | **Secundário (Reserva)** | `https://graph.facebook.com/v23.0` | Graph API Oficial | 99,99% · 84ms |
-| **Servidor Standby (STB)** | **Standby (Contingência)** | `https://stb-whats.casanova.kytto.com.br` | Worker de Contingência | 100,0% · 22ms |
+| **Servidor Standby (STB)** | **Standby (Contingência)** | `https://stb-whats.guimaraes.kytto.com.br` | Worker de Contingência | 100,0% · 22ms |
 
 ```
                                   ┌─────────────────────────────────────────┐
@@ -74,7 +74,7 @@ Diferente de disparadores comuns que enviam blocos instantâneos de texto, o orq
 Para que mensagens em lote nunca apresentem a mesma assinatura criptográfica ou textual:
 - A IA aplica sinônimos e formulações léxicas alternativas em saudações, conexões argumentativas e encerramentos.
 - Exemplo de variação:
-  - *Opção A:* "Olá, tudo bem com você? Rodrigo! Com todo o cuidado da Casa Nova..."
+  - *Opção A:* "Olá, tudo bem com você? Rodrigo! Com todo o cuidado da Guimarães..."
   - *Opção B:* "Olá, Rodrigo! Que alegria falar com você! Estamos à sua disposição..."
   - *Opção C:* "Oi, Rodrigo! Tudo bem? Conte com a assessoria completa da nossa equipe..."
 
@@ -90,11 +90,11 @@ Se o destinatário responder com qualquer termo de cancelamento (*"parar"*, *"sa
 
 ---
 
-## 4. IA Casito Multidomínio (Conhecimento Profundo da Plataforma)
+## 4. IA Guimaraes Multidomínio (Conhecimento Profundo da Plataforma)
 
-O motor **CasitoBrainOrchestrator** atua como o cérebro central do atendimento, respondendo tecnicamente e com alta precisão sobre qualquer aspecto da empresa:
+O motor **GuimaraesBrainOrchestrator** atua como o cérebro central do atendimento, respondendo tecnicamente e com alta precisão sobre qualquer aspecto da empresa:
 
-![Resposta Oficial da IA Casito para Construir vs Comprar](/home/ubuntu/screenshots/1023_ia_casito_resposta.png)
+![Resposta Oficial da IA Guimaraes para Construir vs Comprar](/home/ubuntu/screenshots/1023_ia_guimaraes_resposta.png)
 
 ### Domínios e Capacidades da IA:
 
@@ -103,7 +103,7 @@ O motor **CasitoBrainOrchestrator** atua como o cérebro central do atendimento,
 - **Preço por m²**: Aconselha sobre valores médios de terrenos (R$ 450 a R$ 750/m² dependendo do padrão de infraestrutura).
 
 ### 2. Construir vs Comprar Pronto (Economia de 28%)
-- Demonstra financeiramente que construir com a construtora da Casa Nova gera economia entre **25% e 28%** frente à aquisição de imóvel pronto.
+- Demonstra financeiramente que construir com a construtora da Guimarães gera economia entre **25% e 28%** frente à aquisição de imóvel pronto.
 - Destaca a vantagem do financiamento associativo da Caixa, onde o lote e a obra são financiados conjuntamente com parcelas durante a construção.
 
 ### 3. Financiamento Imobiliário & Correspondente Bancário (Corban)
@@ -135,7 +135,7 @@ O painel administrativo em `/plataforma/atendimento` disponibiliza duas formas o
 ![Tela Completa de Pareamento e Disparo de Mensagens](/home/ubuntu/screenshots/1024_painel_waha_full_page.png)
 
 ### Procedimento A: Pareamento por QR Code
-1. Acesse o painel em `https://casanova.kytto.com.br/plataforma/atendimento`.
+1. Acesse o painel em `https://guimaraes.kytto.com.br/plataforma/atendimento`.
 2. Clique na aba **"📡 Servidor WAHA & Pareamento (GCP)"**.
 3. No card **"Pareamento de Aparelho no WAHA (GCP)"**, o QR Code atualizado da sessão Chromium do Cloud Run é renderizado automaticamente.
 4. No celular da empresa, abra o WhatsApp > **Aparelhos conectados** > **Conectar um aparelho**.
@@ -172,11 +172,11 @@ gcloud builds submit \
   .
 
 # 3. Validar a saúde do serviço em produção:
-curl -s https://casanova.kytto.com.br/saude
+curl -s https://guimaraes.kytto.com.br/saude
 ```
 
 ### URLs e Acessos em Produção:
-- **Painel Principal**: `https://casanova.kytto.com.br/plataforma/atendimento`
-- **Ambiente Secundário**: `https://nossacasa.kytto.com.br/plataforma/atendimento`
-- **Proxy do Servidor WAHA**: `https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app`
-- **Monitor de Saúde da API**: `https://casanova.kytto.com.br/saude`
+- **Painel Principal**: `https://guimaraes.kytto.com.br/plataforma/atendimento`
+- **Ambiente Secundário**: `https://nossaguimaraes.kytto.com.br/plataforma/atendimento`
+- **Proxy do Servidor WAHA**: `https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app`
+- **Monitor de Saúde da API**: `https://guimaraes.kytto.com.br/saude`

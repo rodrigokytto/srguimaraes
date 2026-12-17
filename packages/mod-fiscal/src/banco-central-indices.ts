@@ -118,7 +118,7 @@ export class ServicoBancoCentralIndices {
       impactoFinanciamentoCaixa:
         "Financiamento habitacional Caixa operando a 9,80% a.a. + TR, permitindo parcelas decrescentes no Sistema SAC com aprovação facilitada em Tangará da Serra.",
       recomendacaoCorrecaoParcelas:
-        "Para contratos de promessa de compra e venda direta com a Construtora Nossa Casa, recomenda-se indexação por IPCA durante e pós-obra.",
+        "Para contratos de promessa de compra e venda direta com a Construtora Nossa Guimarães, recomenda-se indexação por IPCA durante e pós-obra.",
     },
   };
 

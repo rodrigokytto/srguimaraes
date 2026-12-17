@@ -128,7 +128,7 @@ function Formulario({
         empresaTipo:
           empresa.origem === "imobiliaria" ? "imobiliaria" : empresa.origem === "construtora" ? "construtora" : "otica",
         empresaNome: empresa.nome,
-        sistema: "crm_casanova",
+        sistema: "crm_guimaraes",
         idExterno: chave,
         nome: String(f.get("nome") ?? ""),
         telefones: telefone ? [telefone] : [],

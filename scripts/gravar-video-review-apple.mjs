@@ -85,7 +85,7 @@ async function main() {
     if (await inputIdentificador.isVisible({ timeout: 2000 })) {
       await inputIdentificador.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1000);
-      await inputIdentificador.fill("locatario.homologado@casanova.com.br");
+      await inputIdentificador.fill("locatario.homologado@guimaraes.com.br");
       await page.waitForTimeout(1000);
 
       const checkbox = page.locator('input[type="checkbox"]').first();
@@ -120,7 +120,7 @@ async function main() {
 
   const rawVideoPath = path.join(videoDir, files[0]);
   const outputMp4Path =
-    "/home/ubuntu/imob-facil/apps/site-imobiliaria/public/downloads/Demonstracao_App_CasaNova_AppleReview.mp4";
+    "/home/ubuntu/imob-facil/apps/site-imobiliaria/public/downloads/Demonstracao_App_Guimaraes_AppleReview.mp4";
 
   console.log(`Convertendo ${rawVideoPath} para ${outputMp4Path}...`);
   execSync(

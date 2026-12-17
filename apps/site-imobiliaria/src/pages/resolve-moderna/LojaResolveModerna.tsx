@@ -115,7 +115,7 @@ export default function LojaResolveModerna({
       {/* 1. Barra de versão e navegação */}
       <div className="resolve-moderna__topbar">
         <div className="resolve-moderna__topbar-brand">
-          <span>Resolve Casa Nova Tangará</span>
+          <span>Resolve Guimarães Tangará</span>
           <span className="resolve-moderna__topbar-tag">Versão 2 · Moderna</span>
         </div>
         <div className="resolve-moderna__topbar-switch">
@@ -128,8 +128,8 @@ export default function LojaResolveModerna({
       {/* 2. Header moderno sticky estilo QuintoAndar */}
       <header className="resolve-moderna__header">
         <div className="resolve-moderna__header-esquerda">
-          <Link to="/loja-resolve2" className="resolve-moderna__marca" aria-label="Resolve Casa Nova">
-            <img src="/assets/logo-resolve.png" alt="Resolve Casa Nova" />
+          <Link to="/loja-resolve2" className="resolve-moderna__marca" aria-label="Resolve Guimarães">
+            <img src="/assets/logo-resolve.png" alt="Resolve Guimarães" />
           </Link>
           {bairroSelecionado && (
             <div className="resolve-moderna__local-pill">
@@ -438,7 +438,7 @@ export default function LojaResolveModerna({
       <section className="resolve-moderna__como-funciona" id="como-funciona">
         <div className="resolve-moderna__como-funciona-inner">
           <span className="resolve-moderna__hero-eyebrow">Segurança e Agilidade</span>
-          <h2 style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 12px" }}>Como funciona a Resolve Casa Nova?</h2>
+          <h2 style={{ fontSize: 28, fontWeight: 800, margin: "8px 0 12px" }}>Como funciona a Resolve Guimarães?</h2>
           <p style={{ color: "var(--resolve-cor-texto-mutado)", maxWidth: 640, margin: "0 auto" }}>
             Transparência do primeiro clique até a conclusão do serviço na sua residência ou empresa.
           </p>
@@ -486,7 +486,7 @@ export default function LojaResolveModerna({
         <div className="resolve-moderna__footer-inner">
           <div className="resolve-moderna__footer-top">
             <div className="resolve-moderna__footer-marca">
-              <img src="/assets/logo-resolve.png" alt="Resolve Casa Nova" />
+              <img src="/assets/logo-resolve.png" alt="Resolve Guimarães" />
               <span style={{ fontSize: 14, fontWeight: 600 }}>Tangará da Serra · MT</span>
             </div>
             <div className="resolve-moderna__footer-links-versoes">
@@ -502,7 +502,9 @@ export default function LojaResolveModerna({
           </div>
 
           <div className="resolve-moderna__footer-bottom">
-            <span>© {new Date().getFullYear()} Resolve Casa Nova · Unidade oficial do Grupo Casa Nova.</span>
+            <span>
+              © {new Date().getFullYear()} Resolve Guimarães · Unidade oficial do Grupo Guimarães Construtora.
+            </span>
             <span>Plantão WhatsApp: (65) 99660-4681 · Atendimento das 07h às 19h</span>
           </div>
         </div>

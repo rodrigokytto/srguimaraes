@@ -39,7 +39,7 @@ import {
   verificarCadeia,
 } from "./assinatura.ts";
 import { contarPaginas, gerarPdfTexto, montarPdfFinal } from "./assinatura-pdf.ts";
-import { logoCasaNovaPng } from "./marca-casanova.ts";
+import { logoGuimaraesPng } from "./marca-guimaraes.ts";
 import type { CertificadoCarregado } from "./selo-icp.ts";
 import { selarPdf } from "./selo-icp.ts";
 import { aptoUsoDecisivo, type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
@@ -315,13 +315,13 @@ export class ServicoAssinaturas {
     } else if (entrada.texto?.trim()) {
       const emissor = (await this.d.emissor?.(tenant)) ?? "Plataforma do grupo";
       const nomeMarca = entrada.empresaNome;
-      const logoPng =
-        nomeMarca
-          ?.normalize("NFD")
-          .replace(/\p{Diacritic}/gu, "")
-          .toLowerCase() === "casa nova imoveis"
-          ? logoCasaNovaPng
-          : undefined;
+      const logoPng = nomeMarca
+        ?.normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase()
+        .startsWith("guimaraes")
+        ? logoGuimaraesPng
+        : undefined;
       pdf = await gerarPdfTexto(
         titulo,
         entrada.texto,

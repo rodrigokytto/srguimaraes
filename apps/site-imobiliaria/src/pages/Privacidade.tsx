@@ -254,12 +254,12 @@ export function Privacidade() {
           Encarregado pelo Tratamento de Dados Pessoais (DPO): Rodrigo Ribeiro Gonçalves
           <br />
           Canal Direto de Privacidade:{" "}
-          <a href="mailto:privacidade@casanovaimoveistga.com.br" style={{ color: "#E0531A" }}>
-            privacidade@casanovaimoveistga.com.br
+          <a href="mailto:privacidade@srguimaraes.com.br" style={{ color: "#E0531A" }}>
+            privacidade@srguimaraes.com.br
           </a>{" "}
           ou{" "}
           <a href={`mailto:${site.contatos.email || "contato@srguimaraes.com.br"}`} style={{ color: "#E0531A" }}>
-            {site.contatos.email || "contato@casanovaimoveistga.com.br"}
+            {site.contatos.email || "contato@srguimaraes.com.br"}
           </a>
         </p>
       </div>

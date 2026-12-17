@@ -3,34 +3,23 @@ import { criarTransporte } from "@transporte";
 import { TRPCClientError } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
-/** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
-export const HOST_CASA_NOVA =
-  typeof window !== "undefined" &&
-  (window.location.hostname.toLowerCase() === "casanova.kytto.com.br" ||
-    window.location.hostname.toLowerCase() === "casanovaimoveistga.com.br" ||
-    window.location.hostname.toLowerCase() === "nossacasa.kytto.com.br");
-
+/** Qual marca este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
 export const HOST_GUIMARAES =
   typeof window !== "undefined" &&
   (window.location.hostname.toLowerCase() === "guimaraes.kytto.com.br" ||
     window.location.hostname.toLowerCase() === "srguimaraes.com.br");
 
-export const SITE: string = HOST_CASA_NOVA
-  ? "casanova"
-  : HOST_GUIMARAES
-    ? "guimaraes"
-    : import.meta.env.VITE_SITE ||
-      (typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-        ? localStorage.getItem("site_selecionado") || "guimaraes"
-        : typeof window !== "undefined"
-          ? window.location.hostname.includes("gama") || window.location.hostname.includes("domus")
-            ? "domus"
-            : window.location.hostname === "casanova.kytto.com.br" ||
-                window.location.hostname === "nossacasa.kytto.com.br"
-              ? "casanova"
-              : "guimaraes"
-          : "guimaraes");
+function sitePadrao(): string {
+  if (HOST_GUIMARAES) return "guimaraes";
+  if (import.meta.env.VITE_SITE) return import.meta.env.VITE_SITE as string;
+  if (typeof window === "undefined") return "guimaraes";
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return localStorage.getItem("site_selecionado") || "guimaraes";
+  if (host.includes("gama") || host.includes("domus")) return "domus";
+  return "guimaraes";
+}
+
+export const SITE: string = sitePadrao();
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;

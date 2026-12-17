@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Publica o commit mais recente do branch main no Cloud Run de produção (casanova-teste).
+# Publica o commit mais recente do branch main no Cloud Run de produção (guimaraes-teste).
 # Roda no Mac / terminal do responsável autenticado no GCP.
 set -euo pipefail
 
 PROJETO="avd-uisa-sistema-vision"
 REGIAO="us-central1"
-SERVICO="casanova-teste"
+SERVICO="guimaraes-teste"
 
 echo "==> [1/3] Sincronizando com a branch origin/main..."
 git pull origin main
@@ -18,5 +18,5 @@ gcloud builds submit \
 
 echo "==> [3/3] Build e deploy concluídos com sucesso!"
 echo "Validando revisão em execução na produção:"
-curl -fsS "https://casanova.kytto.com.br/saude" || true
+curl -fsS "https://guimaraes.kytto.com.br/saude" || true
 echo ""

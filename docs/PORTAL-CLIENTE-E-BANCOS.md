@@ -28,15 +28,15 @@ Para desenvolvimento com frontend e API em origens diferentes via proxy, configu
 
 Cadastro é por empresa e ambiente. Há catálogo de 12 instituições/provedores; isso é planejamento de cobertura, não prova de integração ativa. Primeiro adaptador implementado: emissão, consulta e conciliação Asaas de boleto/Pix, com reserva durável e recuperação de resultado incerto. Outros adaptadores permanecem planejados.
 
-A conexão guarda apenas referência como `PORTAL_BANCO_CASANOVA_TOKEN`. No ambiente/cofre, associar à mesma referência os campos abaixo (valores reais não devem entrar no Git):
+A conexão guarda apenas referência como `PORTAL_BANCO_GUIMARAES_TOKEN`. No ambiente/cofre, associar à mesma referência os campos abaixo (valores reais não devem entrar no Git):
 
 | Nome | Uso |
 | --- | --- |
-| `PORTAL_BANCO_CASANOVA_TOKEN` | Token da conta no provedor. |
-| `PORTAL_BANCO_CASANOVA_TENANT_ID` | Tenant autorizado da conta. |
-| `PORTAL_BANCO_CASANOVA_EMPRESA_ID` | Empresa autorizada da conta. |
-| `PORTAL_BANCO_CASANOVA_AMBIENTE` | `homologacao` ou `producao`, igual à conexão. |
-| `PORTAL_BANCO_CASANOVA_WEBHOOK_TOKEN` | Segredo privado para autenticar callback Asaas. |
+| `PORTAL_BANCO_GUIMARAES_TOKEN` | Token da conta no provedor. |
+| `PORTAL_BANCO_GUIMARAES_TENANT_ID` | Tenant autorizado da conta. |
+| `PORTAL_BANCO_GUIMARAES_EMPRESA_ID` | Empresa autorizada da conta. |
+| `PORTAL_BANCO_GUIMARAES_AMBIENTE` | `homologacao` ou `producao`, igual à conexão. |
+| `PORTAL_BANCO_GUIMARAES_WEBHOOK_TOKEN` | Segredo privado para autenticar callback Asaas. |
 
 A referência é um exemplo; o prefixo pode mudar por conexão. O adaptador não é disponibilizado se tenant, empresa ou ambiente não corresponderem. Credencial cadastrada não significa homologação concluída.
 
@@ -46,7 +46,7 @@ No cadastro da cobrança, escolha **Emitir boleto/Pix oficial ou consultar emiss
 
 Uma tentativa sem resposta não é reenviada automaticamente. Repetir a mesma ação só consulta a referência existente. Se ainda não houver confirmação, permanece em conferência; não criar outra cobrança substituta antes de verificar a conta no provedor. Mais de um resultado ou divergência impede vinculação. O vínculo e o resultado confirmado são gravados juntos; cancelamento e conciliação manual ficam bloqueados enquanto a emissão estiver incerta.
 
-Em produção, além do token e do vínculo tenant/empresa/ambiente, a conexão exige `${PREFIXO}_EMISSAO_LIBERADA=1`, por exemplo `PORTAL_BANCO_CASANOVA_EMISSAO_LIBERADA=1`. Habilitar somente depois de homologação. O cliente deve ser cadastrado/validado no Asaas pela equipe; o portal não presume identidade nem cria pagadores a partir de nome/login. Emissão não é pagamento. A classe usa o [contrato oficial de criação](https://docs.asaas.com/reference/criar-nova-cobranca) e [consulta por referência](https://docs.asaas.com/reference/listar-cobrancas).
+Em produção, além do token e do vínculo tenant/empresa/ambiente, a conexão exige `${PREFIXO}_EMISSAO_LIBERADA=1`, por exemplo `PORTAL_BANCO_GUIMARAES_EMISSAO_LIBERADA=1`. Habilitar somente depois de homologação. O cliente deve ser cadastrado/validado no Asaas pela equipe; o portal não presume identidade nem cria pagadores a partir de nome/login. Emissão não é pagamento. A classe usa o [contrato oficial de criação](https://docs.asaas.com/reference/criar-nova-cobranca) e [consulta por referência](https://docs.asaas.com/reference/listar-cobrancas).
 
 ## Cobrança oficial e conciliação
 

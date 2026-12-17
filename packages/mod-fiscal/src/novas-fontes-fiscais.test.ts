@@ -26,7 +26,7 @@ describe("Novos Módulos e Fontes Oficiais da Receita Federal e Governo (RTC / S
           },
           corretorImobiliario: {
             documento: "11.222.333/0001-81",
-            nome: "Casa Nova Imobiliária",
+            nome: "Guimarães Imobiliária",
             creci: "CRECI 12345/MT",
             percentualComissao: 6.0, // R$ 30.000,00
             banco: "104 - Caixa Econômica",

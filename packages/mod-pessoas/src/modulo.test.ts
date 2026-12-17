@@ -296,7 +296,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       escopo: "todos_elegiveis",
       tamanhoLote: 25,
       empresaTipo: "imobiliaria",
-      canal: "cadencia_casito",
+      canal: "cadencia_guimaraes",
       modo: "simular",
       template: "video_tour_1min",
     });
@@ -308,7 +308,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       admin.clientes.prospeccao.registrarAbordagem({
         pessoaId: cliOticaSemGrupo.pessoaId,
         empresaTipo: "imobiliaria",
-        canal: "whatsapp_casito",
+        canal: "whatsapp_guimaraes",
       }),
     ).rejects.toThrow(/LGPD|compartilhamento no grupo/i);
 
@@ -317,7 +317,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       escopo: "todos_elegiveis",
       tamanhoLote: 25,
       empresaTipo: "imobiliaria",
-      canal: "cadencia_casito",
+      canal: "cadencia_guimaraes",
     });
     expect(resultadoCadencia.disparadosCount).toBe(2);
     expect(resultadoCadencia.ignoradosSemConsentimento).toBe(1);

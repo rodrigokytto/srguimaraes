@@ -194,7 +194,7 @@ export default function FerramentasCompetitivasIntegradas() {
 
   const copiarSimulacao = () => {
     const texto = `🏠 *Simulação de Financiamento Caixa Econômica Federal*
-📍 Casa Nova Imóveis · Tangará da Serra - MT
+📍 Guimarães Construtora · Tangará da Serra - MT
 
 💰 *Valor do Imóvel:* ${valorImovel.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
 💵 *Entrada Mínima (20%):* ${calculoCaixa.entradaMinima.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -244,7 +244,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
     try {
       const res = await api.construtora.compras.despacharEventoSincronizacao.mutate({
         tipo: tipoEvento,
-        origem: "nossacasa_construtora",
+        origem: "nossaguimaraes_construtora",
         destino: "ultra_operacoes",
         aggregateId,
         payload: {
@@ -1045,7 +1045,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                 onClick={() =>
                   exportarJSON(
                     dadosAuditoria,
-                    `auditoria_mercado_nossacasa_${dadosAuditoria.versaoAuditoria.replace(/\//g, "-")}.json`,
+                    `auditoria_mercado_nossaguimaraes_${dadosAuditoria.versaoAuditoria.replace(/\//g, "-")}.json`,
                   )
                 }
                 style={{
@@ -1264,7 +1264,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                     !buscaBenchmark ||
                     r.Critério.toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
                     r["Padrão documentado no mercado"].toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
-                    r["NossaCasa / CasaNova — evidência"].toLowerCase().includes(buscaBenchmark.toLowerCase());
+                    r["NossaGuimaraes / Guimaraes — evidência"].toLowerCase().includes(buscaBenchmark.toLowerCase());
                   const matchesPrio = filtroPrioridade === "TODAS" || r.Prioridade === filtroPrioridade;
                   return matchesBusca && matchesPrio;
                 })
@@ -1346,10 +1346,10 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                         }}
                       >
                         <div style={{ color: "#166534", fontWeight: 700, marginBottom: "4px" }}>
-                          NOSSACASA / CASANOVA (EVIDÊNCIA & PARIDADE)
+                          NOSSA_GUIMARAES / GUIMARAES (EVIDÊNCIA & PARIDADE)
                         </div>
                         <div style={{ color: "#14532d", lineHeight: "1.4" }}>
-                          {r["NossaCasa / CasaNova — evidência"]}
+                          {r["NossaGuimaraes / Guimaraes — evidência"]}
                         </div>
                       </div>
                     </div>

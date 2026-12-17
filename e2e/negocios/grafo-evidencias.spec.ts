@@ -4,7 +4,7 @@ test.use({ serviceWorkers: "block" });
 test("grafo: documento com evidência e navegação por teclado", async ({ page, request, baseURL }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Ensaio mutável somente local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -47,7 +47,7 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
       },
     });
   const { imovel: terreno } = await post("imobiliaria.admin.imoveis.salvar", {
-    site: "casanova",
+    site: "guimaraes",
     dados: {
       tipo: "terreno",
       finalidades: ["venda"],
@@ -61,7 +61,7 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
       fotos: [{ url: "https://example.com/terreno-ficticio.jpg", ordem: 0 }],
     },
   });
-  await post("imobiliaria.admin.imoveis.alterarStatus", { site: "casanova", id: terreno.id, status: "publicado" });
+  await post("imobiliaria.admin.imoveis.alterarStatus", { site: "guimaraes", id: terreno.id, status: "publicado" });
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
   await page.goto("/plataforma/construtora/inteligencia");
   await page.getByRole("button", { name: "Decisões e comparativos", exact: true }).click();
@@ -76,7 +76,7 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
   await expect(vinculo).toContainText("1 alterações registradas.");
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
   const seletor = page.getByRole("combobox", { name: "Selecionar nó do grafo" });
-  await seletor.selectOption(`terreno:casanova:${terreno.id}`);
+  await seletor.selectOption(`terreno:guimaraes:${terreno.id}`);
   const terrenoPainel = page.locator(".plat-grafo-lado");
   await terrenoPainel
     .locator("li")

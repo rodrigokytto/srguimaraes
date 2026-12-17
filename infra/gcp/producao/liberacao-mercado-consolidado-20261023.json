@@ -1,26 +1,26 @@
 {
   "estado": "publicado_validado",
   "projeto": "avd-uisa-sistema-vision",
-  "servico": "casanova-teste",
+  "servico": "guimaraes-teste",
   "regiao": "us-central1",
-  "linkPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "linkPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "codigo": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
-  "revisao": "casanova-teste-00092-sox",
+  "revisao": "guimaraes-teste-00092-sox",
   "trafego": 100,
   "digest": "sha256:0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86",
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86",
   "cloudBuild": "b16eebbe-aeee-49b8-85e4-80a138e08d03",
   "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/b16eebbe-aeee-49b8-85e4-80a138e08d03/",
   "backup": {
     "id": "1792793801841",
     "status": "SUCCESSFUL",
-    "instancia": "casanova-pg",
+    "instancia": "guimaraes-pg",
     "inicio": "2026-10-23T22:16:41.847Z",
     "fim": "2026-10-23T22:17:42.853Z",
     "anteriorEnsaio": "1792792996222"
   },
-  "reversao": "casanova-teste-00088-jac",
-  "referenciasHistoricasPreservadas": ["casanova-teste-00085-gux", "casanova-teste-00076-mil"],
+  "reversao": "guimaraes-teste-00088-jac",
+  "referenciasHistoricasPreservadas": ["guimaraes-teste-00085-gux", "guimaraes-teste-00076-mil"],
   "promocao": {
     "tipo": "revisao_exata_etag",
     "operacao": "354b5aeb-ddbe-4a6d-bbed-b5dac0ba91f4",
@@ -35,14 +35,14 @@
     "mesmaBase": true
   },
   "executor": {
-    "workflow": "casanova-mercado",
+    "workflow": "guimaraes-mercado",
     "revisao": "000002-aa6",
     "callLogLevel": "LOG_NONE",
-    "agenda": "casanova-mercado",
+    "agenda": "guimaraes-mercado",
     "estado": "ENABLED",
     "horario": "40 6 * * *",
     "fuso": "America/Cuiaba",
-    "destino": "https://nossacasa.kytto.com.br",
+    "destino": "https://nossaguimaraes.kytto.com.br",
     "identidadeGerenciadaAutorizadaPeloResponsavel": true,
     "papelGerenciadoPadrao": "roles/workflows.serviceAgent",
     "semNovosPapeisNaContaAplicacao": true,
@@ -105,7 +105,7 @@
     "teste-imagem-final.json": "1b6f28a89c4aeb56d0518c98894a73a1b22601c2c62fa89ab24d4c37b2dee7ad"
   },
   "verificacaoPublicaFinal": {
-    "revisao": "casanova-teste-00092-sox",
+    "revisao": "guimaraes-teste-00092-sox",
     "trafego": 100,
     "tags": 16,
     "saude": {

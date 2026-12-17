@@ -129,7 +129,7 @@ const PROJETOS_SKETCHUP_PADRAO: ProjetoSketchup[] = [
     arquivoOrigem: "residencial_fabiano_etapa2.skp",
     camerasDetectadas: ["Fundação NBR", "Armação de Pilares", "Laje Maciça", "Vista Superior Drone"],
     statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
     posterUrl: "/videos/fachada_fabiano.jpg",
     duracaoSegundos: 23,
     narracaoIa:
@@ -156,7 +156,7 @@ const PROJETOS_SKETCHUP_PADRAO: ProjetoSketchup[] = [
     arquivoOrigem: "leo_pastel_estrutura.skp",
     camerasDetectadas: ["Canteiro de Obras", "Alvenaria Estrutural", "Instalações Hidrossanitárias"],
     statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
     posterUrl: "/videos/fachada_leopastel.jpg",
     duracaoSegundos: 20,
     narracaoIa:
@@ -188,7 +188,7 @@ const PROJETOS_SKETCHUP_PADRAO: ProjetoSketchup[] = [
     arquivoOrigem: "patricia_acabamentos.skp",
     camerasDetectadas: ["Gourmet Integrado", "Pintura Externa", "Porcelanato Retificado", "Paisagismo"],
     statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    videoUrl: "/videos/Guimaraes_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
     posterUrl: "/videos/fachada_patricia.jpg",
     duracaoSegundos: 21,
     narracaoIa:
@@ -409,7 +409,7 @@ export function SketchupVideoConstrutora() {
               posterUrl: proj.posterUrl || "/videos/fachada_sobrado.jpg",
               duracaoSegundos: formatoVideo === "9x16" ? 23 : formatoVideo === "1x1" ? 20 : 76,
               cenas: [
-                { segundo: 0, titulo: "Fachada 3D & Efeitos Azuis Casa Nova" },
+                { segundo: 0, titulo: "Fachada 3D & Efeitos Azuis Guimarães Construtora" },
                 { segundo: 18, titulo: "Estrutura & Armação NBR 7212" },
                 { segundo: 38, titulo: "Canteiro de Obras & Concretagem" },
                 { segundo: 58, titulo: "Acabamento Fino, Paisagismo e Entrega" },

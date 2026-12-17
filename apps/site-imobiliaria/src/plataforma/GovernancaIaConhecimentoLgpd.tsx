@@ -88,7 +88,7 @@ interface PropostaAprendizadoDpo {
   aprovadoPor?: string;
   aprovadoEm?: string;
   hashHomologacaoSha256?: string;
-  implantadoNoMotorCasito: boolean;
+  implantadoNoMotorGuimaraes: boolean;
 }
 
 const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
@@ -109,10 +109,10 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       pagina: 18,
     },
     status: "APROVADO_EM_PRODUCAO",
-    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoPor: "DPO e Jurídico Guimarães Construtora (Homologação Oficial)",
     aprovadoEm: "2026-11-18T12:05:00.000Z",
     hashHomologacaoSha256: "0c238c8ada20f56a51f5b52245b750b10a83625b5adefca4e34c1fd0ac830807",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-002",
@@ -130,10 +130,10 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       pagina: 9,
     },
     status: "APROVADO_EM_PRODUCAO",
-    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoPor: "DPO e Jurídico Guimarães Construtora (Homologação Oficial)",
     aprovadoEm: "2026-11-18T12:05:00.000Z",
     hashHomologacaoSha256: "607a633e9386f90b3babcc96d786a39c3d965263b5699dba767f0b2abc1f1c72",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-003",
@@ -142,20 +142,20 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Solicitação de garantia para impermeabilização e retoque de pintura pós-chuvas em Tangará da Serra",
     frequenciaOcorrencia24h: 4,
     sugestaoRespostaAprimorada:
-      "A Resolve Casa Nova oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
+      "A Resolve Guimarães oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
     gatilhosPrincipais: ["impermeabilização", "pintura externa", "retoque de pintura", "pós-chuvas"],
     gatilhosContexto: ["garantia", "resolve", "chuva", "infiltração", "12 meses", "6 meses", "vistoria"],
     citacaoNormativa: {
       documentoId: "TERMO-GARANTIA-RESOLVE-2026",
-      titulo: "Termo Oficial de Garantia Técnica Resolve Casa Nova — Impermeabilização e Pintura",
+      titulo: "Termo Oficial de Garantia Técnica Resolve Guimarães — Impermeabilização e Pintura",
       versao: "v1.5-DPO",
       pagina: 4,
     },
     status: "APROVADO_EM_PRODUCAO",
-    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoPor: "DPO e Jurídico Guimarães Construtora (Homologação Oficial)",
     aprovadoEm: "2026-11-18T12:05:00.000Z",
     hashHomologacaoSha256: "b0daef458211477b3fd80bd7e0fe33d1711ca0f8e232258744b4b405d3202887",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-004",
@@ -164,7 +164,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Clientes com agendamento ativo na Loja Resolve pública solicitando rastreamento telemétrico e deslocamento de viaturas em tempo real",
     frequenciaOcorrencia24h: 9,
     sugestaoRespostaAprimorada:
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Guimarães: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
     gatilhosPrincipais: ["rastreio", "rastreamento", "deslocamento", "onde está o técnico", "cadê a viatura"],
     gatilhosContexto: ["resolve", "ordem de serviço", "protocolo", "viatura", "técnico", "mapa"],
     citacaoNormativa: {
@@ -176,7 +176,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
     status: "APROVADO_EM_PRODUCAO",
     aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
     aprovadoEm: "2026-11-19T12:35:00.000Z",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-005",
@@ -185,7 +185,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Produtores rurais e microempreendedores individuais (MEI) de Tangará da Serra questionando comprovação de renda na Caixa sem holerite CLT",
     frequenciaOcorrencia24h: 8,
     sugestaoRespostaAprimorada:
-      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Casa Nova.",
+      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Guimarães Construtora.",
     gatilhosPrincipais: ["produtor rural", "nota de produtor", "sefaz-mt", "mei", "dasn-simei", "autônomo"],
     gatilhosContexto: ["caixa", "financiamento", "habitacional", "renda", "comprovação", "corban"],
     citacaoNormativa: {
@@ -197,7 +197,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
     status: "APROVADO_EM_PRODUCAO",
     aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
     aprovadoEm: "2026-11-19T12:35:00.000Z",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-006",
@@ -206,19 +206,19 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Compradores de imóveis na planta solicitando relatórios fotográficos de evolução de obra, boletim de concretagem NBR 7212 e cronograma físico-financeiro",
     frequenciaOcorrencia24h: 6,
     sugestaoRespostaAprimorada:
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Guimarães Construtora é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
     gatilhosPrincipais: ["evolução da obra", "fotos da obra", "andamento da construção", "concreto nbr"],
     gatilhosContexto: ["construtora", "obra", "construção", "crea-mt", "portal do cliente", "cronograma"],
     citacaoNormativa: {
-      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
-      titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Casa Nova",
+      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-GUIMARAES-2026",
+      titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Guimarães Construtora",
       versao: "v1.8-DPO",
       pagina: 7,
     },
     status: "APROVADO_EM_PRODUCAO",
     aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
     aprovadoEm: "2026-11-19T12:35:00.000Z",
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
 ];
 
@@ -229,7 +229,7 @@ export function GovernancaIaConhecimentoLgpd() {
 
   // Governança IA
   const [modelos, setModelos] = useState<ModeloAberto[]>([]);
-  const [modeloSelecionado, setModeloSelecionado] = useState<string>("llama-3.3-70b-casanova");
+  const [modeloSelecionado, setModeloSelecionado] = useState<string>("llama-3.3-70b-guimaraes");
   const [promptTeste, setPromptTeste] = useState(
     "Redija cláusula de outorga conjugal nos termos do Art. 1.647 do Código Civil",
   );
@@ -261,7 +261,7 @@ export function GovernancaIaConhecimentoLgpd() {
   const [deliberandoId, setDeliberandoId] = useState<string | null>(null);
   const [propostasDpo, setPropostasDpo] = useState<PropostaAprendizadoDpo[]>(PROPOSTAS_HOMOLOGADAS_FALLBACK);
   const [feedbackDpo, setFeedbackDpo] = useState(
-    "3 propostas homologadas pelo DPO e Jurídico e ativas no motor cognitivo IaKyttoCasanova.",
+    "3 propostas homologadas pelo DPO e Jurídico e ativas no motor cognitivo IaKyttoGuimarães.",
   );
 
   const carregarDados = useCallback(async () => {
@@ -409,7 +409,7 @@ export function GovernancaIaConhecimentoLgpd() {
         body: JSON.stringify({
           status: novoStatus,
           parecerDpo: parecer,
-          deliberadoPor: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
+          deliberadoPor: "DPO Guimarães Construtora & Engenharia (privacidade@guimaraes.com.br)",
         }),
       });
       const data = await res.json();
@@ -434,7 +434,7 @@ export function GovernancaIaConhecimentoLgpd() {
       const res = await fetch("/api/auditoria/webhooks-ia/aprovar-todas", {
         method: "POST",
         headers: headersAuth,
-        body: JSON.stringify({ aprovadorNome: "DPO e Jurídico Casa Nova (Homologação Oficial)" }),
+        body: JSON.stringify({ aprovadorNome: "DPO e Jurídico Guimarães Construtora (Homologação Oficial)" }),
       });
       if (res.ok) {
         const d = await res.json();
@@ -529,7 +529,7 @@ export function GovernancaIaConhecimentoLgpd() {
             gap: "6px",
           }}
         >
-          <ShieldCheck size={16} /> Aprendizado Casito & Homologação DPO ({propostasDpo.length})
+          <ShieldCheck size={16} /> Aprendizado Guimaraes & Homologação DPO ({propostasDpo.length})
         </button>
         <button
           type="button"
@@ -989,7 +989,7 @@ export function GovernancaIaConhecimentoLgpd() {
         </div>
       )}
 
-      {/* ABA 2.5: Aprendizado Casito & Homologação DPO/Jurídico */}
+      {/* ABA 2.5: Aprendizado Guimaraes & Homologação DPO/Jurídico */}
       {abaAtiva === "aprendizado_dpo" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
@@ -1009,7 +1009,7 @@ export function GovernancaIaConhecimentoLgpd() {
               <div style={{ fontSize: "14px", fontWeight: "bold", color: "#065f46" }}>
                 Status de Governança:{" "}
                 {propostasDpo.length > 0
-                  ? `HOMOLOGAÇÃO DPO ATIVA (${propostasDpo.length} Regras no Motor Casito)`
+                  ? `HOMOLOGAÇÃO DPO ATIVA (${propostasDpo.length} Regras no Motor Guimaraes)`
                   : "EM CONFORMIDADE"}
               </div>
               <div style={{ fontSize: "12px", color: "#047857", marginTop: "4px" }}>{feedbackDpo}</div>
@@ -1069,7 +1069,7 @@ export function GovernancaIaConhecimentoLgpd() {
                       borderRadius: "4px",
                     }}
                   >
-                    ATIVO NO MOTOR CASITO ✓
+                    ATIVO NO MOTOR GUIMARAES ✓
                   </span>
                 </div>
 

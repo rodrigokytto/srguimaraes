@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from atualizar_mercado import FalhaColeta, SemRedirecionamento, requisitar_json, rodar
 
-BASE = "https://nossacasa.kytto.com.br"
+BASE = "https://nossaguimaraes.kytto.com.br"
 
 
 class ColetaGerenciadaTest(unittest.TestCase):
@@ -31,7 +31,7 @@ class ColetaGerenciadaTest(unittest.TestCase):
         self.assertEqual(rede.call_args.args, (BASE + "/mercado/coletar/acervo", "credencial-ficticia", "POST"))
 
     def test_destinos_e_identificadores_nao_autorizados_sao_recusados(self):
-        for base in ["http://nossacasa.kytto.com.br", "https://example.com", BASE + "?token=x", "https://u:p@nossacasa.kytto.com.br"]:
+        for base in ["http://nossaguimaraes.kytto.com.br", "https://example.com", BASE + "?token=x", "https://u:p@nossaguimaraes.kytto.com.br"]:
             with self.subTest(base=base), self.assertRaises(FalhaColeta):
                 rodar(base, "acervo", "")
         for fonte in ["../acervo", "acervo?x=y", "", "acervo/rotina"]:

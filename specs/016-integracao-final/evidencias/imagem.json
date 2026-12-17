@@ -2,9 +2,9 @@
   "results": {
     "images": [
       {
-        "artifactRegistryPackage": "projects/avd-uisa-sistema-vision/locations/us-central1/repositories/imob-facil/packages/casanova-producao/versions/sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
+        "artifactRegistryPackage": "projects/avd-uisa-sistema-vision/locations/us-central1/repositories/imob-facil/packages/guimaraes-producao/versions/sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
         "digest": "sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
-        "name": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao:portal-246e4d9621d8",
+        "name": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao:portal-246e4d9621d8",
         "pushTiming": {
           "endTime": "2026-10-22T23:28:34.497384364Z",
           "startTime": "2026-10-22T23:28:24.035457405Z"

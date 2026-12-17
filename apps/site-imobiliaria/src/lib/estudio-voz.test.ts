@@ -27,11 +27,11 @@ describe("geração de locução neural e vozes feminina e masculina", () => {
       (globalThis as unknown as { window: { AudioContext: unknown } }).window = { AudioContext: MockAudioContext };
     }
 
-    const blobMasc = await sintetizarLocucaoNavegador("Casa Nova Imóveis Tangará da Serra", "masculino");
+    const blobMasc = await sintetizarLocucaoNavegador("Guimarães Construtora Tangará da Serra", "masculino");
     expect(blobMasc.type).toBe("audio/wav");
     expect(blobMasc.size).toBeGreaterThan(1000);
 
-    const blobFem = await sintetizarLocucaoNavegador("Casa Nova Imóveis Tangará da Serra", "feminino");
+    const blobFem = await sintetizarLocucaoNavegador("Guimarães Construtora Tangará da Serra", "feminino");
     expect(blobFem.type).toBe("audio/wav");
     expect(blobFem.size).toBeGreaterThan(1000);
   });

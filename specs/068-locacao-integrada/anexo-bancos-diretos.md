@@ -1,7 +1,7 @@
 # Revisão do escopo pelo anexo — 02/11/2026
 
 ## Estado verificável
-Fonte de locação: eba2da23, PR108; implementada e testada localmente, publicação ainda sem recibo neste chat. Fiscal180/PR99 permanece separado. Não declarar qualquer dessas parcelas em produção sem recibo. Domínio em uso: nossacasa.kytto.com.br; anexo cita casanova.kytto.com.br, sem autorizar mudança de domínio.
+Fonte de locação: eba2da23, PR108; implementada e testada localmente, publicação ainda sem recibo neste chat. Fiscal180/PR99 permanece separado. Não declarar qualquer dessas parcelas em produção sem recibo. Domínio em uso: nossaguimaraes.kytto.com.br; anexo cita guimaraes.kytto.com.br, sem autorizar mudança de domínio.
 
 ## Decisões novas
 Banco é o único parceiro financeiro desta jornada: Sicredi/Sicoob primeiro, BB/Inter depois; CNAB por leiaute/versionamento homologado de cada banco. Não reutilizar gateways legados como solução para o novo requisito. Não desligar serviços legados sem plano de transição. Assinatura própria, sem contratação de plataforma externa. IA fora do caminho financeiro e apenas GCP, com custo registrado e revisão das extrações.

@@ -67,7 +67,7 @@ import {
   extrairRequisicaoPorVozOuTextoIa,
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
-  obterCurvaSObrasCasaNova,
+  obterCurvaSObrasGuimaraes,
 } from "./dossie-executivo-compras.ts";
 import {
   ItemEstoqueSchema,
@@ -471,7 +471,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     repo: config.repositorio,
     empresa,
     agora: config.agora,
-    origem: "https://nossacasa.kytto.com.br",
+    origem: "https://nossaguimaraes.kytto.com.br",
     ...config.portalFornecedores,
   });
   const comparacaoVersoes = criarComparacaoVersoes({
@@ -2051,8 +2051,8 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(
           z.object({
             tipo: z.string(),
-            origem: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes"]),
-            destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
+            origem: z.enum(["nossaguimaraes_construtora", "nossagente_rh", "ultra_operacoes"]),
+            destino: z.enum(["nossaguimaraes_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
             aggregateId: z.string().optional(),
             payload: z.record(z.string(), z.unknown()),
           }),
@@ -2116,7 +2116,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           ServicoSincronizacaoEventosInternos.configurar(config.repositorio, ctx.eventos);
           return ServicoSincronizacaoEventosInternos.despacharEvento(ctx.tenantId, {
             tipo: "ultra.estoque.transferencia_solicitada",
-            origem: "nossacasa_construtora",
+            origem: "nossaguimaraes_construtora",
             destino: "ultra_operacoes",
             aggregateId: input.sku,
             payload: {
@@ -2463,7 +2463,7 @@ Gere um parecer executivo de alto nível profissional contendo:
       extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
         .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
-      obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
+      obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasGuimaraes()),
       gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
         .input(z.custom<DadosDossieExecutivo>())
         .mutation(({ input }) => ({
@@ -2749,7 +2749,7 @@ Gere um parecer executivo de alto nível profissional contendo:
     extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
       .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
       .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
-    obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
+    obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasGuimaraes()),
     gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
       .input(z.custom<DadosDossieExecutivo>())
       .mutation(({ input }) => ({
@@ -2780,7 +2780,7 @@ Gere um parecer executivo de alto nível profissional contendo:
         .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
     }),
     dossie: router({
-      obterCurvaS: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
+      obterCurvaS: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasGuimaraes()),
       extrairVoz: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
         .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
@@ -3893,7 +3893,7 @@ export {
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
   type ObraCurvaSResumo,
-  obterCurvaSObrasCasaNova,
+  obterCurvaSObrasGuimaraes,
   type RequisicaoExtraidaIa,
 } from "./dossie-executivo-compras.ts";
 export * from "./edificios-verticais.ts";

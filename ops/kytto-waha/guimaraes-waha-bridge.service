@@ -1,0 +1,17 @@
+[Unit]
+Description=Ponte Privada de Controle WAHA Guimarães (guimaraes.kytto.com.br)
+Requires=guimaraes-waha.service
+After=guimaraes-waha.service network.target
+
+[Service]
+Type=simple
+User=guimaraes-waha
+WorkingDirectory=/opt/guimaraes-waha
+EnvironmentFile=/opt/guimaraes-waha/.env
+ExecStart=/usr/bin/python3 /opt/guimaraes-waha/control-bridge.py
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

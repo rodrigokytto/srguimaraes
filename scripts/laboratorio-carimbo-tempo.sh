@@ -27,12 +27,12 @@ cli() {
 }
 
 cli req -x509 -newkey rsa:2048 -nodes -days 2 -sha256 \
-  -subj '/CN=Casa Nova - raiz efemera de laboratorio' \
+  -subj '/CN=Guimarães - raiz efemera de laboratorio' \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout raiz.key -out raiz.pem
 
 cli req -new -newkey rsa:2048 -nodes -sha256 \
-  -subj '/CN=Casa Nova - carimbo de laboratorio' -keyout tsa.key -out tsa.csr
+  -subj '/CN=Guimarães - carimbo de laboratorio' -keyout tsa.key -out tsa.csr
 
 cat > tsa.ext <<'EXT'
 basicConstraints=critical,CA:FALSE
@@ -59,7 +59,7 @@ ess_cert_id_alg = sha256
 ess_cert_id_chain = no
 CONF
 
-printf 'Documento fictício da Casa Nova para ensaio de carimbo do tempo.\n' > documento.txt
+printf 'Documento fictício da Guimarães para ensaio de carimbo do tempo.\n' > documento.txt
 cli ts -query -data documento.txt -sha256 -tspolicy "$politica" -cert -out consulta.tsq
 cli ts -reply -config tsa.cnf -queryfile consulta.tsq -out resposta.tsr
 cli ts -verify -in resposta.tsr -queryfile consulta.tsq -CAfile raiz.pem > verificacao.txt

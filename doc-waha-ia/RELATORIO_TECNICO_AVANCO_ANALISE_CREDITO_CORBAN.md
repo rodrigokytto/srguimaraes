@@ -1,15 +1,15 @@
 # Relatório Técnico: Avanço na Análise de Crédito Imobiliário e Esteira Corban Multi-Bancos
 
-**Plataforma Kytto · Casa Nova Imóveis & Construtora (CRECI J 6949)**  
+**Plataforma Kytto · Guimarães Imóveis & Construtora (CRECI J 6949)**  
 **Data:** 17 de Novembro de 2026  
-**Ambiente:** Produção (`casanova.kytto.com.br`)  
+**Ambiente:** Produção (`guimaraes.kytto.com.br`)  
 **Autor:** Engenharia de Crédito, Risco & Inteligência Artificial  
 
 ---
 
 ## 1. Sumário Executivo
 
-O presente documento relata a implantação e homologação do avanço da esteira de **Análise de Crédito Imobiliário** na plataforma Kytto / Casa Nova Imóveis & Construtora. A iniciativa unifica o motor de risco de crédito imobiliário baseado nos **5 Cs do Crédito** (Caráter, Capacidade, Capital, Colateral e Condições), a esteira de Correspondente Bancário Multi-Bancos (**Caixa Aqui/SIOPI, Banco do Brasil, Santander, Itaú, Bradesco, Sicoob, Sicredi e Banco Inter**), o fluxo bidirecional entre o **Dossiê Consulta CPF 360** e a **Mesa Corban**, e o atendimento conversacional inteligente do **Casito IA no WhatsApp** com simulação financeira instantânea (SAC decrescente vs. PRICE fixa e limite prudencial CMN de 30%).
+O presente documento relata a implantação e homologação do avanço da esteira de **Análise de Crédito Imobiliário** na plataforma Kytto / Guimarães Imóveis & Construtora. A iniciativa unifica o motor de risco de crédito imobiliário baseado nos **5 Cs do Crédito** (Caráter, Capacidade, Capital, Colateral e Condições), a esteira de Correspondente Bancário Multi-Bancos (**Caixa Aqui/SIOPI, Banco do Brasil, Santander, Itaú, Bradesco, Sicoob, Sicredi e Banco Inter**), o fluxo bidirecional entre o **Dossiê Consulta CPF 360** e a **Mesa Corban**, e o atendimento conversacional inteligente do **Guimaraes IA no WhatsApp** com simulação financeira instantânea (SAC decrescente vs. PRICE fixa e limite prudencial CMN de 30%).
 
 Todo o desenvolvimento foi executado sob estrito isolamento de tenant, sem impacto regressivo nos módulos já em produção, com 100% dos testes unitários e builds aprovados.
 
@@ -57,7 +57,7 @@ Cada parecer emitido pelo motor calcula um **Hash SHA-256** irretratável conten
 
 ### 3.1 Fluxo de Transmissão Autenticado
 
-A partir do painel do **Dossiê Consulta CPF 360** (`apps/site-imobiliaria/src/plataforma/ConsultaCpfPage.tsx`), o corretor ou operador da Casa Nova pode encaminhar o proponente diretamente para a Mesa de Crédito via botão *Encaminhar para Mesa Corban*.
+A partir do painel do **Dossiê Consulta CPF 360** (`apps/site-imobiliaria/src/plataforma/ConsultaCpfPage.tsx`), o corretor ou operador da Guimarães pode encaminhar o proponente diretamente para a Mesa de Crédito via botão *Encaminhar para Mesa Corban*.
 
 1. **Chamada de API:** Executa `POST /api/gestao-portal/encaminhar-mesa-credito` via `requisicao` com token de painel autenticado (`Authorization: Bearer`).
 2. **Gravação Persistente:** O backend (`apps/api/src/portal.ts`) invoca `corbanSalvar` no repositório soberano e roda automaticamente a avaliação dos 5 Cs.
@@ -75,9 +75,9 @@ No painel da esteira (`apps/site-imobiliaria/src/plataforma/CorbanEsteira.tsx`),
 
 ---
 
-## 4. O Cérebro do Casito IA no WhatsApp com Simulação Instantânea
+## 4. O Cérebro do Guimaraes IA no WhatsApp com Simulação Instantânea
 
-No módulo conversacional (`packages/mod-canais/src/casito-brain-orchestrator.ts`), o Casito IA foi equipado com capacidade cognitiva de detecção de renda informada pelo lead durante a conversa no WhatsApp:
+No módulo conversacional (`packages/mod-canais/src/guimaraes-brain-orchestrator.ts`), o Guimaraes IA foi equipado com capacidade cognitiva de detecção de renda informada pelo lead durante a conversa no WhatsApp:
 
 1. **Reconhecimento de Renda:** Identifica menções como *"minha renda é 30 mil"*, *"ganho 8500 por mês"*, extraindo o valor monetário.
 2. **Cálculo da Regra dos 30% (CMN):** Estipula a parcela máxima admitida e calcula o poder de compra imobiliário com base na tabela de amortização.
@@ -116,7 +116,7 @@ Para garantir que o operador nunca encontre uma esteira vazia, foram homologadas
 Todas as suítes de teste de unidade e regressão foram executadas com sucesso absoluto:
 
 - **`@plataforma/mod-credito`:** **78/78 testes aprovados** (13 arquivos de teste), cobrindo boletos Febraban, esteira Corban, Serpro, PEP/Sanções, cálculos de amortização e o novo motor dos 5 Cs.
-- **`@plataforma/mod-canais`:** **68/68 testes aprovados** (6 arquivos de teste), cobrindo WAHA, WhatsApp Meta Cloud API, detecção de OCR em CNH, auditoria contratual e simulação de crédito por renda familiar no Casito IA.
+- **`@plataforma/mod-canais`:** **68/68 testes aprovados** (6 arquivos de teste), cobrindo WAHA, WhatsApp Meta Cloud API, detecção de OCR em CNH, auditoria contratual e simulação de crédito por renda familiar no Guimaraes IA.
 - **`@plataforma/api` (`src/portal.test.ts`):** **24/24 testes aprovados**, validando a integridade das rotas `/encaminhar-mesa-credito`, `/corban/avaliar-5cs`, isolamento de sessão e integridade de produção.
 - **Build de Produção:**
   - `@plataforma/site-imobiliaria`: Build Vite compilado com sucesso (2434 módulos).
@@ -126,4 +126,4 @@ Todas as suítes de teste de unidade e regressão foram executadas com sucesso a
 
 ## 7. Conclusão
 
-A plataforma Kytto / Casa Nova Imóveis passa a contar com um ecossistema completo e auditável de concessão de crédito imobiliário, integrando desde o primeiro contato do cliente via WhatsApp até a análise de risco avançada da Mesa de Crédito Multi-Bancos, respeitando a legislação bancária brasileira e proporcionando atendimento célere, seguro e de alto nível em Tangará da Serra e região.
+A plataforma Kytto / Guimarães Imóveis passa a contar com um ecossistema completo e auditável de concessão de crédito imobiliário, integrando desde o primeiro contato do cliente via WhatsApp até a análise de risco avançada da Mesa de Crédito Multi-Bancos, respeitando a legislação bancária brasileira e proporcionando atendimento célere, seguro e de alto nível em Tangará da Serra e região.

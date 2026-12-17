@@ -240,8 +240,9 @@ export function GuiaRequisitosIntegracoes() {
               <CheckCircle2 size={16} color="#16a34a" /> 1. VRSync (ZAP Imóveis, Viva Real e OLX)
             </h3>
             <p style={{ margin: "0 0 0.6rem", fontSize: "0.85rem", color: "#475569" }}>
-              <strong>O que a plataforma já faz:</strong> A Casa Nova já gera o feed XML oficial compatível com a
-              especificação VRSync (fotos de alta resolução, endereço georreferenciado, metragem, tipologias e valores).
+              <strong>O que a plataforma já faz:</strong> A Guimarães Construtora já gera o feed XML oficial compatível
+              com a especificação VRSync (fotos de alta resolução, endereço georreferenciado, metragem, tipologias e
+              valores).
             </p>
             <div style={{ background: "#ffffff", padding: "0.8rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
               <strong style={{ fontSize: "0.82rem", color: "#0f172a" }}>
@@ -524,8 +525,8 @@ export function GuiaRequisitosIntegracoes() {
                 <li>Plano corporativo contratado na plataforma Clicksign ou ZapSign.</li>
                 <li>Gerar a Chave de API (Access Token) nas configurações da conta da integradora.</li>
                 <li>
-                  Cadastrar o webhook da Casa Nova para receber o retorno dos signatários (visualizou, assinou, recusou)
-                  e arquivar o documento com o carimbo de tempo.
+                  Cadastrar o webhook da Guimarães Construtora para receber o retorno dos signatários (visualizou,
+                  assinou, recusou) e arquivar o documento com o carimbo de tempo.
                 </li>
               </ul>
             </div>

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("grafo: alerta vermelho tem evidência e perde urgência quando vence", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript(

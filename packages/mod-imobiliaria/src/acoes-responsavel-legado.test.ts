@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 
@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 describe("ações comerciais da imobiliária com responsável antigo", () => {
   it("troca responsável que não é id de usuário por null e mantém o id válido", async () => {
-    const site = siteCasaNova();
+    const site = siteGuimaraes();
     const repo = new RepositorioMemoria({ sites: [site], imoveis: imoveisDemonstracao(agora) });
     const imob = criarModuloImobiliaria({ repositorio: repo, agora: () => agora });
     const base = {

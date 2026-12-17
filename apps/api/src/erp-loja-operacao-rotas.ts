@@ -38,9 +38,9 @@ const idSchema = z.string().uuid("Identificador inválido.");
 
 type SiteResolvido = { tenantId: string; empresaId: string; marca: { nome: string } };
 
-// Alias comercial histórico da Casa Nova; não é um alias genérico para a empresa da sessão.
+// Alias comercial histórico da Guimarães; não é um alias genérico para a empresa da sessão.
 const SITE_ALIAS_RESOLVE = "resolve";
-const SITE_CANONICO_RESOLVE = "casanova";
+const SITE_CANONICO_RESOLVE = "guimaraes";
 
 export interface ConfigErpLojaOperacaoRotas {
   repositorio: RepositorioRegistros;
@@ -138,7 +138,7 @@ export async function registrarErpLojaOperacao(app: FastifyInstance, config: Con
         );
       let siteSelecionado = siteAutenticado;
       if (solicitado && normalizarSelecaoEmpresa(siteAutenticado.empresaId) !== solicitado) {
-        // `resolve` só é aceito quando o resolvedor comprova que é a Casa Nova autenticada.
+        // `resolve` só é aceito quando o resolvedor comprova que é a Guimarães autenticada.
         const chaveResolucao = solicitado === SITE_ALIAS_RESOLVE ? SITE_CANONICO_RESOLVE : solicitado;
         const resolvido = await config.resolverSite(chaveResolucao);
         if (!resolvido || !mesmoContexto(resolvido, siteAutenticado))

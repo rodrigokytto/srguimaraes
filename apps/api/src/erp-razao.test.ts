@@ -13,7 +13,7 @@ async function montar(opcoes: { empresasDoGrupo?: (tenant: string) => Promise<st
     repositorio,
     empresasDoGrupo: opcoes.empresasDoGrupo,
     resolverSite: async (chave) =>
-      chave === "casanova"
+      chave === "guimaraes"
         ? { tenantId: TENANT, empresaId: "emp-a" }
         : chave === "outra"
           ? { tenantId: TENANT, empresaId: "emp-b" }
@@ -24,23 +24,23 @@ async function montar(opcoes: { empresasDoGrupo?: (tenant: string) => Promise<st
           tenantId: TENANT,
           usuarioId: "u-fin",
           permissoes: ["portal.financeiro"],
-          site: "casanova",
+          site: "guimaraes",
           expiraEm: 0,
         };
       if (cab === "Bearer outra")
         return { tenantId: TENANT, usuarioId: "u-b", permissoes: ["*"], site: "outra", expiraEm: 0 };
       if (cab === "Bearer leitor")
-        return { tenantId: TENANT, usuarioId: "u-l", permissoes: ["financeiro.ler"], site: "casanova", expiraEm: 0 };
+        return { tenantId: TENANT, usuarioId: "u-l", permissoes: ["financeiro.ler"], site: "guimaraes", expiraEm: 0 };
       if (cab === "Bearer admin")
         return {
           tenantId: TENANT,
           usuarioId: "u-adm",
           permissoes: ["financeiro.admin"],
-          site: "casanova",
+          site: "guimaraes",
           expiraEm: 0,
         };
       if (cab === "Bearer sem")
-        return { tenantId: TENANT, usuarioId: "u-s", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 };
+        return { tenantId: TENANT, usuarioId: "u-s", permissoes: ["imoveis.ver"], site: "guimaraes", expiraEm: 0 };
       return null;
     },
     agora: () => new Date("2026-11-19T15:00:00Z"),

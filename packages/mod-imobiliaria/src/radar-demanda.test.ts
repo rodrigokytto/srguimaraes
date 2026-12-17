@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import { radarDemanda } from "./radar-demanda.ts";
 import type { Lead } from "./tipos.ts";
 
 const agora = new Date("2026-10-26T12:00:00Z");
-const site = siteCasaNova();
+const site = siteGuimaraes();
 function busca(
   id: string,
   dias = 1,

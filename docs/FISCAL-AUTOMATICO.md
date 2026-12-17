@@ -46,7 +46,7 @@ Aplicar a nova migration de pessoas junto às migrations já existentes. O servi
 
 ## Agendamento e recuperação
 
-O agendamento existente de `POST /agentes/rodar` pode executar a rodada fiscal quando a variável fiscal está habilitada. Também existe `POST /fiscal/rodar` com o mesmo autenticador e corpo `{ "site": "casanova" }`, para uma cadência independente. Recomenda-se avaliar uma rodada a cada poucos minutos conforme volume e limites dos provedores. O deploy/infraestrutura não foram alterados.
+O agendamento existente de `POST /agentes/rodar` pode executar a rodada fiscal quando a variável fiscal está habilitada. Também existe `POST /fiscal/rodar` com o mesmo autenticador e corpo `{ "site": "guimaraes" }`, para uma cadência independente. Recomenda-se avaliar uma rodada a cada poucos minutos conforme volume e limites dos provedores. O deploy/infraestrutura não foram alterados.
 
 Cada rodada cria até 30 documentos de origem financeira, consulta até 10 notas pendentes por grupo e processa até 10 entregas. Novas rodadas concluem o restante. Não há daemon dependente da memória do processo; a execução externa chama a rota e os checkpoints ficam no banco.
 

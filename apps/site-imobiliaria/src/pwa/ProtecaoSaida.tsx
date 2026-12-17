@@ -29,10 +29,10 @@ export function GuardiaoEdicoes() {
         e.returnValue = "";
       }
     };
-    window.addEventListener("casanova-antes-sair", sair);
+    window.addEventListener("guimaraes-antes-sair", sair);
     window.addEventListener("beforeunload", recarregar);
     return () => {
-      window.removeEventListener("casanova-antes-sair", sair);
+      window.removeEventListener("guimaraes-antes-sair", sair);
       window.removeEventListener("beforeunload", recarregar);
     };
   }, []);

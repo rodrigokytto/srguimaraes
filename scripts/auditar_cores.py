@@ -8,8 +8,8 @@ patterns = {
     'emerald_dark': re.compile(r'#065f46', re.I),
     'emerald_med': re.compile(r'#047857', re.I),
     'emerald_light': re.compile(r'#059669', re.I),
-    'casanova_green': re.compile(r'#0e6b57', re.I),
-    'casanova_green_dark': re.compile(r'#0a4f40', re.I),
+    'guimaraes_green': re.compile(r'#0e6b57', re.I),
+    'guimaraes_green_dark': re.compile(r'#0a4f40', re.I),
 }
 
 counts = {}

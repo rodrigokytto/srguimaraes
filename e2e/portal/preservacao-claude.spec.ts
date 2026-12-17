@@ -14,7 +14,7 @@ test("preserva radar de leilões, avaliação pública e portal da entrega paral
     expect(modulos).toContain("credito");
   }
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   await page.addInitScript(

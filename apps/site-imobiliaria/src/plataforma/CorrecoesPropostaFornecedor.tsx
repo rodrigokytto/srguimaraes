@@ -166,7 +166,7 @@ export function CorrecoesPropostaFornecedor({
       )}
       <form onSubmit={filtrar} aria-label="Filtros do histórico">
         <fieldset disabled={ocupado}>
-          <legend>Filtrar histórico da Casa Nova</legend>
+          <legend>Filtrar histórico da Guimarães Construtora</legend>
           <p>Datas no horário de Tangará da Serra. Os filtros não removem versões nem anexos.</p>
           <label>
             Data inicial

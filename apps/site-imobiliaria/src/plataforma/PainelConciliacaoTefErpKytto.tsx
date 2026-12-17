@@ -616,7 +616,7 @@ export default function PainelConciliacaoTefErpKytto({
             <div
               style={{ textAlign: "center", borderBottom: "1px dashed #94a3b8", paddingBottom: 10, marginBottom: 10 }}
             >
-              <strong style={{ fontSize: 14 }}>GRUPO CASA NOVA IMOVEIS E SERVICOS</strong>
+              <strong style={{ fontSize: 14 }}>GRUPO GUIMARÃES IMOVEIS E SERVICOS</strong>
               <div style={{ fontSize: 11 }}>CNPJ: 08.058.100/0001-81</div>
               <div style={{ fontSize: 11 }}>TANGARA DA SERRA - MT</div>
               <div style={{ fontSize: 11, marginTop: 4 }}>COMPROVANTE TEF - VIA CLIENTE</div>

@@ -38,7 +38,7 @@ async function validarPerfilBuscaProducao() {
   });
 
   const targetUrl =
-    "https://casanova.kytto.com.br/plataforma/cliente-360/e9ea57a7-35dc-41e6-b300-53e8f23ca9d4?aba=busca";
+    "https://guimaraes.kytto.com.br/plataforma/cliente-360/e9ea57a7-35dc-41e6-b300-53e8f23ca9d4?aba=busca";
   console.log(`1. Acessando ${targetUrl} ...`);
   await page.goto(targetUrl, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);

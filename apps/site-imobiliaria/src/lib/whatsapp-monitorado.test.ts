@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gerarRotaConversaMonitorada } from "./whatsapp-monitorado";
 
-describe("Integração WhatsApp Monitorado Casa Nova", () => {
+describe("Integração WhatsApp Monitorado Guimarães Construtora", () => {
   it("deve gerar rota padrão para /plataforma/atendimento com aba caixa e novo atendimento", () => {
     const rota = gerarRotaConversaMonitorada({
       telefone: "(65) 99987-1234",

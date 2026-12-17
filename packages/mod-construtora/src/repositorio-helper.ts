@@ -4,7 +4,7 @@ import type { TransacaoRegistros } from "@plataforma/db";
 const PADRAO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Converte identificadores textuais legados de tenant (ex.: "tenant-casanova") em UUID determinístico
+ * Converte identificadores textuais legados de tenant (ex.: "tenant-guimaraes") em UUID determinístico
  * para armazenamento em RepositorioRegistros (RegistrosMemoria / RegistrosPostgres), preservando falha
  * quando o tenant está vazio.
  */

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 
-const url = "https://casanova-antivirus-exemplo-uc.a.run.app";
+const url = "https://guimaraes-antivirus-exemplo-uc.a.run.app";
 const documento = new TextEncoder().encode("%PDF-1.4 documento fictício");
 const sha256 = createHash("sha256").update(documento).digest("hex");
 const dados = { motor: "clamav", sha256, situacao: "limpo" };
@@ -63,7 +63,7 @@ describe("antivírus privado", () => {
   it("rejeita origens não autorizadas e descarta identidade recusada", async () => {
     for (const destino of [
       "https://outro.run.app",
-      "https://casanova-antivirus-exemplo.run.app.evil.test",
+      "https://guimaraes-antivirus-exemplo.run.app.evil.test",
       `${url}:8443`,
       `${url}?redirecionar=1`,
     ]) {

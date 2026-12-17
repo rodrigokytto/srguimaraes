@@ -4,7 +4,7 @@
 **Data da Varredura:** 26/11/2026 12:03
 **Total de Oportunidades Qualificadas Identificadas:** 493
 
-O Sentinela cruza os anúncios do mercado concorrente com a mediana histórica e o desvio padrão de cada bairro. Foram selecionados imóveis com preço por metro quadrado **pelo menos 18% abaixo da mediana local**, representando grande potencial para investidores ou clientes da carteira Casa Nova.
+O Sentinela cruza os anúncios do mercado concorrente com a mediana histórica e o desvio padrão de cada bairro. Foram selecionados imóveis com preço por metro quadrado **pelo menos 18% abaixo da mediana local**, representando grande potencial para investidores ou clientes da carteira Guimarães.
 
 ### 1. Top 15 Oportunidades com Maior Deságio e Score de Investimento
 

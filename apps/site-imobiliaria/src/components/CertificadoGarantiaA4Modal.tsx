@@ -149,11 +149,11 @@ export default function CertificadoGarantiaA4Modal({
                   RESOLVE
                 </span>
                 <span style={{ fontSize: "18px", fontWeight: 800, color: "#091e3a" }}>
-                  CASA NOVA · MARIDO DE ALUGUEL & REFORMAS
+                  GUIMARÃES · MARIDO DE ALUGUEL & REFORMAS
                 </span>
               </div>
               <p style={{ margin: "2px 0", fontSize: "11px", color: "#475569" }}>
-                Resolve Casa Nova Manutenções e Obras Ltda · CNPJ: 48.910.234/0001-88
+                Resolve Guimarães Manutenções e Obras Ltda · CNPJ: 48.910.234/0001-88
               </p>
               <p style={{ margin: "2px 0", fontSize: "11px", color: "#475569" }}>
                 Av. Brasil, 1420 - Centro · Tangará da Serra - MT · CEP 78300-000
@@ -314,7 +314,7 @@ export default function CertificadoGarantiaA4Modal({
               3. Termo Formal de Garantia Legal (90 Dias - Art. 26, Lei 8.078/1990)
             </div>
             <p style={{ margin: 0, textAlign: "justify" }}>
-              A <strong>Resolve Casa Nova</strong> garante os serviços de mão de obra e eventuais peças aplicadas pelo
+              A <strong>Resolve Guimarães</strong> garante os serviços de mão de obra e eventuais peças aplicadas pelo
               prazo de <strong>90 (noventa) dias corridos</strong>, com vigência até <strong>{validadeGarantia}</strong>
               . A garantia cobre reparos decorrentes de defeitos de instalação ou execução. Excluem-se da garantia danos
               por mau uso, sobretensão elétrica extrema da concessionária ou intervenções de terceiros não autorizados.

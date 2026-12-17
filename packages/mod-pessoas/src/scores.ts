@@ -482,7 +482,7 @@ const EMPRESA_PADRAO_POR_TIPO: Record<TipoEmpresa, EmpresaConhecida> = {
   imobiliaria: {
     empresaId: "00000000-0000-4000-8360-000000000001",
     empresaTipo: "imobiliaria",
-    empresaNome: "Casa Nova Imóveis",
+    empresaNome: "Guimarães Imóveis",
   },
   otica: {
     empresaId: "00000000-0000-4000-8360-000000000002",
@@ -502,7 +502,7 @@ const EMPRESA_PADRAO_POR_TIPO: Record<TipoEmpresa, EmpresaConhecida> = {
 };
 
 /**
- * Avalia se uma pessoa pode receber prospecção ativa (cadência Casito ou abordagem comercial)
+ * Avalia se uma pessoa pode receber prospecção ativa (cadência Guimaraes ou abordagem comercial)
  * por uma empresa do grupo (padrão: imobiliária), validando:
  * 1) Consentimento específico (`marketing_proprio` se cliente da própria empresa, ou `compartilhamento_grupo` se oferta cruzada);
  * 2) Ausência de recusa/revogação de `atendimento`;

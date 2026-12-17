@@ -1,6 +1,6 @@
 ## O que muda
 
-Este PR faz o Estúdio de vídeos gerar filmes **fiéis ao projeto enviado**. Ele também traz o render "estudio-cinema", que produz os vídeos no padrão visual da Casa Nova a partir do próprio SketchUp.
+Este PR faz o Estúdio de vídeos gerar filmes **fiéis ao projeto enviado**. Ele também traz o render "estudio-cinema", que produz os vídeos no padrão visual da Guimarães a partir do próprio SketchUp.
 
 ### Plataforma (API e site)
 
@@ -33,7 +33,7 @@ Voz pt-BR com uso comercial liberado: Kokoro-82M (Apache-2.0). Efeitos 2.5D a pa
 
 `bash infra/gcp/producao/publicar-estudio-cinema.sh tudo`
 
-O script roda as etapas `integrar`, `enviar`, `imagem`, `candidata`, `promover` e `cinema`. A candidata sobe sem tráfego e é testada antes. Antes de promover, faz backup do casanova-pg. Para voltar: `voltar <revisão>`.
+O script roda as etapas `integrar`, `enviar`, `imagem`, `candidata`, `promover` e `cinema`. A candidata sobe sem tráfego e é testada antes. Antes de promover, faz backup do guimaraes-pg. Para voltar: `voltar <revisão>`.
 
 **Sem migration:** o projeto do Estúdio é JSON em registros. Projetos antigos recebem `confirmados: []` ao salvar.
 

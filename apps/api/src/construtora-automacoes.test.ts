@@ -453,7 +453,7 @@ describe("trava de site: automações somente Guimarães", () => {
   it("habilita por padrão (guimaraes) e desliga em outros sites", () => {
     expect(automacoesConstrutoraHabilitadas({} as NodeJS.ProcessEnv)).toBe(true);
     expect(automacoesConstrutoraHabilitadas({ IMOB_SITE_PADRAO: "guimaraes" } as NodeJS.ProcessEnv)).toBe(true);
-    expect(automacoesConstrutoraHabilitadas({ IMOB_SITE_PADRAO: "casanova" } as NodeJS.ProcessEnv)).toBe(false);
+    expect(automacoesConstrutoraHabilitadas({ IMOB_SITE_PADRAO: "resolve" } as NodeJS.ProcessEnv)).toBe(false);
     expect(
       automacoesConstrutoraHabilitadas({
         IMOB_SITE_PADRAO: "gama",

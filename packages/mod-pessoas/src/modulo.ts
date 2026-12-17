@@ -491,7 +491,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           z.object({
             pessoaId: id,
             empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
-            canal: z.string().trim().min(2).max(60).default("whatsapp_casito"),
+            canal: z.string().trim().min(2).max(60).default("whatsapp_guimaraes"),
             resumo: z.string().trim().max(240).optional(),
           }),
         )
@@ -506,7 +506,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
               escopo: z.enum(["ouro", "todos_elegiveis"]).default("ouro"),
               tamanhoLote: z.number().int().min(1).max(25).default(25),
               empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
-              canal: z.string().trim().min(2).max(60).default("cadencia_casito"),
+              canal: z.string().trim().min(2).max(60).default("cadencia_guimaraes"),
               modo: z.enum(["simular", "executar"]).default("executar"),
               template: z
                 .enum(["qualificacao_ouro", "video_tour_1min", "agendamento_visita", "oferta_cruzada_grupo"])
@@ -516,7 +516,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
               escopo: "ouro",
               tamanhoLote: 25,
               empresaTipo: "imobiliaria",
-              canal: "cadencia_casito",
+              canal: "cadencia_guimaraes",
               modo: "executar",
               template: "qualificacao_ouro",
             }),

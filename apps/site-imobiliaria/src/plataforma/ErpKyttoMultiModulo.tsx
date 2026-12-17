@@ -185,7 +185,7 @@ const DADOS_EMPRESAS_FISCAL: Record<
   { nome: string; cnpj: string; im: string; ie: string; notificacao?: string }
 > = {
   todas: {
-    nome: "Holding Grupo CasaNossa (Consolidado)",
+    nome: "Holding Grupo Guimarães (Consolidado)",
     cnpj: "40.100.200/0001-30",
     im: "10020",
     ie: "ISENTO",
@@ -198,19 +198,19 @@ const DADOS_EMPRESAS_FISCAL: Record<
     notificacao: "231836 (PM Tangará da Serra)",
   },
   imobiliaria: {
-    nome: "CasaNossa Negócios Imobiliários",
+    nome: "Guimarães Negócios Imobiliários",
     cnpj: "44.921.840/0001-12",
     im: "12450",
     ie: "ISENTO",
   },
   construtora: {
-    nome: "CasaNova Construtora & Engenharia",
+    nome: "Guimaraes Construtora & Engenharia",
     cnpj: "48.112.903/0001-87",
     im: "18920",
     ie: "13.987.654-2",
   },
   resolve: {
-    nome: "Resolve Casa Nova (Assistência 360)",
+    nome: "Resolve Guimarães (Assistência 360)",
     cnpj: "51.340.778/0001-44",
     im: "24510",
     ie: "ISENTO",
@@ -489,7 +489,7 @@ export default function ErpKyttoMultiModulo() {
   const [_abertoFiscal, _setAbertoFiscal] = useState(areaUrl === "fiscal");
   const [_abertoGestao, _setAbertoGestao] = useState(false);
 
-  // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
+  // Sincronização em tempo real com as OSs criadas online na Loja Resolve Guimarães
   useEffect(() => {
     const sincronizarDoStorage = () => {
       setAssinaturasClub(carregarAssinaturasClub());
@@ -578,7 +578,7 @@ export default function ErpKyttoMultiModulo() {
   const [filtroStatusOs, setFiltroStatusOs] = useState<string>("todos");
   const [buscaOs, setBuscaOs] = useState<string>("");
 
-  // Base de Ordens de Serviço (Resolve Casa Nova - Marido de Aluguel & Obras 360)
+  // Base de Ordens de Serviço (Resolve Guimarães - Marido de Aluguel & Obras 360)
   const [, setAssinaturasClub] = useState<AssinaturaClub[]>([]);
   const [ordens, setOrdens] = useState<OrdemServico[]>([
     {
@@ -719,7 +719,7 @@ export default function ErpKyttoMultiModulo() {
       especialidade: "Pequenos Reparos, Fixações, Hidráulica Leve e Elétrica Básica",
       certificacoes: ["NR-10 Básico", "Direção Defensiva"],
       veiculo: "Moto Honda Titan 160 · Placa QBP-4412",
-      chavePix: "lucas.silveira@casanova.com.br",
+      chavePix: "lucas.silveira@guimaraes.com.br",
       tipoChave: "E-mail",
       comissao: 35,
       avaliacao: 4.95,
@@ -849,7 +849,7 @@ export default function ErpKyttoMultiModulo() {
       telefone: novoFuncTelefone,
       cargo: novoFuncCargo,
       especialidade: "Especialista em atendimento residencial e comercial",
-      certificacoes: ["Treinamento Padrão Resolve Casa Nova"],
+      certificacoes: ["Treinamento Padrão Resolve Guimarães"],
       veiculo: novoFuncVeiculo || "Veículo Próprio",
       chavePix: novoFuncChavePix || novoFuncTelefone,
       tipoChave: "Telefone",
@@ -1322,7 +1322,7 @@ export default function ErpKyttoMultiModulo() {
               "Serviço executado e homologado em conformidade com as normas ABNT NBR 5626 e NBR 7198. Estanqueidade testada a 40 MCA sem vazamentos.",
             materiaisUtilizados: ["Kit Pressurizador Inox", "Flexíveis Malha Aço", "Veda Rosca Alta Densidade"],
             garantiaDias: 90,
-            garantiaValidade: "90 dias (Garantia Legal + Cobertura Total Resolve Casa Nova)",
+            garantiaValidade: "90 dias (Garantia Legal + Cobertura Total Resolve Guimarães)",
             assinaturaTecnico: "Carlos Eduardo · CREA/CFT-MT Homologado",
           },
         };
@@ -1936,7 +1936,7 @@ export default function ErpKyttoMultiModulo() {
                 >
                   {isGuimaraes
                     ? "Guimarães Construtora · ERP de Engenharia, Financeiro & Suprimentos"
-                    : "Casa Nova · Resolve Casa Nova & E-commerce ERP"}
+                    : "Guimarães Construtora · Resolve Guimarães & E-commerce ERP"}
                 </h1>
                 <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
                   {isGuimaraes
@@ -2230,7 +2230,7 @@ export default function ErpKyttoMultiModulo() {
               }}
             >
               <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
-                🔧 Acesso Restrito: Resolve Casa Nova (Assistência 360)
+                🔧 Acesso Restrito: Resolve Guimarães (Assistência 360)
               </span>
             </div>
           ) : isGuimaraes ? (
@@ -2282,11 +2282,11 @@ export default function ErpKyttoMultiModulo() {
                     </>
                   ) : (
                     <>
-                      <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
+                      <option value="todas">🏢 Holding Grupo Guimarães (Consolidado)</option>
                       <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
-                      <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
-                      <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
-                      <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
+                      <option value="imobiliaria">🏠 Guimarães Negócios Imobiliários (IM: 12450)</option>
+                      <option value="construtora">🏗️ Guimaraes Construtora & Engenharia (IM: 18920 / IE MT)</option>
+                      <option value="resolve">🔧 Resolve Guimarães 360 (IM: 24510)</option>
                       <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
                       <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
                       <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
@@ -2387,7 +2387,7 @@ export default function ErpKyttoMultiModulo() {
               {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
               {areaAtiva === "visao_geral" && (isGama ? "Visão Geral & Negócios" : "Visão Geral & Hoje")}
               {areaAtiva === "resolve_servicos" &&
-                (isGama ? "Serviços & Manutenções de Imóveis" : "Resolve Casa Nova & Obras 360")}
+                (isGama ? "Serviços & Manutenções de Imóveis" : "Resolve Guimarães & Obras 360")}
               {areaAtiva === "loja_online" && (isGama ? "Catálogo & Produtos" : "Loja Online & PDV de Materiais")}
               {areaAtiva === "clientes_whatsapp" &&
                 (isGama ? "CRM Imobiliário, Clientes & WhatsApp" : "Clientes & WhatsApp Omnichannel")}
@@ -3217,7 +3217,7 @@ export default function ErpKyttoMultiModulo() {
                       </span>
                     </div>
                     <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
-                      Resolve Casa Nova · Marido de Aluguel & Obras 360
+                      Resolve Guimarães · Marido de Aluguel & Obras 360
                     </h2>
                     <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "620px", lineHeight: "1.5" }}>
                       Atendimento completo para <strong>casas, apartamentos, lojas comerciais e condomínios</strong>.
@@ -3768,7 +3768,7 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
           {/* ========================================================================= */}
-          {/* ABA 2: RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
+          {/* ABA 2: RESOLVE GUIMARÃES (MARIDO DE ALUGUEL & OBRAS 360) */}
           {/* ========================================================================= */}
           {/* SUB-ABA: CENTRAL DE AGENDAMENTOS BACKOFFICE */}
           {areaAtiva === "resolve_servicos" && subAba === "agendamentos_central" && (
@@ -3814,7 +3814,7 @@ export default function ErpKyttoMultiModulo() {
                     <Hammer size={22} color="#0284c7" />
                     {isGama
                       ? "Quadro do Dia, Vistorias & Atendimentos 360 · Gama Patrimonial"
-                      : "Quadro do Dia, Torre de Despacho & OS 360 · Resolve Casa Nova"}
+                      : "Quadro do Dia, Torre de Despacho & OS 360 · Resolve Guimarães"}
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
                     {isGama
@@ -5055,7 +5055,7 @@ export default function ErpKyttoMultiModulo() {
                     Cadastro & Gestão de Funcionários e Especialistas de Campo
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                    Equipe própria e parceiros homologados da Resolve Casa Nova: controle de escalas, certificações de
+                    Equipe própria e parceiros homologados da Resolve Guimarães: controle de escalas, certificações de
                     segurança, chaves Pix e repasses.
                   </p>
                 </div>
@@ -5412,10 +5412,10 @@ export default function ErpKyttoMultiModulo() {
                   <Wrench size={24} color="#0284c7" />
                   <div>
                     <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                      Resolve Casa Nova · {subAba.replace("_", " ").toUpperCase()}
+                      Resolve Guimarães · {subAba.replace("_", " ").toUpperCase()}
                     </h2>
                     <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                      Módulo operacional totalmente configurado e integrado ao ecossistema Casa Nova.
+                      Módulo operacional totalmente configurado e integrado ao ecossistema Guimarães Construtora.
                     </p>
                   </div>
                 </div>
@@ -6319,7 +6319,7 @@ export default function ErpKyttoMultiModulo() {
         </div>
       )}
 
-      {/* MODAL DE NOVA ORDEM DE SERVIÇO (RESOLVE CASA NOVA) */}
+      {/* MODAL DE NOVA ORDEM DE SERVIÇO (RESOLVE GUIMARÃES) */}
       {modalNovaOs && (
         <div
           style={{
@@ -6353,7 +6353,7 @@ export default function ErpKyttoMultiModulo() {
                 <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
                   {isGama
                     ? "Abrir Nova Solicitação / O.S. · Gama Patrimonial"
-                    : "Abrir Nova Ordem de Serviço · Resolve Casa Nova"}
+                    : "Abrir Nova Ordem de Serviço · Resolve Guimarães"}
                 </h3>
                 <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
                   {isGama
@@ -6731,7 +6731,7 @@ export default function ErpKyttoMultiModulo() {
                   <p style={{ margin: "2px 0 0", fontSize: 12, color: "#94a3b8" }}>
                     {isGama
                       ? `Gama Patrimonial · Abertura em ${osDetalhe.dataAbertura || "Hoje"}`
-                      : `Resolve Casa Nova · Tangará da Serra (MT) · Abertura em ${osDetalhe.dataAbertura || "Hoje"}`}
+                      : `Resolve Guimarães · Tangará da Serra (MT) · Abertura em ${osDetalhe.dataAbertura || "Hoje"}`}
                   </p>
                 </div>
               </div>
@@ -6937,7 +6937,7 @@ export default function ErpKyttoMultiModulo() {
                   >
                     {isGama
                       ? "Garantia & Laudo emitidos por Gama Patrimonial"
-                      : "Garantia: 90 dias com cobertura Resolve Casa Nova"}
+                      : "Garantia: 90 dias com cobertura Resolve Guimarães"}
                   </span>
                 </div>
               </div>

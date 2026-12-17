@@ -1,18 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import {
-  ContextoMarca,
-  MARCA_CASA_NOVA_PADRAO,
-  MARCA_GAMA_PATRIMONIAL,
-  MARCA_GUIMARAES_CONSTRUTORA,
-} from "../lib/marca";
+import { ContextoMarca, MARCA_GAMA_PATRIMONIAL, MARCA_GUIMARAES_CONSTRUTORA, MARCA_RESOLVE_PADRAO } from "../lib/marca";
 import ErpKyttoMultiModulo from "./ErpKyttoMultiModulo";
 
 /** Renderiza o ERP na empresa Resolve (site "resolve"), dona do módulo de serviços. */
 const naEmpresaResolve = (rota: string) =>
   renderToStaticMarkup(
-    <ContextoMarca.Provider value={MARCA_CASA_NOVA_PADRAO}>
+    <ContextoMarca.Provider value={MARCA_RESOLVE_PADRAO}>
       <MemoryRouter initialEntries={[rota]}>
         <ErpKyttoMultiModulo />
       </MemoryRouter>
@@ -88,7 +83,7 @@ describe("ErpKyttoMultiModulo - Operação do Dia & Resiliência", () => {
     const html = naGuimaraes("/plataforma/erp?area=resolve_servicos&tab=operacao_dia");
     expect(html).not.toContain("Resolve &amp; Obras 360");
     expect(html).not.toContain("Quadro do Dia");
-    expect(html).not.toContain("Resolve Casa Nova");
+    expect(html).not.toContain("Resolve Guimarães");
     expect(html).toContain("Guimarães Construtora · ERP de Engenharia, Financeiro &amp; Suprimentos");
     expect(html).toContain("Guimarães Construtora &amp; Engenharia (empresa autenticada)");
   });

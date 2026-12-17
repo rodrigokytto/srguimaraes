@@ -79,8 +79,8 @@ describe("chave do Servidor Kytto (WAHA) fora do código", () => {
           clienteNome: "Cliente sintético",
           telefone: "65900000000",
           mensagemInicial: "Olá, teste de início de conversa.",
-          empresa: "casanova",
-          modoAtendimento: "ia_casito",
+          empresa: "guimaraes",
+          modoAtendimento: "ia_guimaraes",
         },
       });
       expect(r.statusCode).toBe(200);
@@ -106,7 +106,7 @@ describe("chave do Servidor Kytto (WAHA) fora do código", () => {
     expect(configWaha()).toEqual({
       url: "https://waha.exemplo.invalid",
       chave: "chave-ficticia-de-teste",
-      sessao: "casanova",
+      sessao: "guimaraes",
     });
   });
 
@@ -286,7 +286,7 @@ describe("histórico do WhatsApp gravado no repositório", () => {
         naoLidas: 1,
         modoAtendimento: "humano",
         protocolo: "WPP-TESTE",
-        empresa: "casanova",
+        empresa: "guimaraes",
         mensagens: [],
       },
     );
@@ -366,7 +366,7 @@ describe("histórico do WhatsApp gravado no repositório", () => {
       expect(a).toHaveLength(1);
       expect(a[0]?.mensagens[0]).toMatchObject({ remetente: "cliente", texto: "falar com corretor" });
       // Sem WAHA configurado, o aviso automático não saiu e não aparece como enviado.
-      expect(a[0]?.mensagens.some((m) => m.remetente === "casito")).toBe(false);
+      expect(a[0]?.mensagens.some((m) => m.remetente === "guimaraes")).toBe(false);
       expect(await listarGravadas(repositorio, empresaB)).toHaveLength(0);
     } finally {
       await app.close();

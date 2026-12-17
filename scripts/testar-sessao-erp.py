@@ -15,7 +15,7 @@ def main():
         page.route("**/painel/sessao", lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body='{"ok": true, "usuario": "Administrador Geral Kytto", "perfil": "administrador", "site": "casanova"}'
+            body='{"ok": true, "usuario": "Administrador Geral Kytto", "perfil": "administrador", "site": "guimaraes"}'
         ))
 
         # Injetar token
@@ -30,7 +30,7 @@ def main():
         """)
 
         print("Acessando ERP...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="networkidle", timeout=45000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="networkidle", timeout=45000)
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/evidencias_evolucao/teste_erp_autenticado.png")
         print("Salvo: teste_erp_autenticado.png")

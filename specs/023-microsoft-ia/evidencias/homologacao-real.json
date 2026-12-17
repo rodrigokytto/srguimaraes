@@ -1,5 +1,5 @@
 {
-  "execucao": "casanova-microsoft-homologacao-lmgg6",
+  "execucao": "guimaraes-microsoft-homologacao-lmgg6",
   "modelo": "vertex/gemini-3.5-flash",
   "etapas": [
     {

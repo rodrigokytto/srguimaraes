@@ -248,7 +248,7 @@ function CodigoBarrasDanfe({ chave }: { chave: string }) {
   );
 }
 
-function QrCodeNfceSefazMt({ url }: { url: string }) {
+function QrCodeNfceSefazMt({ url: _url }: { url: string }) {
   return (
     <div
       style={{
@@ -315,24 +315,24 @@ export const EMPRESAS_EMITENTES_FISCAL: Record<
     ie: "13.456.789-0",
     endereco: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jd. Rio Preto, Tangará da Serra - MT",
   },
-  "emp-casanossa": {
-    nome: "CasaNossa Negócios Imobiliários",
-    razao: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+  "emp-guimaraes-imobiliaria": {
+    nome: "Guimarães Negócios Imobiliários",
+    razao: "Guimarães Gestão & Negócios Imobiliários Ltda",
     cnpj: "44.921.840/0001-12",
     im: "12450",
     ie: "ISENTO",
     endereco: "Av. Brasil, 1100-W, Centro, Tangará da Serra - MT",
   },
-  "emp-casanova": {
-    nome: "CasaNova Construtora & Engenharia",
-    razao: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
+  "emp-guimaraes": {
+    nome: "Guimaraes Construtora & Engenharia",
+    razao: "Guimaraes Empreendimentos Imobiliários e Construções Ltda",
     cnpj: "48.112.903/0001-87",
     im: "18920",
     ie: "13.987.654-2",
     endereco: "Rua Antônio Hortolani, 450, Jardim Tangará, Tangará da Serra - MT",
   },
   "emp-resolve": {
-    nome: "Resolve Casa Nova (Assistência 360)",
+    nome: "Resolve Guimarães (Assistência 360)",
     razao: "Resolve Serviços de Manutenção & Reparos Rápidos Ltda",
     cnpj: "51.340.778/0001-44",
     im: "24510",
@@ -396,8 +396,8 @@ export default function PainelFiscalErpKytto({
   const [cfgCnpj, setCfgCnpj] = useState("08.058.100/0001-81");
   const [cfgIe, setCfgIe] = useState("13.567.890-1");
   const [cfgIm, setCfgIm] = useState("5107958");
-  const [cfgRazaoSocial, setCfgRazaoSocial] = useState("CASA NOVA MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA");
-  const [cfgNomeFantasia, setCfgNomeFantasia] = useState("GRUPO CASA NOVA · RESOLVE CASA NOVA");
+  const [cfgRazaoSocial, setCfgRazaoSocial] = useState("GUIMARÃES MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA");
+  const [cfgNomeFantasia, setCfgNomeFantasia] = useState("GRUPO GUIMARÃES · RESOLVE GUIMARÃES");
   const [cfgCnaePrincipal, setCfgCnaePrincipal] = useState(
     "4744-0/99 - Comércio varejista de materiais de construção em geral",
   );
@@ -578,7 +578,7 @@ export default function PainelFiscalErpKytto({
 
   const gerarArquivoSped = () => {
     const linhas = [
-      "|0000|018|0|01112026|30112026|GRUPO CASA NOVA IMOVEIS E SERVICOS LTDA|01234567000189|MT|134567890|5107958|||A|1|",
+      "|0000|018|0|01112026|30112026|GRUPO GUIMARÃES IMOVEIS E SERVICOS LTDA|01234567000189|MT|134567890|5107958|||A|1|",
       "|0001|0|",
       "|0200|MAT-001|Cimento CP II-Z-32 50kg|7891234567890||SC|01|25232910||||17.00||",
       "|0200|MAT-002|Tinta Acrilica Fosca Premium 18L|7891234567891||GL|01|32089011|2400100|||17.00||",
@@ -614,7 +614,7 @@ export default function PainelFiscalErpKytto({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `SPED_EFD_BLOCO_K_CASANOVA_112026.txt`;
+    link.download = `SPED_EFD_BLOCO_K_GUIMARAES_112026.txt`;
     link.click();
     URL.revokeObjectURL(url);
     if (exibirToast) {
@@ -1172,9 +1172,9 @@ export default function PainelFiscalErpKytto({
                 Módulo Fiscal & Matriz Tributária Kytto Enterprise
               </h1>
               <p style={{ margin: "6px 0 0", fontSize: 14, color: "#cbd5e1", maxWidth: 860, lineHeight: 1.5 }}>
-                Gestão tributária integral do Grupo Casa Nova: parametrização automática de alíquotas SEFAZ-MT,
-                Substituição Tributária (ICMS-ST), deduções municipais do ISSQN, escrituração EFD ICMS/IPI Bloco K,
-                DIMOB RFB e simulação dinâmica de impostos com transição IBS/CBS 2026.
+                Gestão tributária integral do Grupo Guimarães Construtora: parametrização automática de alíquotas
+                SEFAZ-MT, Substituição Tributária (ICMS-ST), deduções municipais do ISSQN, escrituração EFD ICMS/IPI
+                Bloco K, DIMOB RFB e simulação dinâmica de impostos com transição IBS/CBS 2026.
               </p>
             </div>
 
@@ -1629,7 +1629,7 @@ export default function PainelFiscalErpKytto({
               <span>
                 Exibindo {regrasFiltradas.length} de {regras.length} regras tributárias homologadas.
               </span>
-              <span>Parametrização vinculada ao CNPJ do Grupo Casa Nova (Tangará da Serra / MT).</span>
+              <span>Parametrização vinculada ao CNPJ do Grupo Guimarães Construtora (Tangará da Serra / MT).</span>
             </div>
           </div>
         </div>
@@ -1786,7 +1786,9 @@ export default function PainelFiscalErpKytto({
                     }}
                   >
                     <option value="lucro_presumido">
-                      {isGuimaraes ? "Lucro Presumido (Kytto / Guimarães)" : "Lucro Presumido (Kytto / Casa Nova)"}
+                      {isGuimaraes
+                        ? "Lucro Presumido (Kytto / Guimarães)"
+                        : "Lucro Presumido (Kytto / Guimarães Construtora)"}
                     </option>
                     <option value="simples_nacional">Simples Nacional</option>
                     <option value="lucro_real">Lucro Real</option>
@@ -2124,7 +2126,7 @@ export default function PainelFiscalErpKytto({
                 <div style={{ color: "#e2e8f0" }}>
                   Tributos retidos para o Fisco:{" "}
                   <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaTributosContaGoverno)}</strong> ·
-                  Crédito líquido {isGuimaraes ? "Guimarães" : "Casa Nova"}:{" "}
+                  Crédito líquido {isGuimaraes ? "Guimarães" : "Guimarães Construtora"}:{" "}
                   <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaLiquidaEmpresa)}</strong>
                 </div>
               </div>
@@ -2266,7 +2268,7 @@ export default function PainelFiscalErpKytto({
                   imóveis. Alíquota efetiva estimada de <strong>~13,25%</strong> no IVA Dual pleno.
                 </p>
                 <div style={{ marginTop: 10, fontSize: 11, color: "#9a3412", fontWeight: 600 }}>
-                  ✓ Aplicável às vendas urbanas e rurais da Casa Nova em Tangará da Serra.
+                  ✓ Aplicável às vendas urbanas e rurais da Guimarães Construtora em Tangará da Serra.
                 </div>
               </div>
 
@@ -2336,7 +2338,7 @@ export default function PainelFiscalErpKytto({
                   patrimônio de afetação, englobando todos os tributos federais e municipais do empreendimento.
                 </p>
                 <div style={{ marginTop: 10, fontSize: 11, color: "#1e40af", fontWeight: 600 }}>
-                  ✓ Segurança jurídica total para loteamentos e condomínios Casa Nova.
+                  ✓ Segurança jurídica total para loteamentos e condomínios Guimarães Construtora.
                 </div>
               </div>
             </div>
@@ -2363,8 +2365,8 @@ export default function PainelFiscalErpKytto({
                 </h4>
               </div>
               <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5 }}>
-                O IBS apurado sobre todas as operações da Casa Nova será repassado automaticamente pelo Comitê Gestor do
-                IBS nas seguintes proporções constitucionais:
+                O IBS apurado sobre todas as operações da Guimarães Construtora será repassado automaticamente pelo
+                Comitê Gestor do IBS nas seguintes proporções constitucionais:
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
                 <div style={{ background: "#f0f9ff", padding: "12px", borderRadius: 8, border: "1px solid #FED7AA" }}>
@@ -2423,7 +2425,7 @@ export default function PainelFiscalErpKytto({
                 </div>
                 <div>
                   <strong>4. Saldo Líquido Imediato:</strong> O valor restante é creditado na conta corrente do Grupo
-                  Casa Nova sem risco de passivo fiscal.
+                  Guimarães Construtora sem risco de passivo fiscal.
                 </div>
               </div>
             </div>
@@ -2454,8 +2456,8 @@ export default function PainelFiscalErpKytto({
             <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
               A Substituição Tributária progressiva em Mato Grosso exige a retenção do ICMS na indústria ou na entrada
               interestadual com aplicação da MVA (Margem de Valor Agregado) e adicional de 2% do Fundo de Combate à
-              Pobreza (FCP-MT). Na venda ao consumidor final pela Casa Nova em Tangará da Serra, o imposto já está
-              retido anteriormente (CFOP 5405 / CST 60 / CSOSN 500).
+              Pobreza (FCP-MT). Na venda ao consumidor final pela Guimarães Construtora em Tangará da Serra, o imposto
+              já está retido anteriormente (CFOP 5405 / CST 60 / CSOSN 500).
             </p>
 
             {/* TABELA DE MVAs MATERIAIS DE CONSTRUÇÃO */}
@@ -2696,7 +2698,7 @@ export default function PainelFiscalErpKytto({
             >
               <div>
                 <div style={{ fontSize: 11, color: "#64748b" }}>Estabelecimento</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>GRUPO CASA NOVA LTDA</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>GRUPO GUIMARÃES LTDA</div>
               </div>
               <div>
                 <div style={{ fontSize: 11, color: "#64748b" }}>CNPJ Base</div>
@@ -7104,7 +7106,7 @@ export default function PainelFiscalErpKytto({
                   }}
                 >
                   <Landmark size={16} color="#d97706" /> NFS-e · Nota Fiscal de Serviços (Tangará da Serra / ABRASF -
-                  Resolve Casa Nova)
+                  Resolve Guimarães)
                 </h4>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12 }}>
                   <div>

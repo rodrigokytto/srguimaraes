@@ -3,8 +3,8 @@
 set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
-FLUXO=casanova-pedidos-recuperacao
-JOB=casanova-precadastro360-0430
+FLUXO=guimaraes-pedidos-recuperacao
+JOB=guimaraes-precadastro360-0430
 CONTA=108835006988-compute@developer.gserviceaccount.com
 ALVO="https://workflowexecutions.googleapis.com/v1/projects/${PROJETO}/locations/${REGIAO}/workflows/${FLUXO}/executions"
 G=(--project="$PROJETO" --location="$REGIAO")

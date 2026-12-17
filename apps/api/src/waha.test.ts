@@ -16,7 +16,7 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.ok).toBe(true);
-    expect(body.servidor.id).toBe("casanova-waha");
+    expect(body.servidor.id).toBe("guimaraes-waha");
     expect(body.servidor.status).toBe("online");
     expect(body.servidor.antiBanAtivo).toBe(true);
     expect(body.sessao.status).toBe("WORKING");
@@ -69,7 +69,7 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
       url: "/api/waha/teste-envio",
       payload: {
         telefone: "65998124500",
-        mensagem: "Teste de conexão oficial WAHA - Casa Nova Imóveis.",
+        mensagem: "Teste de conexão oficial WAHA - Guimarães Imóveis.",
       },
     });
 
@@ -98,7 +98,7 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
     expect(body.distribuicaoTipologias.casas).toBe(1435);
     expect(body.distribuicaoTipologias.terrenos).toBe(395);
     expect(body.conformidadeEticaRobots.normaSeguida).toBe("RFC 9309 (§2.3.1.3)");
-    expect(body.conformidadeEticaRobots.userAgentDeclarado).toBe("CasaNovaRadar/1.0");
+    expect(body.conformidadeEticaRobots.userAgentDeclarado).toBe("GuimaraesRadar/1.0");
   });
 
   it("sem login nada responde; QR, pareamento e envio só para administrador", async () => {

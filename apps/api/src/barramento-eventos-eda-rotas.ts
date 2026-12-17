@@ -7,8 +7,8 @@ import { z } from "zod";
  * Sincronização orientada a eventos internos entre os sistemas do grupo:
  * - Nossa Gente (RH, Pessoas & Beneficiários de Crédito Agroindustrial)
  * - Ultra Construtora (Obras, Compradores de Lotes, Medições e Suprimentos)
- * - Casa Nova Imóveis (Vendas, Locações, Dossiês 360 e Reservas)
- * - Resolve Casa Nova (Manutenção Predial & Reparos)
+ * - Guimarães Imóveis (Vendas, Locações, Dossiês 360 e Reservas)
+ * - Resolve Guimarães (Manutenção Predial & Reparos)
  * - ERP Financeiro (Conciliação Bancária & Títulos)
  * - Hub Kytto (Autoridade Central de Barramento)
  */
@@ -18,17 +18,17 @@ export interface EventoEdaInterno {
   trackingId: string;
   tipo: string;
   origem:
-    | "resolve_casanova"
+    | "resolve_guimaraes"
     | "ultra_construtora"
-    | "casanova_imoveis"
+    | "guimaraes_imoveis"
     | "kytto_hub"
     | "nossa_gente"
     | "ultra"
     | "erp_financeiro";
   destino:
     | "ultra_construtora"
-    | "resolve_casanova"
-    | "casanova_imoveis"
+    | "resolve_guimaraes"
+    | "guimaraes_imoveis"
     | "kytto_hub"
     | "nossa_gente"
     | "ultra"
@@ -363,20 +363,20 @@ export const schemaDespachoEventoEda = z.object({
   tipo: z.string().min(3).max(100),
   origem: z
     .enum([
-      "resolve_casanova",
+      "resolve_guimaraes",
       "ultra_construtora",
-      "casanova_imoveis",
+      "guimaraes_imoveis",
       "kytto_hub",
       "nossa_gente",
       "ultra",
       "erp_financeiro",
     ])
-    .default("casanova_imoveis"),
+    .default("guimaraes_imoveis"),
   destino: z
     .enum([
       "ultra_construtora",
-      "resolve_casanova",
-      "casanova_imoveis",
+      "resolve_guimaraes",
+      "guimaraes_imoveis",
       "kytto_hub",
       "nossa_gente",
       "ultra",
@@ -495,8 +495,8 @@ export function garantirEventosIniciaisEda(): void {
     {
       id: "evt-eda-cno-001",
       trackingId: `trk_${Date.now()}_cno01`,
-      tipo: "casanova.imovel.reserva_efetuada",
-      origem: "casanova_imoveis",
+      tipo: "guimaraes.imovel.reserva_efetuada",
+      origem: "guimaraes_imoveis",
       destino: "ultra_construtora",
       aggregateId: "res_imob_tga_771",
       idempotencyKey: "idem_cno_res_01",
@@ -506,7 +506,7 @@ export function garantirEventosIniciaisEda(): void {
       tentativasEntrega: 1,
       payload: {
         reservaId: "res_tga_8920",
-        corretorResponsavel: "Corretor Sênior Casa Nova Tangará",
+        corretorResponsavel: "Corretor Sênior Guimarães Tangará",
         creciResponsavel: "CRECI-MT 11.450-F",
         imovelReferencia: "CASA-ALVENARIA-JARDINS-04",
         valorSinalCentavos: 2500000,
@@ -603,10 +603,10 @@ export async function registrarBarramentoEventosEdaRotas(
         detalhe: "Nota Fiscal de Serviços Eletrônica emitida e integrada à apuração de ISSQN e retenções.",
       };
     }
-    if (tipo === "casanova.imovel.reserva_efetuada" || tipo === "casanova.contrato.compromisso_compra_venda_gerado") {
+    if (tipo === "guimaraes.imovel.reserva_efetuada" || tipo === "guimaraes.contrato.compromisso_compra_venda_gerado") {
       return {
         aplicado: true,
-        modulo: "CASANOVA_JURIDICO_ONR",
+        modulo: "GUIMARAES_JURIDICO_ONR",
         detalhe:
           "Instrumento particular lavrado com hash criptográfico SHA-256 e averbação digital preparada para o 1º Ofício RI.",
       };
@@ -819,8 +819,8 @@ export async function registrarBarramentoEventosEdaRotas(
                 ? 0
                 : 5,
           },
-          { sistema: "Casa Nova Imóveis Plataforma", status: "ONLINE_OPERACIONAL", latenciaMs: 3 },
-          { sistema: "Resolve Casa Nova Manutenção Predial", status: "ONLINE_OPERACIONAL", latenciaMs: 6 },
+          { sistema: "Guimarães Imóveis Plataforma", status: "ONLINE_OPERACIONAL", latenciaMs: 3 },
+          { sistema: "Resolve Guimarães Manutenção Predial", status: "ONLINE_OPERACIONAL", latenciaMs: 6 },
           { sistema: "ERP Financeiro & Conciliação", status: "ONLINE_OPERACIONAL", latenciaMs: 4 },
           { sistema: "Hub Kytto Barramento Central", status: "ONLINE_OPERACIONAL", latenciaMs: 2 },
         ],

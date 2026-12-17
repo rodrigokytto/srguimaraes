@@ -2,13 +2,13 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SERVICO = "projects/avd-uisa-sistema-vision/locations/us-central1/services/casanova-teste";
+const SERVICO = "projects/avd-uisa-sistema-vision/locations/us-central1/services/guimaraes-teste";
 const curta = (nome) => nome?.split("/").at(-1);
 /** Payload mínimo: etag impede que uma atualização paralela seja sobrescrita. */
 export function prepararTroca(atual, origem, destino) {
   if (atual.name !== SERVICO || !atual.etag || atual.reconciling)
     throw Error("Serviço indisponível para promoção segura.");
-  if (![origem, destino].every((n) => /^casanova-teste-[a-z0-9-]+$/.test(n)) || origem === destino)
+  if (![origem, destino].every((n) => /^guimaraes-teste-[a-z0-9-]+$/.test(n)) || origem === destino)
     throw Error("Revisões exatas e distintas são obrigatórias.");
   const ativos = (atual.trafficStatuses ?? []).filter((t) => (t.percent ?? 0) > 0);
   if (ativos.length !== 1 || curta(ativos[0].revision) !== origem || ativos[0].percent !== 100)

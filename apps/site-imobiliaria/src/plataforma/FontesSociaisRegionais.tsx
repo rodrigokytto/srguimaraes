@@ -16,12 +16,12 @@ export default function FontesSociaisRegionais() {
       </p>
       <p>
         Perfil público localizado da imobiliária:{" "}
-        <a href="https://www.instagram.com/casanovaimoveistga/" target="_blank" rel="noreferrer">
-          @casanovaimoveistga
+        <a href="https://www.instagram.com/guimaraesconstrutora/" target="_blank" rel="noreferrer">
+          @guimaraesconstrutora
         </a>
-        , com CRECI J6949 e referência ao site da Casa Nova. Página Facebook localizada:{" "}
-        <a href="https://www.facebook.com/casanovaimoveistga/" target="_blank" rel="noreferrer">
-          Casa Nova Imóveis
+        , com CRECI J6949 e referência ao site da Guimarães Construtora. Página Facebook localizada:{" "}
+        <a href="https://www.facebook.com/guimaraesconstrutora/" target="_blank" rel="noreferrer">
+          Guimarães Construtora
         </a>
         , com o mesmo domínio na apresentação. Perfil identificado não significa conta conectada; ativos da ótica e
         construtora ainda precisam ser identificados.

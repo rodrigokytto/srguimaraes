@@ -95,7 +95,7 @@ it("vincula terreno explicitamente com revisão, histórico e preservação nas 
   const p = await s.salvar(tenant, "e", "autor", entrada);
   const terreno = {
     id: "00000000-0000-4000-8000-000000000010",
-    site: "casanova",
+    site: "guimaraes",
     codigo: "T10",
     titulo: "Terreno fictício",
     cidade: "Tangará da Serra",

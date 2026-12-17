@@ -20,8 +20,8 @@ A consulta de revogação não está implementada: a interface informa essa pend
 Nenhum certificado autoassinado ou aceito apenas pelo nome do emissor é confiável em produção.
 
 A situação diferencia metadados registrados de certificado realmente utilizável. Arquivo ou senha
-nunca voltam à tela. Não vincular os segredos vazios/de exemplo `casanova-cert-p12` e
-`casanova-cert-senha`; conferir referências antes de desativar versões.
+nunca voltam à tela. Não vincular os segredos vazios/de exemplo `guimaraes-cert-p12` e
+`guimaraes-cert-senha`; conferir referências antes de desativar versões.
 
 
 O assinador deixou de depender de node-forge e signer-p12: o alerta GHSA-86w9-cpqp-85rv

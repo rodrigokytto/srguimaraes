@@ -535,7 +535,7 @@ export async function consultarEnderecoCep(cepEntrada: string): Promise<Informac
     distanciaKmAprox: distanciaEstimada,
     taxaDeslocamento: 0,
     tempoMedioMin: 0,
-    mensagemStatus: `Endereço localizado em ${cidadeApi} (${ufApi}). A base operacional presencial do Resolve Casa Nova é exclusiva para Tangará da Serra (MT). Oferecemos Consultoria Técnica Remota ou você pode informar o endereço do imóvel em Tangará da Serra.`,
+    mensagemStatus: `Endereço localizado em ${cidadeApi} (${ufApi}). A base operacional presencial do Resolve Guimarães é exclusiva para Tangará da Serra (MT). Oferecemos Consultoria Técnica Remota ou você pode informar o endereço do imóvel em Tangará da Serra.`,
     tipoAtendimento: "remoto_consultoria",
     fonte: fonteUsada,
   };

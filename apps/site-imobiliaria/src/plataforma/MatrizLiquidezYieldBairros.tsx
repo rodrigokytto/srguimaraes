@@ -10,9 +10,9 @@ export interface BairroMetricasMercado {
   yieldLocacaoAnual: number; // Cap rate anual %
   tempoMedioVendaDias: number; // Liquidez
   ofertasTotal: number;
-  ofertasCasaNova: number;
+  ofertasGuimaraes: number;
   ofertasConcorrentes: number;
-  shareNossaCasa: number;
+  shareNossaGuimaraes: number;
   scoreAtratividade: number; // 0 a 100
   perfilPredominante: string;
   parecerIa: string;
@@ -30,9 +30,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.8,
     tempoMedioVendaDias: 48,
     ofertasTotal: 107,
-    ofertasCasaNova: 25,
+    ofertasGuimaraes: 25,
     ofertasConcorrentes: 82,
-    shareNossaCasa: 23.4,
+    shareNossaGuimaraes: 23.4,
     scoreAtratividade: 96,
     perfilPredominante: "Residencial Família & Investidores",
     parecerIa:
@@ -49,9 +49,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.0,
     tempoMedioVendaDias: 75,
     ofertasTotal: 59,
-    ofertasCasaNova: 14,
+    ofertasGuimaraes: 14,
     ofertasConcorrentes: 45,
-    shareNossaCasa: 23.7,
+    shareNossaGuimaraes: 23.7,
     scoreAtratividade: 92,
     perfilPredominante: "Médio-Alto Padrão",
     parecerIa:
@@ -68,9 +68,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.9,
     tempoMedioVendaDias: 42,
     ofertasTotal: 92,
-    ofertasCasaNova: 22,
+    ofertasGuimaraes: 22,
     ofertasConcorrentes: 70,
-    shareNossaCasa: 23.9,
+    shareNossaGuimaraes: 23.9,
     scoreAtratividade: 94,
     perfilPredominante: "Primeira Moradia / MCMV",
     parecerIa:
@@ -87,9 +87,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 7.0,
     tempoMedioVendaDias: 52,
     ofertasTotal: 78,
-    ofertasCasaNova: 18,
+    ofertasGuimaraes: 18,
     ofertasConcorrentes: 60,
-    shareNossaCasa: 23.1,
+    shareNossaGuimaraes: 23.1,
     scoreAtratividade: 90,
     perfilPredominante: "Renda Passiva & Locação",
     parecerIa:
@@ -106,9 +106,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.1,
     tempoMedioVendaDias: 65,
     ofertasTotal: 68,
-    ofertasCasaNova: 16,
+    ofertasGuimaraes: 16,
     ofertasConcorrentes: 52,
-    shareNossaCasa: 23.5,
+    shareNossaGuimaraes: 23.5,
     scoreAtratividade: 88,
     perfilPredominante: "Sobrados & Construção Nova",
     parecerIa:
@@ -125,9 +125,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 5.1,
     tempoMedioVendaDias: 95,
     ofertasTotal: 50,
-    ofertasCasaNova: 12,
+    ofertasGuimaraes: 12,
     ofertasConcorrentes: 38,
-    shareNossaCasa: 24.0,
+    shareNossaGuimaraes: 24.0,
     scoreAtratividade: 84,
     perfilPredominante: "Misto Comercial / Residencial",
     parecerIa:
@@ -144,9 +144,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 5.6,
     tempoMedioVendaDias: 110,
     ofertasTotal: 36,
-    ofertasCasaNova: 8,
+    ofertasGuimaraes: 8,
     ofertasConcorrentes: 28,
-    shareNossaCasa: 22.2,
+    shareNossaGuimaraes: 22.2,
     scoreAtratividade: 80,
     perfilPredominante: "Alto Padrão / Lotes Amplos",
     parecerIa:
@@ -163,9 +163,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.6,
     tempoMedioVendaDias: 58,
     ofertasTotal: 44,
-    ofertasCasaNova: 10,
+    ofertasGuimaraes: 10,
     ofertasConcorrentes: 34,
-    shareNossaCasa: 22.7,
+    shareNossaGuimaraes: 22.7,
     scoreAtratividade: 86,
     perfilPredominante: "Residencial Tradicional",
     parecerIa:
@@ -182,9 +182,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.6,
     tempoMedioVendaDias: 60,
     ofertasTotal: 39,
-    ofertasCasaNova: 9,
+    ofertasGuimaraes: 9,
     ofertasConcorrentes: 30,
-    shareNossaCasa: 23.1,
+    shareNossaGuimaraes: 23.1,
     scoreAtratividade: 85,
     perfilPredominante: "Residencial Familiar",
     parecerIa: "Boa infraestrutura e pavimentação asfáltica. Procura constante por casas com 2 e 3 dormitórios.",
@@ -200,9 +200,9 @@ export const MATRIZ_BAIRROS_TANGARA: BairroMetricasMercado[] = [
     yieldLocacaoAnual: 6.9,
     tempoMedioVendaDias: 50,
     ofertasTotal: 51,
-    ofertasCasaNova: 11,
+    ofertasGuimaraes: 11,
     ofertasConcorrentes: 40,
-    shareNossaCasa: 21.6,
+    shareNossaGuimaraes: 21.6,
     scoreAtratividade: 87,
     perfilPredominante: "Econômico & Popular",
     parecerIa:
@@ -241,10 +241,10 @@ export function MatrizLiquidezYieldBairros({ onSelecionarBairro }: PropsMatriz) 
 
   const exportarMatrizCsv = () => {
     const cabecalho =
-      "Bairro;Preco_Medio_Venda;Preco_M2;Aluguel_Mediano;Yield_Anual_Perc;Tempo_Medio_Venda_Dias;Ofertas_Total;Share_Casa_Nova_Perc;Score_Atratividade;Tendencia\n";
+      "Bairro;Preco_Medio_Venda;Preco_M2;Aluguel_Mediano;Yield_Anual_Perc;Tempo_Medio_Venda_Dias;Ofertas_Total;Share_Imovel_Novo_Perc;Score_Atratividade;Tendencia\n";
     const linhas = MATRIZ_BAIRROS_TANGARA.map(
       (b) =>
-        `"${b.nome}";${b.precoMedioVenda};${b.precoM2Mediano};${b.aluguelMediano};${b.yieldLocacaoAnual};${b.tempoMedioVendaDias};${b.ofertasTotal};${b.shareNossaCasa};${b.scoreAtratividade};"${b.tendenciaPreco}"`,
+        `"${b.nome}";${b.precoMedioVenda};${b.precoM2Mediano};${b.aluguelMediano};${b.yieldLocacaoAnual};${b.tempoMedioVendaDias};${b.ofertasTotal};${b.shareNossaGuimaraes};${b.scoreAtratividade};"${b.tendenciaPreco}"`,
     ).join("\n");
 
     const blob = new Blob([cabecalho + linhas], { type: "text/csv;charset=utf-8;" });
@@ -527,7 +527,7 @@ export function MatrizLiquidezYieldBairros({ onSelecionarBairro }: PropsMatriz) 
                   </span>
                   <strong style={{ fontSize: "13px", color: "#d97706" }}>{bairro.tempoMedioVendaDias} dias</strong>
                   <div style={{ fontSize: "10px", color: "#16a34a", fontWeight: "600" }}>
-                    {bairro.shareNossaCasa}% nosso share
+                    {bairro.shareNossaGuimaraes}% nosso share
                   </div>
                 </div>
               </div>

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("especialistas: fontes públicas, pendências reais e quatro análises por área", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();
@@ -51,7 +51,7 @@ test("especialistas: fontes públicas, pendências reais e quatro análises por 
     await expect(cartao.getByRole("button", { name: "Iniciar plano", exact: true })).toBeDisabled();
   }
   const r = await request.get(
-    `/trpc/integracoes.economia.consultar?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
+    `/trpc/integracoes.economia.consultar?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes" }))}`,
     { headers: { authorization: `Bearer ${sessao.token}` } },
   );
   expect(r.ok()).toBeTruthy();

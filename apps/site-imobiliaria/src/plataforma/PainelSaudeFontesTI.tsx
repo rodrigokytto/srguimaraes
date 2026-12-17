@@ -657,7 +657,7 @@ export default function PainelSaudeFontesTI() {
         }}
       >
         <span>🛡️ Diagnóstico auditado sem impacto na concorrência nem disparo indiscriminado de coletas.</span>
-        <span style={{ fontWeight: 600 }}>Central de TI & Integrações · Casa Nova Tangará da Serra</span>
+        <span style={{ fontWeight: 600 }}>Central de TI & Integrações · Guimarães Construtora Tangará da Serra</span>
       </div>
     </section>
   );

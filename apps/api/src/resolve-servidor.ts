@@ -692,7 +692,7 @@ const AVALIACOES_RESOLVE: AvaliacaoResolve[] = [
     notaGeral: 5,
     notasCriterios: { pontualidade: 5, limpezaOrganizacao: 5, qualidadeExecucao: 5, cordialidade: 5 },
     comentario: "Instalação impecável do chuveiro e quadro. Técnico super atencioso e limpo.",
-    respostaPrestador: "Muito obrigado pela confiança, Mariana! Conte sempre com a Resolve Casa Nova.",
+    respostaPrestador: "Muito obrigado pela confiança, Mariana! Conte sempre com a Resolve Guimarães.",
     dataAvaliacao: "2026-11-18",
     publicada: true,
   },
@@ -868,7 +868,7 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     return responder(reply, async () => ({
       sucesso: true,
       avaliacoes: AVALIACOES_RESOLVE.filter((a) => a.publicada),
-      reputacaoGeral: calcularReputacaoPrestador("geral", "Equipe Resolve Casa Nova", AVALIACOES_RESOLVE),
+      reputacaoGeral: calcularReputacaoPrestador("geral", "Equipe Resolve Guimarães", AVALIACOES_RESOLVE),
     }));
   });
 

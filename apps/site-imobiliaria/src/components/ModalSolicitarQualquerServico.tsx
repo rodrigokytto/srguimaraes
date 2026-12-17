@@ -48,8 +48,8 @@ export const ModalSolicitarQualquerServico: React.FC<ModalSolicitarQualquerServi
           : "📅 *PROGRAMADO* (Visita técnica agendada)";
 
     const msg =
-      `*SOLICITAÇÃO DE SERVIÇO SOB MEDIDA · CASA NOVA RESOLVE* 🛠️\n\n` +
-      `Olá, Casito! Preciso solicitar um serviço em Tangará da Serra:\n\n` +
+      `*SOLICITAÇÃO DE SERVIÇO SOB MEDIDA · GUIMARÃES RESOLVE* 🛠️\n\n` +
+      `Olá, Guimaraes! Preciso solicitar um serviço em Tangará da Serra:\n\n` +
       `👤 *Cliente:* ${clienteNome.trim() || "Cliente Tangará"}\n` +
       `📱 *WhatsApp:* ${clienteTelefone.trim() || "Não informado"}\n` +
       `📍 *Bairro:* ${bairro}\n` +
@@ -461,7 +461,7 @@ export const ModalSolicitarQualquerServico: React.FC<ModalSolicitarQualquerServi
               }}
             >
               <MessageSquare size={18} />
-              <span>Agendar Rápido pelo WhatsApp com IA Casito →</span>
+              <span>Agendar Rápido pelo WhatsApp com IA Guimaraes →</span>
             </button>
 
             <button

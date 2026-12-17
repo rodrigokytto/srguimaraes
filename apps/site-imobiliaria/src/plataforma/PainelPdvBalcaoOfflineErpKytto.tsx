@@ -592,7 +592,7 @@ export default function PainelPdvBalcaoOfflineErpKytto({
                   { id: "cartao_credito_tef", label: "Crédito (TEF)", icon: CreditCard },
                   { id: "cartao_debito_tef", label: "Débito (TEF)", icon: CreditCard },
                   { id: "dinheiro", label: "Dinheiro / Espécie", icon: DollarSign },
-                  { id: "crediario_proprio", label: "Carnê CasaNossa", icon: Receipt },
+                  { id: "crediario_proprio", label: "Carnê Guimarães", icon: Receipt },
                 ].map((fp) => {
                   const Icon = fp.icon;
                   const selecionado = formaPagamentoSelecionada === fp.id;

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("perfil 360 mantém consentimentos e revogação acessíveis sem alargar a tela", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();

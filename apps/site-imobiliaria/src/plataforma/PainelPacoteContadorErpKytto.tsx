@@ -33,8 +33,8 @@ interface ItemArquivoPacote {
 interface EventoInterno {
   id: string;
   tipo: string;
-  origem: "gestao_rh_rh" | "ultra_operacoes" | "nossacasa_construtora";
-  destino: "gestao_rh_rh" | "ultra_operacoes" | "nossacasa_construtora" | "todos";
+  origem: "gestao_rh_rh" | "ultra_operacoes" | "nossaguimaraes_construtora";
+  destino: "gestao_rh_rh" | "ultra_operacoes" | "nossaguimaraes_construtora" | "todos";
   aggregateId: string;
   resumo: string;
   estado: "entregue" | "processado";
@@ -43,7 +43,7 @@ interface EventoInterno {
 }
 
 export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [competencia, setCompetencia] = useState("2026-11");
@@ -108,9 +108,9 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       id: "evt-02",
       tipo: "ultra.canteiro.requisicao_material",
       origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
+      destino: "nossaguimaraes_construtora",
       aggregateId: "REQ-OBRA-088",
-      resumo: "Canteiro Central CasaNossa: 100 sc Cimento CP II e 12m³ de Areia Média com urgência alta.",
+      resumo: "Canteiro Central Guimarães: 100 sc Cimento CP II e 12m³ de Areia Média com urgência alta.",
       estado: "entregue",
       sha256: "f0e1d2c3b4a567890123456789abcdef0123456789abcdef0123456789abcdef1",
       horario: "14/11/2026 14:30",
@@ -119,7 +119,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       id: "evt-03",
       tipo: "ultra.usina.concreto_dosado",
       origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
+      destino: "nossaguimaraes_construtora",
       aggregateId: "ROM-2026-4412",
       resumo: "Batelada CCO Usina: Traço Fck 25 MPa (8.0 m³), Slump 13cm, NBR 7212 homologada.",
       estado: "entregue",
@@ -166,7 +166,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       const resp = await fetchAutenticado("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ competencia, emailContador: "contabil@casanossa.com.br" }),
+        body: JSON.stringify({ competencia, emailContador: "contabil@guimaraes.com.br" }),
       });
       const dados = (await resp.json().catch(() => ({}))) as { sucesso?: boolean; protocolo?: string; erro?: string };
       if (resp.ok && dados.sucesso && dados.protocolo) {
@@ -192,7 +192,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       {
         tipo: "ultra.compras.cotacao_aprovada",
         origem: "ultra_operacoes" as const,
-        destino: "nossacasa_construtora" as const,
+        destino: "nossaguimaraes_construtora" as const,
         resumo: "Cotação RFQ homologada: 50.000 kg de Aço CA-50 Gerdau com frete CIF Tangará da Serra.",
       },
     ];
@@ -355,7 +355,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
             <CheckCircle2 size={20} color="#16a34a" />
             <span style={{ fontSize: 13, color: "#166534", fontWeight: 700 }}>
               Protocolo Contábil Homologado: <strong>{protocoloEnvio}</strong> · Transmitido para{" "}
-              <strong>contabil@casanossa.com.br</strong> (Escritório Tangará da Serra).
+              <strong>contabil@guimaraes.com.br</strong> (Escritório Tangará da Serra).
             </span>
           </div>
           <span
@@ -709,8 +709,8 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
                         {evt.origem === "gestao_rh_rh" ? "Gestão de Pessoas & RH RH" : "Ultra Operações"} ➔{" "}
                         {evt.destino === "ultra_operacoes"
                           ? "Ultra Construtora"
-                          : evt.destino === "nossacasa_construtora"
-                            ? "CasaNossa ERP"
+                          : evt.destino === "nossaguimaraes_construtora"
+                            ? "Guimarães ERP"
                             : "Todos"}
                       </span>
                     </td>

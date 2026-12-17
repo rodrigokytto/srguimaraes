@@ -1,7 +1,7 @@
 /**
  * Gerador de Arquivo Oficial DIMOB (Declaração de Informações sobre Atividades Imobiliárias)
  * Receita Federal do Brasil · Instrução Normativa RFB nº 1.987/2020
- * Casa Nova Imóveis & Construtora
+ * Guimarães Imóveis & Construtora
  *
  * Consolida contratos de locação (rendimento bruto e comissão de administração) e
  * contratos de compra e venda (comissão de corretagem) para exportação fiscal sem erros.

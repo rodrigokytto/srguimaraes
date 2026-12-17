@@ -199,12 +199,12 @@ const MALOTES_INICIAIS: MaloteTesouraria[] = [
     numeroMalote: "MAL-84920",
     numeroLacre: "LAC-994102",
     transportadora: "BRINKS SEGURANÇA E TRANSPORTE DE VALORES",
-    unidadeOrigem: "Loja Resolve & Ótica Casa Nova — Centro",
+    unidadeOrigem: "Loja Resolve & Ótica Guimarães Construtora — Centro",
     bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",
     valorCedulas: 18450.0,
     valorMoedas: 320.0,
     valorTotal: 18770.0,
-    responsavelConferencia: "Diretoria Financeira Casa Nova",
+    responsavelConferencia: "Diretoria Financeira Guimarães Construtora",
     statusCustodia: "CREDITADO_EM_CONTA",
     criadoEm: "2026-11-18T10:40:00Z",
   },
@@ -229,7 +229,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
 }> = ({ exibirToast }) => {
   const site = useSite();
   const isGuimaraes = ehGuimaraesConstrutora(site);
-  const nomeGrupo = isGuimaraes ? "Guimarães Construtora & Engenharia" : "Grupo Casa Nova";
+  const nomeGrupo = isGuimaraes ? "Guimarães Construtora & Engenharia" : "Grupo Guimarães Construtora";
   const [empresas, setEmpresas] = useState<EmpresaRazao3Bases[]>(
     isGuimaraes ? EMPRESAS_INICIAIS_GUIMARAES : EMPRESAS_INICIAIS,
   );
@@ -257,7 +257,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
   const carregarDados = useCallback(async () => {
     try {
       const res = await fetch(
-        `/api/erp/financeiro/razao-conciliacao-3bases?site=${isGuimaraes ? "guimaraes" : "casanova"}`,
+        `/api/erp/financeiro/razao-conciliacao-3bases?site=${isGuimaraes ? "guimaraes" : "guimaraes"}`,
         {
           headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
         },
@@ -382,7 +382,9 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
         valorCedulas,
         valorMoedas,
         valorTotal: Number((valorCedulas + valorMoedas).toFixed(2)),
-        responsavelConferencia: isGuimaraes ? "Diretoria Financeira Guimarães" : "Diretoria Financeira Casa Nova",
+        responsavelConferencia: isGuimaraes
+          ? "Diretoria Financeira Guimarães"
+          : "Diretoria Financeira Guimarães Construtora",
         statusCustodia: "LACRADO_AGUARDANDO_COLETA",
         criadoEm: new Date().toISOString(),
       };

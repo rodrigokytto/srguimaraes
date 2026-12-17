@@ -7,7 +7,7 @@ os.makedirs("docs/manual/imagens/prd-validado", exist_ok=True)
 def main():
     print("======================================================================")
     print("  BATERIA DE VALIDAÇÃO OFICIAL EM PRODUÇÃO (PRD)")
-    print("  Alvo: https://casanova.kytto.com.br")
+    print("  Alvo: https://guimaraes.kytto.com.br")
     print("======================================================================")
 
     with sync_playwright() as p:
@@ -28,8 +28,8 @@ def main():
         # ------------------------------------------------------------------
         # 1. PÁGINA INICIAL / LANDING PAGE
         # ------------------------------------------------------------------
-        print("\n[1/4] Validando Home Page (https://casanova.kytto.com.br)...")
-        res = page.goto("https://casanova.kytto.com.br", wait_until="networkidle", timeout=30000)
+        print("\n[1/4] Validando Home Page (https://guimaraes.kytto.com.br)...")
+        res = page.goto("https://guimaraes.kytto.com.br", wait_until="networkidle", timeout=30000)
         status = res.status if res else 0
         titulo = page.title()
         time.sleep(1)
@@ -41,8 +41,8 @@ def main():
         # ------------------------------------------------------------------
         # 2. LOJA RESOLVE (PLANTÃO 24H E SERVIÇO EMERGENCIAL +100%)
         # ------------------------------------------------------------------
-        print("\n[2/4] Validando Loja Resolve Pública (https://casanova.kytto.com.br/loja-resolve)...")
-        res_resolve = page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=30000)
+        print("\n[2/4] Validando Loja Resolve Pública (https://guimaraes.kytto.com.br/loja-resolve)...")
+        res_resolve = page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=30000)
         status_resolve = res_resolve.status if res_resolve else 0
         time.sleep(2)
         
@@ -62,7 +62,7 @@ def main():
         # ------------------------------------------------------------------
         # 3. PLATAFORMA INTEGRADA COM SESSÃO AUTENTICADA
         # ------------------------------------------------------------------
-        print("\n[3/4] Validando Plataforma Administrativa (https://casanova.kytto.com.br/plataforma)...")
+        print("\n[3/4] Validando Plataforma Administrativa (https://guimaraes.kytto.com.br/plataforma)...")
         
         # Injetar token de autenticação no browser
         page.add_init_script("""
@@ -81,14 +81,14 @@ def main():
             content_type="application/json",
             body="""{
                 "ok": true,
-                "usuario": "Diretoria Casa Nova",
+                "usuario": "Diretoria Guimarães",
                 "perfil": "administrador",
-                "site": "casanova",
+                "site": "guimaraes",
                 "permissoes": ["*"]
             }"""
         ))
 
-        res_plat = page.goto("https://casanova.kytto.com.br/plataforma", wait_until="networkidle", timeout=30000)
+        res_plat = page.goto("https://guimaraes.kytto.com.br/plataforma", wait_until="networkidle", timeout=30000)
         time.sleep(2)
         page.screenshot(path="docs/manual/imagens/prd-validado/03-prd-plataforma-painel.png")
         print(f"   ✓ Status HTTP: {res_plat.status if res_plat else 0}")
@@ -97,8 +97,8 @@ def main():
         # ------------------------------------------------------------------
         # 4. MÓDULO CONSTRUTORA & ENGENHARIA (OBRAS, SINAPI, INCC, CPM)
         # ------------------------------------------------------------------
-        print("\n[4/4] Validando Construtora e Obras (https://casanova.kytto.com.br/plataforma/construtora)...")
-        res_const = page.goto("https://casanova.kytto.com.br/plataforma/construtora", wait_until="networkidle", timeout=30000)
+        print("\n[4/4] Validando Construtora e Obras (https://guimaraes.kytto.com.br/plataforma/construtora)...")
+        res_const = page.goto("https://guimaraes.kytto.com.br/plataforma/construtora", wait_until="networkidle", timeout=30000)
         time.sleep(3)
         page.screenshot(path="docs/manual/imagens/prd-validado/04-prd-construtora-painel.png")
         

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
-import { siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { siteGuimaraes } from "@plataforma/mod-imobiliaria";
 import { expect, it, vi } from "vitest";
 import { type Projeto, projetoSchema } from "./estudio-modelo.ts";
 import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
 
 it("conclui filme privado e enfileira redes uma vez, preservando mudanças posteriores", async () => {
-  const site = siteCasaNova();
+  const site = siteGuimaraes();
   site.marca.logoUrl = null;
   site.marca.logoClaroUrl = null;
   const registros = new RegistrosMemoria(),
@@ -96,7 +96,7 @@ it("conclui filme privado e enfileira redes uma vez, preservando mudanças poste
 it("Cinema respeita cenas repetidas na ordem e rejeita miniaturas antes de enviar para GPU", async () => {
   const { createCanvas } = await import("@napi-rs/canvas");
   for (const largura of [256, 1920]) {
-    const site = siteCasaNova();
+    const site = siteGuimaraes();
     site.marca.logoUrl = null;
     site.marca.logoClaroUrl = null;
     const ativo = randomUUID(),

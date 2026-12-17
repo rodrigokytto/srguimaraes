@@ -12,8 +12,8 @@ async function validarProducao() {
   });
   const page = await context.newPage();
 
-  console.log("1. Acessando casanova.kytto.com.br/painel...");
-  await page.goto("https://casanova.kytto.com.br/painel", { waitUntil: "networkidle" });
+  console.log("1. Acessando guimaraes.kytto.com.br/painel...");
+  await page.goto("https://guimaraes.kytto.com.br/painel", { waitUntil: "networkidle" });
   await page.waitForTimeout(1000);
 
   // Injetar credencial de autenticação de admin para acessar o ERP
@@ -22,7 +22,7 @@ async function validarProducao() {
       "plataforma:sessao",
       JSON.stringify({
         token: "fake_token_admin_prod",
-        tenantId: "casanova",
+        tenantId: "guimaraes",
         usuarioId: "admin",
         permissoes: [
           "imobiliaria.ler",
@@ -33,7 +33,7 @@ async function validarProducao() {
           "fiscal.configurar",
           "acesso.gerenciar",
         ],
-        site: "casanova",
+        site: "guimaraes",
         versaoUsuario: 1,
         usuario: "Administrador Geral Kytto",
         perfil: "administrador",
@@ -44,7 +44,7 @@ async function validarProducao() {
   console.log(
     "2. Navegando para o Almoxarifado em produção: /plataforma/erp?area=resolve_servicos&tab=materiais_reparo...",
   );
-  await page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", {
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", {
     waitUntil: "networkidle",
   });
   await page.waitForTimeout(2000);
@@ -93,7 +93,7 @@ async function validarProducao() {
 
   // 5. Testar tela de OS e Ficha 360
   console.log("5. Navegando para Ordens de Serviço: /plataforma/erp?area=resolve_servicos&tab=ordens_servico...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=ordens_servico", {
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=ordens_servico", {
     waitUntil: "networkidle",
   });
   await page.waitForTimeout(1500);
@@ -114,8 +114,8 @@ async function validarProducao() {
   }
 
   // 6. Testar Loja Resolve pública em produção
-  console.log("6. Acessando Loja Resolve pública: https://casanova.kytto.com.br/loja-resolve...");
-  await page.goto("https://casanova.kytto.com.br/loja-resolve", {
+  console.log("6. Acessando Loja Resolve pública: https://guimaraes.kytto.com.br/loja-resolve...");
+  await page.goto("https://guimaraes.kytto.com.br/loja-resolve", {
     waitUntil: "networkidle",
   });
   await page.waitForTimeout(1500);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acervoCasaNova } from "./demo.ts";
+import { acervoGuimaraes } from "./demo.ts";
 import { buscarImoveis, noBairro, validarPublicacao } from "./regras.ts";
 import { dadosImovel } from "./tipos.ts";
 import { converterAnuncioWidesys, lerValorBR } from "./widesys.ts";
@@ -51,7 +51,7 @@ describe("conversão do acervo Widesys", () => {
           "Vagas(s)": "2 Vagas",
         },
         descricao:
-          "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65)99902-5800\nCRECI J-6949\n*Casa Nova Imóveis*",
+          "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65)99902-5800\nCRECI J-6949\n*Guimarães Imóveis*",
         fotos: ["images/a.jpg", "images/b.jpg"],
       },
       url,
@@ -129,8 +129,8 @@ describe("conversão do acervo Widesys", () => {
   });
 });
 
-describe("acervo real da Casa Nova", () => {
-  const acervo = acervoCasaNova();
+describe("acervo real da Guimarães", () => {
+  const acervo = acervoGuimaraes();
 
   it("tem os 396 anúncios do site (coleta de 24/11/2026), todos válidos e publicáveis", () => {
     expect(acervo).toHaveLength(396);
@@ -151,7 +151,7 @@ describe("acervo real da Casa Nova", () => {
 
 describe("fotos no nosso armazenamento", () => {
   it("troca o endereço do fornecedor pelo do bucket", () => {
-    const [i] = acervoCasaNova({ fotosBase: "https://storage.googleapis.com/b/casanova" });
-    expect(i!.fotos[0]!.url).toMatch(/^https:\/\/storage\.googleapis\.com\/b\/casanova\/[^/]+\.jpg$/);
+    const [i] = acervoGuimaraes({ fotosBase: "https://storage.googleapis.com/b/guimaraes" });
+    expect(i!.fotos[0]!.url).toMatch(/^https:\/\/storage\.googleapis\.com\/b\/guimaraes\/[^/]+\.jpg$/);
   });
 });

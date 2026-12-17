@@ -20,7 +20,7 @@ Branch `producao-integrada`: a preparação de produção do Codex (`codex/porta
 - **Cliente 360:** a outra sessão do Claude publicou `plataforma-c360` (módulo `mod-c360`, 28 testes); ficou a evolução do `mod-pessoas` (66 testes), já ligada a atendimento, crédito e ótica. A `0001_pessoas.sql` do Codex (com barreira RLS restritiva) foi mantida; o 360 entra como `0002_cliente360.sql`.
 - **Cérebro e IA:** a outra sessão publicou `plataforma-cerebro` (PR #10, 60 testes); ficou a versão desta branch (65 testes), já integrada ao restante.
 
-Atenção ao serviço `casanova-teste`: se ele tiver obras gravadas pela construtora antiga, elas usam outro formato e não aparecem corretamente na tela nova. Produção começa em base própria, sem esse legado.
+Atenção ao serviço `guimaraes-teste`: se ele tiver obras gravadas pela construtora antiga, elas usam outro formato e não aparecem corretamente na tela nova. Produção começa em base própria, sem esse legado.
 
 ## Verificação (VM local, 22/10/2026)
 

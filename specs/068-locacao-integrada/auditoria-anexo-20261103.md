@@ -22,7 +22,7 @@ Conferência de código em 03/11/2026, base publicada informada 95e85022, propos
 | 14. CRM/crédito/LGPD | scores comerciais, envio de dossiê, consentimentos e retenção existentes | Hierarquia matriz/filial; distinguir propensão de risco de crédito; base legal e fonte por finalidade, protocolo bancário real e RIPD revisado. |
 
 ## Correções de interpretação
-O prefixo casanova-teste da revisão não prova execução em modo teste. Conferir modo, fonte, imagem, banco e recibo antes de qualquer alteração; não renomear serviço ou trocar dados por inferência. SINAPI/INCC não são universalmente voláteis: há repositórios persistentes. Catálogo de bancos não comprova emissor implementado. EnviarAoBanco não comprova protocolo externo. Simulação de repasse não comprova liquidação.
+O prefixo guimaraes-teste da revisão não prova execução em modo teste. Conferir modo, fonte, imagem, banco e recibo antes de qualquer alteração; não renomear serviço ou trocar dados por inferência. SINAPI/INCC não são universalmente voláteis: há repositórios persistentes. Catálogo de bancos não comprova emissor implementado. EnviarAoBanco não comprova protocolo externo. Simulação de repasse não comprova liquidação.
 
 ## Plano técnico e dependências
 1. Preservar segurança da base vigente e concluir revisão/publicação dos PRs108/109/111. Não operar GCP nesta frente.

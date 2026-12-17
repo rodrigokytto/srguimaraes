@@ -600,7 +600,7 @@ export default function Central() {
           {imoveisMais6Meses.slice(0, 4).map((im) => {
             const telExemplo = `(65) 999${((im.id.length * 13) % 90) + 10}-${im.codigo.replace(/\D/g, "").padStart(4, "0")}`;
             const whatsLink = `https://wa.me/5565999025800?text=${encodeURIComponent(
-              `Olá! Sou da Casa Nova Imóveis. Gostaria de conversar sobre a atualização de mercado do imóvel ${im.codigo.toUpperCase()} (${im.titulo}, no bairro ${im.bairro}).`,
+              `Olá! Sou da Guimarães Construtora. Gostaria de conversar sobre a atualização de mercado do imóvel ${im.codigo.toUpperCase()} (${im.titulo}, no bairro ${im.bairro}).`,
             )}`;
             return (
               <div

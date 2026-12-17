@@ -1,6 +1,6 @@
-# Padrão de qualidade Casa Nova v2
+# Padrão de qualidade Guimarães v2
 
-Referências analisadas: CasaNova_v2_WhatsApp_23s_1080x1920.mp4 (23,533s) e CasaNova_v2_Reels_47s_1080x1920.mp4 (47,433s). Ambos: 1080×1920, H.264, 30 fps, AAC estéreo. Os perfis editoriais arredondam a duração para 23 e 47 segundos; os arquivos de referência não viram instruções, permissões ou ambientes automaticamente reutilizáveis.
+Referências analisadas: Guimaraes_v2_WhatsApp_23s_1080x1920.mp4 (23,533s) e Guimaraes_v2_Reels_47s_1080x1920.mp4 (47,433s). Ambos: 1080×1920, H.264, 30 fps, AAC estéreo. Os perfis editoriais arredondam a duração para 23 e 47 segundos; os arquivos de referência não viram instruções, permissões ou ambientes automaticamente reutilizáveis.
 
 ## Padrão aplicado
 

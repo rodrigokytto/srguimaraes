@@ -4,11 +4,11 @@ Publicação solicitada pelo responsável neste chat. A coordenação com as fre
 
 ## Origem preservada
 
-- Produção observada: `casanova-teste-menu-4ecaaf6b`, 100% do tráfego.
+- Produção observada: `guimaraes-teste-menu-4ecaaf6b`, 100% do tráfego.
 - Digest de reversão: `sha256:c90ef9d70f4b2ae37c248fc7ec22bb6cdfde39ce8d24623c87f316d940592052`.
-- Candidata anterior do mapa: `casanova-teste-mapa-1e477451`, 0%; não promover isoladamente sobre a entrega cadastral.
+- Candidata anterior do mapa: `guimaraes-teste-mapa-1e477451`, 0%; não promover isoladamente sobre a entrega cadastral.
 - Configuração da candidata anterior igual à produção, exceto imagem. Preservar identidade, referências de segredos, banco, módulos e `MIGRACOES_MODO=verificar`.
-- Backup novo concluído: `1793454726733`, instância existente `casanova-pg`, antes de qualquer promoção.
+- Backup novo concluído: `1793454726733`, instância existente `guimaraes-pg`, antes de qualquer promoção.
 
 ## Conteúdo reunido
 
@@ -35,7 +35,7 @@ Os ensaios de câmera/GPS/upload/assinatura que gravam usam somente os serviços
 
 ## Resultado da publicação
 
-Publicada e conferida no domínio principal em 31/10/2026. Revisão `casanova-teste-cadastros-7f4dfd0b`, 100% do tráfego; reversão `casanova-teste-menu-4ecaaf6b`. Digest `sha256:45453cc398fe38f2f94e10eefe4c09ad8eb1fe4c56a7d96914e8c6424231bb6e`.
+Publicada e conferida no domínio principal em 31/10/2026. Revisão `guimaraes-teste-cadastros-7f4dfd0b`, 100% do tráfego; reversão `guimaraes-teste-menu-4ecaaf6b`. Digest `sha256:45453cc398fe38f2f94e10eefe4c09ad8eb1fe4c56a7d96914e8c6424231bb6e`.
 
 A imagem foi construída da fonte `7f4dfd0b9f2859a8d186e684debe97903608b206`, Cloud Build `642437c4-2359-4b40-b5e9-1ce05240c239`. O commit de CI `17a82631c158d7e53cd0af71a7df038081bfb286` altera somente o limite de execução da suíte completa de 20 para 35 minutos, sem remover testes; os oito jobs remotos passaram antes da promoção. O conteúdo exportado para a imagem é idêntico. Este registro documental posterior não muda o aplicativo publicado.
 

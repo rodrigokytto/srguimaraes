@@ -442,7 +442,7 @@ export default function ModalAgendamentoAtendente({ aberto, aoFechar, aoSucesso 
                 <a
                   href={gerarLinkWhatsApp(
                     osCriada.clienteTelefone,
-                    `Olá, ${osCriada.clienteNome}! Aqui é ${atendenteNome} da Resolve Casa Nova Tangará. Sua OS ${osCriada.numeroOs} está confirmada para ${osCriada.dataAgendada.split("-").reverse().join("/")} às ${osCriada.slotHorario}.`,
+                    `Olá, ${osCriada.clienteNome}! Aqui é ${atendenteNome} da Resolve Guimarães Tangará. Sua OS ${osCriada.numeroOs} está confirmada para ${osCriada.dataAgendada.split("-").reverse().join("/")} às ${osCriada.slotHorario}.`,
                   )}
                   target="_blank"
                   rel="noreferrer"

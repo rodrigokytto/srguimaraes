@@ -7,15 +7,15 @@
   "quantidadeTags": 14,
   "trafego": [
     {
-      "revisao": "casanova-teste-00066-bul",
+      "revisao": "guimaraes-teste-00066-bul",
       "percentual": 100
     }
   ],
   "candidata": [
     {
-      "revisionName": "casanova-teste-00070-fen",
+      "revisionName": "guimaraes-teste-00070-fen",
       "tag": "unificada",
-      "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app"
+      "url": "https://unificada---guimaraes-teste-nedqnqyahq-uc.a.run.app"
     }
   ]
 }

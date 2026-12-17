@@ -41,7 +41,7 @@ export default defineConfig({
           "pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build && node apps/api/dist/servidor.mjs",
         url: "http://localhost:4193",
         env: {
-          VITE_SITE: "casanova",
+          VITE_SITE: "guimaraes",
           PORT: "4193",
           SITE_DIR: resolve("apps/site-imobiliaria/dist"),
           NODE_ENV: "test",

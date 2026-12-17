@@ -10,7 +10,7 @@ Imagem final b6a263f625a3cdc5335fe33c59cc07e9c65574e6 (somente texto da Central 
 pnpm verificar: aprovado novamente.
 CI40032161537 SUCCESS, Qualidade40032161545 SUCCESS, Segurança40032161968 SUCCESS.
 Cloud Build b16eebbe-aeee-49b8-85e4-80a138e08d03 SUCCESS; smoke aprovado; 0 HIGH/CRITICAL corrigíveis; SBOM gerado.
-Produção: casanova-teste-00092-sox100%, 16tags, /saude/pronto persistente, 14módulos e24ferramentas. Agendador sem token401, worker privado403.
+Produção: guimaraes-teste-00092-sox100%, 16tags, /saude/pronto persistente, 14módulos e24ferramentas. Agendador sem token401, worker privado403.
 Backup1792793801841 SUCCESSFUL, concluído2026-10-23T22:17:42.853Z.
 Ensaio Workflows0d90e769 SUCCEEDED:11fontes concluídas,2com falha,envios0/mudanças0/tarefas0.
 Scheduler habilitado, disparo real b1b9776e SUCCEEDED na revisão000002-aa6, alvo domínio principal, concluído2026-10-23T22:28:04.089545814Z; zero envios/mudanças/tarefas.

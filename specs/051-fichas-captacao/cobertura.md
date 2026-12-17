@@ -16,7 +16,7 @@
 
 ## Automação e limites verificados
 
-Preenchimento assistido usa apenas campos vazios do cadastro atual; a equipe confirma se o cliente é o proprietário. Dados do modelo Casa Nova podem ser aplicados explicitamente para revisão, sem presumir comissões da locação nem alterar a política de retenção do sistema. Mudança de versão mantém histórico. O assistente do PR #69 utiliza a contagem das pendências reais da captação, sem receber conteúdo privado.
+Preenchimento assistido usa apenas campos vazios do cadastro atual; a equipe confirma se o cliente é o proprietário. Dados do modelo Guimarães podem ser aplicados explicitamente para revisão, sem presumir comissões da locação nem alterar a política de retenção do sistema. Mudança de versão mantém histórico. O assistente do PR #69 utiliza a contagem das pendências reais da captação, sem receber conteúdo privado.
 
 A minuta não replica a diagramação do PDF original nem funciona como documento já assinado. O texto é apresentado como minuta a conferir, incluindo as condições negociadas. A cláusula de privacidade fornecida precisa ser confirmada para o processo; o prazo de 180 dias do modelo não muda automaticamente a retenção por tipo de documento.
 

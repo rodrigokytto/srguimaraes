@@ -395,7 +395,7 @@ export class CompradorSemiAutonomoNacional {
       if (autoAprovado) {
         await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
           tipo: "construtora.compras.requisicao_aprovada",
-          origem: "nossacasa_construtora",
+          origem: "nossaguimaraes_construtora",
           destino: "ultra_operacoes",
           aggregateId: pedido.numero,
           payload: {
@@ -414,7 +414,7 @@ export class CompradorSemiAutonomoNacional {
         });
         await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
           tipo: "nossagente.gestor.aprovacao_concluida",
-          origem: "nossacasa_construtora",
+          origem: "nossaguimaraes_construtora",
           destino: "nossagente_rh",
           aggregateId: pedido.numero,
           payload: {
@@ -429,7 +429,7 @@ export class CompradorSemiAutonomoNacional {
       } else {
         await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
           tipo: "nossagente.gestor.aprovacao_solicitada",
-          origem: "nossacasa_construtora",
+          origem: "nossaguimaraes_construtora",
           destino: "nossagente_rh",
           aggregateId: pedido.numero,
           payload: {

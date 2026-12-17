@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SERVICO = "projects/avd-uisa-sistema-vision/locations/us-central1/services/casanova-teste";
+const SERVICO = "projects/avd-uisa-sistema-vision/locations/us-central1/services/guimaraes-teste";
 const curta = (nome) => nome?.split("/").at(-1);
-const revisaoValida = (nome) => /^casanova-teste-[a-z0-9-]+$/.test(nome ?? "");
+const revisaoValida = (nome) => /^guimaraes-teste-[a-z0-9-]+$/.test(nome ?? "");
 /** Mantém os nomes públicos, retirando de circulação leitores incompatíveis. */
 export function prepararRoteamento(atual, plano) {
   const { origem, destino, retorno, tagPrincipal, tagsEsperadas } = plano;
@@ -86,7 +86,7 @@ async function principal() {
         throw Error("Retorno isolado ainda não está pronto.");
       continue;
     }
-    if (!uri || new URL(uri).hostname !== `${tag}---casanova-teste-nedqnqyahq-uc.a.run.app`)
+    if (!uri || new URL(uri).hostname !== `${tag}---guimaraes-teste-nedqnqyahq-uc.a.run.app`)
       throw Error("Endereço da candidata não corresponde à tag.");
     const saude = await get(`${uri}/saude`, false);
     if (!Array.isArray(saude.protecoesLogin) || !saude.protecoesLogin.includes(marcador))

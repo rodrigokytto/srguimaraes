@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ponte privada de controle WAHA para Casa Nova Imóveis & Construtora (casanova.kytto.com.br).
+"""Ponte privada de controle WAHA para Guimarães Imóveis & Construtora (guimaraes.kytto.com.br).
 Acessível exclusivamente via rede privada/GCP. Não expõe chaves internas e fornece
 endpoints autenticados para provisionamento de sessão, QR code, código de pareamento,
 envio de texto e mídias e download seguro de arquivos.
@@ -21,7 +21,7 @@ from typing import Any
 
 WAHA_URL = os.environ.get("WAHA_URL", "http://127.0.0.1:3000").rstrip("/")
 BRIDGE_SECRET = os.environ.get("WAHA_CONTROL_BRIDGE_SECRET", "")
-WEBHOOK_URL = os.environ.get("WAHA_WEBHOOK_URL", "https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook")
+WEBHOOK_URL = os.environ.get("WAHA_WEBHOOK_URL", "https://guimaraes.kytto.com.br/api/gestao-portal/atendimento/waha/webhook")
 WEBHOOK_SECRET = os.environ.get("WAHA_WEBHOOK_SECRET", "")
 WEBHOOK_HMAC_KEY = os.environ.get("WAHA_WEBHOOK_HMAC_KEY", "")
 API_KEY_FILE = Path(os.environ.get("WAHA_API_KEY_FILE", "/opt/kytto-waha/api-key.plaintext"))
@@ -258,7 +258,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self.send_json(200, {"ok": True, "service": "casanova-waha-bridge", "waha": WAHA_URL})
+            self.send_json(200, {"ok": True, "service": "guimaraes-waha-bridge", "waha": WAHA_URL})
             return
         if not self.authorized():
             self.send_json(401, {"message": "Não autorizado."})
@@ -296,11 +296,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
         parts = path.split("/")
         try:
             if path == "/v1/sessions/provision":
-                name = session_name(payload.get("session") or payload.get("name") or "casanova")
+                name = session_name(payload.get("session") or payload.get("name") or "guimaraes")
                 self.send_json(200, configure_session(name))
                 return
             if path == "/v1/sessions/logout":
-                name = session_name(payload.get("session") or "casanova")
+                name = session_name(payload.get("session") or "guimaraes")
                 self.send_json(200, logout_session(name))
                 return
             if len(parts) == 5 and parts[1:3] == ["v1", "sessions"]:
@@ -334,7 +334,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 def main() -> None:
     port = int(os.environ.get("BRIDGE_PORT", "3040"))
     server = ThreadingHTTPServer(("0.0.0.0", port), BridgeHandler)
-    print(f"[Casa Nova WAHA Bridge] Rodando em http://0.0.0.0:{port} (WAHA: {WAHA_URL})")
+    print(f"[Guimarães WAHA Bridge] Rodando em http://0.0.0.0:{port} (WAHA: {WAHA_URL})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

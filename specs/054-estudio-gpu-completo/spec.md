@@ -1,6 +1,6 @@
 # Produção completa de vídeos imobiliários com GPU
 
-Autorização: responsável pediu produção integral no módulo Nossa Casa, semelhante aos anexos, e autorizou ativar GPU no GCP. Preservar modo sem GPU e a produção existente.
+Autorização: responsável pediu produção integral no módulo Nossa Guimarães, semelhante aos anexos, e autorizou ativar GPU no GCP. Preservar modo sem GPU e a produção existente.
 
 ## Aceite
 

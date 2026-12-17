@@ -1,5 +1,5 @@
 {
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:99a68736d4213c1fc29869968c20b7c97272f9fe826df7c92f7587f16f326473",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:99a68736d4213c1fc29869968c20b7c97272f9fe826df7c92f7587f16f326473",
   "commitImagem": "2a01641f480d87ed2a8659bee1a048b5219869cc",
   "fontesImagemSha256": "c4b1c746b2480a04eea2187fc54370c391bdfed99ad9d48e4fd1b8198c4b6f7b",
   "buildId": "cbc156ee-6650-4498-a281-321ac6e083ea",

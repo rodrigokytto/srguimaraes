@@ -214,7 +214,7 @@ export default function PainelUsinaConcretoTracosErpKytto({
         placaCaminhao: "RAU-9G81",
         numeroBetoneira: "BET-07 (8m³)",
         motorista: "Edson Moreira",
-        clienteObra: "Canteiro CasaNossa - Bloco C",
+        clienteObra: "Canteiro Guimarães - Bloco C",
         enderecoCanteiro: "Av. Tancredo Neves, 1200 - Tangará da Serra - MT",
         horaInicioCarregamento: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
         horaSaidaUsina: "11:15",

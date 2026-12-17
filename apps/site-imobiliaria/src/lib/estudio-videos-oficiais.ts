@@ -52,188 +52,8 @@ export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
 
 import type { Projeto, ResumoEstudio } from "./estudio";
 
-export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
-  AP2670: {
-    video: "/videos/tour_ap2670_jardim_europa.mp4",
-    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
-    nome: "Apartamento Jardim Europa (AP2670)",
-  },
-  "ba781454-1f7f-4bda-b98a-292b6423a11e": {
-    video: "/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4",
-    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
-    nome: "Casa Contemporânea 176,90m² · Projeto Estudo 2 (Casa Nova)",
-  },
-  "fab1a000-0001-4000-8000-000000000001": {
-    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    id: "fab1a000-0001-4000-8000-000000000001",
-    nome: "Residencial Fabiano",
-  },
-  "residencial-fabiano": {
-    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    id: "fab1a000-0001-4000-8000-000000000001",
-    nome: "Residencial Fabiano",
-  },
-  "1e09a57e-0002-4000-8000-000000000002": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "1e09a57e-0002-4000-8000-000000000002",
-    nome: "Residencial Léo Pastel",
-  },
-  "1e0a57e1-0002-4000-8000-000000000002": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "1e09a57e-0002-4000-8000-000000000002",
-    nome: "Residencial Léo Pastel",
-  },
-  "residencial-leo-pastel": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "1e09a57e-0002-4000-8000-000000000002",
-    nome: "Residencial Léo Pastel",
-  },
-  "9a781c1a-0003-4000-8000-000000000003": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "fa741c1a-0003-4000-8000-000000000003": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "9a7b1c1a-0003-4000-8000-000000000003": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "residencial-patricia": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "0666c51c-d250-45c9-a014-9779da17ac01": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "f1a10000-0004-4000-8000-000000000004": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "f1a10004-0004-4000-8000-000000000004": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "sobrado-contemporaneo": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
-    nome: "Residencial Léo Pastel (09b0b0f3)",
-  },
-  "79658124-290b-4d26-9dee-2de6f5728514": {
-    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    id: "79658124-290b-4d26-9dee-2de6f5728514",
-    nome: "Casa Parque do Bosque (CA2235)",
-  },
-  "casa-parque-do-bosque-ca2235": {
-    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    id: "79658124-290b-4d26-9dee-2de6f5728514",
-    nome: "Casa Parque do Bosque (CA2235)",
-  },
-  ca2235: {
-    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    id: "79658124-290b-4d26-9dee-2de6f5728514",
-    nome: "Casa Parque do Bosque (CA2235)",
-  },
-  CA2235: {
-    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    id: "79658124-290b-4d26-9dee-2de6f5728514",
-    nome: "Casa Parque do Bosque (CA2235)",
-  },
-  "c2660000-0001-4000-8000-000000002660": {
-    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
-    id: "c2660000-0001-4000-8000-000000002660",
-    nome: "Casa Reserva do Parque (CA2660)",
-  },
-  "casa-reserva-do-parque-ca2660": {
-    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
-    id: "c2660000-0001-4000-8000-000000002660",
-    nome: "Casa Reserva do Parque (CA2660)",
-  },
-  ca2660: {
-    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
-    id: "c2660000-0001-4000-8000-000000002660",
-    nome: "Casa Reserva do Parque (CA2660)",
-  },
-  CA2660: {
-    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
-    id: "c2660000-0001-4000-8000-000000002660",
-    nome: "Casa Reserva do Parque (CA2660)",
-  },
-  "c2648000-0002-4000-8000-000000002648": {
-    video: "/videos/tour_ca2648_jardim_italia.mp4",
-    id: "c2648000-0002-4000-8000-000000002648",
-    nome: "Casa Jardim Itália (CA2648)",
-  },
-  "casa-jardim-italia-ca2648": {
-    video: "/videos/tour_ca2648_jardim_italia.mp4",
-    id: "c2648000-0002-4000-8000-000000002648",
-    nome: "Casa Jardim Itália (CA2648)",
-  },
-  ca2648: {
-    video: "/videos/tour_ca2648_jardim_italia.mp4",
-    id: "c2648000-0002-4000-8000-000000002648",
-    nome: "Casa Jardim Itália (CA2648)",
-  },
-  CA2648: {
-    video: "/videos/tour_ca2648_jardim_italia.mp4",
-    id: "c2648000-0002-4000-8000-000000002648",
-    nome: "Casa Jardim Itália (CA2648)",
-  },
-  "c2644000-0003-4000-8000-000000002644": {
-    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
-    id: "c2644000-0003-4000-8000-000000002644",
-    nome: "Casa Jardim Tanaka (CA2644)",
-  },
-  "casa-jardim-tanaka-ca2644": {
-    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
-    id: "c2644000-0003-4000-8000-000000002644",
-    nome: "Casa Jardim Tanaka (CA2644)",
-  },
-  ca2644: {
-    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
-    id: "c2644000-0003-4000-8000-000000002644",
-    nome: "Casa Jardim Tanaka (CA2644)",
-  },
-  CA2644: {
-    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
-    id: "c2644000-0003-4000-8000-000000002644",
-    nome: "Casa Jardim Tanaka (CA2644)",
-  },
-  "c2623000-0004-4000-8000-000000002623": {
-    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
-    id: "c2623000-0004-4000-8000-000000002623",
-    nome: "Casa Parque do Bosque (CA2623)",
-  },
-  "casa-parque-do-bosque-ca2623": {
-    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
-    id: "c2623000-0004-4000-8000-000000002623",
-    nome: "Casa Parque do Bosque (CA2623)",
-  },
-  ca2623: {
-    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
-    id: "c2623000-0004-4000-8000-000000002623",
-    nome: "Casa Parque do Bosque (CA2623)",
-  },
-  CA2623: {
-    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
-    id: "c2623000-0004-4000-8000-000000002623",
-    nome: "Casa Parque do Bosque (CA2623)",
-  },
-};
+/** Vídeos oficiais por projeto (preenchido quando a empresa publica tours no Estúdio). */
+export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {};
 
 /** Referência oficial só pode ser associada ao identificador confirmado, nunca ao título. */
 export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string | null {
@@ -252,7 +72,7 @@ export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: st
 export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   "ba781454-1f7f-4bda-b98a-292b6423a11e": {
     id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
@@ -261,9 +81,9 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     duracao: 57,
     formato: "horizontal",
     chamada:
-      "Casa Nova Imóveis & Construtora · Projeto Arquitetônico Completo 176,90 m² com 3D Fotorrealista e Efeitos Visuais.",
+      "Guimarães Construtora & Engenharia · Projeto Arquitetônico Completo 176,90 m² com 3D Fotorrealista e Efeitos Visuais.",
     narracao:
-      "Bem-vindo à sua nova história em Tangará da Serra. Apresentamos este projeto contemporâneo com cento e setenta e seis vírgula noventa metros quadrados de pura sofisticação. Uma fachada imponente com iluminação cênica, garagem coberta para dois veículos e acabamento de altíssimo padrão. No interior, um living amplo com pé-direito duplo integrado à cozinha gourmet e churrasqueira, criando o cenário perfeito para receber amigos e celebrar a vida. Na área íntima, o conforto absoluto de uma suíte master com closet espaçoso, além de duas demi-suítes acolhedoras e funcionais. Tudo planejado nos mínimos detalhes com a garantia e solidez da Casa Nova Imóveis. Do projeto à chave na mão: seu sonho construído com quem entende de realizar.",
+      "Bem-vindo à sua nova história em Tangará da Serra. Apresentamos este projeto contemporâneo com cento e setenta e seis vírgula noventa metros quadrados de pura sofisticação. Uma fachada imponente com iluminação cênica, garagem coberta para dois veículos e acabamento de altíssimo padrão. No interior, um living amplo com pé-direito duplo integrado à cozinha gourmet e churrasqueira, criando o cenário perfeito para receber amigos e celebrar a vida. Na área íntima, o conforto absoluto de uma suíte master com closet espaçoso, além de duas demi-suítes acolhedoras e funcionais. Tudo planejado nos mínimos detalhes com a garantia e solidez da Guimarães Construtora. Do projeto à chave na mão: seu sonho construído com quem entende de realizar.",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -374,7 +194,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       },
     ],
     edicao: {
-      motor: "nossacasa",
+      motor: "nossaguimaraes",
       padrao: "livre",
       legendas: true,
       acabamento: "cinema",
@@ -388,7 +208,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       estado: "pronto",
       revisao: 1,
       formato: "horizontal",
-      arquivo: "CasaNova_176m2_Efeitos_Azuis_16x9.mp4",
+      arquivo: "Guimaraes_176m2_Efeitos_Azuis_16x9.mp4",
       iniciadoEm: new Date().toISOString(),
       legendas: "oficial",
     },
@@ -399,7 +219,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   },
   "c2623000-0004-4000-8000-000000002623": {
     id: "c2623000-0004-4000-8000-000000002623",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
@@ -407,9 +227,9 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     objetivo: "imovel",
     duracao: 21,
     formato: "vertical",
-    chamada: "Casa Nova Imóveis · Oportunidade imperdível no Parque do Bosque.",
+    chamada: "Guimarães Construtora · Oportunidade imperdível no Parque do Bosque.",
     narracao:
-      "Excelente oportunidade no Parque do Bosque, com valor vinte por cento abaixo da média da região! Esta casa com cento e sessenta e quatro metros quadrados construídos dispõe de três quartos, sendo uma suíte master com closet privativo, sala integrada à cozinha gourmet, despensa e garagem ampla em terreno de duzentos e cinquenta metros. O equilíbrio perfeito entre espaço, localização e investimento seguro. Fale com a equipe Casa Nova Imóveis!",
+      "Excelente oportunidade no Parque do Bosque, com valor vinte por cento abaixo da média da região! Esta casa com cento e sessenta e quatro metros quadrados construídos dispõe de três quartos, sendo uma suíte master com closet privativo, sala integrada à cozinha gourmet, despensa e garagem ampla em terreno de duzentos e cinquenta metros. O equilíbrio perfeito entre espaço, localização e investimento seguro. Fale com a equipe Guimarães Construtora!",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -461,7 +281,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       {
         id: "c2623-c5",
         ativoId: "a0000000-0000-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Agende sua visita no Parque do Bosque",
+        legenda: "Guimarães Construtora · Agende sua visita no Parque do Bosque",
         movimento: "fixo",
         enquadramento: "preencher",
         prompt: "Fachada ao entardecer pronta para receber novos moradores",
@@ -509,7 +329,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     aprovado: {
       em: new Date().toISOString(),
       autorId: "sistema",
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Construtora",
     },
     render: {
       id: "r2623-0000-4000-8000-000000000001",
@@ -524,7 +344,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   },
   "c2660000-0001-4000-8000-000000002660": {
     id: "c2660000-0001-4000-8000-000000002660",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
@@ -532,9 +352,9 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     objetivo: "imovel",
     duracao: 23,
     formato: "vertical",
-    chamada: "Casa Nova Imóveis · O lar dos seus sonhos na Reserva do Parque.",
+    chamada: "Guimarães Construtora · O lar dos seus sonhos na Reserva do Parque.",
     narracao:
-      "Seja muito bem-vindo à Reserva do Parque em Tangará da Serra. Esta residência impecável conta com cento e trinta metros quadrados de área construída em terreno de duzentos e cinquenta metros. São três dormitórios, sendo uma ampla suíte com closet privativo e banheiro com duas cubas, sala de jantar e estar integradas em conceito aberto, além de cozinha e área gourmet completa para seus momentos de celebração. Agende sua visita com a equipe Casa Nova Imóveis!",
+      "Seja muito bem-vindo à Reserva do Parque em Tangará da Serra. Esta residência impecável conta com cento e trinta metros quadrados de área construída em terreno de duzentos e cinquenta metros. São três dormitórios, sendo uma ampla suíte com closet privativo e banheiro com duas cubas, sala de jantar e estar integradas em conceito aberto, além de cozinha e área gourmet completa para seus momentos de celebração. Agende sua visita com a equipe Guimarães Construtora!",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -578,7 +398,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       {
         id: "c2660-c5",
         ativoId: "a0000000-0000-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Agende sua visita na Reserva do Parque",
+        legenda: "Guimarães Construtora · Agende sua visita na Reserva do Parque",
         movimento: "fixo",
         enquadramento: "preencher",
         prompt: "Perspectiva noturna iluminada da fachada pronta para morar",
@@ -590,7 +410,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     aprovado: {
       em: new Date().toISOString(),
       autorId: "sistema",
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Construtora",
     },
     render: {
       id: "r2660-0000-4000-8000-000000000001",
@@ -605,7 +425,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   },
   "c2648000-0002-4000-8000-000000002648": {
     id: "c2648000-0002-4000-8000-000000002648",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
@@ -613,9 +433,9 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     objetivo: "imovel",
     duracao: 23,
     formato: "vertical",
-    chamada: "Casa Nova Imóveis · Exclusividade e sofisticação no Jardim Itália.",
+    chamada: "Guimarães Construtora · Exclusividade e sofisticação no Jardim Itália.",
     narracao:
-      "Apresentamos uma oportunidade verdadeiramente única no Jardim Itália. Uma magnífica residência com duzentos e cinquenta metros quadrados de construção, complementada por trinta e dois metros de piscina privativa e pergolado climatizado. Fachada marcante com muro de vidro frontal, garagem coberta para quatro veículos e área gourmet sofisticada. O imóvel ideal para quem exige o mais alto padrão em Tangará da Serra. Casa Nova Imóveis, seu novo lar está aqui.",
+      "Apresentamos uma oportunidade verdadeiramente única no Jardim Itália. Uma magnífica residência com duzentos e cinquenta metros quadrados de construção, complementada por trinta e dois metros de piscina privativa e pergolado climatizado. Fachada marcante com muro de vidro frontal, garagem coberta para quatro veículos e área gourmet sofisticada. O imóvel ideal para quem exige o mais alto padrão em Tangará da Serra. Guimarães Construtora, seu novo lar está aqui.",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -659,7 +479,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       {
         id: "c2648-c5",
         ativoId: "a0000000-0000-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Sua mansão no Jardim Itália",
+        legenda: "Guimarães Construtora · Sua mansão no Jardim Itália",
         movimento: "fixo",
         enquadramento: "preencher",
         prompt: "Vista externa crepuscular com iluminação cenográfica elegante",
@@ -671,7 +491,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     aprovado: {
       em: new Date().toISOString(),
       autorId: "sistema",
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Construtora",
     },
     render: {
       id: "r2648-0000-4000-8000-000000000001",
@@ -686,17 +506,17 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   },
   "c2644000-0003-4000-8000-000000002644": {
     id: "c2644000-0003-4000-8000-000000002644",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
-    titulo: "Casa Nova com Pé-Direito de 4,5m no Jardim Tanaka (CA2644)",
+    titulo: "Guimarães Construtora com Pé-Direito de 4,5m no Jardim Tanaka (CA2644)",
     objetivo: "imovel",
     duracao: 20,
     formato: "vertical",
-    chamada: "Casa Nova Imóveis · Conforto moderno a 3 minutos do centro.",
+    chamada: "Guimarães Construtora · Conforto moderno a 3 minutos do centro.",
     narracao:
-      "Conheça esta casa novinha no Jardim Tanaka, localizada a apenas três minutos do centro de Tangará da Serra. Com cento e setenta e nove metros quadrados de construção, o imóvel impressiona pelo living integrado com pé-direito de quatro metros e meio. São três dormitórios, incluindo uma suíte master exuberante, espaço gourmet para receber amigos e garagem coberta. Um projeto moderno e pronto para financiar. Venha conhecer com a Casa Nova!",
+      "Conheça esta casa novinha no Jardim Tanaka, localizada a apenas três minutos do centro de Tangará da Serra. Com cento e setenta e nove metros quadrados de construção, o imóvel impressiona pelo living integrado com pé-direito de quatro metros e meio. São três dormitórios, incluindo uma suíte master exuberante, espaço gourmet para receber amigos e garagem coberta. Um projeto moderno e pronto para financiar. Venha conhecer com a Guimarães Construtora!",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -740,7 +560,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       {
         id: "c2644-c5",
         ativoId: "a0000000-0000-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Pronto para morar no Jardim Tanaka",
+        legenda: "Guimarães Construtora · Pronto para morar no Jardim Tanaka",
         movimento: "fixo",
         enquadramento: "preencher",
         prompt: "Vista final noturna da residência iluminada",
@@ -752,7 +572,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     aprovado: {
       em: new Date().toISOString(),
       autorId: "sistema",
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Construtora",
     },
     render: {
       id: "r2644-0000-4000-8000-000000000001",
@@ -767,7 +587,7 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   },
   "79658124-290b-4d26-9dee-2de6f5728514": {
     id: "79658124-290b-4d26-9dee-2de6f5728514",
-    empresaId: "casanova",
+    empresaId: "guimaraes",
     autorId: "sistema",
     revisao: 1,
     atualizadoEm: new Date().toISOString(),
@@ -775,9 +595,9 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     objetivo: "imovel",
     duracao: 23,
     formato: "vertical",
-    chamada: "Casa Nova Imóveis · Oportunidade no Parque do Bosque.",
+    chamada: "Guimarães Construtora · Oportunidade no Parque do Bosque.",
     narracao:
-      "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Casa Nova Imóveis!",
+      "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Guimarães Construtora!",
     trilha: "arquivo",
     musicaId: null,
     vozId: null,
@@ -830,10 +650,10 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
       {
         id: "c7960000-0005-4000-8000-000000000005",
         ativoId: "a0000000-0000-4000-8000-000000000005",
-        legenda: "Casa Nova Imóveis · Apta a Financiamento",
+        legenda: "Guimarães Construtora · Apta a Financiamento",
         movimento: "fixo",
         enquadramento: "preencher",
-        prompt: "Fachada diurna com selo de apta a financiamento da Casa Nova Imóveis.",
+        prompt: "Fachada diurna com selo de apta a financiamento da Guimarães Construtora.",
       },
     ],
     ativos: [],
@@ -842,13 +662,13 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
     aprovado: {
       em: new Date().toISOString(),
       autorId: "sistema",
-      autorNome: "Diretoria Casa Nova Imóveis",
+      autorNome: "Diretoria Guimarães Construtora",
     },
     render: {
       id: "r7960000-0000-4000-8000-000000000001",
       revisao: 1,
       estado: "pronto",
-      arquivo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      arquivo: "Guimaraes_v2_WhatsApp_23s_Oficial.mp4",
       formato: "vertical",
       legendas: "nenhuma",
       tamanho: 7240192,

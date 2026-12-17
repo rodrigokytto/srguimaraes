@@ -14,7 +14,7 @@ describe("Pré-cadastro de fontes próprias", () => {
         empresaId: e,
         empresaTipo: "imobiliaria",
         empresaNome: "Empresa fictícia",
-        sistema: "crm_casanova",
+        sistema: "crm_guimaraes",
         idExterno: randomUUID(),
         nome: "Pessoa fictícia",
       },
@@ -31,7 +31,7 @@ describe("Pré-cadastro de fontes próprias", () => {
       outra = randomUUID();
     for (const [sistema, empresa] of [
       ["imobiliaria", e],
-      ["crm_casanova", e],
+      ["crm_guimaraes", e],
       ["lista_publica", e],
       ["imobiliaria", outra],
     ])
@@ -64,7 +64,7 @@ describe("Pré-cadastro de fontes próprias", () => {
     const s = new ServicoCliente360({ armazem: new ArmazemPessoasMemoria() });
     const t = randomUUID(),
       e = randomUUID();
-    const registro = { empresaId: e, sistema: "crm_casanova", idExterno: "cliente-ficticio" };
+    const registro = { empresaId: e, sistema: "crm_guimaraes", idExterno: "cliente-ficticio" };
     await s.identificar(
       t,
       {

@@ -61,7 +61,7 @@ export const projetoSchema = z.object({
       legendas: z.boolean().default(true),
       estiloLegenda: z.enum(["karaoke", "cinema", "padrao"]).optional(),
       gerarAoImportar: z.boolean().optional(),
-      motor: z.enum(["nossacasa", "gpu"]).optional(),
+      motor: z.enum(["nossaguimaraes", "gpu"]).optional(),
       simularConstrucao: z.boolean().optional(),
       tourCinema: z.boolean().optional(),
       narracaoAutomatica: z.boolean().optional(),

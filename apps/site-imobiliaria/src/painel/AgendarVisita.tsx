@@ -38,11 +38,13 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
           agendamento: {
             clienteNome: pedido.nome,
             clienteTelefone: pedido.telefone,
-            imovelTitulo: pedido.imovelCodigo ? `Imóvel Cód. ${pedido.imovelCodigo}` : "Imóvel Selecionado Casa Nova",
+            imovelTitulo: pedido.imovelCodigo
+              ? `Imóvel Cód. ${pedido.imovelCodigo}`
+              : "Imóvel Selecionado Guimarães Construtora",
             endereco: "Tangará da Serra - MT",
             data: dataInicio,
             horario: horaInicio,
-            corretorNome: "Equipe Casa Nova Imóveis (CRECI J 6949)",
+            corretorNome: "Equipe Guimarães Construtora (CRECI J 6949)",
             protocolo: pedido.protocolo,
           },
         }),

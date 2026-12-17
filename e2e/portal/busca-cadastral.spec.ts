@@ -6,7 +6,7 @@ test("crédito busca cliente por nome, limpa seleção antiga e mantém o identi
   request,
 }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json();
   const nomes = [
@@ -15,7 +15,7 @@ test("crédito busca cliente por nome, limpa seleção antiga e mantém o identi
   ];
   const clientes = [];
   for (const nome of nomes) {
-    const r = await request.post("/api/gestao-portal/clientes?site=casanova", {
+    const r = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
       headers: { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" },
       data: { nome, login: `busca-${randomUUID()}`, papel: "cliente" },
     });
@@ -59,7 +59,7 @@ test("busca de pessoa ignora resposta antiga e não cria cadastro ao selecionar"
     if (r.method() === "POST" && r.url().includes("/api/gestao-portal/clientes")) cadastrosCriados++;
   });
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json();
   await page.addInitScript(

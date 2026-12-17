@@ -115,7 +115,7 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
         result: {
           protocolVersion: "2025-03-26",
           serverInfo: {
-            name: isGuimaraes ? "guimaraes-kytto-erp-mcp-server" : "casanova-kytto-erp-mcp-server",
+            name: isGuimaraes ? "guimaraes-kytto-erp-mcp-server" : "guimaraes-kytto-erp-mcp-server",
             version: "3.4.0",
           },
           status: "PRONTO_PARA_EXECUCAO_JSON_RPC",
@@ -139,7 +139,7 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
         busca,
       });
       const res = await fetch(
-        `/api/erp/fiscal/classificacao-auditoria?${params.toString()}&site=${isGuimaraes ? "guimaraes" : "casanova"}`,
+        `/api/erp/fiscal/classificacao-auditoria?${params.toString()}&site=${isGuimaraes ? "guimaraes" : "guimaraes"}`,
         {
           headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
         },
@@ -509,10 +509,10 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
                 ) : (
                   <>
                     <option value="TODAS">Todas as Unidades do Grupo (4)</option>
-                    <option value="IMOBILIARIA">Imobiliária Casa Nova (CRECI J-6949)</option>
-                    <option value="CONSTRUTORA">Construtora &amp; Incorporadora Casa Nova</option>
+                    <option value="IMOBILIARIA">Imobiliária Guimarães Construtora (CRECI J-6949)</option>
+                    <option value="CONSTRUTORA">Construtora &amp; Incorporadora Guimarães Construtora</option>
                     <option value="LOJA_RESOLVE">Loja Resolve Serviços &amp; Materiais</option>
-                    <option value="OTICA">Ótica Casa Nova Prime</option>
+                    <option value="OTICA">Ótica Guimarães Construtora Prime</option>
                   </>
                 )}
               </select>

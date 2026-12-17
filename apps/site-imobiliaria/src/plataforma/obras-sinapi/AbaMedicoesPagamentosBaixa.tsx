@@ -2258,10 +2258,10 @@ export default function AbaMedicoesPagamentosBaixa({
                   );
                   const totalFotos = fotos.length || 5;
                   onExibirToast(
-                    `🎬 Gerando Reels de Evolução da Obra "${obra.nome}" com ${totalFotos} fotos e evidências reais! Redirecionando para o Estúdio de Vídeos...`,
+                    `🎬 Gerando Reels Vertical (9:16) da Obra "${obra.nome}" com ${totalFotos} fotos reais! Redirecionando...`,
                   );
                   setTimeout(() => {
-                    window.location.href = `/plataforma/estudio-videos?origemObra=${encodeURIComponent(obra.id)}&titulo=${encodeURIComponent(`Evolução da Obra · ${obra.nome}`)}`;
+                    window.location.href = `/plataforma/estudio-videos?origemObra=${encodeURIComponent(obra.id)}&formato=vertical&titulo=${encodeURIComponent(`Evolução da Obra · ${obra.nome}`)}`;
                   }, 1200);
                 }}
                 style={{
@@ -2278,9 +2278,41 @@ export default function AbaMedicoesPagamentosBaixa({
                   cursor: "pointer",
                   boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
                 }}
-                title="Gera automaticamente um vídeo curto (Reels / Status) com a evolução das etapas medidas, fotos do canteiro e narração executiva"
+                title="Gera automaticamente um vídeo curto vertical (Reels / Stories / Status 9:16) com as evidências reais da obra"
               >
-                🎬 Gerar Reels com Fotos da Obra
+                📱 Gerar Reels (9:16)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const fotos = (obra.anexos || []).filter(
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                  );
+                  const totalFotos = fotos.length || 5;
+                  onExibirToast(
+                    `🖥️ Gerando Vídeo Widescreen (16:9) da Obra "${obra.nome}" para TV e Reuniões com ${totalFotos} fotos reais! Redirecionando...`,
+                  );
+                  setTimeout(() => {
+                    window.location.href = `/plataforma/estudio-videos?origemObra=${encodeURIComponent(obra.id)}&formato=horizontal&titulo=${encodeURIComponent(`Apresentação Executiva · ${obra.nome}`)}`;
+                  }, 1200);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 14px",
+                  background: "linear-gradient(135deg, #1e293b 0%, #0b192c 100%)",
+                  border: "1px solid #00f0ff",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#00f0ff",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                }}
+                title="Gera apresentação de engenharia em 16:9 Widescreen (1920x1080) para TV, reuniões com clientes e relatórios"
+              >
+                🖥️ Gerar Vídeo TV (16:9)
               </button>
               <button
                 type="button"

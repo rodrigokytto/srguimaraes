@@ -43,8 +43,8 @@ async function run() {
   });
 
   // 1. Navegar diretamente para a Construtora
-  console.log("1. Navegando para https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora", {
+  console.log("1. Navegando para https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora", {
     waitUntil: "domcontentloaded",
     timeout: 30000,
   });
@@ -68,13 +68,13 @@ async function run() {
     await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_02_card_mariana_assumido.png", fullPage: true });
   }
 
-  // 3. Testar clique em "Devolver ao Casito" no card da Mariana
-  console.log("4. Testando clique em 'Devolver ao Casito' no card da Mariana...");
+  // 3. Testar clique em "Devolver ao Guimaraes" no card da Mariana
+  console.log("4. Testando clique em 'Devolver ao Guimaraes' no card da Mariana...");
   const btnDevolverMariana = cardMariana.locator("button.wa-btn-devolver, button:has-text('Devolver')").first();
   if ((await btnDevolverMariana.count()) > 0) {
     await btnDevolverMariana.click();
     await page.waitForTimeout(2500);
-    console.log("Clique em 'Devolver ao Casito' executado com sucesso!");
+    console.log("Clique em 'Devolver ao Guimaraes' executado com sucesso!");
     await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_03_card_mariana_devolvido.png", fullPage: true });
   }
 
@@ -100,7 +100,7 @@ async function run() {
   console.log("7. Testando envio direto pelo motor WAHA...");
   const composer = page.locator(".wa-composer textarea");
   await composer.fill(
-    "Prezado Rodrigo, confirmamos a validação das plantas executivas e memorial descritivo da Construtora Casa Nova via motor oficial WAHA.",
+    "Prezado Rodrigo, confirmamos a validação das plantas executivas e memorial descritivo da Construtora Guimarães via motor oficial WAHA.",
   );
   await page.waitForTimeout(1000);
 

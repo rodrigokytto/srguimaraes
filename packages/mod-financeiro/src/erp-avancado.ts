@@ -1,5 +1,5 @@
 /**
- * Motor Avançado do ERP Casa Nova / Kytto Multi-Empresa
+ * Motor Avançado do ERP Guimarães / Kytto Multi-Empresa
  *
  * Implementa de forma real e determinística:
  * 1. Contas a Pagar e Receber com Aging de Duplicatas (30/60/90/180 dias) e Juros/Multa
@@ -333,7 +333,7 @@ export function emitirBoletoHibrido(params: {
   const linha = `${bancoCod}91.04502 99014.502008 00000.000018 1 999900000${(params.valorCentavos / 100).toFixed(2).replace(".", "")}`;
   const barras = `${bancoCod}91999900000${(params.valorCentavos / 100).toFixed(2).replace(".", "")}1045099014502000000000001`;
 
-  const pix = `00020101021226580014br.gov.bcb.pix011400000000000191520400005303986540${(params.valorCentavos / 100).toFixed(2)}5802BR5915GRUPO CASA NOVA6015TANGARA DA SERRA62180514BOL${nossoNum.slice(-8)}6304ABCD`;
+  const pix = `00020101021226580014br.gov.bcb.pix011400000000000191520400005303986540${(params.valorCentavos / 100).toFixed(2)}5802BR5915GRUPO GUIMARÃES6015TANGARA DA SERRA62180514BOL${nossoNum.slice(-8)}6304ABCD`;
 
   return {
     id: `BOL-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -648,8 +648,8 @@ Declaro a exatidão das partidas dobradas e saldos contábeis supra apurados.`;
   const sped = [
     `|0000|018|0|${params.mesAnoCompetencia.replace("-", "")}01|${params.mesAnoCompetencia.replace("-", "")}30|${params.empresaRazaoSocial}|${params.empresaCnpj.replace(/\D/g, "")}|MT|5107958|||A|1|`,
     `|0001|0|`,
-    `|0005|CASA NOVA|78300000|RUA ANTONIO HORTOLANI|450||CENTRO|6533261100||contabil@casanova.kytto.com.br|`,
-    `|0100|CRC-MT 009841/O|CONTADOR RESPONSAVEL|00000000000|65999887766|contabil@casanova.kytto.com.br|5107958|`,
+    `|0005|GUIMARÃES|78300000|RUA ANTONIO HORTOLANI|450||CENTRO|6533261100||contabil@guimaraes.kytto.com.br|`,
+    `|0100|CRC-MT 009841/O|CONTADOR RESPONSAVEL|00000000000|65999887766|contabil@guimaraes.kytto.com.br|5107958|`,
     `|0990|5|`,
     `|9001|0|`,
     `|9990|3|`,

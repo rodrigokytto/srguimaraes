@@ -182,7 +182,7 @@ export async function gerarPdfLaudoVistoria(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Laudo de Vistoria ${v.protocolo}`);
-  doc.setProducer("Casa Nova Imóveis - Plataforma Domus");
+  doc.setProducer("Guimarães Imóveis - Plataforma Domus");
   doc.setCreator("Plataforma Domus · Vistorias");
 
   const normal = await doc.embedFont(StandardFonts.Helvetica);
@@ -220,7 +220,7 @@ export async function gerarPdfLaudoVistoria(
 
   const desenharCabecalho = () => {
     pg.drawRectangle({ x: M, y: A - 28, width: L - 2 * M, height: 4, color: rgb(0, 0.45, 0.65) });
-    pg.drawText("CASA NOVA IMÓVEIS · LAUDO DE VISTORIA IMOBILIÁRIA", {
+    pg.drawText("GUIMARÃES IMÓVEIS · LAUDO DE VISTORIA IMOBILIÁRIA", {
       x: M,
       y: A - 22,
       size: 9,

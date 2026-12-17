@@ -423,7 +423,7 @@ export default function PainelIaAdvisorForecastErpKytto({
                 acao: "Aproveitar Desconto Antecipado",
               },
               {
-                titulo: "Régua Preventiva de Cobrança Crediário (WhatsApp Casito)",
+                titulo: "Régua Preventiva de Cobrança Crediário (WhatsApp Guimaraes)",
                 descricao:
                   "38 parcelas vencem nos próximos 5 dias. Disparo preventivo de lembrete Pix com desconto de pontualidade pode reduzir a inadimplência em 3,8 pontos.",
                 tipo: "acao",

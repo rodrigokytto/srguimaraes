@@ -20,14 +20,14 @@ describe("Automação de Cobrança, Boleto e Pix", () => {
 
   it("deve gerar chave Pix Copia e Cola EMV padrão BACEN com CRC16 válido", () => {
     const pix = gerarPixCopiaECola(
-      "financeiro@casanova.kytto.com.br",
-      "Casa Nova Imóveis",
+      "financeiro@guimaraes.kytto.com.br",
+      "Guimarães Imóveis",
       "Tangara da Serra",
       150000,
       "FAT202611",
     );
     expect(pix).toContain("br.gov.bcb.pix");
-    expect(pix).toContain("financeiro@casanova.kytto.com.br");
+    expect(pix).toContain("financeiro@guimaraes.kytto.com.br");
     expect(pix).toContain("1500.00");
     expect(pix.length).toBeGreaterThan(50);
   });
@@ -39,12 +39,12 @@ describe("Automação de Cobrança, Boleto e Pix", () => {
       "Casa no Tarumã",
       180000,
       "2026-11-20",
-      "https://casanova.kytto.com.br/cliente/fatura/123",
+      "https://guimaraes.kytto.com.br/cliente/fatura/123",
       "00020126...",
     );
     expect(msgD5).toContain("Carlos");
     expect(msgD5).toContain("R$\xa01.800,00");
-    expect(msgD5).toContain("https://casanova.kytto.com.br/cliente/fatura/123");
+    expect(msgD5).toContain("https://guimaraes.kytto.com.br/cliente/fatura/123");
 
     const msgD0 = gerarMensagemLembreteWhatsApp(
       "D-0",
@@ -52,7 +52,7 @@ describe("Automação de Cobrança, Boleto e Pix", () => {
       "Apto Reserva do Parque",
       220000,
       "2026-11-15",
-      "https://casanova.kytto.com.br/cliente/fatura/456",
+      "https://guimaraes.kytto.com.br/cliente/fatura/456",
     );
     expect(msgD0).toContain("HOJE");
 
@@ -62,7 +62,7 @@ describe("Automação de Cobrança, Boleto e Pix", () => {
       "Sobrado Centro",
       350000,
       "2026-11-10",
-      "https://casanova.kytto.com.br/cliente/fatura/789",
+      "https://guimaraes.kytto.com.br/cliente/fatura/789",
     );
     expect(msgD1).toContain("ontem");
   });

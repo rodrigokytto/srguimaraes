@@ -1,6 +1,6 @@
 import type { Projeto } from "@plataforma/api/estudio";
-import { direcaoVisualCasaNova } from "./estudio-padrao";
-/** Encadeamento retomável. A composição final continua usando o compositor do Casa Nova. */
+import { direcaoVisualGuimaraes } from "./estudio-padrao";
+/** Encadeamento retomável. A composição final continua usando o compositor do Guimarães Construtora. */
 export async function produzirComGpu(
   projeto: Projeto,
   c: {
@@ -89,19 +89,19 @@ export async function produzirComGpu(
     );
     if (!tratada && (p.edicao?.acabamento !== "cinema" || cena.tratamento === "fotoreal")) {
       const prompt =
-        direcaoVisualCasaNova(true) +
+        direcaoVisualGuimaraes(true) +
         (p.objetivo === "obra"
           ? " Preserve rigorosamente o estado atual da obra; não apresente etapas como concluídas."
           : "");
       await salvarCena(id, ativo.id, ativo.id, prompt);
       const imagem = await etapa(id, "comfyui_archviz");
       if (imagem.tipo !== "imagem") throw Error("O tratamento não retornou uma imagem.");
-      await salvarCena(id, ativo.id, imagem.id, direcaoVisualCasaNova(false));
+      await salvarCena(id, ativo.id, imagem.id, direcaoVisualGuimaraes(false));
       ativo = imagem;
     }
     cena = p.cenas.find((x) => x.id === id)!;
-    if (p.edicao?.acabamento !== "cinema" && cena.prompt !== direcaoVisualCasaNova(false))
-      await salvarCena(id, ativo.id, ativo.id, direcaoVisualCasaNova(false));
+    if (p.edicao?.acabamento !== "cinema" && cena.prompt !== direcaoVisualGuimaraes(false))
+      await salvarCena(id, ativo.id, ativo.id, direcaoVisualGuimaraes(false));
     c.progresso?.(`GPU · cena ${i + 1}/${projeto.cenas.length} · animação`);
     const video = await etapa(id, "comfyui_wan");
     if (video.tipo !== "video") throw Error("A animação não retornou um vídeo.");

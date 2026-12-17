@@ -44,7 +44,7 @@ describe("consulta comercial de cupons", () => {
     };
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(retorno)));
     await expect(
-      simularCupomResolve("casanova", "EXEMPLO", { valorPedidoCentavos: 10000, freteCentavos: 0 }, undefined, fetcher),
+      simularCupomResolve("guimaraes", "EXEMPLO", { valorPedidoCentavos: 10000, freteCentavos: 0 }, undefined, fetcher),
     ).resolves.toEqual(retorno);
   });
   it("falha de API e envelope inválido não geram fallback de cupom", async () => {
@@ -54,7 +54,7 @@ describe("consulta comercial de cupons", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ valido: true, valorDescontoCentavos: 500 })));
     await expect(
       simularCupomResolve(
-        "casanova",
+        "guimaraes",
         "RESOLVE10",
         { valorPedidoCentavos: 10000, freteCentavos: 0 },
         undefined,
@@ -63,7 +63,7 @@ describe("consulta comercial de cupons", () => {
     ).rejects.toThrow("Indisponível");
     await expect(
       simularCupomResolve(
-        "casanova",
+        "guimaraes",
         "RESOLVE10",
         { valorPedidoCentavos: 10000, freteCentavos: 0 },
         undefined,

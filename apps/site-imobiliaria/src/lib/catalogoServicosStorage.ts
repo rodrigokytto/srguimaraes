@@ -1,6 +1,6 @@
 /**
  * catalogoServicosStorage.ts
- * Catálogo Oficial de Serviços & Tabela de Preços do Resolve Casa Nova (ERP Kytto)
+ * Catálogo Oficial de Serviços & Tabela de Preços do Resolve Guimarães (ERP Kytto)
  * Gestão completa de Serviços (mão de obra, pacotes, reparos):
  * - Alterar valor / preço unitário com histórico de auditoria
  * - Editar dados fiscais (LC 116, ISSQN 2% Tangará da Serra, CNAE, CFOP 5.933, NCM)
@@ -75,7 +75,7 @@ export interface ServicoResolve {
   historicoPrecos?: RegistroHistoricoPreco[];
 }
 
-export const CHAVE_STORAGE_SERVICOS = "casanova_erp_servicos_catalogo_v1";
+export const CHAVE_STORAGE_SERVICOS = "guimaraes_erp_servicos_catalogo_v1";
 
 const ITENS_RAW: Record<string, unknown>[] = [
   // 1. POÇO ARTESIANO, BOMBAS & FILTRAGEM MT
@@ -1212,7 +1212,7 @@ const ITENS_RAW: Record<string, unknown>[] = [
       "Jornada de 8 horas de trabalho produtivo (8h às 18h com intervalo)",
       "Mala com mais de 100 ferramentas elétricas e manuais",
       "Execução de serviços elétricos, hidráulicos, pintura e montagens",
-      "Supervisão e suporte técnico da engenharia Resolve Casa Nova",
+      "Supervisão e suporte técnico da engenharia Resolve Guimarães",
       "Garantia de 90 dias em todos os reparos efetuados",
     ],
     tempoEstimado: "8 horas",
@@ -1361,7 +1361,7 @@ const ITENS_RAW: Record<string, unknown>[] = [
       "Substituição de parafusos frouxos ou espanados",
       "Aplicação de neutralizador e clareador de madeira",
       "3 demãos de Stain Osmocolor UV com fungicida e hidrorrepelente",
-      "Termo de garantia de 90 dias Resolve Casa Nova",
+      "Termo de garantia de 90 dias Resolve Guimarães",
     ],
     tempoEstimado: "1 a 2 dias úteis",
     preco: 85,
@@ -1513,7 +1513,7 @@ const ITENS_RAW: Record<string, unknown>[] = [
       "Remoção das dobradiças antigas oxidadas ou frouxas",
       "Instalação de dobradiça niquelada com pistão hidráulico slow-motion",
       "Regulagem tridimensional de altura, profundidade e alinhamento",
-      "Garantia de 90 dias Resolve Casa Nova",
+      "Garantia de 90 dias Resolve Guimarães",
     ],
     tempoEstimado: "15min por porta",
     preco: 35,
@@ -2055,7 +2055,7 @@ export function salvarServicosCatalogo(novos: ServicoResolve[]): void {
   } catch (e) {
     console.error("Falha ao salvar serviços no localStorage:", e);
   }
-  window.dispatchEvent(new CustomEvent("casanova_servicos_alterados", { detail: novos }));
+  window.dispatchEvent(new CustomEvent("guimaraes_servicos_alterados", { detail: novos }));
   window.dispatchEvent(new CustomEvent("resolve_servicos_update", { detail: novos }));
 }
 

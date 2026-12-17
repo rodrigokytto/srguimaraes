@@ -3,12 +3,12 @@ import { diagnosticarGcp, instanciaCloudSql, LIMITE_ERROS_HORA, nomeBucket } fro
 
 const TOKEN = "ya29.token-de-teste-nao-pode-vazar";
 const ambienteCloudRun = {
-  K_SERVICE: "casanova-teste",
-  K_REVISION: "casanova-teste-00500-abc",
+  K_SERVICE: "guimaraes-teste",
+  K_REVISION: "guimaraes-teste-00500-abc",
   IA_MODELO_VERTEX: "gemini-2.5-flash",
   IA_VERTEX_REGIAO: "us-central1",
-  DOCUMENTOS_GCS: "gs://casanova-documentos/arquivos",
-  DATABASE_URL: "postgresql://usuario:senha-secreta@/banco?host=/cloudsql/projeto-x:us-central1:casanova-pg",
+  DOCUMENTOS_GCS: "gs://guimaraes-documentos/arquivos",
+  DATABASE_URL: "postgresql://usuario:senha-secreta@/banco?host=/cloudsql/projeto-x:us-central1:guimaraes-pg",
 };
 
 type Rota = (url: string, init?: RequestInit) => { status: number; json?: unknown; texto?: string } | undefined;
@@ -43,9 +43,9 @@ const tudoCerto: Rota = (url) => {
       status: 200,
       json: {
         terminalCondition: { state: "CONDITION_SUCCEEDED" },
-        trafficStatuses: [{ revision: "casanova-teste-00500-abc", percent: 100 }],
+        trafficStatuses: [{ revision: "guimaraes-teste-00500-abc", percent: 100 }],
         latestReadyRevision:
-          "projects/projeto-x/locations/us-central1/services/casanova-teste/revisions/casanova-teste-00500-abc",
+          "projects/projeto-x/locations/us-central1/services/guimaraes-teste/revisions/guimaraes-teste-00500-abc",
         template: { scaling: { maxInstanceCount: 10 } },
       },
     };
@@ -58,7 +58,7 @@ const tudoCerto: Rota = (url) => {
     return {
       status: 200,
       json: {
-        name: "casanova-documentos",
+        name: "guimaraes-documentos",
         location: "US-CENTRAL1",
         storageClass: "STANDARD",
         versioning: { enabled: true },
@@ -121,10 +121,10 @@ describe("diagnóstico real do Google Cloud", () => {
     expect(d.pilares.every((p) => typeof p.latenciaMs === "number")).toBe(true);
     expect(d.latenciaMediaRedeMs).toEqual(expect.any(Number));
     const run = d.pilares.find((p) => p.servicoGcp === "Cloud Run")!;
-    expect(run.metricasChave.revisaoAtiva).toBe("casanova-teste-00500-abc");
+    expect(run.metricasChave.revisaoAtiva).toBe("guimaraes-teste-00500-abc");
     expect(run.metricasChave.estaInstanciaEhARevisaoAtiva).toBe(true);
     const sql = d.pilares.find((p) => p.id === "gcp-cloud-sql-pubsub")!;
-    expect(sql.recursoPrincipal).toBe("casanova-pg");
+    expect(sql.recursoPrincipal).toBe("guimaraes-pg");
     expect(sql.metricasChave.topicosPubSub).toBe(1);
   });
 
@@ -191,7 +191,7 @@ describe("diagnóstico real do Google Cloud", () => {
     expect(nomeBucket("gs://meu-bucket/pasta")).toBe("meu-bucket");
     expect(nomeBucket("../x")).toBeNull();
     expect(instanciaCloudSql({ DATABASE_URL: ambienteCloudRun.DATABASE_URL })).toBe(
-      "projeto-x:us-central1:casanova-pg",
+      "projeto-x:us-central1:guimaraes-pg",
     );
     expect(instanciaCloudSql({ DATABASE_URL: "postgresql://localhost/banco" })).toBeNull();
   });

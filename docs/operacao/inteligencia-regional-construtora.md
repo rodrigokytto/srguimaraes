@@ -1,4 +1,4 @@
-# Inteligência regional da NossaCasa
+# Inteligência regional da NossaGuimaraes
 
 ## Como usar
 1. Abra **Construtora → Inteligência → Decisões e comparativos**.

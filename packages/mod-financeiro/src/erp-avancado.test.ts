@@ -12,7 +12,7 @@ import {
   type TituloFinanceiro,
 } from "./erp-avancado.ts";
 
-describe("Módulo Avançado ERP Casa Nova / Kytto - Homologação Pericial e Competitiva", () => {
+describe("Módulo Avançado ERP Guimarães / Kytto - Homologação Pericial e Competitiva", () => {
   it("1. deve calcular aging de duplicatas a pagar/receber e índice de inadimplência", () => {
     const dataBase = new Date("2026-11-21T12:00:00Z");
     const titulos: TituloFinanceiro[] = [
@@ -183,7 +183,7 @@ describe("Módulo Avançado ERP Casa Nova / Kytto - Homologação Pericial e Com
   it("9. deve gerar pacote contábil de fechamento com balancete 4 colunas e SPED EFD", () => {
     const pacote = gerarPacoteFechamentoContabil({
       empresaCnpj: "12.345.678/0001-90",
-      empresaRazaoSocial: "GRUPO CASA NOVA PARTICIPACOES LTDA",
+      empresaRazaoSocial: "GRUPO GUIMARÃES PARTICIPACOES LTDA",
       mesAnoCompetencia: "2026-11",
       linhasContas: [
         {

@@ -10,9 +10,9 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
  * da plataforma, como a casca Android faz, e as demais rotas vão para o servidor local.
  * Navegação da v5.5: menu inferior (Agenda, Vistoria, Cadastrar, Simulador, Enviar) e "Minha conta" no topo.
  */
-const ORIGEM = "https://casanova.kytto.com.br";
+const ORIGEM = "https://guimaraes.kytto.com.br";
 const API = "http://localhost:4196";
-const WWW = resolve("apps/android/campo-tablet/www");
+const WWW = resolve("apps/app-campo-web/www");
 const TIPOS: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const SENHA_ADMIN = "Senha-equipe-ficticia-E2E";
 /** Nome inventado para o teste (sem dado pessoal real). */
@@ -43,7 +43,7 @@ async function prepararRotas(context: BrowserContext) {
 
 async function criarCorretor(request: import("@playwright/test").APIRequestContext) {
   const admin = await (
-    await request.post(`${API}/painel/entrar`, { data: { site: "casanova", usuario: "admin", senha: SENHA_ADMIN } })
+    await request.post(`${API}/painel/entrar`, { data: { site: "guimaraes", usuario: "admin", senha: SENHA_ADMIN } })
   ).json();
   const login = `corretor-${randomUUID().slice(0, 8)}`;
   const senha = `Teste-ficticio-${randomUUID()}`;
@@ -99,7 +99,7 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
 
   // 00 · abre pedindo login; o perfil vem do cadastro (corretor), sem troca por toque.
   await entrar(page, login, senha);
-  await expect(page.getByText("Casa Nova", { exact: true })).toBeVisible();
+  await expect(page.getByText("Guimarães", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Perfil ativo")).toBeDisabled();
   await expect(page.locator("#aba-equipe")).toBeHidden();
   // Topo limpo: conectado, a faixa de conexão não aparece.

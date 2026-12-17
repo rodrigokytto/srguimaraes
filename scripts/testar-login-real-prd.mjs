@@ -23,8 +23,8 @@ async function run() {
 
   const page = await context.newPage();
 
-  console.log("1. Acessando https://casanova.kytto.com.br/plataforma/roteiro-visitas ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/roteiro-visitas", { waitUntil: "networkidle" });
+  console.log("1. Acessando https://guimaraes.kytto.com.br/plataforma/roteiro-visitas ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/roteiro-visitas", { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
 
   // Se estiver na tela de login, preencher credenciais corporativas
@@ -41,7 +41,7 @@ async function run() {
   console.log("4. Verificando URL após login:", page.url());
   if (!page.url().includes("/plataforma/roteiro-visitas")) {
     console.log("Navegando para /plataforma/roteiro-visitas com a sessão ativa...");
-    await page.goto("https://casanova.kytto.com.br/plataforma/roteiro-visitas", { waitUntil: "networkidle" });
+    await page.goto("https://guimaraes.kytto.com.br/plataforma/roteiro-visitas", { waitUntil: "networkidle" });
     await page.waitForTimeout(3000);
   }
 
@@ -49,10 +49,10 @@ async function run() {
   const temMapa = await page.locator(".leaflet-container").count();
   console.log(`[MAPA LEAFLET EM PRODUÇÃO COM LOGIN REAL] Presente? ${temMapa > 0} (Esperado: true)`);
 
-  const tituloPagina = await page.innerText("h1");
+  const tituloPagina = await page.textContent("h1");
   console.log("[TÍTULO DA PÁGINA]:", tituloPagina);
 
-  const textoBody = await page.innerText("body");
+  const textoBody = await page.textContent("body");
   const temTga = textoBody.includes("Tangará da Serra") || textoBody.includes("TANGARÁ DA SERRA");
   console.log("[DADOS REAIS DE TANGARÁ DA SERRA PRESENTES]:", temTga);
 

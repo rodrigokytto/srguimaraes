@@ -100,7 +100,7 @@ const LEADS_DEMO: LeadConsorcio[] = [
     etapaFunil: "simulacao_enviada",
     criadoEm: "2026-11-26 07:45",
     atualizadoEm: "2026-11-26 08:00",
-    atendenteResponsavel: "Casito IA / Consultor Gama",
+    atendenteResponsavel: "Guimaraes IA / Consultor Gama",
   },
   {
     id: "lead-03",

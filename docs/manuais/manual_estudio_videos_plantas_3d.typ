@@ -12,7 +12,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 4 {
       align(right, text(size: 8.5pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-        *CASA NOVA & KYTTO ERP* | Estúdio de Vídeos com IA #h(1fr) #page_num
+        *GUIMARÃES & KYTTO ERP* | Estúdio de Vídeos com IA #h(1fr) #page_num
       ])
     }
   },
@@ -20,7 +20,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 4 {
       align(center, text(size: 8.5pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-        Construtora e Imobiliária Casa Nova • CRECI J 6949 • Tangará da Serra - MT
+        Construtora e Imobiliária Guimarães • CRECI J 6949 • Tangará da Serra - MT
       ])
     }
   }
@@ -102,7 +102,7 @@
     columns: (1fr, 1fr),
     align: (left, right),
     [
-      #image("assets/logo-casanova.png", width: 45%)
+      #image("assets/logo-guimaraes.png", width: 45%)
     ],
     [
       #image("assets/logo-kytto.svg", width: 40%)
@@ -112,7 +112,7 @@
   #v(2.2cm)
   
   #text(size: 13pt, weight: "bold", fill: rgb("#0F172A"))[
-    CONSTRUTORA CASA NOVA & KYTTO ERP\
+    CONSTRUTORA GUIMARÃES & KYTTO ERP\
     DIRETORIA DE TECNOLOGIA, ENGENHARIA E OPERAÇÕES
   ]
   
@@ -158,7 +158,7 @@
     #block(width: 65%)[
       #set par(justify: true, first-line-indent: 0cm)
       #text(size: 9.5pt, fill: rgb("#334155"))[
-        Documento normativo e manual operacional elaborado para orientar corretores, arquitetos, engenheiros e gestores da Construtora e Imobiliária Casa Nova & Kytto ERP na produção autônoma de filmes publicitários imobiliários. Abrange a importação de modelos SketchUp (.SKP) e plantas (PDF/DWG), aplicação de efeitos visuais cênicos (Laser VFX, Sunset, Biofilia), configuração de vozes neurais brasileiras com sotaque de Mato Grosso, inserção de etiquetas dinâmicas de metragem e o fluxo completo de publicação multicanal no portal web, Instagram (Reels/Feed) e WhatsApp.
+        Documento normativo e manual operacional elaborado para orientar corretores, arquitetos, engenheiros e gestores da Construtora e Imobiliária Guimarães & Kytto ERP na produção autônoma de filmes publicitários imobiliários. Abrange a importação de modelos SketchUp (.SKP) e plantas (PDF/DWG), aplicação de efeitos visuais cênicos (Laser VFX, Sunset, Biofilia), configuração de vozes neurais brasileiras com sotaque de Mato Grosso, inserção de etiquetas dinâmicas de metragem e o fluxo completo de publicação multicanal no portal web, Instagram (Reels/Feed) e WhatsApp.
       ]
     ]
   ]
@@ -204,20 +204,20 @@
 // -------------------------------------------------------------
 = 1. INTRODUÇÃO E ARQUITETURA DO ESTÚDIO DE VÍDEOS COM IA
 
-O mercado imobiliário e da construção civil de alto padrão em Tangará da Serra e no estado de Mato Grosso exige instrumentos visuais de alto impacto comercial e rigoroso controle técnico de engenharia. A plataforma *Casa Nova & Kytto ERP* desenvolveu o *Estúdio de Vídeos com Inteligência Artificial*, uma solução unificada que transforma arquivos nativos de projetos arquitetônicos (.SKP do SketchUp, DWG, PDF de plantas humanizadas) e fotografias de canteiro em filmes cinematográficos prontos para publicação em redes sociais e TVs corporativas.
+O mercado imobiliário e da construção civil de alto padrão em Tangará da Serra e no estado de Mato Grosso exige instrumentos visuais de alto impacto comercial e rigoroso controle técnico de engenharia. A plataforma *Guimarães & Kytto ERP* desenvolveu o *Estúdio de Vídeos com Inteligência Artificial*, uma solução unificada que transforma arquivos nativos de projetos arquitetônicos (.SKP do SketchUp, DWG, PDF de plantas humanizadas) e fotografias de canteiro em filmes cinematográficos prontos para publicação em redes sociais e TVs corporativas.
 
 #figure(
   image("assets/video3d_01_painel_sketchup.png", width: 78%),
-  caption: [Painel Principal do Estúdio de Vídeo 3D SketchUp & Canteiro da Construtora Casa Nova.],
+  caption: [Painel Principal do Estúdio de Vídeo 3D SketchUp & Canteiro da Construtora Guimarães.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/sketchup-video-obras")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras")
 
 == 1.1. Onde Ficam Localizados os Dois Módulos no Sistema
 
 O usuário dispõe de dois estúdios integrados acessíveis no menu lateral da plataforma:
-1. *Estúdio Geral de Produção Audiovisual com IA:* No link `https://casanova.kytto.com.br/plataforma/estudio-videos`. Este é o estúdio de marketing e criação completo, onde se realizam a curadoria de fotos, o upload de plantas baixas em PDF, a edição do roteiro cena por cena, a seleção das vozes neurais e a publicação multicanal;
-2. *Estúdio de Vídeo 3D SketchUp & Canteiro da Construtora:* No link `https://casanova.kytto.com.br/plataforma/sketchup-video-obras`. Este é o módulo voltado à engenharia, focado na leitura de arquivos brutos `.skp`, cálculo de cubagem, índices SINAPI/CUB-MT e simulação tributária DIFAL SEFAZ-MT.
+1. *Estúdio Geral de Produção Audiovisual com IA:* No link `https://guimaraes.kytto.com.br/plataforma/estudio-videos`. Este é o estúdio de marketing e criação completo, onde se realizam a curadoria de fotos, o upload de plantas baixas em PDF, a edição do roteiro cena por cena, a seleção das vozes neurais e a publicação multicanal;
+2. *Estúdio de Vídeo 3D SketchUp & Canteiro da Construtora:* No link `https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras`. Este é o módulo voltado à engenharia, focado na leitura de arquivos brutos `.skp`, cálculo de cubagem, índices SINAPI/CUB-MT e simulação tributária DIFAL SEFAZ-MT.
 
 #alerta_compliance("Conformidade com Normas da Construção Civil", "Todos os vídeos gerados a partir de projetos estruturais incorporam metadados auditáveis vinculados às normas ABNT NBR 15575 (Desempenho Térmico e Acústico de Edificações), NBR 7212 (Concreto Dosado em Central) e NBR 6118 (Dimensionamento de Concreto Armado). É proibida a alteração de cotas estruturais na esteira de marketing sem anuência do engenheiro responsável.")
 
@@ -234,8 +234,8 @@ O arquivo do SketchUp (.SKP) e as plantas baixas em PDF ou DWG representam o pon
   image("assets/video3d_04_modal_importar_skp.png", width: 68%),
   caption: [Modal de Importação de Arquivos SketchUp (.SKP) e Projetos CAD com Análise Automática de Câmeras.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/sketchup-video-obras")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras")
 
 == 2.1. Como Importar o Arquivo .SKP no Sistema
 1. Acesse o Estúdio de Vídeos (`/plataforma/estudio-videos` ou `/plataforma/sketchup-video-obras`);
@@ -264,8 +264,8 @@ Um vídeo comercial imobiliário de alta conversão necessita de uma narrativa e
   image("assets/passo_01_vozes_e_trilha.png", width: 68%),
   caption: [Aba de Configuração de Áudio: Seleção de Voz Neural, Trilha Sonora, Slider de Volume e Roteiro da Locução.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 3.1. Catálogo Oficial de Vozes Neurais Brasileiras (pt-BR)
 
@@ -281,7 +281,7 @@ No seletor de *Locução*, o usuário pode escolher entre 6 perfis vocais consag
   [#text(fill: white, weight: "bold")[Perfil Vocal]],
   [#text(fill: white, weight: "bold")[Indicação Comercial Recomendada]],
   [*Marina · MT*], [Feminino], [Acolhedor e regional], [Excelente para residências familiares nos bairros Jardim Europa e Tarumã, com dicção próxima ao público mato-grossense.],
-  [*Rafael · MT*], [Masculino], [Firme e conversacional], [Ideal para lançamentos da Construtora Casa Nova, obras rurais e empreendimentos com foco no agronegócio.],
+  [*Rafael · MT*], [Masculino], [Firme e conversacional], [Ideal para lançamentos da Construtora Guimarães, obras rurais e empreendimentos com foco no agronegócio.],
   [*Francisca*], [Feminino], [Calorosa e suave], [Casas de luxo, condomínios fechados e sobrados contemporâneos de altíssimo padrão.],
   [*Camila*], [Feminino], [Dinâmica e expressiva], [Vídeos ágeis de 23s para WhatsApp Status, Instagram Reels e promoções relâmpago.],
   [*Antônio*], [Masculino], [Conversacional guiado], [Estilo "visita presencial acompanhada pelo corretor", muito empático e amigável.],
@@ -299,7 +299,7 @@ Na caixa de texto *Roteiro da locução*, o administrador pode alterar qualquer 
 
 == 3.4. Configuração da Trilha Sonora e Volume (Auto-Ducking)
 No campo *Trilha sonora*, selecione uma das quatro opções:
-1. *Trilha instrumental Casa Nova:* Trilha orquestral oficial da marca, com cordas e piano acústico;
+1. *Trilha instrumental Guimarães:* Trilha orquestral oficial da marca, com cordas e piano acústico;
 2. *Trilha instrumental do Estúdio:* Opção contemporânea estilo lounge acústico;
 3. *Áudio importado com licença:* Permite o upload de arquivos `.mp3` ou `.wav` fornecidos pela agência de publicidade;
 4. *Sem música:* Áudio focado exclusivamente na voz do narrador.
@@ -319,8 +319,8 @@ A sobreposição de textos comerciais e etiquetas animadas sobre o vídeo (*Moti
   image("assets/passo_02_roteiro_cenas.png", width: 68%),
   caption: [Aba de Roteiro e Cenas: Ordenação de Tomadas, Ritmo da Cena e Campo de Legenda na Tela (Etiquetas).],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 4.1. Como Ordenar e Trocar as Mídias das Cenas
 1. Na régua horizontal de miniaturas, visualize os blocos das cenas (ex.: `01 · 10.6s`, `02 · 10.6s`, `03 · 10.6s`, até `Marca 4s`);
@@ -347,21 +347,21 @@ Na aba de parâmetros gerais, marque a caixa de seleção:
 Quando ativado, pequenos cartões gráficos elegantes surgem nos cantos superiores do vídeo informando:
 - *Metragem Total:* Exibe ícone de fita métrica com a área construída (ex.: `176,90 m²`);
 - *Geolocalização:* Exibe ícone de mapa com a cidade e bairro (ex.: `Tangará da Serra · MT`);
-- *Selo da Construtora:* Marca d'água da Casa Nova Imóveis & Construtora com o número de registro CRECI J 6949.
+- *Selo da Construtora:* Marca d'água da Guimarães Imóveis & Construtora com o número de registro CRECI J 6949.
 
 // -------------------------------------------------------------
 // CAPÍTULO 5: APLICAÇÃO DE EFEITOS ESPECIAIS VISUAIS (VFX)
 // -------------------------------------------------------------
 = 5. COMO APLICAR EFEITOS ESPECIAIS E CÊNICOS (VFX)
 
-O Estúdio da Casa Nova possui 5 motores de pós-processamento cinematográfico que elevam o padrão estético das tomadas 3D e fotográficas:
+O Estúdio da Guimarães possui 5 motores de pós-processamento cinematográfico que elevam o padrão estético das tomadas 3D e fotográficas:
 
 #figure(
   image("assets/multicanal_02_seletor_canais.png", width: 68%),
   caption: [Painel de Efeitos Especiais Visuais: Modulação Laser, Glow, Crepúsculo, Biofilia e Cinema Nobre.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 5.1. Catálogo dos 5 Efeitos Especiais Disponíveis
 
@@ -398,10 +398,10 @@ Uma vez configurados os efeitos, o roteiro, a voz neural e as etiquetas, o admin
   image("assets/multicanal_04_botoes_completos.png", width: 72%),
   caption: [Barra de Ações de Publicação: Gerar Filme, Assistir Vídeo, Compartilhar no WhatsApp e Pacote ZIP.],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
-== 6.1. Como Publicar o Vídeo Diretamente no Anúncio do Site Oficial (`casanova.kytto.com.br`)
+== 6.1. Como Publicar o Vídeo Diretamente no Anúncio do Site Oficial (`guimaraes.kytto.com.br`)
 
 O portal da imobiliária exibe o vídeo tour na vitrine do imóvel para qualquer comprador na internet:
 1. *Passo 1 (Gerar o Filme):* Role até a seção *Gerar e aprovar o filme* no rodapé da página. Clique no botão azul #botao_interface(rgb("#2563eb"), "🎬 Gerar filme completo"). A barra de progresso do servidor indicará a renderização em tempo real (10% a 100%);
@@ -414,8 +414,8 @@ O portal da imobiliária exibe o vídeo tour na vitrine do imóvel para qualquer
   image("assets/passo_03_modal_qrcode_tour.png", width: 68%),
   caption: [Central de Emissão de Placas & Tour Virtual (Mockup 3D, Placa Gráfica A3 e Cartaz Vitrine A4).],
 )
-#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
-#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Guimarães (2026).]]
+#link_acesso("https://guimaraes.kytto.com.br/plataforma/estudio-videos")
 
 == 6.2. Como Publicar no Instagram (Reels, Feed e Stories)
 
@@ -434,7 +434,7 @@ O portal da imobiliária exibe o vídeo tour na vitrine do imóvel para qualquer
 
 === C. Para Stories do Instagram
 1. Utilize a versão vertical 9:16 de 15s ou 23s;
-2. No Story do Instagram, utilize a ferramenta de figurinha de *Link* inserindo o endereço direto do imóvel (ex.: `https://casanova.kytto.com.br/imovel/CA2660`);
+2. No Story do Instagram, utilize a ferramenta de figurinha de *Link* inserindo o endereço direto do imóvel (ex.: `https://guimaraes.kytto.com.br/imovel/CA2660`);
 3. Adicione a chamada para ação: *"Toque no link para ver a ficha completa e agendar sua visita!"*.
 
 == 6.3. Como Publicar e Enviar no WhatsApp (Conversa Direta, Fila e Status)
@@ -498,5 +498,5 @@ Antes de autorizar a veiculação pública do vídeo nos portais e redes sociais
   #line(length: 60%, stroke: 0.5pt + rgb("#94A3B8"))
   #v(0.3em)
   #text(weight: "bold")[RODRIGO RIBEIRO GONÇALVES]\
-  #text(size: 9.5pt, fill: rgb("#64748B"))[Diretoria de Tecnologia e Operações · Construtora & Imobiliária Casa Nova · Kytto ERP]
+  #text(size: 9.5pt, fill: rgb("#64748B"))[Diretoria de Tecnologia e Operações · Construtora & Imobiliária Guimarães · Kytto ERP]
 ]

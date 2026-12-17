@@ -8,8 +8,8 @@ async def run():
         context = await browser.new_context(**iphone)
         page = await context.new_page()
 
-        print("1. Acessando https://casanova.kytto.com.br/cliente...")
-        await page.goto("https://casanova.kytto.com.br/cliente", wait_until="domcontentloaded")
+        print("1. Acessando https://guimaraes.kytto.com.br/cliente...")
+        await page.goto("https://guimaraes.kytto.com.br/cliente", wait_until="domcontentloaded")
         await page.wait_for_timeout(2500)
 
         # Checar se precisa de login
@@ -18,8 +18,8 @@ async def run():
         if await btn_entrar.is_visible():
             print("2. Efetuando login...")
             # Seleciona o input específico dentro do form de login
-            await page.fill('form input[type="text"], form input[type="email"]', "cliente.apple@casanova.com.br")
-            await page.fill('form input[type="password"]', "CasaNova@Cliente2026!")
+            await page.fill('form input[type="text"], form input[type="email"]', "cliente.apple@guimaraes.com.br")
+            await page.fill('form input[type="password"]', "Guimaraes@Cliente2026!")
             await btn_entrar.click()
             await page.wait_for_timeout(4000)
         else:

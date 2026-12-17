@@ -6,6 +6,6 @@
     "altasCriticasCorrigiveis": 0,
     "smoke": true
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
-  "revisao": "casanova-teste-00076-mil"
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
+  "revisao": "guimaraes-teste-00076-mil"
 }

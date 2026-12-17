@@ -118,7 +118,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     ? "/marcas/guimaraes/simbolo.svg"
     : ehGama
       ? "/marcas/gama/simbolo.svg"
-      : "/marcas/casanova/icone.png";
+      : "/marcas/guimaraes/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -436,7 +436,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     }
   };
   const sair = () => {
-    if (!window.dispatchEvent(new Event("casanova-antes-sair", { cancelable: true }))) return;
+    if (!window.dispatchEvent(new Event("guimaraes-antes-sair", { cancelable: true }))) return;
     guardarTokenPainel(null);
     aoSair();
     navegar("/plataforma");
@@ -493,7 +493,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                   : ativo?.label === "Resolve"
                     ? "Resolve · Serviços & Reformas"
                     : ativo?.label === "Construtora"
-                      ? "Casa Nova Construtora"
+                      ? "Guimarães Construtora"
                       : ativo?.label === "Ótica"
                         ? "Ótica Kytto"
                         : ativo?.label === "Consórcios"
@@ -580,7 +580,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                     : ativo?.label === "Resolve"
                       ? "Resolve · Serviços & Reformas"
                       : ativo?.label === "Construtora"
-                        ? "Casa Nova Construtora"
+                        ? "Guimarães Construtora"
                         : ativo?.label === "Ótica"
                           ? "Ótica Kytto"
                           : ativo?.label === "Consórcios"
@@ -818,10 +818,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                 <Link
                   to="/plataforma/atendimento"
                   className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
-                  title={ehGama ? "Atendimento" : "Casito"}
+                  title={ehGama ? "Atendimento" : "Guimaraes"}
                 >
                   <MessageCircle size={19} />
-                  <span>{ehGama ? "Atendimento" : "Casito"}</span>
+                  <span>{ehGama ? "Atendimento" : "Guimaraes"}</span>
                 </Link>
               </>
             )}

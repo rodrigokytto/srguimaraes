@@ -39,7 +39,7 @@ interface SiloArmazenagem {
 }
 
 export const PainelBalancaRomaneiosErpKytto: React.FC<PainelBalancaRomaneiosProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [subAbaAtiva, setSubAbaAtiva] = useState<"tickets" | "silos" | "nova_pesagem">("tickets");

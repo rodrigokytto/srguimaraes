@@ -112,7 +112,7 @@ def gerar_relatorio_md(oportunidades, stats):
         f.write("## Inteligência de Precificação e Radar de Barganhas em Tangará da Serra (MT)\n\n")
         f.write(f"**Data da Varredura:** {datetime.now().strftime('%d/%m/%Y %H:%M')}\n")
         f.write(f"**Total de Oportunidades Qualificadas Identificadas:** {len(oportunidades)}\n\n")
-        f.write("O Sentinela cruza os anúncios do mercado concorrente com a mediana histórica e o desvio padrão de cada bairro. Foram selecionados imóveis com preço por metro quadrado **pelo menos 18% abaixo da mediana local**, representando grande potencial para investidores ou clientes da carteira Casa Nova.\n\n")
+        f.write("O Sentinela cruza os anúncios do mercado concorrente com a mediana histórica e o desvio padrão de cada bairro. Foram selecionados imóveis com preço por metro quadrado **pelo menos 18% abaixo da mediana local**, representando grande potencial para investidores ou clientes da carteira Guimarães.\n\n")
 
         f.write("### 1. Top 15 Oportunidades com Maior Deságio e Score de Investimento\n\n")
         f.write("| Score | Imóvel / Título | Bairro | Preço | Área | m² Anunciado | Mediana Bairro | Desconto % | Economia Estimada |\n")

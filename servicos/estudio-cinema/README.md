@@ -49,7 +49,7 @@ Os valores são de início e fim do plano. `parallax` está em fração da largu
 
 ## Padrão da marca (estilo "exemplo")
 
-Reproduz a linguagem do vídeo de referência da Casa Nova com o modelo enviado:
+Reproduz a linguagem do vídeo de referência da Guimarães com o modelo enviado:
 
 - Câmera frontal ao nível da rua. A obra sobe etapa por etapa: tijolo, reboco, revestimento, esquadrias e pronto.
 - Cada etapa traz o próximo elemento desenhado em traço ciano antes de aparecer.

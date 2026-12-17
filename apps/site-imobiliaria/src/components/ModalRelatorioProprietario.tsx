@@ -73,7 +73,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
 
   // Texto formatado para o WhatsApp do proprietário
   const mensagemWhatsApp = encodeURIComponent(
-    `Olá! Sou da Casa Nova Imóveis. Preparamos uma análise de posicionamento do seu imóvel (Cód. ${imovel.codigo.toUpperCase()}, no bairro ${imovel.bairro}).\n\n` +
+    `Olá! Sou da Guimarães Construtora. Preparamos uma análise de posicionamento do seu imóvel (Cód. ${imovel.codigo.toUpperCase()}, no bairro ${imovel.bairro}).\n\n` +
       `📊 *Resumo da Análise de Mercado:*\n` +
       `• Desde atualização cadastral: ${diffDias} dias (${diffMeses} meses)\n` +
       `• Valor atual anunciado: ${valorVenda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}\n` +
@@ -146,7 +146,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
                   letterSpacing: "0.5px",
                 }}
               >
-                Casa Nova Imóveis · Relatório Executivo
+                Guimarães Construtora · Relatório Executivo
               </span>
               <span
                 style={{
@@ -348,7 +348,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
               {acimaDaMedia ? <AlertCircle size={20} color="#b45309" /> : <CheckCircle2 size={20} color="#15803d" />}
               <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: acimaDaMedia ? "#92400e" : "#166534" }}>
-                Recomendação da Casa Nova Imóveis
+                Recomendação da Guimarães Construtora
               </h4>
             </div>
 
@@ -433,7 +433,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
           }}
         >
           <div style={{ fontSize: "12px", color: "#64748b" }}>
-            Casa Nova Imóveis · CRECI J 6949 · Tangará da Serra/MT
+            Guimarães Construtora · CRECI J 6949 · Tangará da Serra/MT
           </div>
           <div style={{ display: "flex", gap: "10px" }}>
             <button

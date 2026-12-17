@@ -66,7 +66,7 @@ describe("Expansão do Painel do Corretor (guimaraes.kytto.com.br/painel)", () =
       corretorNome: "Roberto Santos",
     };
 
-    const texto = `Olá *${visita.clienteNome}*! Agradecemos muito a sua visita hoje ao imóvel *${visita.imovelCodigo}* (${visita.imovelTitulo}, no bairro ${visita.imovelBairro}).\n\nRegistramos seu parecer e suas impressões no nosso sistema oficial Casa Nova Imóveis.\n\nFicamos à disposição para darmos o próximo passo com a minuta da proposta e simulação Caixa Aqui!\n\nAtenciosamente,\n*${visita.corretorNome}* - Casa Nova Imóveis Tangará da Serra`;
+    const texto = `Olá *${visita.clienteNome}*! Agradecemos muito a sua visita hoje ao imóvel *${visita.imovelCodigo}* (${visita.imovelTitulo}, no bairro ${visita.imovelBairro}).\n\nRegistramos seu parecer e suas impressões no nosso sistema oficial Guimarães Construtora.\n\nFicamos à disposição para darmos o próximo passo com a minuta da proposta e simulação Caixa Aqui!\n\nAtenciosamente,\n*${visita.corretorNome}* - Guimarães Construtora Tangará da Serra`;
     const foneLimpo = visita.clienteTelefone.replace(/\D/g, "");
     const url = `https://wa.me/55${foneLimpo}?text=${encodeURIComponent(texto)}`;
 

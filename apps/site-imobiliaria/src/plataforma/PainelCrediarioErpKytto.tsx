@@ -215,7 +215,7 @@ export default function PainelCrediarioErpKytto({
 
   const dispararWhatsAppCobranca = (conta: ContaCrediario) => {
     exibirToast?.(
-      `Disparo de cobrança via WhatsApp Casito IA para ${conta.clienteNome} (${conta.telefone}) com chave Pix Copia e Cola enviada!`,
+      `Disparo de cobrança via WhatsApp Guimaraes IA para ${conta.clienteNome} (${conta.telefone}) com chave Pix Copia e Cola enviada!`,
     );
   };
 
@@ -263,7 +263,7 @@ export default function PainelCrediarioErpKytto({
 
         <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: 18 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>RÉGUA WHATSAPP CASITO IA</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>RÉGUA WHATSAPP GUIMARAES IA</span>
             <MessageCircle size={18} color="#16a34a" />
           </div>
           <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a" }}>AUTOMATIZADA</div>
@@ -507,7 +507,7 @@ export default function PainelCrediarioErpKytto({
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: 20 }}>
             <h3 style={{ margin: "0 0 10px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-              Parâmetros da Régua de Cobrança WhatsApp (Casito IA)
+              Parâmetros da Régua de Cobrança WhatsApp (Guimaraes IA)
             </h3>
             <p style={{ margin: "0 0 18px 0", fontSize: 13, color: "#64748b" }}>
               Disparos programados por webhook e Meta WhatsApp Cloud API para redução ativa do PDD (Provisão de
@@ -532,7 +532,7 @@ export default function PainelCrediarioErpKytto({
                   <span style={{ fontSize: 11, color: "#16a34a", fontWeight: 700 }}>ATIVO</span>
                 </div>
                 <p style={{ margin: 0, fontSize: 12, color: "#475569" }}>
-                  "Sua parcela do crediário CasaNossa / Resolve vence hoje! Pague com Pix Copia e Cola instantâneo sem
+                  "Sua parcela do crediário Guimarães / Resolve vence hoje! Pague com Pix Copia e Cola instantâneo sem
                   juros."
                 </p>
               </div>

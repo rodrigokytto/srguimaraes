@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de IA de Atendimento Especialista em Lançamentos Imobiliários (Corretor Digital)
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Catálogo completo de empreendimentos (fotos, plantas, memorial descritivo, localização);
@@ -134,7 +134,7 @@ export function responderAtendimentoLancamentoIa(params: {
   else {
     unidadesSugeridas = disponiveis.slice(0, 2);
     textoResposta =
-      `Olá ${nomeCliente}, seja bem-vindo ao atendimento da Casa Nova Engenharia! O ${params.empreendimento.nome} é nosso mais novo lançamento em ${params.empreendimento.bairroCidade}. ` +
+      `Olá ${nomeCliente}, seja bem-vindo ao atendimento da Guimarães Engenharia! O ${params.empreendimento.nome} é nosso mais novo lançamento em ${params.empreendimento.bairroCidade}. ` +
       `Temos ${disponiveis.length} unidades disponíveis no espelho de vendas neste momento. Deseja receber a tabela de preços ou agendar uma visita ao decorado?`;
   }
 
@@ -142,7 +142,7 @@ export function responderAtendimentoLancamentoIa(params: {
   let whatsPronto = "";
   if (simulacao) {
     whatsPronto =
-      `*Proposta Comercial Casa Nova Engenharia*\n` +
+      `*Proposta Comercial Guimarães Engenharia*\n` +
       `Empreendimento: ${params.empreendimento.nome}\n` +
       `Unidade: ${simulacao.unidadeSelecionada}\n` +
       `Valor: R$ ${(simulacao.valorTotalCentavos / 100).toLocaleString("pt-BR")}\n` +

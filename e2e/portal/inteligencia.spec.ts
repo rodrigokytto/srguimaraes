@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 async function entrar(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext) {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();
@@ -58,13 +58,13 @@ test("inteligência: pré-análise mesmo sem dossiê, cenários e resultado inva
 test("inteligência: dados canônicos e plano documental vinculados sem alterar dossiê", async ({ page, request }) => {
   const headers = await entrar(page, request),
     chave = randomUUID().slice(0, 8);
-  const c = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const c = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: "Cliente fictício inteligência", login: `inteligencia-${chave}`, papel: "comprador" },
   });
   expect(c.ok()).toBeTruthy();
   const cliente = (await c.json()).cliente;
-  const criado = await request.post("/api/gestao-portal/credito?site=casanova", {
+  const criado = await request.post("/api/gestao-portal/credito?site=guimaraes", {
     headers,
     data: {
       clienteId: cliente.id,
@@ -91,7 +91,7 @@ test("inteligência: dados canônicos e plano documental vinculados sem alterar 
   await expect(lab.getByRole("heading", { name: "Próximas ações explicadas" })).toBeVisible();
   await expect(lab.getByText("Revisar o prazo vencido", { exact: true })).toBeVisible();
   await expect(lab.getByText("Conferir renda", { exact: true })).toBeVisible();
-  const lista = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+  const lista = await request.get("/api/gestao-portal/credito?site=guimaraes", { headers });
   expect((await lista.json()).find((x: { id: string }) => x.id === d.id).versao).toBe(1);
 });
 
@@ -137,13 +137,13 @@ test("empréstimo vinculado: valores canônicos, documentos próprios e diagnós
 }) => {
   const headers = await entrar(page, request),
     chave = randomUUID().slice(0, 8);
-  const c = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const c = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: "Cliente fictício empréstimo", login: `emprestimo-${chave}`, papel: "comprador" },
   });
   expect(c.ok()).toBeTruthy();
   const cliente = (await c.json()).cliente;
-  const criado = await request.post("/api/gestao-portal/credito?site=casanova", {
+  const criado = await request.post("/api/gestao-portal/credito?site=guimaraes", {
     headers,
     data: {
       clienteId: cliente.id,
@@ -171,7 +171,7 @@ test("empréstimo vinculado: valores canônicos, documentos próprios e diagnós
   await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
   await expect(lab.getByRole("heading", { name: "Empréstimo calculado", exact: true })).toBeVisible();
   await expect(lab).toContainText("1.000,00");
-  const lista = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+  const lista = await request.get("/api/gestao-portal/credito?site=guimaraes", { headers });
   expect((await lista.json()).find((x: { id: string }) => x.id === d.id).versao).toBe(1);
 });
 

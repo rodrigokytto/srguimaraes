@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0080a9" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Guimarães Campo</title>
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <div class="marca">
+        <span class="marca-logo" aria-hidden="true">CN</span>
+        <div class="marca-texto"><strong>Guimarães</strong> <span class="marca-sub">Campo</span></div>
+      </div>
+      <div class="topo-acoes" id="topo-acoes" hidden>
+        <button type="button" id="status-pendencias" class="selo selo-neutro" aria-label="Ver o que falta enviar">
+          0 pendentes
+        </button>
+        <button type="button" class="botao-conta" id="botao-conta" aria-haspopup="dialog" aria-label="Minha conta">
+          <span id="conta-iniciais" aria-hidden="true">?</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="faixa-conexao" class="faixa-conexao" role="status" hidden>
+      <span id="status-conexao">Verificando conexão…</span>
+    </div>
+
+    <main>
+      <section id="tela-login" class="cartao cartao-login" hidden>
+        <h1>Entrar</h1>
+        <p class="sub">Use o mesmo usuário e senha da plataforma Guimarães.</p>
+        <form id="form-login" novalidate>
+          <label>Usuário <input name="usuario" autocomplete="username" autocapitalize="none" required /></label>
+          <label>Senha <input name="senha" type="password" autocomplete="current-password" required /></label>
+          <details class="mais">
+            <summary>Tenho código de duas etapas</summary>
+            <label>Código de duas etapas <input name="codigo" inputmode="numeric" autocomplete="one-time-code" /></label>
+          </details>
+          <button type="submit" class="botao botao-primario botao-largo">Entrar</button>
+          <p class="erro" id="erro-login" role="alert"></p>
+        </form>
+        <div id="bloco-offline" class="bloco-offline" hidden>
+          <p class="sub">Sem internet? Quem já entrou neste aparelho pode continuar com o PIN.</p>
+          <button type="button" class="botao botao-largo" id="btn-modo-offline">Trabalhar sem internet (com PIN)</button>
+          <form id="form-offline" novalidate hidden>
+            <label>Quem está usando <select name="usuarioId" id="offline-usuario"></select></label>
+            <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+            <button type="submit" class="botao botao-primario botao-largo">Continuar sem internet</button>
+            <p class="erro" id="erro-offline" role="alert"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="tela-pin" class="cartao cartao-login" hidden>
+        <h1>PIN para trabalhar sem internet</h1>
+        <p class="sub">
+          Crie um PIN de 4 a 8 números. Ele vale só neste aparelho e só para você: sem internet, o app pede o PIN para
+          saber quem fez cada registro.
+        </p>
+        <form id="form-pin" novalidate>
+          <label>Novo PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+          <label>Repita o PIN <input name="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+          <button type="submit" class="botao botao-primario botao-largo">Salvar PIN</button>
+          <button type="button" class="botao botao-largo botao-texto" id="botao-pular-pin">Agora não (sem modo offline)</button>
+          <p class="erro" id="erro-pin" role="alert"></p>
+        </form>
+      </section>
+
+      <div id="tela-app" hidden>
+        <div id="banner-offline" class="aviso-faixa" role="status" hidden>
+          <strong>Sem internet:</strong> você está como <span id="banner-offline-nome"></span>. Os registros ficam
+          guardados e vão para a plataforma quando você entrar com usuário e senha.
+        </div>
+
+        <div id="faixa-correcao" class="aviso-faixa faixa-correcao" role="status" hidden>
+          <span><strong>Corrigindo registro recusado.</strong> Motivo: <span id="correcao-motivo"></span></span>
+          <button type="button" class="botao botao-pequeno" id="botao-cancelar-correcao">Cancelar correção</button>
+        </div>
+
+        <!-- AGENDA -->
+        <section id="aba-rota" class="painel" role="tabpanel" aria-labelledby="nav-rota">
+          <div class="cabecalho-painel">
+            <h2>Suas visitas agendadas</h2>
+            <button type="button" class="botao botao-pequeno" id="botao-atualizar-agenda">Atualizar</button>
+          </div>
+          <p class="sub" id="agenda-origem">Agenda da plataforma.</p>
+          <div class="agenda-layout">
+            <ul class="lista lista-cartoes" id="lista-visitas"></ul>
+            <!-- Em tela larga deitada: detalhe da visita escolhida ao lado da lista. -->
+            <aside class="cartao detalhe-visita" id="detalhe-visita" aria-live="polite" hidden></aside>
+          </div>
+
+          <details class="cartao mais" id="bloco-checkin-livre">
+            <summary>Check-in em outro imóvel (sem visita agendada)</summary>
+            <form id="form-checkin-livre" novalidate>
+              <label>Referência (código do imóvel ou endereço)
+                <input name="referencia" required maxlength="160" autocomplete="off" data-busca-imovel="sug-checkin" />
+              </label>
+              <ul class="sugestoes" id="sug-checkin" hidden></ul>
+              <label>Observação (opcional) <textarea name="observacao" maxlength="500" rows="2"></textarea></label>
+              <button type="submit" class="botao botao-primario botao-largo">Fazer check-in com GPS</button>
+            </form>
+          </details>
+
+          <h3>Seus últimos check-ins</h3>
+          <ul class="lista" id="lista-checkins"></ul>
+        </section>
+
+        <!-- VISTORIA -->
+        <section id="aba-vistoria" class="painel" role="tabpanel" aria-labelledby="nav-vistoria" hidden>
+          <form id="form-vistoria" class="cartao" novalidate>
+            <h2>Vistoria</h2>
+            <label>Imóvel (código ou endereço)
+              <input name="imovelReferencia" required maxlength="160" autocomplete="off" data-busca-imovel="sug-vistoria" />
+            </label>
+            <ul class="sugestoes" id="sug-vistoria" hidden></ul>
+            <input type="hidden" name="imovelCodigo" />
+            <input type="hidden" name="visitaId" />
+            <p class="sub" id="vinculo-vistoria" hidden></p>
+            <label>Tipo
+              <select name="tipo">
+                <option value="entrada">Entrada (locação)</option>
+                <option value="saida">Saída (locação)</option>
+                <option value="periodica">Periódica</option>
+                <option value="captacao">Captação</option>
+              </select>
+            </label>
+
+            <span class="rotulo">Ambientes</span>
+            <div id="ambientes"></div>
+            <div class="chips" id="chips-ambiente">
+              <button type="button" class="chip" data-ambiente="Sala">+ Sala</button>
+              <button type="button" class="chip" data-ambiente="Cozinha">+ Cozinha</button>
+              <button type="button" class="chip" data-ambiente="Quarto">+ Quarto</button>
+              <button type="button" class="chip" data-ambiente="Banheiro">+ Banheiro</button>
+              <button type="button" class="chip" data-ambiente="Área externa">+ Área externa</button>
+              <button type="button" class="chip" id="botao-novo-ambiente" data-ambiente="">+ Outro</button>
+            </div>
+
+            <details class="mais">
+              <summary>Quem acompanhou e assinatura (opcional)</summary>
+              <label>Nome de quem acompanhou <input name="acompanhanteNome" maxlength="120" /></label>
+              <span class="rotulo">Assinatura</span>
+              <canvas id="assinatura" width="600" height="180" class="assinatura" aria-label="Área de assinatura"></canvas>
+              <button type="button" class="botao botao-pequeno" id="botao-limpar-assinatura">Limpar assinatura</button>
+              <p class="sub" id="aviso-assinatura-guardada" hidden>
+                A assinatura já registrada continua valendo. Só assine de novo se quiser trocá-la.
+              </p>
+            </details>
+
+            <label class="caixa"><input type="checkbox" name="registrarPosicao" checked /> Registrar a posição do GPS</label>
+            <button type="submit" class="botao botao-primario botao-largo">Salvar vistoria</button>
+            <ul class="erro" id="erros-vistoria" role="alert"></ul>
+          </form>
+        </section>
+
+        <!-- CADASTRAR: captação de imóvel ou cliente -->
+        <section id="aba-cadastro" class="painel" role="tabpanel" aria-labelledby="nav-cadastro" hidden>
+          <div class="segmentos">
+            <button type="button" class="segmento ativo" data-cadastro="captacao" aria-pressed="true">Imóvel (captação)</button>
+            <button type="button" class="segmento" data-cadastro="cliente" aria-pressed="false">Cliente</button>
+          </div>
+
+          <form id="form-captacao" class="cartao" novalidate>
+            <h2>Nova captação</h2>
+            <label>Nome do proprietário <input name="proprietarioNome" required maxlength="120" autocomplete="off" /></label>
+            <label>Telefone do proprietário (com DDD) <input name="proprietarioTelefone" inputmode="tel" required autocomplete="off" /></label>
+            <label>Endereço do imóvel <input name="endereco" required maxlength="200" /></label>
+            <label>Bairro <input name="bairro" required maxlength="80" /></label>
+            <p class="aviso-faixa" id="aviso-duplicidade-captacao" role="status" hidden></p>
+            <div class="grade-2 grade-compacta">
+              <label>Tipo
+                <select name="tipo" required>
+                  <option value="">Escolha</option>
+                  <option value="casa">Casa</option>
+                  <option value="apartamento">Apartamento</option>
+                  <option value="terreno">Terreno</option>
+                  <option value="comercial">Comercial</option>
+                  <option value="rural">Rural</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </label>
+              <label>Finalidade
+                <select name="finalidade" required>
+                  <option value="">Escolha</option>
+                  <option value="venda">Venda</option>
+                  <option value="aluguel">Aluguel</option>
+                  <option value="venda_aluguel">Venda e aluguel</option>
+                </select>
+              </label>
+            </div>
+            <label class="botao-arquivo">
+              <span class="botao-arquivo-texto" data-padrao="📷 Fotos do imóvel (até 6)">📷 Fotos do imóvel (até 6)</span>
+              <input name="fotos" type="file" accept="image/*" capture="environment" multiple />
+            </label>
+            <div class="previas" data-previas="fotos"></div>
+            <label class="botao-arquivo botao-arquivo-doc">
+              <span class="botao-arquivo-texto" data-padrao="📄 Documentos: matrícula, IPTU… (páginas, até 10)">📄 Documentos: matrícula, IPTU… (páginas, até 10)</span>
+              <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
+            </label>
+            <div class="previas" data-previas="documentos"></div>
+            <details class="mais">
+              <summary>Mais detalhes (opcional)</summary>
+              <div class="grade-2 grade-compacta">
+                <label>Valor pretendido (R$) <input name="valorPretendido" inputmode="decimal" /></label>
+                <label>Quartos <input name="quartos" inputmode="numeric" /></label>
+                <label>Área (m²) <input name="areaM2" inputmode="decimal" /></label>
+              </div>
+              <label>Observações <textarea name="observacoes" maxlength="2000" rows="3"></textarea></label>
+            </details>
+            <label class="caixa"><input type="checkbox" name="registrarPosicao" checked /> Registrar a posição do GPS</label>
+            <label class="caixa"><input type="checkbox" name="autorizacaoProprietario" /> O proprietário autorizou o cadastro do imóvel e o contato da Guimarães</label>
+            <button type="submit" class="botao botao-primario botao-largo">Salvar captação</button>
+            <ul class="erro" id="erros-captacao" role="alert"></ul>
+          </form>
+
+          <form id="form-cliente" class="cartao" novalidate hidden>
+            <h2>Novo cliente</h2>
+            <label>Nome <input name="nome" required maxlength="120" autocomplete="off" /></label>
+            <label>Telefone (com DDD) <input name="telefone" inputmode="tel" required autocomplete="off" /></label>
+            <p class="aviso-faixa" id="aviso-duplicidade-cliente" role="status" hidden></p>
+            <label>O que procura (opcional) <textarea name="interesse" maxlength="500" rows="3"></textarea></label>
+            <label class="botao-arquivo botao-arquivo-doc">
+              <span class="botao-arquivo-texto" data-padrao="📄 Documentos do cliente (páginas, até 10, opcional)">📄 Documentos do cliente (páginas, até 10, opcional)</span>
+              <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
+            </label>
+            <div class="previas" data-previas="documentos"></div>
+            <label class="caixa"><input type="checkbox" name="consentimentoContato" /> O cliente autorizou ser contatado pela Guimarães sobre este pedido</label>
+            <label class="caixa"><input type="checkbox" name="consentimentoGrupo" /> O cliente aceita receber ofertas das outras empresas do grupo (opcional)</label>
+            <button type="submit" class="botao botao-primario botao-largo">Salvar cliente</button>
+            <ul class="erro" id="erros-cliente" role="alert"></ul>
+          </form>
+        </section>
+
+        <!-- SIMULADOR -->
+        <section id="aba-simulador" class="painel" role="tabpanel" aria-labelledby="nav-simulador" hidden>
+          <form id="form-simulador" class="cartao" novalidate>
+            <h2>Simulador de financiamento</h2>
+            <div class="grade-2 grade-compacta">
+              <label>Valor do imóvel (R$) <input name="valorImovel" inputmode="decimal" required /></label>
+              <label>Entrada (R$) <input name="entrada" inputmode="decimal" required /></label>
+              <label>Taxa de juros do banco (% ao ano) <input name="taxa" inputmode="decimal" required placeholder="Taxa do dia" /></label>
+              <label>Prazo (meses) <input name="prazo" inputmode="numeric" value="360" required /></label>
+            </div>
+            <label>Sistema
+              <select name="sistema">
+                <option value="SAC">SAC (parcelas decrescentes)</option>
+                <option value="PRICE">PRICE (parcelas fixas)</option>
+              </select>
+            </label>
+            <button type="submit" class="botao botao-primario botao-largo">Simular</button>
+          </form>
+          <div class="cartao" id="resultado-simulacao" aria-live="polite">
+            <h2>Resultado</h2>
+            <p class="sub">Preencha os dados e toque em Simular.</p>
+          </div>
+        </section>
+
+        <!-- ENVIAR (sincronização) + EQUIPE para gestor -->
+        <section id="aba-sincronizacao" class="painel" role="tabpanel" aria-labelledby="nav-sincronizacao" hidden>
+          <div class="cartao">
+            <h2>Enviar para a plataforma</h2>
+            <p id="sinc-situacao" class="sub"></p>
+            <button type="button" class="botao botao-primario botao-largo" id="botao-sincronizar">Enviar agora</button>
+            <table class="tabela">
+              <thead><tr><th>Tipo</th><th>A enviar</th><th>Enviados</th><th>Recusados</th></tr></thead>
+              <tbody id="sinc-tabela"></tbody>
+            </table>
+            <h3>Na fila</h3>
+            <ul class="lista" id="sinc-fila"></ul>
+            <h3>Recusados pela plataforma</h3>
+            <p class="sub">Use Corrigir para ajustar e reenviar o mesmo registro, com as fotos.</p>
+            <ul class="lista" id="sinc-recusados"></ul>
+            <h3>Confirmados pela plataforma</h3>
+            <ul class="lista" id="sinc-enviados"></ul>
+          </div>
+
+          <div class="cartao" id="aba-equipe" hidden>
+            <div class="cabecalho-painel">
+              <h2>Equipe nos últimos 7 dias</h2>
+              <button type="button" class="botao botao-pequeno" id="botao-atualizar-equipe">Atualizar</button>
+            </div>
+            <p class="sub">Registros recebidos pela plataforma, por tipo. Só para gestores.</p>
+            <div id="equipe-conteudo"></div>
+            <h3>Aparelhos com registros parados</h3>
+            <p class="sub">O que ainda não chegou à plataforma em cada aparelho (só a contagem).</p>
+            <ul class="lista" id="lista-aparelhos"></ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="menu-inferior" id="abas" role="tablist" aria-label="Seções do app" hidden>
+      <button type="button" role="tab" id="nav-rota" data-aba="rota" class="aba ativa" aria-selected="true">
+        <span class="aba-icone" aria-hidden="true">📍</span><span class="aba-nome">Agenda</span>
+      </button>
+      <button type="button" role="tab" id="nav-vistoria" data-aba="vistoria" class="aba" aria-selected="false">
+        <span class="aba-icone" aria-hidden="true">📋</span><span class="aba-nome">Vistoria</span>
+      </button>
+      <button type="button" role="tab" id="nav-cadastro" data-aba="cadastro" class="aba" aria-selected="false">
+        <span class="aba-icone" aria-hidden="true">➕</span><span class="aba-nome">Cadastrar</span>
+      </button>
+      <button type="button" role="tab" id="nav-simulador" data-aba="simulador" class="aba" aria-selected="false">
+        <span class="aba-icone" aria-hidden="true">🧮</span><span class="aba-nome">Simulador</span>
+      </button>
+      <button type="button" role="tab" id="nav-sincronizacao" data-aba="sincronizacao" class="aba" aria-selected="false">
+        <span class="aba-icone" aria-hidden="true">⇅</span><span class="aba-nome">Enviar</span>
+        <span class="aba-contador" id="contador-pendentes" hidden></span>
+      </button>
+    </div>
+
+    <dialog id="dialogo-conta" class="dialogo" aria-labelledby="conta-titulo">
+      <h2 id="conta-titulo">Minha conta</h2>
+      <p><strong id="usuario-nome"></strong></p>
+      <label id="bloco-perfil">Perfil ativo <select id="perfil-ativo" aria-label="Perfil ativo"></select></label>
+      <p class="sub" id="conta-conexao"></p>
+      <p class="sub">Versão do app: <span id="versao-app"></span></p>
+      <div class="dialogo-acoes">
+        <button type="button" class="botao" id="botao-fechar-conta">Fechar</button>
+        <button type="button" class="botao botao-perigo" id="botao-sair">Sair</button>
+      </div>
+    </dialog>
+
+    <dialog id="dialogo-desfecho" class="dialogo" aria-labelledby="desfecho-titulo">
+      <form id="form-desfecho" novalidate>
+        <h2 id="desfecho-titulo">Como foi a visita?</h2>
+        <p class="sub" id="desfecho-imovel"></p>
+        <input type="hidden" name="visitaId" />
+        <input type="hidden" name="referencia" />
+        <label>O que aconteceu
+          <select name="resultado" required>
+            <option value="">Escolha</option>
+            <option value="realizada">Visita realizada</option>
+            <option value="proposta">Cliente vai fazer proposta</option>
+            <option value="reagendar">Reagendar</option>
+            <option value="cliente_faltou">Cliente não compareceu</option>
+            <option value="sem_interesse">Cliente sem interesse</option>
+          </select>
+        </label>
+        <label id="bloco-nova-data" hidden>Nova data da visita <input name="novaData" type="date" /></label>
+        <label>Próximo passo (opcional) <input name="proximoPasso" maxlength="500" placeholder="Ex.: enviar simulação na sexta" /></label>
+        <label>Observação (opcional) <textarea name="observacao" maxlength="1000" rows="2"></textarea></label>
+        <ul class="erro" id="erros-desfecho" role="alert"></ul>
+        <div class="dialogo-acoes">
+          <button type="button" class="botao" id="botao-fechar-desfecho">Fechar</button>
+          <button type="submit" class="botao botao-primario">Salvar desfecho</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

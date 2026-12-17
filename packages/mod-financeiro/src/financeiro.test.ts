@@ -11,7 +11,7 @@ import {
   validarRateio,
 } from "./index.ts";
 
-describe("Módulo Financeiro ERP CasaNossa - Testes Unitários", () => {
+describe("Módulo Financeiro ERP Guimarães - Testes Unitários", () => {
   describe("1. Parcelamento e Rateios", () => {
     it("deve dividir valores em parcelas sem perder centavos (ajuste na primeira parcela)", () => {
       const parcelas = dividirEmParcelas(100.0, 3, "2026-11-14", true);

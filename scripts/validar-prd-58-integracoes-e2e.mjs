@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
 async function main() {
-  const BASE_URL = "https://casanova.kytto.com.br";
+  const BASE_URL = "https://guimaraes.kytto.com.br";
   console.log("=== INICIANDO VALIDAÇÃO E2E DE 58 INTEGRAÇÕES EM PRODUÇÃO ===");
   console.log(`URL Alvo: ${BASE_URL}/plataforma/integracoes`);
 
@@ -10,7 +10,7 @@ async function main() {
   const loginRes = await fetch(`${BASE_URL}/painel/entrar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
+    body: JSON.stringify({ site: "guimaraes", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
   });
   if (!loginRes.ok) {
     throw new Error(`Falha no login: ${loginRes.status} ${loginRes.statusText}`);
@@ -42,8 +42,8 @@ async function main() {
         "plataforma:sessao",
         JSON.stringify({
           token,
-          tenantId: "casanossa",
-          empresaId: "emp-casanova",
+          tenantId: "guimaraes",
+          empresaId: "emp-guimaraes",
           usuarioId: "gestor",
           permissoes: [
             "imobiliaria.ler",
@@ -63,9 +63,9 @@ async function main() {
             "construtora.orcar",
             "*",
           ],
-          site: "casanova",
+          site: "guimaraes",
           versaoUsuario: 1,
-          usuario: "Gestor Geral Casanova",
+          usuario: "Gestor Geral Guimaraes",
           perfil: "gestor",
         }),
       );
@@ -164,7 +164,7 @@ async function main() {
           .textContent()
           .catch(() => "")
       )?.trim();
-      const txt = await boxAuditoria.innerText().catch(() => "");
+      const txt = await boxAuditoria.textContent().catch(() => "");
       const ackMatch = txt.match(/ACK:\s*([^\n]+)/);
       const regMatch = txt.match(/Registros \(R\/V\/X\):\s*(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/);
       const latMatch = txt.match(/Latência medida:\s*(\d+)\s*ms/);

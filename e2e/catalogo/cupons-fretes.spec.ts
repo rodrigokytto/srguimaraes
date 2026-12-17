@@ -105,12 +105,12 @@ test("frete real salva cobertura e tarifas, modifica, duplica em rascunho e excl
   await expect(linha).toContainText("15,90");
   await linha.getByRole("button", { name: "Ativar", exact: true }).click();
   await expect(linha).toContainText("Ativo");
-  const lista = await request.get("http://localhost:3128/api/loja-resolve/fretes?site=casanova");
+  const lista = await request.get("http://localhost:3128/api/loja-resolve/fretes?site=guimaraes");
   expect(lista.ok()).toBeTruthy();
   const frete = (await lista.json()).fretes.find((f: { codigo: string }) => f.codigo === codigo);
   expect(frete).toBeTruthy();
   expect(frete).not.toHaveProperty("tenantId");
-  const simulacao = await request.post("http://localhost:3128/api/loja-resolve/fretes/simular?site=casanova", {
+  const simulacao = await request.post("http://localhost:3128/api/loja-resolve/fretes/simular?site=guimaraes", {
     data: { freteId: frete.id, bairro: "Centro", modalidade: "deslocamento_tecnico", valorPedidoCentavos: 10000 },
   });
   expect(simulacao.ok()).toBeTruthy();
@@ -148,7 +148,7 @@ test("base de Tangará importa 28 bairros e quatro distritos somente como rascun
     timeout: 30000,
   });
   const login = await request.post("http://localhost:3128/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
   });
   const { token } = await login.json();
   const resposta = await request.get("http://localhost:3128/api/erp/loja/fretes", {
@@ -177,13 +177,13 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
 }) => {
   const codigo = `PUB-${randomUUID().slice(0, 8)}`.toUpperCase();
   const login = await request.post("http://localhost:3128/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
   });
   const { token } = await login.json();
   const headers = { authorization: `Bearer ${token}` };
   const dados = novoCupomLoja();
   Object.assign(dados, { codigo, titulo: "Cupom fictício público", status: "ativo", tipoDesconto: "frete_gratis" });
-  const criado = await request.post("http://localhost:3128/api/erp/loja/cupons?empresa=casanova", {
+  const criado = await request.post("http://localhost:3128/api/erp/loja/cupons?empresa=guimaraes", {
     headers,
     data: { dados },
   });
@@ -196,7 +196,7 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
     bairro: "Centro",
     categorias: ["hidraulica"],
   };
-  const consulta = await request.post("http://localhost:3128/api/loja-resolve/cupons/simular?site=casanova", {
+  const consulta = await request.post("http://localhost:3128/api/loja-resolve/cupons/simular?site=guimaraes", {
     data: body,
   });
   expect(consulta.ok()).toBeTruthy();
@@ -211,12 +211,12 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
   expect(resultado.cupom).not.toHaveProperty("tenantId");
   expect(resultado.cupom).not.toHaveProperty("empresaId");
   dados.regras.apenasPrimeiraCompra = true;
-  const atualizado = await request.put(`http://localhost:3128/api/erp/loja/cupons/${cupom.id}?empresa=casanova`, {
+  const atualizado = await request.put(`http://localhost:3128/api/erp/loja/cupons/${cupom.id}?empresa=guimaraes`, {
     headers,
     data: { dados, versao: cupom.versao },
   });
   expect(atualizado.ok()).toBeTruthy();
-  const recusado = await request.post("http://localhost:3128/api/loja-resolve/cupons/simular?site=casanova", {
+  const recusado = await request.post("http://localhost:3128/api/loja-resolve/cupons/simular?site=guimaraes", {
     data: body,
   });
   expect(await recusado.json()).toMatchObject({ valido: false, simulacao: true });
@@ -235,7 +235,7 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
     valorFixoCentavos: 1900,
     prioridade: 100,
   });
-  const faixaCriada = await request.post("http://localhost:3128/api/erp/loja/fretes?empresa=casanova", {
+  const faixaCriada = await request.post("http://localhost:3128/api/erp/loja/fretes?empresa=guimaraes", {
     headers,
     data: { dados: f },
   });
@@ -255,7 +255,7 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
   expect(await respostaFrete.json()).toMatchObject({ disponivel: true, valorFreteCentavos: 1900, simulacao: true });
   expect(cuponsConsultadosPelaPagina).toBe(0);
   await expect(page.getByText("Simulação pela tabela ERP")).toHaveCount(0); // não ativa nem abre checkout só pelo link.
-  const removida = await request.delete(`http://localhost:3128/api/erp/loja/fretes/${faixa.id}?empresa=casanova`, {
+  const removida = await request.delete(`http://localhost:3128/api/erp/loja/fretes/${faixa.id}?empresa=guimaraes`, {
     headers,
     data: { versao: faixa.versao },
   });

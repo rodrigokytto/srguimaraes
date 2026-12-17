@@ -76,7 +76,7 @@ describe("DadosPublicos: consultas reais com validação de formato", () => {
     });
     const r3 = await queda.cambio();
     expect(r3.ok).toBe(false);
-    expect(r3.erro).toBe("fetch failed");
+    expect(r3.erro).toContain("fetch failed");
   });
 
   it("fonte sem JSON (HTML) é tratada como falha", async () => {
@@ -211,24 +211,23 @@ describe("rotas tRPC integracoes.dadosPublicos", () => {
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       modoProducao: true,
       agora: AGORA,
     });
   }
 
   it("cep devolve o dado real e entrada inválida vira BAD_REQUEST", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        resposta({
-          cep: "78300000",
-          state: "MT",
-          city: "Tangará da Serra",
-          neighborhood: null,
-          street: null,
-          service: "open-cep",
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      resposta({
+        cep: "78300000",
+        state: "MT",
+        city: "Tangará da Serra",
+        neighborhood: null,
+        street: null,
+        service: "open-cep",
+      }),
+    );
     const m = modulo(fetcher);
     const r = await m.router.createCaller(contexto()).dadosPublicos.cep({ site: "guimaraes", cep: "78300000" });
     expect(r.dados?.cidade).toBe("Tangará da Serra");
@@ -282,6 +281,7 @@ describe("sondagem do catálogo: regras honestas de estado", () => {
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       modoProducao: true,
       agora: AGORA,
     });
@@ -305,5 +305,75 @@ describe("sondagem do catálogo: regras honestas de estado", () => {
       expect(init?.redirect).toBe("follow");
       expect(String((init?.headers as Record<string, string>)?.["user-agent"])).toMatch(/Mozilla/);
     }
+  });
+});
+
+describe("DadosPublicos: reserva honesta quando a fonte principal recusa", () => {
+  it("câmbio: AwesomeAPI 429 cai para a ExchangeRate-API aberta e informa a recusa", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(resposta({ code: "429", message: "Quota exceeded" }, 429))
+      .mockResolvedValueOnce(
+        resposta({
+          result: "success",
+          time_last_update_utc: "Thu, 17 Dec 2026 00:02:32 +0000",
+          rates: { USD: 1, BRL: 5.5, EUR: 0.85 },
+        }),
+      );
+    const d = new DadosPublicos({ requisitar: fetcher, agora: AGORA });
+    const r = await d.cambio(["USD-BRL", "USD-EUR"]);
+    expect(r.ok).toBe(true);
+    expect(r.reserva).toBe("open-er-api");
+    expect(r.recusaPrincipal).toContain("429");
+    expect(r.dados?.USDBRL?.venda).toBe(5.5);
+    expect(r.dados?.USDEUR?.venda).toBe(0.85);
+    expect(String(fetcher.mock.calls[1]?.[0])).toBe("https://open.er-api.com/v6/latest/USD");
+  });
+  it("previsão: Open-Meteo 429 cai para a MET Norway com identificação no cabeçalho", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(resposta({ error: "rate" }, 429))
+      .mockResolvedValueOnce(
+        resposta({
+          properties: {
+            timeseries: [
+              {
+                time: "2026-12-17T18:00:00Z",
+                data: {
+                  instant: { details: { air_temperature: 31.2, wind_speed: 2.5 } },
+                  next_1_hours: { details: { precipitation_amount: 0.4 } },
+                },
+              },
+              {
+                time: "2026-12-18T12:00:00Z",
+                data: {
+                  instant: { details: { air_temperature: 34.0, wind_speed: 3 } },
+                  next_6_hours: { details: { precipitation_amount: 1.1 } },
+                },
+              },
+            ],
+          },
+        }),
+      );
+    const d = new DadosPublicos({ requisitar: fetcher, agora: AGORA });
+    const r = await d.previsaoTempo(-14.62, -57.99, 2);
+    expect(r.ok).toBe(true);
+    expect(r.reserva).toBe("met-no");
+    expect(r.dados?.atual.temperaturaC).toBe(31.2);
+    expect(r.dados?.atual.ventoKmh).toBe(9);
+    expect(r.dados?.dias.length).toBe(2);
+    expect(r.dados?.dias[0]?.data).toBe("2026-12-17");
+    expect(r.dados?.dias[0]?.chuvaMm).toBe(0.4);
+    const cab = new Headers(fetcher.mock.calls[1]?.[1]?.headers);
+    expect(cab.get("user-agent")).toContain("KyttoGuimaraesIntegracoes");
+  });
+  it("quando principal e reserva falham, devolve erro explícito com os dois motivos", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(resposta({ erro: "x" }, 429));
+    const d = new DadosPublicos({ requisitar: fetcher, agora: AGORA });
+    const r = await d.cambio(["USD-BRL"]);
+    expect(r.ok).toBe(false);
+    expect(r.erro).toContain("429");
+    expect(r.erro).toContain("reserva open-er-api");
+    expect(r.dados).toBeNull();
   });
 });

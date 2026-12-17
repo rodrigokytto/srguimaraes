@@ -256,7 +256,7 @@ export async function registrarConstrutoraAvancadaRotas(
     const ifcExemplo = `ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
-FILE_NAME('projeto-taruma-prime.ifc','2026-11-24T10:00:00',('Engenharia Casa Nova'),('Kytto Construtora'),'IFC Engine','Revit 2026','');
+FILE_NAME('projeto-taruma-prime.ifc','2026-11-24T10:00:00',('Engenharia Guimarães'),('Kytto Construtora'),'IFC Engine','Revit 2026','');
 FILE_SCHEMA(('IFC4'));
 ENDSEC;
 DATA;
@@ -277,7 +277,7 @@ END-ISO-10303-21;`;
 
     return reply.send({
       ok: true,
-      software: "Integrador BIM/IFC 4D & 5D - Casa Nova",
+      software: "Integrador BIM/IFC 4D & 5D - Guimarães",
       relatorioBim,
     });
   });

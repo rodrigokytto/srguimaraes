@@ -1,6 +1,6 @@
 AVISOS DE TERCEIROS — MICROSOFT IA
 
-Agent Framework 1.23.0 e GraphRAG 3.3.0 (derivação de metadados +nossacasa.1).
+Agent Framework 1.23.0 e GraphRAG 3.3.0 (derivação de metadados +nossaguimaraes.1).
 Os textos abaixo conservam as condições originais; este arquivo não as substitui.
 A autorização do responsável não altera as obrigações de cada licença.
 LICENSE/NOTICE originais permanecem em /opt/runtime; avisos complementares em /app/avisos-complementares.
@@ -3681,9 +3681,9 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== graphrag 3.3.0+nossacasa.1 — graphrag-3.3.0+nossacasa.1.dist-info/NOTICE-NOSSACASA =====
+===== graphrag 3.3.0+nossaguimaraes.1 — graphrag-3.3.0+nossaguimaraes.1.dist-info/NOTICE-NOSSA_GUIMARAES =====
 Derivação da distribuição MIT Microsoft GraphRAG 3.3.0.
-Versão: 3.3.0+nossacasa.1.
+Versão: 3.3.0+nossaguimaraes.1.
 Origem: https://files.pythonhosted.org/packages/e4/d8/dc0afab4b6d1eaca85608171cec84de79f9ed5273a0d069ccd463cd6478c/graphrag-3.3.0-py3-none-any.whl
 SHA256 original: 24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee
 Alteração de dependência: nltk~=3.9.0 -> nltk>=3.10.4,<3.11.
@@ -3691,7 +3691,7 @@ Permitir NLTK corrigido sem contrariar o contrato de dependencias da distribuica
 Todos os módulos Python e avisos upstream foram preservados sem alterações.
 
 
-===== graphrag 3.3.0+nossacasa.1 — graphrag-3.3.0+nossacasa.1.dist-info/licenses/LICENSE =====
+===== graphrag 3.3.0+nossaguimaraes.1 — graphrag-3.3.0+nossaguimaraes.1.dist-info/licenses/LICENSE =====
     MIT License
 
     Copyright (c) Microsoft Corporation.

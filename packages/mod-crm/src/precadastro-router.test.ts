@@ -58,7 +58,7 @@ describe("Pré-cadastro e ficha comercial", () => {
             {
               pessoaId,
               nome: "Cliente fictício",
-              fontes: ["crm_casanova"],
+              fontes: ["crm_guimaraes"],
               atualizadoEm: "2026-10-30T12:00:00Z",
               contatos: { emails: [], telefones: [] },
               atendimentoAutorizado: false,

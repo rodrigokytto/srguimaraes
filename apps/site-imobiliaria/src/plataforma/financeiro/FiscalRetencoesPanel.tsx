@@ -180,7 +180,7 @@ export default function FiscalRetencoesPanel({ toast }: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `relatorio_retencoes_tributarias_casanova_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `relatorio_retencoes_tributarias_guimaraes_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast?.("Relatório de Retenções Tributárias (ISS, IRRF, PCC, INSS) exportado com sucesso em Excel!");

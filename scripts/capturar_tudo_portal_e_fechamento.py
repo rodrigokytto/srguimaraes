@@ -9,7 +9,7 @@ os.makedirs(PASTA_PRINTS, exist_ok=True)
 
 def obter_token(base_url):
     login_url = f"{base_url}/painel/entrar"
-    payload = json.dumps({"site": "casanova", "usuario": "gestor", "senha": os.environ.get("SENHA_TESTE_PRD", "")}).encode("utf-8")
+    payload = json.dumps({"site": "guimaraes", "usuario": "gestor", "senha": os.environ.get("SENHA_TESTE_PRD", "")}).encode("utf-8")
     req = urllib.request.Request(login_url, data=payload, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))
@@ -27,7 +27,7 @@ def fechar_modais(page):
         pass
 
 def main():
-    base_url = "https://casanova.kytto.com.br"
+    base_url = "https://guimaraes.kytto.com.br"
     print(f"Obtendo token de autenticação em {base_url}...")
     token, expira_em = obter_token(base_url)
     print(f"Token obtido: {token[:20]}...")
@@ -51,13 +51,13 @@ def main():
             localStorage.setItem('plataforma-menu', 'aberto');
             localStorage.setItem('plataforma:sessao', JSON.stringify({{
                 token: "{token}",
-                tenantId: "casanossa",
-                empresaId: "emp-casanova",
+                tenantId: "guimaraes",
+                empresaId: "emp-guimaraes",
                 usuarioId: "gestor",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar", "financeiro.gerenciar", "portal.financeiro"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
-                usuario: "Gestor Geral Casanova",
+                usuario: "Gestor Geral Guimaraes",
                 perfil: "gestor"
             }}));
         """)

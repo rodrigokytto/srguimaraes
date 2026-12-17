@@ -72,7 +72,7 @@ interface TecnicoRateio {
 }
 
 export default function PainelFechamentoCaixaResolveErpKytto({
-  empresaAtivaId: _empresaAtivaId = "casanova-resolve",
+  empresaAtivaId: _empresaAtivaId = "guimaraes-resolve",
   exibirToast,
 }: PainelFechamentoCaixaResolveErpKyttoProps) {
   // Estado de Navegação e Filtro
@@ -379,7 +379,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
                 </span>
               </div>
               <p style={{ margin: "2px 0 0", color: "#64748b", fontSize: 13 }}>
-                E-mail: <strong>{responsavelCaixa.email}</strong> · Unidade: Resolve Casa Nova (Tangará da Serra · MT)
+                E-mail: <strong>{responsavelCaixa.email}</strong> · Unidade: Resolve Guimarães (Tangará da Serra · MT)
               </p>
             </div>
           </div>
@@ -865,7 +865,9 @@ export default function PainelFechamentoCaixaResolveErpKytto({
           </div>
           <div style={{ fontSize: 13, fontWeight: 700 }}>
             <span style={{ color: "#0284c7" }}>Total Comissões: {reais(resumoComissoes.totalComissoes)}</span> ·{" "}
-            <span style={{ color: "#16a34a" }}>Líquido Casa Nova: {reais(resumoComissoes.liquidoEmpresa)}</span>
+            <span style={{ color: "#16a34a" }}>
+              Líquido Guimarães Construtora: {reais(resumoComissoes.liquidoEmpresa)}
+            </span>
           </div>
         </div>
 
@@ -1665,7 +1667,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
                 <h2 style={{ fontSize: 20, fontWeight: 900, margin: 0, letterSpacing: 1 }}>
-                  CASA NOVA RESOLVE & OBRAS
+                  GUIMARÃES RESOLVE & OBRAS
                 </h2>
                 <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
                   Data da impressão: {new Date().toLocaleString("pt-BR")}
@@ -1865,7 +1867,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
             }}
           >
             <div style={{ textAlign: "center", borderBottom: "1px dashed #000000", paddingBottom: 10 }}>
-              <div style={{ fontWeight: 900, fontSize: 13 }}>CASA NOVA RESOLVE</div>
+              <div style={{ fontWeight: 900, fontSize: 13 }}>GUIMARÃES RESOLVE</div>
               <div>Tangará da Serra - MT</div>
               <div>FECHAMENTO OPERACIONAL</div>
               <div>{responsavelCaixa.fechamento}</div>
@@ -1971,7 +1973,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
               </h3>
             </div>
             <p style={{ margin: "0 0 16px", color: "#64748b", fontSize: 12 }}>
-              Texto pronto formatado para envio direto aos gestores e supervisores da Casa Nova Imóveis.
+              Texto pronto formatado para envio direto aos gestores e supervisores da Guimarães Construtora.
             </p>
 
             <div
@@ -1989,7 +1991,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
                 marginBottom: 16,
               }}
             >
-              {`*FECHAMENTO DE CAIXA · RESOLVE CASA NOVA*
+              {`*FECHAMENTO DE CAIXA · RESOLVE GUIMARÃES*
 Data: ${dataOperacao}
 Responsável: ${responsavelCaixa.nome}
 
@@ -2000,7 +2002,7 @@ Responsável: ${responsavelCaixa.nome}
 
 💰 *TOTAL FATURADO:* ${reais(resumoPagamentos.totalFaturado)}
 ✂️ *Comissões Técnicos:* ${reais(resumoComissoes.totalComissoes)}
-🏢 *Líquido Casa Nova:* ${reais(resumoComissoes.liquidoEmpresa)}
+🏢 *Líquido Guimarães Construtora:* ${reais(resumoComissoes.liquidoEmpresa)}
 
 Status: Concluído e auditado 100% no Razão.`}
             </div>
@@ -2025,7 +2027,7 @@ Status: Concluído e auditado 100% no Razão.`}
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(
-                    `*FECHAMENTO DE CAIXA · RESOLVE CASA NOVA*\nData: ${dataOperacao}\nResponsável: ${responsavelCaixa.nome}\n\n💵 Dinheiro Gaveta: ${reais(resumoPagamentos.dinheiro)}\n💳 Cartão Crédito: ${reais(resumoPagamentos.creditoTotal)}\n💳 Cartão Débito: ${reais(resumoPagamentos.debitoTotal)}\n⚡ Pix Bacen: ${reais(resumoPagamentos.pix)}\n\n💰 TOTAL FATURADO: ${reais(resumoPagamentos.totalFaturado)}\n✂️ Comissões Técnicos: ${reais(resumoComissoes.totalComissoes)}\n🏢 Líquido Casa Nova: ${reais(resumoComissoes.liquidoEmpresa)}`,
+                    `*FECHAMENTO DE CAIXA · RESOLVE GUIMARÃES*\nData: ${dataOperacao}\nResponsável: ${responsavelCaixa.nome}\n\n💵 Dinheiro Gaveta: ${reais(resumoPagamentos.dinheiro)}\n💳 Cartão Crédito: ${reais(resumoPagamentos.creditoTotal)}\n💳 Cartão Débito: ${reais(resumoPagamentos.debitoTotal)}\n⚡ Pix Bacen: ${reais(resumoPagamentos.pix)}\n\n💰 TOTAL FATURADO: ${reais(resumoPagamentos.totalFaturado)}\n✂️ Comissões Técnicos: ${reais(resumoComissoes.totalComissoes)}\n🏢 Líquido Guimarães Construtora: ${reais(resumoComissoes.liquidoEmpresa)}`,
                   );
                   exibirToast?.("Texto copiado para a área de transferência! Cole no WhatsApp.");
                   setModalWhatsApp(false);

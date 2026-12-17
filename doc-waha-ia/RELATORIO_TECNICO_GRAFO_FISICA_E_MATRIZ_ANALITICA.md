@@ -1,6 +1,6 @@
 # Relatório Técnico: Evolução do Grafo 360 com Física Interativa, Matriz Analítica e 27 Conexões Reais
 
-**Plataforma:** Casa Nova Imóveis & Construtora (CRECI J 6949)  
+**Plataforma:** Guimarães Imóveis & Construtora (CRECI J 6949)  
 **Cidade:** Tangará da Serra - MT  
 **Data:** 16 de Novembro de 2026  
 **Ambiente:** Produção (PRD) & Homologação Contínua  
@@ -9,7 +9,7 @@
 
 ## 1. Resumo Executivo
 
-Em resposta às exigências de máxima profundidade na inteligência cadastral e patrimonial da **Casa Nova Imóveis & Construtora**, o **Grafo Interativo de Relacionamento 360°** e a base cognitiva do **Casito IA** receberam uma evolução estrutural.
+Em resposta às exigências de máxima profundidade na inteligência cadastral e patrimonial da **Guimarães Imóveis & Construtora**, o **Grafo Interativo de Relacionamento 360°** e a base cognitiva do **Guimaraes IA** receberam uma evolução estrutural.
 
 A plataforma agora conta com **27 nós de conexão auditados**, física de movimentação elástica individual por nó no SVG, alternador bidirecional entre o **Grafo Visual 360°** e a **Matriz Analítica Forense**, exportação de dossiê em formato `.JSON` e cobertura de contratos comerciais de locação, garantias fiduciárias Caixa (SFH), gravames veiculares no DETRAN/SNG, registro marcário no INPI e conformidade ambiental perante a SEMA-MT.
 
@@ -36,7 +36,7 @@ A plataforma agora conta com **27 nós de conexão auditados**, física de movim
 - **Situação:** Licenciamento 2026 emitido, IPVA quitado e 85% das parcelas amortizadas.
 
 ### 2.4 Propriedade Intelectual & Marcas (INPI)
-- **Marca:** "KYTTO CASANOVA" (Nominativa e Mista);
+- **Marca:** "KYTTO GUIMARAES" (Nominativa e Mista);
 - **Processo:** INPI nº 931.284.110 (Classes 36 e 42 - Atividades imobiliárias, incorporação e IA);
 - **Vigência:** Decenal com proteção em todo o território nacional (Lei nº 9.279/1996).
 

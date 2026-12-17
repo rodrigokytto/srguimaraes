@@ -11,7 +11,7 @@ import {
   obterSlotsDisponiveis,
 } from "./resolveStorage";
 
-describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
+describe("Módulo de Agendamento Autônomo e OS Resolve Guimarães", () => {
   it("não traz ordens de exemplo", () => {
     expect(carregarOrdensServico()).toEqual([]);
   });

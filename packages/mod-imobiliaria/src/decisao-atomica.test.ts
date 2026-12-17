@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SugestaoAgente } from "./agentes.ts";
 import { assinaturaImovel } from "./decisao-atomica.ts";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 
 const agora = new Date("2026-10-22T14:00:00Z");
@@ -12,12 +12,12 @@ describe("decisão atômica", () => {
     expect(assinaturaImovel({ ...i, titulo: "Título editado" })).not.toBe(assinaturaImovel(i));
   });
   it("uma aprovação concorrente vence; conflito não grava metade da decisão", async () => {
-    const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
+    const repo = new RepositorioMemoria({ sites: [siteGuimaraes()], imoveis: imoveisDemonstracao(agora) });
     const i = [...repo.imoveis.values()].find((x) => x.status === "publicado")!;
     const s: SugestaoAgente = {
       id: crypto.randomUUID(),
       tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      empresaId: DEMO_EMPRESA_GUIMARAES,
       agente: "redator",
       tipo: "descricao",
       chave: "teste",

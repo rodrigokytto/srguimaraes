@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 const alvo = process.env.ALVO_URL ?? "";
 if (
   process.env.VALIDACAO_PUBLICACAO_CONFIRMADA !== "1" ||
-  !/^https:\/\/(?:(?:[a-z0-9-]+---)?casanova-teste-nedqnqyahq-uc\.a\.run\.app|nossacasa\.kytto\.com\.br|casanova\.kytto\.com\.br)$/.test(
+  !/^https:\/\/(?:(?:[a-z0-9-]+---)?guimaraes-teste-nedqnqyahq-uc\.a\.run\.app|nossaguimaraes\.kytto\.com\.br|guimaraes\.kytto\.com\.br)$/.test(
     alvo,
   )
 )
@@ -31,7 +31,7 @@ async function chamar(caminho, dados, equipe = false, cliente = false) {
   if (!r.ok) throw new Error(`HTTP_${r.status}`);
   return { json, resposta: r };
 }
-const staff = (c, d) => chamar(`/api/gestao-portal${c}?site=casanova`, d, true);
+const staff = (c, d) => chamar(`/api/gestao-portal${c}?site=guimaraes`, d, true);
 try {
   const s = await chamar("/saude");
   for (const modulo of ["leiloes", "oportunidades", "otica", "portal", "construtora"])
@@ -43,12 +43,12 @@ try {
     if (!r.ok || !(await r.text()).includes("/assets/")) throw new Error("Pagina_indisponivel");
   }
   fluxos.push("páginas públicas e plataforma");
-  for (const p of ["/api/gestao-portal/credito?site=casanova", "/api/cliente/resumo"])
+  for (const p of ["/api/gestao-portal/credito?site=guimaraes", "/api/cliente/resumo"])
     if ((await fetch(alvo + p, { redirect: "error" })).status !== 401) throw new Error("Acesso_sem_sessao");
   fluxos.push("acessos sem sessão negados");
   etapa = "login equipe";
   const login = await chamar("/painel/entrar", {
-    site: "casanova",
+    site: "guimaraes",
     usuario: "admin",
     senha: process.env.IMOB_SENHA_PAINEL,
   });
@@ -57,7 +57,7 @@ try {
   await staff("/credito");
   fluxos.push("autenticação e leitura da mesa");
   const l = await fetch(
-    `${alvo}/trpc/leiloes.admin.painel?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
+    `${alvo}/trpc/leiloes.admin.painel?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes" }))}`,
     { headers: { authorization: `Bearer ${token}` }, redirect: "error" },
   );
   if (!l.ok) throw new Error("Radar_indisponivel");
@@ -73,8 +73,8 @@ try {
   ).json;
   clienteId = c.cliente.id;
   const senha = randomBytes(24).toString("base64url");
-  await chamar("/api/cliente/ativar", { site: "casanova", codigo: c.codigo, senha });
-  const cl = await chamar("/api/cliente/entrar", { site: "casanova", login: chave, senha });
+  await chamar("/api/cliente/ativar", { site: "guimaraes", codigo: c.codigo, senha });
+  const cl = await chamar("/api/cliente/entrar", { site: "guimaraes", login: chave, senha });
   const ck = cl.resposta.headers.get("set-cookie") ?? "";
   if (!ck.includes("Secure") || !ck.includes("HttpOnly") || !ck.includes("SameSite=Strict"))
     throw new Error("Cookie_inseguro");
@@ -113,7 +113,7 @@ try {
     acao: "parecer",
     evidencia: "Parecer exclusivamente fictício para testar o impedimento de autoaprovação.",
   });
-  const bloqueio = await fetch(`${alvo}/api/gestao-portal/credito/${dossie.id}?site=casanova`, {
+  const bloqueio = await fetch(`${alvo}/api/gestao-portal/credito/${dossie.id}?site=guimaraes`, {
     method: "POST",
     redirect: "error",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-portal-request": "1" },

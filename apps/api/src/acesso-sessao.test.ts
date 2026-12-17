@@ -6,7 +6,7 @@ describe("Autenticação e Sessão Estável (acesso.ts)", () => {
     tenantId: "00000000-0000-4000-8000-000000000001",
     usuarioId: "usr-admin-1",
     permissoes: ["*"],
-    site: "casanova",
+    site: "guimaraes",
     versaoUsuario: 1,
   };
 
@@ -27,7 +27,7 @@ describe("Autenticação e Sessão Estável (acesso.ts)", () => {
     expect(lida).not.toBeNull();
     expect(lida?.tenantId).toBe(sessaoBase.tenantId);
     expect(lida?.usuarioId).toBe(sessaoBase.usuarioId);
-    expect(lida?.site).toBe("casanova");
+    expect(lida?.site).toBe("guimaraes");
     expect(lida?.versaoUsuario).toBe(1);
     expect(lida?.permissoes).toEqual(["*"]);
   });
@@ -79,7 +79,7 @@ describe("Autenticação e Sessão Estável (acesso.ts)", () => {
       tenantId: "00000000-0000-4000-8000-000000000001",
       usuarioId: "usr-legado",
       permissoes: ["imoveis.ler"],
-      site: "casanova",
+      site: "guimaraes",
     };
     const { token } = emitirToken(sessaoSemVersao, agora);
     const lida = lerToken(`Bearer ${token}`, agora);

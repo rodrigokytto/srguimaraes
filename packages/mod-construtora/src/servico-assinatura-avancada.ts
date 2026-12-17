@@ -194,7 +194,7 @@ export class ServicoAssinaturaAvancada {
       },
     };
 
-    const tUuid = normalizarTenantUuid(tenantId || "tenant-casanova");
+    const tUuid = normalizarTenantUuid(tenantId || "tenant-guimaraes");
     await ServicoAssinaturaAvancada.repo.transacao(tUuid, async (tx) => {
       await tx.salvar("assinatura_envelope", envelopeId, null, registro);
     });
@@ -206,7 +206,7 @@ export class ServicoAssinaturaAvancada {
    */
   public static async consultarEnvelope(
     envelopeId: string,
-    tenantId = "tenant-casanova",
+    tenantId = "tenant-guimaraes",
   ): Promise<RegistroAssinaturaAvancada | null> {
     const tUuid = normalizarTenantUuid(tenantId);
     return ServicoAssinaturaAvancada.repo.transacao(tUuid, async (tx) =>

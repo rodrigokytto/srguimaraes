@@ -1339,7 +1339,7 @@ export default function DossieDocumentosBancariosCliente({
               <div style={{ borderBottom: "2px solid #E0531A", paddingBottom: "12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: "18px", color: "#1E293B" }}>CASA NOVA IMÓVEIS & CORBAN</h2>
+                    <h2 style={{ margin: 0, fontSize: "18px", color: "#1E293B" }}>GUIMARÃES CONSTRUTORA & CORBAN</h2>
                     <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#64748B" }}>
                       Plataforma Imob_facil · Tangará da Serra - MT
                     </p>

@@ -3,7 +3,7 @@
 **Data de Consolidação:** 10/11/2026 (Horário Oficial de Mato Grosso — `America/Cuiaba`, UTC-4)  
 **Unidades Auditadas:**
 1. **Kytto Commerce Core (`rrodrigogon-byte/agro-open`)** — Unidade Piloto: **Barbearia Dino** (`d0d0ac01-8e50-4b61-8c79-de4aaa916da6`), Tangará da Serra — MT (`dino.kytto.com.br`).
-2. **Plataforma Multi-Empresa (`rrodrigogon-byte/Imob_facil`)** — Construtora Nossa Casa & Imobiliária Casa Nova (`packages/mod-construtora`, `apps/site-imobiliaria`, `apps/api`).
+2. **Plataforma Multi-Empresa (`rrodrigogon-byte/Imob_facil`)** — Construtora Nossa Guimarães & Imobiliária Guimarães (`packages/mod-construtora`, `apps/site-imobiliaria`, `apps/api`).
 
 ---
 

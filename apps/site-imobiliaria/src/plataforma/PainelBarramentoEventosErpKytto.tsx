@@ -81,7 +81,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
     {
       id: "evt-d8194411",
       tipo: "balanca.ticket_pesado",
-      origem: "nossacasa_balanca",
+      origem: "nossaguimaraes_balanca",
       destino: "ultra_canteiro",
       aggregateId: "TCK-8921",
       payload: {
@@ -98,7 +98,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
     {
       id: "evt-e71029bb",
       tipo: "medicao.canteiro_homologada",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "ultra_operacoes",
       aggregateId: "MED-2026-004",
       payload: {

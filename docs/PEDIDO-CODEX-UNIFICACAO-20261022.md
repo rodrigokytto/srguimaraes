@@ -5,7 +5,7 @@ Este arquivo é a fonte de verdade da tarefa. Leia inteiro antes de mexer em bra
 
 ## 0. Regra de ouro (vale até a troca terminar)
 
-1. **Um operador só em produção.** Enquanto esta tarefa estiver aberta, só o Codex publica no serviço `casanova-teste`, roda jobs no banco `casanova-pg` e mexe em tráfego. Nenhuma outra sessão (Claude, Manus ou outra do Codex) faz deploy, job ou `update-traffic`.
+1. **Um operador só em produção.** Enquanto esta tarefa estiver aberta, só o Codex publica no serviço `guimaraes-teste`, roda jobs no banco `guimaraes-pg` e mexe em tráfego. Nenhuma outra sessão (Claude, Manus ou outra do Codex) faz deploy, job ou `update-traffic`.
 2. **Nada de apagar.** Nenhum `DROP`, `DELETE` ou remoção de schema/tabela/tag de revisão. O que sai do código fica no banco, sem uso.
 3. **Migrations já aplicadas não mudam um byte** (o runner confere SHA-256). Correção vira arquivo novo.
 4. **Candidata sempre sem tráfego**, conferida pela URL da tag, e promoção da revisão exata. Reversão = voltar 100% para a revisão anterior anotada.
@@ -14,10 +14,10 @@ Este arquivo é a fonte de verdade da tarefa. Leia inteiro antes de mexer em bra
 ## 1. Onde estamos (22/10/2026, 18h de Cuiabá)
 
 ### Produção
-- Serviço `casanova-teste` (projeto `gcp-projeto-casanova`, `us-central1`), domínios `nossacasa.kytto.com.br` (principal) e `casanova.kytto.com.br`.
-- Tráfego 100%: **`casanova-teste-reaisf224f16`** (tag `credito-reais`, commit `f224f16` — "preserva conversão monetária dos formulários existentes"). Revisão anterior estável: `casanova-teste-prd87b5f99` (tag `auditoria-prd`).
+- Serviço `guimaraes-teste` (projeto `gcp-projeto-guimaraes`, `us-central1`), domínios `nossaguimaraes.kytto.com.br` (principal) e `guimaraes.kytto.com.br`.
+- Tráfego 100%: **`guimaraes-teste-reaisf224f16`** (tag `credito-reais`, commit `f224f16` — "preserva conversão monetária dos formulários existentes"). Revisão anterior estável: `guimaraes-teste-prd87b5f99` (tag `auditoria-prd`).
 - Módulos ativos no ar: `core, pessoas, crm, ia, imobiliaria, dados, fiscal, integracoes, automacao, oportunidades, otica, leiloes, portal, construtora, c360`.
-- Banco `casanova-pg`. Backups sob demanda de hoje: `1792691697326`, `1792693011190`, `1792693823322` (todos `SUCCESSFUL`). Usuário de runtime `casanova_runtime` (segredo `casanova-runtime-mesa-url`).
+- Banco `guimaraes-pg`. Backups sob demanda de hoje: `1792691697326`, `1792693011190`, `1792693823322` (todos `SUCCESSFUL`). Usuário de runtime `guimaraes_runtime` (segredo `guimaraes-runtime-mesa-url`).
 - Migrations que **já estão aplicadas** em produção além das da sua linha (um job da plataforma-completa rodou às 18:37 UTC e parou no Cérebro): `pessoas/0002_cliente360.sql`, `construtora/0002_sinapi.sql`, `canais/0001_canais.sql`, `documentos/0001_documentos.sql`, `credito/0001_credito.sql`. Só acrescentam tabelas/colunas; o site atual segue funcionando com elas. **Atenção:** a `pessoas/0002` troca o índice único de `pessoas.pessoa(tenant_id, documento)` por índice comum (documento divergente vira pendência de revisão, não erro).
 - Ainda **não** aplicadas: `core/0002_lembrete_saude_visual.sql` (ótica inteligente: finalidade de consentimento para lembrete de renovação de receita), `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003_fontes_parceiros.sql`, `leiloes/0004_analise_unificada.sql`.
 
@@ -50,7 +50,7 @@ Base: `plataforma-completa@f226b2b` + merge de `codex/correcoes-auditoria-202610
 - **`credito` depende de `documentos`**, e `documentos` exige `DOCUMENTOS_GCS` (bucket privado) em produção. Sem bucket, os dois ficam desligados; com bucket, entram juntos.
 
 **Evidências:** 543 testes; tipos 20/20; arquitetura sem violação (389 módulos); licenças 20 workspaces; knip limpo; E2E portal 26/26 (computador e celular); E2E site 6/6; `pnpm test:prd` aprovado (22 testes de navegador em modo produção, usuário restrito); **simulação em Postgres 16 com o histórico real de produção** (migrations da sua linha + as 5 do job das 18:37): reproduz a falha antiga e, com a unificada, aplica só as 4 pendentes, `verificarMigracoes` confere 26, RLS forçado. Imagem do Cloud Build `1160f74e-cc1d-4989-89d7-70ffedad4cb1` validada:
-`us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:e33d6bb2cd9b311a75f8bffce19c70a2e8ab08918e9332c5bc766bd46dad9c19`
+`us-central1-docker.pkg.dev/gcp-projeto-guimaraes/imob-facil/guimaraes-producao@sha256:e33d6bb2cd9b311a75f8bffce19c70a2e8ab08918e9332c5bc766bd46dad9c19`
 (gerada de `6f971e2`; **já está desatualizada** — a unificada recebeu a ótica inteligente depois. Gere outra a partir do commit final).
 
 ## 3. Tarefa: unir
@@ -79,10 +79,10 @@ Base: `plataforma-completa@f226b2b` + merge de `codex/correcoes-auditoria-202610
 Use `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas; nada promove sozinho):
 1. `pnpm verificar`, `KNIP_DISABLE_RAW_TRANSFER=1 pnpm codigo-morto`, `pnpm e2e`, `pnpm e2e:portal`, `pnpm test:prd`.
 2. Cópia limpa do commit → `node scripts/construir-imagem-producao.mjs --executar` → aguardar `SUCCESS` e a linha "Imagem validada" → anotar o digest.
-3. Backup sob demanda novo do `casanova-pg` e anotar o ID.
-4. `trocar-para-unificada.sh conferir` — anote a revisão com 100% (hoje `casanova-teste-reaisf224f16`).
-5. `… migrar <imagem@sha256> <segredo-de-migração:versão>` — confirme com o responsável qual segredo é a conexão de migração atual (`casanova-database-url` v2 de 22/10 17:20, ou `casanova-database-url-rotacao-mesa`). Esperado: aplica as migrations pendentes do item 1 + as novas das suas branches; nenhuma falha de checksum.
-6. `… permissoes <imagem@sha256> <segredo:versão>` (papel `casanova_runtime`).
+3. Backup sob demanda novo do `guimaraes-pg` e anotar o ID.
+4. `trocar-para-unificada.sh conferir` — anote a revisão com 100% (hoje `guimaraes-teste-reaisf224f16`).
+5. `… migrar <imagem@sha256> <segredo-de-migração:versão>` — confirme com o responsável qual segredo é a conexão de migração atual (`guimaraes-database-url` v2 de 22/10 17:20, ou `guimaraes-database-url-rotacao-mesa`). Esperado: aplica as migrations pendentes do item 1 + as novas das suas branches; nenhuma falha de checksum.
+6. `… permissoes <imagem@sha256> <segredo:versão>` (papel `guimaraes_runtime`).
 7. `… candidata <imagem@sha256>` → confira `/saude/pronto`, login da equipe, Hoje, Cliente 360, Cérebro, Construtora, Atendimento, Radar, Portal e Mesa de crédito, em computador e celular, pela URL da tag `unificada`. Sem criar dado real.
 8. `… promover <revisão-candidata>`. Conferir domínio principal. Se algo falhar: `… voltar <revisão anotada no passo 4>`.
 9. Registrar em `docs/PRODUCAO-CONSOLIDADA-<data>.md` e `infra/gcp/producao/liberacao-<data>.json` (revisão, digest, backup, migrations aplicadas, reversão).

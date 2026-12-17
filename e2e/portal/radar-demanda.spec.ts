@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("radar liga procura à oferta e ao território sem inventar pessoas", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript(
@@ -15,7 +15,7 @@ test("radar liga procura à oferta e ao território sem inventar pessoas", async
   await expect(page.getByRole("heading", { name: "Onde há procura e falta oferta?", exact: true })).toBeVisible();
   const registro = await request.post("/trpc/imobiliaria.publico.registrarBusca", {
     data: {
-      site: "casanova",
+      site: "guimaraes",
       filtros: {
         tipos: ["casa"],
         precoMax: info.project.name.includes("celular") ? 450001 : 450000,

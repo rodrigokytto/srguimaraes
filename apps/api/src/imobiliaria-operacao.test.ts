@@ -389,7 +389,7 @@ describe("roleta de leads", () => {
     });
     const r = (await m.app.inject({ url: "/api/crm/roleta-leads", headers: como("gestorA") })).json();
     const texto = JSON.stringify(r);
-    expect(texto).not.toMatch(/Rodrigo|99987-1239|CS1042|cliente@casanova|Jardim Buritis|580000/);
+    expect(texto).not.toMatch(/Rodrigo|99987-1239|CS1042|cliente@guimaraes|Jardim Buritis|580000/);
     expect(r.corretores.map((c: { nome: string }) => c.nome).sort()).toEqual(["Ana", "Belo", "Gestora"]);
     for (const c of r.corretores) {
       expect(c.tempoMedioPrimeiraRespostaSegundos).toBeNull();
@@ -492,7 +492,7 @@ describe("roleta de leads", () => {
       payload: {
         leadId: l.id,
         telefone: "(65) 99987-1239",
-        mensagem: "Olá! Sou o corretor da Casa Nova Imóveis.",
+        mensagem: "Olá! Sou o corretor da Guimarães Imóveis.",
         corretorId: "ana",
         corretorNome: "Ana Paula Silva",
       },
@@ -2278,7 +2278,7 @@ describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
       headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
       payload: {
         event: "message",
-        session: "casanova",
+        session: "guimaraes",
         payload: {
           id: "wamid.msg123",
           from: "5565998124500",
@@ -2296,7 +2296,7 @@ describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
       headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
       payload: {
         event: "message.ack",
-        session: "casanova",
+        session: "guimaraes",
         payload: {
           id: "wamid.msg123",
           ack: 3,
@@ -2365,7 +2365,7 @@ describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
         direcao: "saida",
         autorTipo: "ia",
         autorId: null,
-        autorNome: "Casito IA",
+        autorNome: "Guimaraes IA",
         texto: "O aluguel é R$ 2.500/mês com condomínio incluso.",
         status: "lido",
         idMensagemProvedor: "wamid-2",
@@ -2385,7 +2385,7 @@ describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
     expect(body.mensagens.length).toBe(2);
     expect(body.mensagens[0].autorTipo).toBe("cliente");
     expect(body.mensagens[1].autorTipo).toBe("ia");
-    expect(body.mensagens[1].autorNome).toBe("Casito IA");
+    expect(body.mensagens[1].autorNome).toBe("Guimaraes IA");
   });
 });
 
@@ -2401,7 +2401,7 @@ describe("cobrança real Asaas Boleto/Pix, baixa automática e conciliação ban
         codigoBarras: "00191990600002500000123456789010000001",
         pixQrCode: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==",
         pixCopiaECola:
-          "00020126580014BR.GOV.BCB.PIX0136financeiro@casanovaimoveistga.com.br52040000530398654072500.005802BR5925CASA NOVA IMOVEIS E CONST6015TANGARA DA SERR62190515100000016304E1F2",
+          "00020126580014BR.GOV.BCB.PIX0136financeiro@guimaraesimoveistga.com.br52040000530398654072500.005802BR5925GUIMARÃES IMOVEIS E CONST6015TANGARA DA SERR62190515100000016304E1F2",
         bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_mock12345678",
         invoiceUrl: "https://sandbox.asaas.com/i/pay_mock12345678",
         ambiente: "homologacao" as const,
@@ -2769,7 +2769,7 @@ NEWFILEUID:NONE
     expect(body.cobranca.linhaDigitavel).toBeDefined();
     expect(body.cobranca.comprovanteQuitacao).toBeDefined();
     expect(body.cobranca.comprovanteQuitacao.hashAutenticidade).toBeDefined();
-    expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("CASANOVA-QUITACAO-");
+    expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("GUIMARAES-QUITACAO-");
   });
 
   describe("análise de crédito do pretendente à locação (item 34)", () => {
@@ -3507,16 +3507,16 @@ NEWFILEUID:NONE
 });
 
 describe("catálogo e roteiro só com o acervo da empresa da sessão", () => {
-  // "casanova" aponta para a empresa A: antes, a empresa B sem acervo caía no acervo da A ou no ilustrativo.
-  const siteComCasanova = async (chave: string) =>
-    chave === "a" || chave === "casanova"
+  // "guimaraes" aponta para a empresa A: antes, a empresa B sem acervo caía no acervo da A ou no ilustrativo.
+  const siteComGuimaraes = async (chave: string) =>
+    chave === "a" || chave === "guimaraes"
       ? { tenantId: TENANT_A, empresaId: EMPRESA_A }
       : chave === "b"
         ? { tenantId: TENANT_B, empresaId: EMPRESA_B }
         : null;
 
   it("empresa sem imóveis recebe lista vazia (sem acervo de outra empresa nem ilustrativo)", async () => {
-    const m = await montar({ extra: { site: siteComCasanova } });
+    const m = await montar({ extra: { site: siteComGuimaraes } });
     await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
     const r = await m.app.inject({
       method: "GET",
@@ -3535,7 +3535,7 @@ describe("catálogo e roteiro só com o acervo da empresa da sessão", () => {
   });
 
   it("roteiro não acha imóvel de outra empresa nem do acervo ilustrativo", async () => {
-    const m = await montar({ extra: { site: siteComCasanova } });
+    const m = await montar({ extra: { site: siteComGuimaraes } });
     await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
     for (const codigo of ["SO-DA-A", "CN-101"]) {
       const r = await m.app.inject({

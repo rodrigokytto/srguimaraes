@@ -45,7 +45,7 @@ export interface ResultadoOtimizacaoTSP<T> {
 
 // Principais eixos viários de Tangará da Serra para roteamento de fallback
 export const EIXOS_URBANOS_TGA = {
-  sedeCasaNova: { lat: -14.6208, lng: -57.4905, nome: "Sede Imobiliária (Av. Brasil, Centro)" },
+  sedeGuimaraes: { lat: -14.6208, lng: -57.4905, nome: "Sede Imobiliária (Av. Brasil, Centro)" },
   avBrasil: { lat: -14.6208, lng: -57.4905, nome: "Avenida Brasil" },
   avTancredoNeves: { lat: -14.6235, lng: -57.4882, nome: "Avenida Tancredo de Almeida Neves" },
   mt480: { lat: -14.615, lng: -57.478, nome: "Rodovia MT-480 (Acesso Buritis / Parque do Bosque)" },

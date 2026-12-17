@@ -9,8 +9,8 @@ import { RepositorioPedidosCompra } from "./pedidos-compra.ts";
 import { RepositorioRequisicoesCompra } from "./requisicoes-compra.ts";
 
 describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
-  const tenantId = "tenant-teste-nossacasa-01";
-  const empresaId = "empresa-casanova-tga";
+  const tenantId = "tenant-teste-nossaguimaraes-01";
+  const empresaId = "empresa-guimaraes-tga";
 
   it("salva, lista e atualiza o ciclo de vida de pedidos de compra", async () => {
     const pedido = await RepositorioPedidosCompra.salvar(tenantId, {
@@ -252,7 +252,7 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
 });
 
 describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
-  const tenantId = "tenant-teste-nossacasa-02";
+  const tenantId = "tenant-teste-nossaguimaraes-02";
 
   it("gera contrato de compra e venda de lote em Tangará da Serra com parecer IA", async () => {
     type EventoTipo = { tipo: string; dados: unknown };
@@ -274,7 +274,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
             endereco: "Av. Tancredo Neves, 100, Tangará da Serra - MT",
           },
           contratada: {
-            nome: "CASA NOVA EMPREENDIMENTOS & CONSTRUTORA LTDA",
+            nome: "GUIMARÃES EMPREENDIMENTOS & CONSTRUTORA LTDA",
             documento: "12.345.678/0001-95",
             representante: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo",
@@ -303,7 +303,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
 
     expect(minuta.numeroContrato).toMatch(/^CTR(-(IMOB|CONST))?-\d{4}-\d{4}$/);
     expect(minuta.clausulas.length).toBeGreaterThanOrEqual(4);
-    expect(minuta.conteudoHtml).toContain("CASA NOVA · PLATAFORMA DE GESTÃO");
+    expect(minuta.conteudoHtml).toContain("GUIMARÃES · PLATAFORMA DE GESTÃO");
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
     expect(minuta.conteudoHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(minuta.conteudoHtml).not.toContain("<img src=x");
@@ -330,7 +330,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
           endereco: "Rua 26, Tangará da Serra - MT",
         },
         contratada: {
-          nome: "CASA NOVA CONSTRUTORA LTDA",
+          nome: "GUIMARÃES CONSTRUTORA LTDA",
           documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor",
@@ -435,7 +435,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     GeradorMinutasContratos.configurarRepositorio(repo);
 
     const tenantP = "a0000000-0000-0000-0000-000000000001";
-    const empresaP = "empresa-casanova-real";
+    const empresaP = "empresa-guimaraes-real";
 
     // 1. Cria requisição real persistida
     const req = await RepositorioRequisicoesCompra.criar(tenantP, empresaP, {
@@ -503,7 +503,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     let eventoAprovacao: EventoTipo | null = null;
 
     const tenantW = "a0000000-0000-0000-0000-000000000002";
-    const empresaW = "empresa-casanova-whatsapp";
+    const empresaW = "empresa-guimaraes-whatsapp";
 
     // 1. Cria pedido pendente de alçada
     const pedido = await RepositorioPedidosCompra.salvar(tenantW, {
@@ -587,7 +587,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
           endereco: "Rua 15, Centro, Tangará da Serra - MT",
         },
         contratada: {
-          nome: "CASANOVA IMÓVEIS LTDA",
+          nome: "GUIMARAES IMÓVEIS LTDA",
           documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
@@ -651,7 +651,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
       obraNome: "Residencial Tarumã - Casa 12",
       partes: {
         contratante: {
-          nome: "NOSSA CASA CONSTRUTORA LTDA",
+          nome: "NOSSA_GUIMARAES CONSTRUTORA LTDA",
           documento: "12.345.678/0001-95",
           rg: "ISENTO",
           profissao: "Construtora e Incorporadora",

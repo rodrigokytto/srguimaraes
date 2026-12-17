@@ -40,8 +40,8 @@ function ensaio({ antiga = false, backupFalha = false }) {
 set -eu
 echo "$*" >> "$LOG_TESTE"
 case "$1 $2 $3" in
-  'run services describe') echo '{"status":{"traffic":[{"percent":100,"revisionName":"casanova-teste-00085-gux"}]}}' ;;
-  'run revisions describe') echo 'us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:abc' ;;
+  'run services describe') echo '{"status":{"traffic":[{"percent":100,"revisionName":"guimaraes-teste-00085-gux"}]}}' ;;
+  'run revisions describe') echo 'us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:abc' ;;
   'artifacts docker tags') echo "portal-$COMMIT_TESTE" ;;
   'sql backups create') ${backupFalha ? "exit 1" : "echo 'backup concluido'"} ;;
   'sql backups list') echo '[{"id":"teste","status":"SUCCESSFUL"}]' ;;
@@ -53,7 +53,7 @@ esac
     writeFileSync(join(bin, "curl"), '#!/usr/bin/env bash\necho \'{"ok":true,"persistente":true}\'\n', { mode: 0o755 });
     const r = spawnSync(
       "bash",
-      ["infra/gcp/producao/publicar-mercado-autonomo.sh", "promover", "casanova-teste-00087-mig"],
+      ["infra/gcp/producao/publicar-mercado-autonomo.sh", "promover", "guimaraes-teste-00087-mig"],
       {
         cwd: repo,
         encoding: "utf8",

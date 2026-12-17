@@ -2,7 +2,7 @@
  * Regras puras das funções exclusivas da Imobiliária (segunda leva):
  * - E1 dossiê de due diligence do imóvel: checklist de certidões com validade, semáforo de risco e relatório
  *   com SHA-256 do conteúdo;
- * - E6 "Casa nova, vida nova" (pós-chave): checklist de mudança, lembretes de manutenção com datas calculadas
+ * - E6 "Guimarães, vida nova" (pós-chave): checklist de mudança, lembretes de manutenção com datas calculadas
  *   a partir da entrega e decisão de envio pelo limite de contato do grupo.
  * Sem acesso a banco nem rede: tudo testável à parte.
  */

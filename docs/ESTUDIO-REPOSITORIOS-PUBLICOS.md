@@ -1,4 +1,4 @@
-# Triagem de repositórios públicos — estúdio Casa Nova
+# Triagem de repositórios públicos — estúdio Guimarães
 
 Consulta direta ao GitHub em 29/10/2026. Os 22 endereços resolveram; alguns foram redirecionados para nomes canônicos. Foram registrados metadados, revisão corrente e arquivos de documentação/licença obtidos. Isso não é auditoria completa do código ou de todas as dependências. O board citado não apareceu entre as Pages acessíveis; foram usados os links fornecidos na conversa, sem editar o board.
 
@@ -26,7 +26,7 @@ A constituição permite MIT, Apache-2.0, BSD, ISC e PostgreSQL. Código, pesos,
 | [remotion-dev/remotion](https://github.com/remotion-dev/remotion) | Remotion License | Gratuidade depende do perfil/porte da organização; não é biblioteca MIT irrestrita. Não adicionado. | `aa3a43f3ec47` |
 | [calesthio/OpenMontage](https://github.com/calesthio/OpenMontage) | AGPL-3.0 | Não incorporado, conforme política atual do repositório. | `195eab24478d` |
 | [ShubrotoDas10/TourVision](https://github.com/ShubrotoDas10/TourVision) | Não identificada na triagem | Não incorporar código sem licença confirmada. README não obtido no caminho padrão consultado. | `86325ebe58a2` |
-| [cliprise/awesome-ai-real-estate-video-prompts](https://github.com/cliprise/awesome-ai-real-estate-video-prompts) | Sem licença padrão identificada | Referência educativa; prompts da Casa Nova escritos de forma independente. | `9c75b525314e` |
+| [cliprise/awesome-ai-real-estate-video-prompts](https://github.com/cliprise/awesome-ai-real-estate-video-prompts) | Sem licença padrão identificada | Referência educativa; prompts da Guimarães escritos de forma independente. | `9c75b525314e` |
 | [lhlGitHub/threejs-architecture-effects](https://github.com/lhlGitHub/threejs-architecture-effects) | MIT | Candidato a efeito determinístico sobre o GLB. Ainda não implementado no estúdio. | `693ca2ec1193` |
 
 ## Ordem de adoção

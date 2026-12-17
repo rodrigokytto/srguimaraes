@@ -3,7 +3,7 @@
   "estado": "publicada_e_conferida",
   "commitCodigo": "132ed662900af382858a7403809dee8c9949698d",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "registrosAnterioresPreservados": [
     "infra/gcp/producao/liberacao-20261022-consolidacao.json",
     "infra/gcp/producao/liberacao-especialistas-20261022.json"
@@ -14,9 +14,9 @@
     "altasCriticasCorrigiveis": 0,
     "smoke": true
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
   "backup": {
-    "instancia": "casanova-pg",
+    "instancia": "guimaraes-pg",
     "id": "1792719552110",
     "status": "SUCCESSFUL",
     "inicio": "2026-10-23T01:39:12.118Z",
@@ -31,23 +31,23 @@
   "migracoes": {
     "historicoRealAntes": 34,
     "aplicadas": ["crm/0002_acoes_comerciais.sql"],
-    "execucao": "casanova-unificada-migrar-fcv95",
-    "conferenciaImagemFinal": "casanova-unificada-migrar-tf7j8",
+    "execucao": "guimaraes-unificada-migrar-fcv95",
+    "conferenciaImagemFinal": "guimaraes-unificada-migrar-tf7j8",
     "aplicadasNaConferenciaFinal": 0,
     "arquivosAtuaisVerificados": 31,
     "arquivosAplicadosAlterados": false,
-    "referenciaMigracao": "casanova-database-url:2",
+    "referenciaMigracao": "guimaraes-database-url:2",
     "ensaioPostgres": "16.15",
     "segundaExecucaoEnsaio": 0,
     "marcadorLegadoSemChecksum": "otica/0001_registros.sql"
   },
   "permissoes": {
-    "papel": "casanova_runtime",
-    "execucao": "casanova-unificada-permissoes-nmk6h",
+    "papel": "guimaraes_runtime",
+    "execucao": "guimaraes-unificada-permissoes-nmk6h",
     "DDL": false
   },
   "candidata": {
-    "revisao": "casanova-teste-00076-mil",
+    "revisao": "guimaraes-teste-00076-mil",
     "tag": "unificada",
     "percentualAntesPromocao": 0,
     "computadorCelularConferidos": true,
@@ -56,9 +56,9 @@
     "errosConsole": 0
   },
   "publicacao": {
-    "revisaoPromovida": "casanova-teste-00076-mil",
+    "revisaoPromovida": "guimaraes-teste-00076-mil",
     "percentual": 100,
-    "reversao": "casanova-teste-espdd27db6",
+    "reversao": "guimaraes-teste-espdd27db6",
     "promovidaEm": "2026-10-22T21:45:38-04:00",
     "controleConcorrencia": "etag; updateMask=traffic",
     "operacao": "aa969f39-eaa0-4913-9c05-7706af629d01",

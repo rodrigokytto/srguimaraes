@@ -1,13 +1,13 @@
 INFORMAÇÕES DE TESTE PARA REVISÃO DA APPLE (APP STORE REVIEW TEAM):
 
-Aplicativo 1: Casa Nova Cliente
+Aplicativo 1: Guimarães Cliente
 - Conta Oficial de Homologação Apple (Inquilino / Cliente):
-  Usuário / E-mail: cliente.apple@casanova.com.br
-  Senha: #102030Casanova
-  (Conta de contingência: locatario.homologado@casanova.com.br / CasaNova2026!Cliente)
+  Usuário / E-mail: cliente.apple@guimaraes.com.br
+  Senha: #102030Guimaraes
+  (Conta de contingência: locatario.homologado@guimaraes.com.br / Guimaraes2026!Cliente)
 
 - Instruções de Teste:
-  1. O aplicativo conecta diretamente ao ambiente de produção seguro da Casa Nova Imóveis (HTTPS/TLS 1.3).
+  1. O aplicativo conecta diretamente ao ambiente de produção seguro da Guimarães Imóveis (HTTPS/TLS 1.3).
   2. Ao autenticar, o cliente acessa diretamente a Área do Cliente com menu lateral deslizante (Drawer off-canvas) e barra de acesso rápido.
   3. Para testar a Autovistoria: visualize o card de autovistoria no topo ou abra o menu lateral / barra horizontal e toque em "Vistorias de Locação". O imóvel CA2588 (Jardim Tarumã) está disponível para teste pericial completo.
   4. Pode fotografar qualquer objeto de teste como cômodo ou utilizar as imagens previamente carregadas com hash SHA-256.
@@ -15,11 +15,11 @@ Aplicativo 1: Casa Nova Cliente
   6. No módulo de assinatura pericial touch, assine com o dedo na tela para selar o laudo com carimbo digital.
   7. No menu lateral, acesse as seções categorizadas: Contratos Assinados, Boletos Sicredi com Pix Copia e Cola, Extrato, Declaração de Quitação (Lei 12.007/09), Informe IRPF e Resolve 360.
 
-Aplicativo 2: Casa Nova Corretor
+Aplicativo 2: Guimarães Corretor
 - Conta Oficial de Homologação Apple (Corretor Autorizado):
-  Usuário / E-mail: corretor.apple@casanova.com.br
-  Senha: #102030Casanova
-  (Conta de contingência: corretor.plantao@casanova.com.br / CasaNova2026!Corretor)
+  Usuário / E-mail: corretor.apple@guimaraes.com.br
+  Senha: #102030Guimaraes
+  (Conta de contingência: corretor.plantao@guimaraes.com.br / Guimaraes2026!Corretor)
 
 - Instruções de Teste:
   1. No Showroom, navegue pelos imóveis disponíveis em Tangará da Serra.

@@ -11,7 +11,7 @@ The default text search configuration will be set to "english".
 
 Data page checksums are disabled.
 
-creating directory /tmp/nossacasa-prd-zTJ6Ri/dados ... ok
+creating directory /tmp/nossaguimaraes-prd-zTJ6Ri/dados ... ok
 creating subdirectories ... ok
 selecting dynamic shared memory implementation ... posix
 selecting default max_connections ... 100

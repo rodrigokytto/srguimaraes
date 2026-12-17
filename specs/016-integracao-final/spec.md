@@ -7,7 +7,7 @@ Lead recebido deve criar vínculo em Pessoas e oportunidade idempotente no CRM; 
 
 Core fornece uma decisão única de uso combinando provas próprias e o serviço declarado de Pessoas; negativa/revogação prevalece, marketing é restrito à empresa, e descadastro deve bloquear mesmo sem autorização antiga no Core. Provas antigas não são removidas.
 
-O site comercial canônico é https://nossacasa.kytto.com.br. Candidatas e áreas privadas continuam sem indexação; sitemap usa o domínio canônico, independentemente do host de uma revisão ou de uma configuração antiga.
+O site comercial canônico é https://nossaguimaraes.kytto.com.br. Candidatas e áreas privadas continuam sem indexação; sitemap usa o domínio canônico, independentemente do host de uma revisão ou de uma configuração antiga.
 
 A unificação preserva também as rotinas nativas de Leilões que não existiam no radar regional: parceiros autorizados/ativos, referências de financiamento por banco e páginas dos imóveis acompanhados. Os três grupos adicionais aparecem com os demais controles na Central (12 coletores no catálogo consolidado). Fontes parceiras ainda respeitam sua própria configuração ativa e autorização, sem simular conexão.
 

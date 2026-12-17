@@ -965,7 +965,7 @@ export default function CorbanEsteira() {
             <ShieldCheck size={14} />
             <span>Correspondente Bancário Oficial · Resoluções CMN 3.954 e 4.935</span>
           </div>
-          <h1 className="corban-titulo">Esteira Habitacional Casa Nova Corban</h1>
+          <h1 className="corban-titulo">Esteira Habitacional Guimarães Construtora Corban</h1>
           <p className="corban-subtitulo">
             Originação, simulação e acompanhamento de propostas de crédito imobiliário (a análise e a aprovação são de
             cada banco): Caixa Econômica Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander,
@@ -1136,7 +1136,7 @@ export default function CorbanEsteira() {
         </div>
 
         <div className="corban-metrica-card destaque-ouro">
-          <span className="metrica-lbl">Honorários Corban Casa Nova</span>
+          <span className="metrica-lbl">Honorários Corban Guimarães Construtora</span>
           <strong className="metrica-num">
             {(totalComissao / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
           </strong>
@@ -1332,7 +1332,7 @@ export default function CorbanEsteira() {
                         telefone: propostaSelecionada.telefoneWhatsApp,
                         nome: propostaSelecionada.nomeProponente,
                         pedidoId: propostaSelecionada.id,
-                        mensagem: `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Casa Nova Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
+                        mensagem: `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Guimarães Construtora Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
                         origem: "corban_esteira",
                       })}
                       className="btn-acao-whatsapp"
@@ -2302,7 +2302,7 @@ export default function CorbanEsteira() {
                 </div>
 
                 <div className="dado-box destaque-comissao">
-                  <span className="corban-label-txt">Comissão Corban Casa Nova</span>
+                  <span className="corban-label-txt">Comissão Corban Guimarães Construtora</span>
                   <strong className="valor-comissao-grande">
                     {(propostaSelecionada.comissaoCorbanCentavos / 100).toLocaleString("pt-BR", {
                       style: "currency",
@@ -2967,7 +2967,7 @@ export default function CorbanEsteira() {
             <div className="modal-form-corpo carta-impressao-conteudo">
               <div className="carta-cabecalho-timbrado">
                 <div>
-                  <h2>CASA NOVA IMÓVEIS & CONSTRUTORA</h2>
+                  <h2>GUIMARÃES CONSTRUTORA & ENGENHARIA</h2>
                   <p>Correspondente Bancário Autorizado · CRECI J 6949 · Resolução CMN 3.954</p>
                   <p>Tangará da Serra - Mato Grosso</p>
                 </div>
@@ -3090,7 +3090,7 @@ export default function CorbanEsteira() {
                   telefone: propostaSelecionada.telefoneWhatsApp,
                   nome: propostaSelecionada.nomeProponente,
                   pedidoId: propostaSelecionada.id,
-                  mensagem: `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
+                  mensagem: `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Guimarães Construtora Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
                   origem: "corban_carta_aprovacao",
                 })}
                 className="btn-corban-primario"
@@ -3108,7 +3108,7 @@ export default function CorbanEsteira() {
         <div className="modal-formulario-overlay">
           <div className="modal-formulario-card largo">
             <header className="modal-formulario-header">
-              <h3>Nova Proposta Habitacional (Casa Nova Corban)</h3>
+              <h3>Nova Proposta Habitacional (Guimarães Construtora Corban)</h3>
               <button type="button" className="btn-fechar-modal" onClick={() => setModalNovaProposta(false)}>
                 &times;
               </button>
@@ -3432,7 +3432,7 @@ export default function CorbanEsteira() {
                       </strong>
                     </div>
                     <div>
-                      <span>Comissão Corban Casa Nova:</span>
+                      <span>Comissão Corban Guimarães Construtora:</span>
                       <strong style={{ color: "#B45309" }}>
                         {(simulacaoAoVivo.comissaoCorbanEstimadaCentavos / 100).toLocaleString("pt-BR", {
                           style: "currency",

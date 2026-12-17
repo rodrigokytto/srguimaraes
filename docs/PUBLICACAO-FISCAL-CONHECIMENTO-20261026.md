@@ -2,7 +2,7 @@
 
 ## Base e preservação
 
-Base exata que atendia o domínio: commit `4f4a0a65bdf0c56c69ebbdab2131782ee4230af8`, revisão `casanova-teste-00146-duh`, imagem `sha256:81f72d25cdd860d499ddadb393265bce9a2cd223d1e100e7a3a85b9511a517ff`.
+Base exata que atendia o domínio: commit `4f4a0a65bdf0c56c69ebbdab2131782ee4230af8`, revisão `guimaraes-teste-00146-duh`, imagem `sha256:81f72d25cdd860d499ddadb393265bce9a2cd223d1e100e7a3a85b9511a517ff`.
 A cópia inicial de desenvolvimento estava atrás dos módulos publicados. A entrega foi conciliada em pasta isolada sobre essa base. CRM, construtora, mercados, canais, ótica, crédito, portal e o painel atual de IA são preservados.
 
 ## Funcionalidades desta entrega
@@ -38,4 +38,4 @@ Somente nova migration `ia/0003_pesquisa_documental.sql`, que cria índice parci
 
 ## Conciliação da publicação paralela
 
-Antes da promoção, a proteção por revisão detectou a atualização `casanova-teste-00150-fax`, commit `d2d654256e05d9bef811194c9fa9a0f040ab86b3`. A promoção foi impedida sem alterar o tráfego. Os 20 arquivos dessa atualização foram incorporados: acompanhamento regional, novas coletas, inteligência da construtora e testes correspondentes. Nenhuma migration adicional. A revisão de reversão passa a ser `casanova-teste-00150-fax`. A imagem final é novamente construída e examinada sobre essa conciliação.
+Antes da promoção, a proteção por revisão detectou a atualização `guimaraes-teste-00150-fax`, commit `d2d654256e05d9bef811194c9fa9a0f040ab86b3`. A promoção foi impedida sem alterar o tráfego. Os 20 arquivos dessa atualização foram incorporados: acompanhamento regional, novas coletas, inteligência da construtora e testes correspondentes. Nenhuma migration adicional. A revisão de reversão passa a ser `guimaraes-teste-00150-fax`. A imagem final é novamente construída e examinada sobre essa conciliação.

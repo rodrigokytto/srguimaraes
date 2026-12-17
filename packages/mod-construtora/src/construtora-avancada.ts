@@ -1,5 +1,5 @@
 /**
- * MOTOR AVANÇADO DA CONSTRUTORA CASA NOVA / KYTTO
+ * MOTOR AVANÇADO DA CONSTRUTORA GUIMARÃES / KYTTO
  * Módulo de Engenharia, Controladoria Imobiliária, Vendas na Planta,
  * Auditoria de Contratos (Lei 13.786/2018), Controle Tecnológico (NBR 5739)
  * e Reconhecimento Contábil POC (CPC 17) com RET 4%.
@@ -379,7 +379,7 @@ export function auditarMinutaContratualConstrutora(params: AnaliseMinutaContratu
     Boolean(requisitos[2]?.conforme);
 
   const hashAuditoriaSha256 = createHash("sha256")
-    .update(`auditoria-contrato-casanova:${texto.slice(0, 500)}:${scoreConformidadePct}:${Date.now()}`)
+    .update(`auditoria-contrato-guimaraes:${texto.slice(0, 500)}:${scoreConformidadePct}:${Date.now()}`)
     .digest("hex");
 
   return {
@@ -758,7 +758,7 @@ Boas-vindas à prestação de contas mensal do empreendimento ${dados.nomeEmpree
 Neste mês, atingimos ${percentualGlobal}% de avanço físico consolidado de obra.
 Já concluímos com excelência ${concluidas} fases do cronograma, com destaque para a superestrutura e instalações.
 A entrega das chaves segue rigorosamente dentro do prazo pactuado para ${dados.previsaoEntregaChaves}.
-Casa Nova Kytto Construtora: solidez e transparência em cada metro quadrado.
+Guimarães Kytto Construtora: solidez e transparência em cada metro quadrado.
 `.trim();
 
   const hashTimelineSha256 = createHash("sha256")
@@ -826,7 +826,7 @@ export function consultarPosicaoClienteObra(consulta: ConsultaClienteObra): Posi
   const valorTotalParcela = valorParcelaBaseCentavos + inccMesCentavos;
 
   // Payload Pix Dinâmico Banco Central
-  const pixCopiaECola = `00020126580014BR.GOV.BCB.PIX0136casanova-construtora-pix@kytto.com.br520400005303986540${(valorTotalParcela / 100).toFixed(2)}5802BR5920CASA NOVA CONSTRUTORA6016TANGARA DA SERRA62070503***6304ABCD`;
+  const pixCopiaECola = `00020126580014BR.GOV.BCB.PIX0136guimaraes-construtora-pix@kytto.com.br520400005303986540${(valorTotalParcela / 100).toFixed(2)}5802BR5920GUIMARÃES CONSTRUTORA6016TANGARA DA SERRA62070503***6304ABCD`;
 
   const hashPosicaoSha256 = createHash("sha256")
     .update(`posicao:${cpfLimpo}:${saldoDevedorCentavos}:${valorTotalParcela}`)

@@ -178,7 +178,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
       const vplEstimado = Math.round(lucroLiquidoCalc / (1 + 0.12) ** (prazoObraMeses / 12));
       const tirEstimada = Math.round((margemLiquidaEfetiva / (prazoObraMeses / 12)) * 10) / 10;
       const precoVendaM2 = Math.round(vgvSugeridoCalc / areaConstruidaM2);
-      const traceIdGcp = `projects/casanova-gcp/traces/${Date.now().toString(36)}${areaConstruidaM2.toString(36)}`;
+      const traceIdGcp = `projects/guimaraes-gcp/traces/${Date.now().toString(36)}${areaConstruidaM2.toString(36)}`;
 
       const resSintese = {
         sucesso: true,
@@ -263,7 +263,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
           },
           {
             id: "comp-tga-02",
-            perfil: "Empresário Local · Busca Casa Nova Térrea c/ Área Gourmet",
+            perfil: "Empresário Local · Busca Guimarães Construtora Térrea c/ Área Gourmet",
             faixaRendaMensal: "R$ 18.000 a R$ 25.000",
             capacidadeFinanciamentoReais: Math.round(vgvSugeridoCalc * 0.9),
             bairrosPreferencia: [bairro, "Tangará II", "Parque das Gemas"],

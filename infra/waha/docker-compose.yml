@@ -1,10 +1,10 @@
 services:
   waha:
     image: devlikeapro/waha:latest
-    container_name: casanova-waha-dev
+    container_name: guimaraes-waha-dev
     restart: unless-stopped
     environment:
-      - WAHA_WORKER_ID=casanova-waha-dev
+      - WAHA_WORKER_ID=guimaraes-waha-dev
       - WAHA_PRINT_QR=false
       - WAHA_API_KEY=${WAHA_API_KEY:-}
       - WAHA_DASHBOARD_ENABLED=false

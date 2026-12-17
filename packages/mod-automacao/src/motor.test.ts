@@ -5,7 +5,7 @@ import { type FerramentaOperacional, MotorAutomacao } from "./motor.ts";
 const T = "00000000-0000-4000-8000-000000000001",
   E = "00000000-0000-4000-8000-000000000002",
   OUTRO = "00000000-0000-4000-8000-000000000003";
-const contexto = { tenantId: T, empresaId: E, site: "casanova", ator: "teste", permissoes: ["ler", "gravar"] };
+const contexto = { tenantId: T, empresaId: E, site: "guimaraes", ator: "teste", permissoes: ["ler", "gravar"] };
 function preparar(ferramenta?: Partial<FerramentaOperacional>) {
   let agora = Date.parse("2026-10-21T12:00:00Z");
   const executar = vi.fn(async () => ({ total: 1 }));

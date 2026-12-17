@@ -30,7 +30,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
     },
     linhasNegocio: [
       {
-        id: "casanossa",
+        id: "guimaraes",
         empresa: "Gama Negócios Imobiliários",
         segmento: "Locação Residencial & Comercial e Vendas",
         carteiraTotal: 420000.0,
@@ -200,7 +200,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
   const handleAbrirDisparoWpp = (tit: any) => {
     setTituloParaDisparo(tit);
     setMensagemWppPreview(
-      `Olá, ${tit.cliente}! Constatamos pendência no valor atualizado de R$ ${tit.valorAtualizado.toFixed(2)} referente ao contrato ${tit.contrato} (${tit.imovel}). Para pagar agora via Pix sem fila, utilize nossa chave Pix Copia e Cola instantânea: 00020126580014br.gov.bcb.pix013614285912000180520400005303986540${tit.valorAtualizado.toFixed(2)}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`,
+      `Olá, ${tit.cliente}! Constatamos pendência no valor atualizado de R$ ${tit.valorAtualizado.toFixed(2)} referente ao contrato ${tit.contrato} (${tit.imovel}). Para pagar agora via Pix sem fila, utilize nossa chave Pix Copia e Cola instantânea: 00020126580014br.gov.bcb.pix013614285912000180520400005303986540${tit.valorAtualizado.toFixed(2)}5802BR5925GUIMARÃES NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`,
     );
     setModalDisparoWpp(true);
   };
@@ -291,7 +291,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
             }}
           >
             <option value="todas">Todas as Linhas de Negócio</option>
-            <option value="casanossa">Gama Negócios Imobiliários (CRECI 12.450-J)</option>
+            <option value="guimaraes">Gama Negócios Imobiliários (CRECI 12.450-J)</option>
             <option value="resolve">Gama Soluções Financeiras & Consórcios (BACEN)</option>
             <option value="nutre">Stallone Nutre Sport (Suplementos/Varejo)</option>
             <option value="alvorada">Construtora Alvorada (Lotes/Incorporação)</option>

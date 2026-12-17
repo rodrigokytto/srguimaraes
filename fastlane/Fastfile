@@ -1,34 +1,34 @@
 default_platform(:ios)
 
 platform :ios do
-  desc "Compilar e enviar Casa Nova Cliente para TestFlight e App Store"
+  desc "Compilar e enviar Guimarães Cliente para TestFlight e App Store"
   lane :release_cliente do
     build_app(
-      project: "apps/ios/CasaNovaCliente/CasaNovaCliente.xcodeproj",
-      scheme: "CasaNovaCliente",
+      project: "apps/ios/GuimaraesCliente/GuimaraesCliente.xcodeproj",
+      scheme: "GuimaraesCliente",
       export_method: "app-store",
       output_directory: "apps/site-imobiliaria/public/downloads/ios",
-      output_name: "CasaNovaCliente.ipa"
+      output_name: "GuimaraesCliente.ipa"
     )
     upload_to_app_store(
-      app_identifier: "br.com.kytto.casanova.cliente",
+      app_identifier: "br.com.kytto.guimaraes.cliente",
       metadata_path: "fastlane/metadata_cliente",
       skip_screenshots: false,
       submit_for_review: false
     )
   end
 
-  desc "Compilar e enviar Casa Nova Corretor para TestFlight e App Store"
+  desc "Compilar e enviar Guimarães Corretor para TestFlight e App Store"
   lane :release_corretor do
     build_app(
-      project: "apps/ios/CasaNovaCorretor/CasaNovaCorretor.xcodeproj",
-      scheme: "CasaNovaCorretor",
+      project: "apps/ios/GuimaraesCorretor/GuimaraesCorretor.xcodeproj",
+      scheme: "GuimaraesCorretor",
       export_method: "app-store",
       output_directory: "apps/site-imobiliaria/public/downloads/ios",
-      output_name: "CasaNovaCorretor.ipa"
+      output_name: "GuimaraesCorretor.ipa"
     )
     upload_to_app_store(
-      app_identifier: "br.com.kytto.casanova.corretor",
+      app_identifier: "br.com.kytto.guimaraes.corretor",
       metadata_path: "fastlane/metadata_corretor",
       skip_screenshots: false,
       submit_for_review: false

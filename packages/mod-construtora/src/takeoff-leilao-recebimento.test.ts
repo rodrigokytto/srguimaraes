@@ -86,7 +86,7 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
 
   it("deve processar upload real de arquivo IFC de engenharia, calcular SHA-256 e gerar RequisicaoCompra persistida", async () => {
     const tenant = "tenant-teste-onda13";
-    const res = await processarUploadArquivoTakeoffReal(tenant, "empresa-casanova", {
+    const res = await processarUploadArquivoTakeoffReal(tenant, "empresa-guimaraes", {
       nomeArquivo: "ESTRUTURAL_RESIDENCIAL_TARUMA_BLOCO_B.ifc",
       tamanhoBytes: 42_500_000,
       conteudoAmostra: "ISO-10303-21; #10=IFCWALL('01'); #11=IFCWALL('02'); #12=IFCSLAB('03'); #13=IFCCOLUMN('04');",
@@ -104,7 +104,7 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     const tenant = "tenant-teste-onda13-po";
     const { ordem, pedidoCriado } = await emitirOrdemCompraRealComPersistencia({
       tenantId: tenant,
-      empresaId: "empresa-casanova",
+      empresaId: "empresa-guimaraes",
       obraDestino: "Residencial Tarumã - Casa 12",
       fornecedorNome: "Distribuidora Regional Tangará de Materiais Ltda",
       fornecedorCnpj: "09.432.111/0001-41",
@@ -126,17 +126,17 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     expect(ordem.dadosFiscais.chaveAcessoNfe44).toHaveLength(44);
     expect(pedidoCriado.numero).toMatch(/^PC-/);
 
-    const pedidoLeilao = await emitirPedidoVencedorLeilaoReverso(tenant, "empresa-casanova", "LEILAO-NC-2026-0041");
+    const pedidoLeilao = await emitirPedidoVencedorLeilaoReverso(tenant, "empresa-guimaraes", "LEILAO-NC-2026-0041");
     expect(pedidoLeilao.status).toBe("emitido");
 
-    const validacao = await executarValidacaoThreeWayMatchReal(tenant, "empresa-casanova", {
+    const validacao = await executarValidacaoThreeWayMatchReal(tenant, "empresa-guimaraes", {
       ordemCompraId: pedidoCriado.numero,
       chaveNfe44: ordem.dadosFiscais.chaveAcessoNfe44,
       valorTotalCentavos: 237000,
       itens: [{ sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 }],
     });
     expect(validacao.aprovadoThreeWayMatch).toBe(true);
-    const gravados = await listarRecebimentosCanteiroAsync(tenant, "empresa-casanova");
+    const gravados = await listarRecebimentosCanteiroAsync(tenant, "empresa-guimaraes");
     expect(gravados).toHaveLength(1);
     expect(gravados[0]?.statusThreeWayMatch).toBe("CONFERIDO_SEM_DIVERGENCIA");
     expect(await listarRecebimentosCanteiroAsync(tenant, "outra-empresa")).toEqual([]);
@@ -148,13 +148,13 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
   it("sem pedido de compra da empresa, recusa a conferência e não libera pagamento", async () => {
     const tenant = "tenant-teste-onda13-sem-pedido";
     await expect(
-      executarValidacaoThreeWayMatchReal(tenant, "empresa-casanova", {
+      executarValidacaoThreeWayMatchReal(tenant, "empresa-guimaraes", {
         ordemCompraId: "PC-INEXISTENTE",
         chaveNfe44: "1".repeat(44),
         valorTotalCentavos: 100000,
         itens: [{ sku: "X", qtdOrdemCompra: 1, qtdNotaFiscal: 1, qtdContadaCanteiro: 1 }],
       }),
     ).rejects.toThrow(/Pedido de compra não encontrado/);
-    expect(await listarRecebimentosCanteiroAsync(tenant, "empresa-casanova")).toEqual([]);
+    expect(await listarRecebimentosCanteiroAsync(tenant, "empresa-guimaraes")).toEqual([]);
   });
 });

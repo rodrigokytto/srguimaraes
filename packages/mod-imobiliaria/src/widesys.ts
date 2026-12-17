@@ -3,7 +3,7 @@ import type { DadosImovel, Finalidade, TipoImovel } from "./tipos.ts";
 
 /**
  * Conversor do acervo dos sites Widesys (usados por várias imobiliárias de MT,
- * inclusive a Casa Nova). Entrada: o que se lê de cada página de imóvel
+ * inclusive a Guimarães). Entrada: o que se lê de cada página de imóvel
  * (dados estruturados do anúncio + ficha técnica + descrição + fotos).
  */
 export interface AnuncioWidesys {
@@ -127,7 +127,7 @@ function limparDescricao(texto: string): string {
     texto
       .replace(/Fale com a gente e agende sua visita:?[^\n]*/gi, "")
       .replace(/^\s*CRECI\s*J?-?\s*\d+\s*$/gim, "")
-      .replace(/^\s*\*?Casa Nova Im[óo]veis\*?\s*$/gim, "")
+      .replace(/^\s*\*?Guimarães Im[óo]veis\*?\s*$/gim, "")
       .replace(/\n{3,}/g, "\n\n")
       .trim(),
   );
@@ -205,7 +205,7 @@ export function converterAnuncioWidesys(
   a: AnuncioWidesys,
   urlFoto: (chave: string) => string,
 ): ImovelConvertido | null {
-  const codigo = (a.codigo ?? a.ficha["Referência"] ?? "").trim().toUpperCase();
+  const codigo = (a.codigo ?? a.ficha.Referência ?? "").trim().toUpperCase();
   if (!codigo) return null;
   const tipo = tipoDoAnuncio(a);
   const texto = `${a.descricao}\n${Object.values(a.ficha).join("\n")}`;
@@ -226,7 +226,7 @@ export function converterAnuncioWidesys(
     textoNorm.match(/(\d{1,2})\s*suites?/) ?? (/sendo (uma|1) suite/.test(textoNorm) ? ["", "1"] : null);
   // Sem "Dormitórios" na ficha, as suítes contam como quartos (toda suíte é um quarto).
   const quartos =
-    inteiro(a.ficha["Dormitórios"]) ??
+    inteiro(a.ficha.Dormitórios) ??
     inteiro(quartosTexto?.[1]) ??
     inteiro(a.ficha["Suíte(s)"]) ??
     inteiro(prop("Suítes")) ??

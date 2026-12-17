@@ -102,8 +102,8 @@ export async function registrarExecutorEstudio(
     r.get(`${base}/trilha-marca`, async (req, reply) => {
       const p = params(req.params);
       const t = await c.fila.obter(p.tenant, p.empresa, p.id);
-      if (t.site !== "casanova" || !t.projeto.imovelId || !t.projeto.edicao?.tourCinema) return reply.code(404).send();
-      return reply.type("audio/mpeg").send(createReadStream(resolve(c.raizSite, "videos/acervo/trilha_casanova.mp3")));
+      if (t.site !== "guimaraes" || !t.projeto.imovelId || !t.projeto.edicao?.tourCinema) return reply.code(404).send();
+      return reply.type("audio/mpeg").send(createReadStream(resolve(c.raizSite, "videos/acervo/trilha_guimaraes.mp3")));
     });
     r.post(`${base}/progresso`, { bodyLimit: 4096 }, async (req) => {
       const p = params(req.params),

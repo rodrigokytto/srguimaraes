@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Gestão de Estoque e Almoxarifado de Canteiro por Obra
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Controle de saldo físico e reservado por canteiro de obras;

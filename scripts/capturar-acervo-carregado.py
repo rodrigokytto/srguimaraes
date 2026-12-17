@@ -17,15 +17,15 @@ def main():
         page = context.new_page()
 
         page.route("**/painel/sessao*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"usuario":{"id":"admin","nome":"Admin","perfil":"administrador"},"gerenciar":true,"persistente":true}'))
-        page.route("**/painel/ambiente*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"revisao":"casanova-teste-00458-6vx","commit":"40a85cfd","usuarioId":"admin","modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","portal"],"permissoes":["imobiliaria.ler","fiscal.ler"]}'))
+        page.route("**/painel/ambiente*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"revisao":"guimaraes-teste-00458-6vx","commit":"40a85cfd","usuarioId":"admin","modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","portal"],"permissoes":["imobiliaria.ler","fiscal.ler"]}'))
 
         page.add_init_script("""
             localStorage.setItem("painel-token", JSON.stringify({ token: "ok", expiraEm: Date.now() + 86400000 }));
             localStorage.setItem("plataforma-menu", "aberto");
-            localStorage.setItem("plataforma:sessao", JSON.stringify({ token: "ok", tenantId: "casanova", usuarioId: "admin", permissoes: ["imobiliaria.ler"], usuario: "Admin", perfil: "administrador" }));
+            localStorage.setItem("plataforma:sessao", JSON.stringify({ token: "ok", tenantId: "guimaraes", usuarioId: "admin", permissoes: ["imobiliaria.ler"], usuario: "Admin", perfil: "administrador" }));
         """)
 
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="networkidle")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="networkidle")
         btn_acervo = page.wait_for_selector("button:has-text('Acervo Completo')", timeout=15000)
         btn_acervo.click()
         print("Aguardando carregamento dos 7.501 itens...")

@@ -1,5 +1,5 @@
 /**
- * Rotas do ERP Avançado Casa Nova / Kytto
+ * Rotas do ERP Avançado Guimarães / Kytto
  *
  * Expõe endpoints para:
  * - Aging de títulos a pagar e receber (30/60/90/180 dias)

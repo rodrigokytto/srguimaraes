@@ -19,11 +19,11 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         PORT: "3108",
-        CASANOVA_PASSKEY_ORIGEM: "http://localhost:5188",
+        GUIMARAES_PASSKEY_ORIGEM: "http://localhost:5188",
         PORTAL_ORIGENS_PERMITIDAS: "http://localhost:5188",
         NODE_ENV: "test",
         IMOB_ACERVO: "demonstracao",
-        IMOB_SITE_PADRAO: "casanova",
+        IMOB_SITE_PADRAO: "guimaraes",
         IMOB_REPOSITORIO: "memoria",
         GRUPO_REPOSITORIO: "memoria",
         IMOB_ESTADO_GCS: "",
@@ -42,7 +42,7 @@ export default defineConfig({
       url: "http://localhost:5188",
       timeout: 60000,
       reuseExistingServer: false,
-      env: { API_URL: "http://localhost:3108", VITE_SITE: "casanova" },
+      env: { API_URL: "http://localhost:3108", VITE_SITE: "guimaraes" },
     },
   ],
 });

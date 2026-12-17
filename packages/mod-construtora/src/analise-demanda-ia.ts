@@ -283,7 +283,7 @@ Responda em formato JSON com as seguintes chaves obrigatórias:
     },
     {
       id: "comp-tga-02",
-      perfil: "Empresário Local · Busca Casa Nova Térrea c/ Área Gourmet",
+      perfil: "Empresário Local · Busca Guimarães Térrea c/ Área Gourmet",
       faixaRendaMensal: "R$ 18.000 a R$ 25.000",
       capacidadeFinanciamentoReais: Math.round(vgvSugeridoCentavos * 0.9) / 100,
       bairrosPreferencia: [e.bairro, "Tangará II", "Parque das Gemas"],

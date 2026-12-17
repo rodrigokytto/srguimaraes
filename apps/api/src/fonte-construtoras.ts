@@ -32,7 +32,7 @@ const sem = (s: string) =>
     .toUpperCase()
     .trim();
 const PORNOME = new Map(CIDADES.map((c) => [sem(c), c]));
-const UA = { "user-agent": "CasaNovaRadar/1.0 (+https://guimaraes.kytto.com.br)" };
+const UA = { "user-agent": "GuimaraesRadar/1.0 (+https://guimaraes.kytto.com.br)" };
 
 /** Links dos ZIPs atuais na página das bases (o nome do arquivo muda a cada publicação). */
 export function linksBasesMcmv(html: string) {

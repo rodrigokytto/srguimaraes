@@ -3,7 +3,7 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { criarCofre } from "./avisos-equipe.ts";
 import { requisitarHttpsPublico } from "./https-publico.ts";
-export const RETORNO_MERCADO_LIVRE = "https://nossacasa.kytto.com.br/integracoes/mercadolivre/callback";
+export const RETORNO_MERCADO_LIVRE = "https://nossaguimaraes.kytto.com.br/integracoes/mercadolivre/callback";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const nonce = () => randomBytes(32).toString("base64url");
 const estadoEntrada = z

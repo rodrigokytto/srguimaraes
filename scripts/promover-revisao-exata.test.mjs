@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prepararTroca } from "./promover-revisao-exata.mjs";
 
-const origem = "casanova-teste-credito-atual",
-  destino = "casanova-teste-integrada";
-const nome = "projects/avd-uisa-sistema-vision/locations/us-central1/services/casanova-teste";
+const origem = "guimaraes-teste-credito-atual",
+  destino = "guimaraes-teste-integrada";
+const nome = "projects/avd-uisa-sistema-vision/locations/us-central1/services/guimaraes-teste";
 const estado = () => ({
   name: nome,
   etag: "versao-opaca",
@@ -12,7 +12,7 @@ const estado = () => ({
   traffic: [
     { type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION", revision: origem, percent: 100, tag: "credito" },
     { type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION", revision: destino, percent: 0, tag: "ux" },
-    { type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION", revision: "casanova-teste-outra", tag: "outra-frente" },
+    { type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION", revision: "guimaraes-teste-outra", tag: "outra-frente" },
   ],
   trafficStatuses: [{ revision: `${nome}/revisions/${origem}`, percent: 100 }],
   template: { segredoNaoCopiar: "valor-ficticio" },
@@ -35,7 +35,7 @@ test("troca somente tráfego e preserva tags, sem copiar ambiente ou credenciais
 });
 test("recusa promoção quando outra frente alterou a versão ativa", () => {
   const atual = estado();
-  atual.trafficStatuses[0].revision = "casanova-teste-publicada-em-paralelo";
+  atual.trafficStatuses[0].revision = "guimaraes-teste-publicada-em-paralelo";
   assert.throws(() => prepararTroca(atual, origem, destino), /Publicação paralela/);
 });
 test("recusa serviço em alteração, ausência de etag e destino não preparado", () => {
@@ -44,7 +44,7 @@ test("recusa serviço em alteração, ausência de etag e destino não preparado
     { ...estado(), etag: "" },
   ])
     assert.throws(() => prepararTroca(atual, origem, destino));
-  assert.throws(() => prepararTroca(estado(), origem, "casanova-teste-inexistente"), /Candidata/);
+  assert.throws(() => prepararTroca(estado(), origem, "guimaraes-teste-inexistente"), /Candidata/);
 });
 test("não promove outro serviço nem aceita alvo latest", () => {
   assert.throws(() => prepararTroca({ ...estado(), name: "outro" }, origem, destino));

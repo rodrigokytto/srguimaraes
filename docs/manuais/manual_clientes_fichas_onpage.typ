@@ -1,13 +1,13 @@
 // =============================================================================
 // MANUAL PERICIAL E OPERACIONAL: CADASTRO DE CLIENTES, FLUXO DO CRM,
 // CATALOGAÇÃO DE FICHAS E GUIA DA FICHA ONPAGE (ONE-PAGER A4)
-// Plataforma Casa Nova Negócios Imobiliários & Kytto ERP
+// Plataforma Guimarães Negócios Imobiliários & Kytto ERP
 // Padrão ABNT NBR 14724 / NBR 6024 / NBR 6028
 // =============================================================================
 
 #set document(
   title: "Manual de Cadastro de Clientes, Fluxo do CRM, Matriz de Fichas e Ficha Onpage Executiva",
-  author: "Diretoria de Tecnologia & Compliance - Casa Nova Imóveis & Kytto ERP",
+  author: "Diretoria de Tecnologia & Compliance - Guimarães Imóveis & Kytto ERP",
   date: auto,
 )
 
@@ -18,7 +18,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 4 {
       align(right, text(size: 8.5pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-        *CASA NOVA & KYTTO ERP* | Cadastro de Clientes, CRM, Fichas & Onpage #h(1fr) #page_num
+        *GUIMARÃES & KYTTO ERP* | Cadastro de Clientes, CRM, Fichas & Onpage #h(1fr) #page_num
       ])
     }
   },
@@ -26,7 +26,7 @@
     let page_num = counter(page).get().first()
     if page_num >= 4 {
       align(center, text(size: 8.5pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-        Casa Nova Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
+        Guimarães Negócios Imobiliários Ltda • CRECI J 6949 • Tangará da Serra - MT
       ])
     }
   }
@@ -92,7 +92,7 @@
   #align(center)[
     #v(1cm)
     #text(size: 13pt, weight: "bold", fill: rgb("#0f172a"))[
-      CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA\
+      GUIMARÃES NEGÓCIOS IMOBILIÁRIOS LTDA\
       KYTTO PLATAFORMA DE GESTÃO INTEGRADA ERP\
       CRECI J 6949 • TANGARÁ DA SERRA - MT
     ]
@@ -113,7 +113,7 @@
       #block(width: 9.5cm)[
         #set text(size: 9.5pt, fill: rgb("#334155"))
         #set par(justify: true, first-line-indent: 0cm, leading: 0.65em)
-        Documento técnico e normativo elaborado para orientar diretores, corretores, analistas de crédito (Corban) e operadores do ecossistema Casa Nova Imóveis e Kytto ERP na utilização das ferramentas de relacionamento com o cliente, gestão de esteira de vendas e geração de documentos executivos em conformidade com a LGPD e as normas ABNT.
+        Documento técnico e normativo elaborado para orientar diretores, corretores, analistas de crédito (Corban) e operadores do ecossistema Guimarães Imóveis e Kytto ERP na utilização das ferramentas de relacionamento com o cliente, gestão de esteira de vendas e geração de documentos executivos em conformidade com a LGPD e as normas ABNT.
       ]
     ]
 
@@ -150,7 +150,7 @@
       #block(width: 9.5cm)[
         #set text(size: 9.5pt, fill: rgb("#334155"))
         #set par(justify: true, first-line-indent: 0cm, leading: 0.65em)
-        Trabalho técnico descritivo submetido à Diretoria Executiva da Casa Nova Imóveis e do Kytto ERP como especificação oficial do módulo de Pessoas, Gestão Comercial e Ferramentas de Fechamento Ágil.
+        Trabalho técnico descritivo submetido à Diretoria Executiva da Guimarães Imóveis e do Kytto ERP como especificação oficial do módulo de Pessoas, Gestão Comercial e Ferramentas de Fechamento Ágil.
       ]
     ]
 
@@ -201,9 +201,9 @@
 // -----------------------------------------------------------------------------
 = 1. ARQUITETURA DO CADASTRO DE CLIENTES 360 E GOVERNANÇA LGPD
 
-A gestão de pessoas e clientes no ecossistema *Casa Nova & Kytto ERP* foi desenhada sob o conceito de *Cadastro Único Descentralizado*. Um mesmo indivíduo pode manter relacionamentos simultâneos ou sequenciais com diferentes unidades do grupo corporativo:
-- Como comprador de lote ou residência na *Casa Nova Imóveis*;
-- Como tomador de obra de construção a preço fechado na *Construtora Casa Nova*;
+A gestão de pessoas e clientes no ecossistema *Guimarães & Kytto ERP* foi desenhada sob o conceito de *Cadastro Único Descentralizado*. Um mesmo indivíduo pode manter relacionamentos simultâneos ou sequenciais com diferentes unidades do grupo corporativo:
+- Como comprador de lote ou residência na *Guimarães Imóveis*;
+- Como tomador de obra de construção a preço fechado na *Construtora Guimarães*;
 - Como cliente consumidor na rede de *Óticas* do grupo familiar.
 
 #align(center)[
@@ -211,11 +211,11 @@ A gestão de pessoas e clientes no ecossistema *Casa Nova & Kytto ERP* foi desen
   #v(1mm)
   #text(size: 8.5pt, weight: "bold")[Figura 1: Lista Unificada de Clientes 360 no Painel Kytto ERP com Indicadores e Tags das Empresas.]
   #v(0.5mm)
-  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]
+  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360")
 
 == 1.1. Unificação de Identidade e Prevenção de Duplicidade (Motor Fonético)
 Para evitar que o mesmo cliente receba contatos concorrentes de diferentes corretores ou tenha cadastros redundantes:
@@ -239,11 +239,11 @@ Ao selecionar um cliente na lista corporativa, o corretor ou gerente é direcion
   #v(1mm)
   #text(size: 8.5pt, weight: "bold")[Figura 2: Perfil 360 do Cliente com Dados Cadastrais, Identidades, Score de Qualidade e Atalho Onpage.]
   #v(0.5mm)
-  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]
+  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360/:id")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360/:id")
 
 O cabeçalho do perfil disponibiliza as seguintes informações vitais para o operador:
 - *Nome Civil e Tipo Jurídico:* Pessoa Física (PF) ou Jurídica (PJ), com indicador de status cadastral ativo;
@@ -263,7 +263,7 @@ O ciclo de vida comercial do cliente na plataforma foi estruturado em uma esteir
 == 2.1. As 8 Etapas da Jornada do Comprador e Locatário
 
 1. *Etapa 1 - Captação Multicanal:* O interessado entra em contato por WhatsApp (via WAHA integrado), formulário do site, portal parceiro (Zap/VivaReal/Imovelweb) ou visita espontânea ao plantão de vendas;
-2. *Etapa 2 - Triagem e Qualificação Automática (IA Casito):* A inteligência artificial acolhe o lead, identifica o interesse (compra, locação ou construção), colhe a faixa de renda aproximada e valida o número de WhatsApp;
+2. *Etapa 2 - Triagem e Qualificação Automática (IA Guimaraes):* A inteligência artificial acolhe o lead, identifica o interesse (compra, locação ou construção), colhe a faixa de renda aproximada e valida o número de WhatsApp;
 3. *Etapa 3 - Distribuição na Roleta de Corretores:* O lead é encaminhado ao corretor da vez conforme a escala de plantão ativa (`/plataforma/roleta-leads`), respeitando o horário de expediente e a especialidade do profissional;
 4. *Etapa 4 - Diagnóstico de Demanda e Atendimento:* O corretor registra os requisitos de compra (bairro desejado em Tangará da Serra, número de suítes, vagas, piscina e orçamento máximo) na aba *Ficha e oportunidades*;
 5. *Etapa 5 - Roteiro de Visitas e Apresentação:* O corretor agenda as visitas presenciais utilizando o Roteiro Otimizado Georreferenciado (`/plataforma/roteiro-visitas`), apresentando previamente os Tours Virtuais em Vídeo 3D do imóvel;
@@ -282,14 +282,14 @@ A aba *Ficha e oportunidades* concentra todos os negócios em andamento de um de
   #v(1mm)
   #text(size: 8.5pt, weight: "bold")[Figura 3: Gestão de Demandas Ativas e Ficha de Oportunidades do CRM no Perfil do Cliente.]
   #v(0.5mm)
-  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]
+  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360/:id?aba=ficha")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360/:id?aba=ficha")
 
 Na tela de oportunidades, o sistema destaca:
-- *Origem do Atendimento:* Registro de onde o cliente ingressou (site da Casa Nova, indicação de parceiro, WhatsApp do plantão);
+- *Origem do Atendimento:* Registro de onde o cliente ingressou (site da Guimarães, indicação de parceiro, WhatsApp do plantão);
 - *Demandas Imobiliárias:* Registro específico se o interesse é por casas térreas em condomínio fechado, sobrados de alto padrão ou áreas rurais de Tangará da Serra;
 - *Vínculo de Atendimento:* Identificação do corretor credenciado responsável pelo acompanhamento e data do último contato realizado;
 - *SLA de Retorno:* Alerta visual indicando se o lead está aguardando retorno há mais de 24 horas, acionando notificações automáticas para a gerência de vendas.
@@ -301,7 +301,7 @@ Na tela de oportunidades, o sistema destaca:
 // -----------------------------------------------------------------------------
 = 3. MATRIZ DE TODAS AS FICHAS GERADAS NO ECOSSISTEMA IMOBILIÁRIO
 
-A plataforma Casa Nova & Kytto ERP dispõe de *7 modalidades distintas de fichas técnicas e operacionais*, cada qual desenhada para um público e finalidade específica:
+A plataforma Guimarães & Kytto ERP dispõe de *7 modalidades distintas de fichas técnicas e operacionais*, cada qual desenhada para um público e finalidade específica:
 
 #table(
   columns: (0.6fr, 1.8fr, 1.2fr, 2.4fr),
@@ -370,15 +370,15 @@ A *Ficha Onpage do Cliente* foi concebida para atender à demanda da diretoria e
   #v(1mm)
   #text(size: 8.5pt, weight: "bold")[Figura 4: Painel do Cliente com a Nova Aba "📄 Ficha Onpage (1 Pág)" Ativa e Ações de Disparo.]
   #v(0.5mm)
-  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]
+  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360/:id?aba=onpage")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360/:id?aba=onpage")
 
 == 4.1. Anatomia da Folha Executiva em Página Única
 A folha da Ficha Onpage concentra, com diagramação rigorosa e sem excessos visuais, os seguintes blocos vitais:
-1. *Cabeçalho Institucional Oficial:* Identificação da Construtora e Imobiliária Casa Nova, Kytto ERP, registro profissional CRECI J 6949 e data oficial de emissão;
+1. *Cabeçalho Institucional Oficial:* Identificação da Construtora e Imobiliária Guimarães, Kytto ERP, registro profissional CRECI J 6949 e data oficial de emissão;
 2. *Grade de Métricas Rápidas:*
    - *Score de Qualidade:* Percentual de confiabilidade cadastral (ex.: 96% Ouro);
    - *Capacidade de Crédito:* Limite estimado de financiamento calculado com base no extrato OFX (ex.: R\$ 787.500,00);
@@ -414,7 +414,7 @@ Para operar o recurso:
 Ao clicar em #botao_interface(rgb("#059669"), "Copiar p/ WhatsApp"), o sistema gera e copia a seguinte estrutura:
 
 ```text
-*RESUMO EXECUTIVO DO CLIENTE · CASA NOVA IMÓVEIS*
+*RESUMO EXECUTIVO DO CLIENTE · GUIMARÃES IMÓVEIS*
 📋 *Nome:* Marcos Vinicius de Almeida
 🆔 *ID:* c1a2b3c4 | *Tipo:* Pessoa Física
 📞 *Telefone:* (65) 99652-8811
@@ -424,7 +424,7 @@ Ao clicar em #botao_interface(rgb("#059669"), "Copiar p/ WhatsApp"), o sistema g
 🏦 *Capacidade Financiamento:* ~R$ 787.500,00
 ⭐ *Qualidade do Cadastro:* 96% (Ouro)
 🎯 *Segmento:* Produtor Rural / Agronegócio
-📅 *Emitido em:* 26/11/2026 via Plataforma Casa Nova & Kytto ERP
+📅 *Emitido em:* 26/11/2026 via Plataforma Guimarães & Kytto ERP
 ```
 
 Essa mensagem permite que um gerente de vendas ou diretor receba o raio-X completo do cliente diretamente em seu smartphone, autorizando condições especiais de desconto ou entrada parcelada em menos de 10 segundos.
@@ -459,7 +459,7 @@ Na aba *Crédito Imobiliário (Corban)* do perfil do cliente:
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360/:id?aba=credito")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360/:id?aba=credito")
 
 - O analista importa o extrato gerado pelo Internet Banking do cliente em formato padrão `.ofx`;
 - O motor de inteligência financeira calcula: *Renda recorrente líquida mensal*; Regularidade de depósitos e sazonalidade agrícola (produtores rurais de Tangará da Serra); *Comprometimento com parcelas de empréstimos anteriores*; Histórico de juros de cheque especial e devoluções de cheques;
@@ -479,11 +479,11 @@ Na aba *Linha do tempo*, cada interação do cliente com a imobiliária ou const
   #v(1mm)
   #text(size: 8.5pt, weight: "bold")[Figura 7: Linha do Tempo Unificada com Eventos Cronológicos de Vendas e Negociações.]
   #v(0.5mm)
-  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Casa Nova & Kytto ERP (2026).]
+  #text(size: 7.5pt, fill: rgb("#64748b"))[Fonte: Plataforma Guimarães & Kytto ERP (2026).]
 ]
 
 #v(1mm)
-#link_box("https://casanova.kytto.com.br/plataforma/cliente-360/:id?aba=linha")
+#link_box("https://guimaraes.kytto.com.br/plataforma/cliente-360/:id?aba=linha")
 
 #pagebreak()
 
@@ -492,7 +492,7 @@ Na aba *Linha do tempo*, cada interação do cliente com a imobiliária ou const
 // -----------------------------------------------------------------------------
 = 6. CONCLUSÃO E MATRIZ DE RASTREABILIDADE TÉCNICA
 
-A implementação da *Ficha Onpage Executiva* e a consolidação do módulo de *Cliente 360* elevam a maturidade operacional da Casa Nova Imóveis e do Kytto ERP ao mais alto padrão corporativo.
+A implementação da *Ficha Onpage Executiva* e a consolidação do módulo de *Cliente 360* elevam a maturidade operacional da Guimarães Imóveis e do Kytto ERP ao mais alto padrão corporativo.
 
 A tabela a seguir consolida a matriz de rastreabilidade técnica dos componentes implementados e homologados:
 
@@ -534,6 +534,6 @@ A tabela a seguir consolida a matriz de rastreabilidade técnica dos componentes
 
 #v(8mm)
 #align(center)[
-  #text(weight: "bold", size: 10.5pt)[CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA & KYTTO ERP]\
+  #text(weight: "bold", size: 10.5pt)[GUIMARÃES NEGÓCIOS IMOBILIÁRIOS LTDA & KYTTO ERP]\
   #text(size: 9pt, fill: rgb("#64748b"))[Tangará da Serra - MT • Novembro de 2026]
 ]

@@ -59,16 +59,16 @@ export const BANCOS_CONHECIDOS = [
   { codigo: "santander", nome: "Santander" },
 ] as const;
 
-export const CORBAN_CASA_NOVA = {
-  codigo: "casanova_corban",
-  nome: "Casa Nova Corban (Correspondente Bancário Oficial)",
+export const CORBAN_GUIMARAES = {
+  codigo: "guimaraes_corban",
+  nome: "Guimarães Corban (Correspondente Bancário Oficial)",
 } as const;
 
-export const BANCO_FINAYA = CORBAN_CASA_NOVA; // Retrocompatibilidade
+export const BANCO_FINAYA = CORBAN_GUIMARAES; // Retrocompatibilidade
 
 /**
  * Adaptador Oficial de Mensageria Bancária & Hub FinTech (FinWay Inspired).
- * Conecta a Casa Nova diretamente aos canais oficiais das instituições financeiras,
+ * Conecta a Guimarães diretamente aos canais oficiais das instituições financeiras,
  * permitindo transmissão automatizada de propostas de financiamento imobiliário e esteira de crédito.
  */
 export class AdaptadorMensageriaBancaria implements AdaptadorBanco {
@@ -111,8 +111,8 @@ export class AdaptadorMensageriaBancaria implements AdaptadorBanco {
       santander: "SANT-PF",
       bb: "BB-IMOB",
       inter: "INTR-DIG",
-      finaya: "CASANOVA-CORBAN",
-      casanova_corban: "CASANOVA-CORBAN",
+      finaya: "GUIMARAES-CORBAN",
+      guimaraes_corban: "GUIMARAES-CORBAN",
       sicredi: "SICR-CRED",
       sicoob: "SCOB-IMOB",
     };
@@ -197,7 +197,7 @@ export function bancosPadrao(env: Record<string, string | undefined> = {}): Adap
 }
 
 /**
- * Catálogo Oficial da Plataforma Casa Nova (Modo Mensageiro Bancário Conectado).
+ * Catálogo Oficial da Plataforma Guimarães (Modo Mensageiro Bancário Conectado).
  * Conecta ativamente os principais bancos + Finaya Hub com adaptadores operacionais de mensageria.
  */
 export function bancosMensageriaConectados(env: Record<string, string | undefined> = {}): AdaptadorBanco[] {
@@ -208,16 +208,16 @@ export function bancosMensageriaConectados(env: Record<string, string | undefine
     santander: { nome: "Banco Santander", canal: "Proposta Fácil Santander Imobiliário" },
     bb: { nome: "Banco do Brasil", canal: "BB Financiamento Imobiliário Digital" },
     inter: { nome: "Banco Inter", canal: "Inter Crédito Imobiliário & Home Equity" },
-    casanova_corban: {
-      nome: "Casa Nova Corban",
+    guimaraes_corban: {
+      nome: "Guimarães Corban",
       canal: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
     },
-    finaya: { nome: "Casa Nova Corban", canal: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)" },
+    finaya: { nome: "Guimarães Corban", canal: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)" },
     sicredi: { nome: "Sicredi", canal: "Cooperativa de Crédito Imobiliário Sicredi" },
     sicoob: { nome: "Sicoob", canal: "Sicoob Financiamento Imobiliário Cooperativo" },
   };
 
-  const todos = [...BANCOS_CONHECIDOS, CORBAN_CASA_NOVA];
+  const todos = [...BANCOS_CONHECIDOS, CORBAN_GUIMARAES];
   return todos.map((b) => {
     if (env[`CREDITO_${b.codigo.toUpperCase()}_DESLIGADO`] === "1") {
       return new BancoDesconectado(b.codigo, b.nome, null);

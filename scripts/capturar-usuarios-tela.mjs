@@ -16,14 +16,14 @@ async function main() {
   // Injetar token no localStorage antes de qualquer script carregar
   await page.addInitScript(() => {
     const payload = JSON.stringify({
-      token: "jwt-simulado-painel-casanova",
+      token: "jwt-simulado-painel-guimaraes",
       expiraEm: Date.now() + 30 * 24 * 3600 * 1000,
     });
     localStorage.setItem("painel-token", payload);
     sessionStorage.setItem("painel-token", payload);
   });
 
-  // Interceptar rotas do painel com dados realistas da equipe Casa Nova
+  // Interceptar rotas do painel com dados realistas da equipe Guimarães
   await page.route("**/painel/sessao", (route) => {
     route.fulfill({
       status: 200,
@@ -64,14 +64,14 @@ async function main() {
         {
           id: "u-apple-corr-01",
           nome: "Corretor Homologação (Apple Review)",
-          login: "corretor.apple@casanova.com.br",
+          login: "corretor.apple@guimaraes.com.br",
           perfil: "corretor",
           ativo: true,
         },
         {
           id: "u-apple-cli-02",
           nome: "Cliente Homologação (Apple Review)",
-          login: "cliente.apple@casanova.com.br",
+          login: "cliente.apple@guimaraes.com.br",
           perfil: "cliente",
           ativo: true,
         },
@@ -98,8 +98,8 @@ async function main() {
         },
         {
           id: "u-atend-06",
-          nome: "Central de Atendimento Casito",
-          login: "casito.waha",
+          nome: "Central de Atendimento Guimaraes",
+          login: "guimaraes.waha",
           perfil: "atendente",
           ativo: true,
         },
@@ -129,32 +129,32 @@ async function main() {
         pronto: true,
         corretor: {
           id: "u-apple-corr-01",
-          login: "corretor.apple@casanova.com.br",
+          login: "corretor.apple@guimaraes.com.br",
           nome: "Corretor Homologação (Apple Review)",
           perfil: "corretor",
           ativo: true,
         },
         cliente: {
           id: "u-apple-cli-02",
-          login: "cliente.apple@casanova.com.br",
+          login: "cliente.apple@guimaraes.com.br",
           nome: "Cliente Homologação (Apple Review)",
           perfil: "cliente",
           ativo: true,
         },
         credenciais: {
           corretor: {
-            login: "corretor.apple@casanova.com.br",
-            senha: "CasaNova@Corretor2026!",
+            login: "corretor.apple@guimaraes.com.br",
+            senha: "Guimaraes@Corretor2026!",
             perfil: "corretor",
-            app: "Casa Nova Corretor (iOS)",
-            urlAlvo: "https://casanova.kytto.com.br/plataforma/imoveis",
+            app: "Guimarães Corretor (iOS)",
+            urlAlvo: "https://guimaraes.kytto.com.br/plataforma/imoveis",
           },
           cliente: {
-            login: "cliente.apple@casanova.com.br",
-            senha: "CasaNova@Cliente2026!",
+            login: "cliente.apple@guimaraes.com.br",
+            senha: "Guimaraes@Cliente2026!",
             perfil: "cliente",
-            app: "Casa Nova Cliente (iOS)",
-            urlAlvo: "https://casanova.kytto.com.br/cliente?aba=vistorias",
+            app: "Guimarães Cliente (iOS)",
+            urlAlvo: "https://guimaraes.kytto.com.br/cliente?aba=vistorias",
           },
         },
       }),
@@ -198,7 +198,7 @@ async function main() {
 
   // 1. Screenshot da listagem completa com KPIs e tabela moderna
   await page.screenshot({
-    path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_casanova_lista.png",
+    path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_guimaraes_lista.png",
     fullPage: false,
   });
   console.log("Screenshot da listagem salvo!");
@@ -209,7 +209,7 @@ async function main() {
     await btnNovo.click();
     await page.waitForTimeout(500);
     await page.screenshot({
-      path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_casanova_modal_novo.png",
+      path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_guimaraes_modal_novo.png",
       fullPage: false,
     });
     console.log("Screenshot do modal Novo Usuário salvo!");
@@ -225,7 +225,7 @@ async function main() {
     await btnExcluir.click();
     await page.waitForTimeout(500);
     await page.screenshot({
-      path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_casanova_modal_excluir.png",
+      path: "/home/ubuntu/imob-facil/relatorios/tela_usuarios_guimaraes_modal_excluir.png",
       fullPage: false,
     });
     console.log("Screenshot do modal Excluir salvo!");

@@ -27,7 +27,7 @@ def main():
         page.route("**/painel/ambiente", lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body='{"revisao":"casanova-teste-00433-6bb","commit":"acef8619","usuarioId":"admin","armazenamento":{"imobiliaria":"postgres","grupo":"postgres"},"modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","leiloes","integracoes","automacao","portal","otica","construtora","canais","documentos","credito"],"permissoes":["*"],"agendamentoSolicitado":false}'
+            body='{"revisao":"guimaraes-teste-00433-6bb","commit":"acef8619","usuarioId":"admin","armazenamento":{"imobiliaria":"postgres","grupo":"postgres"},"modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","leiloes","integracoes","automacao","portal","otica","construtora","canais","documentos","credito"],"permissoes":["*"],"agendamentoSolicitado":false}'
         ))
 
         # Injetar credenciais

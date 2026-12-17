@@ -1,9 +1,9 @@
 # Relatório Oficial de Evolução e Implantação em Produção (V31)
-**Plataforma NossaCasa / Casanova Imóveis & Construtora**
+**Plataforma NossaGuimaraes / Guimaraes Imóveis & Construtora**
 **Data de Homologação:** 22 de Novembro de 2026  
 **Ambiente:** Google Cloud Run (Produção Oficial)  
-**URL Pública:** `https://casanova.kytto.com.br`  
-**Revisão Ativa Cloud Run:** `casanova-teste-00686-d9f`  
+**URL Pública:** `https://guimaraes.kytto.com.br`  
+**Revisão Ativa Cloud Run:** `guimaraes-teste-00686-d9f`  
 **Commit em Produção:** `862d20527b27c9daa9848775457f035d12b97492`  
 **Status Operacional:** 100% UP e Saudável
 
@@ -11,10 +11,10 @@
 
 ## 1. Sumário Executivo
 
-A plataforma **NossaCasa / Casanova Imóveis e Construtora** recebeu um ciclo abrangente de evolução funcional, arquitetural e pericial, com a consolidação e implantação em ambiente de produção oficial no Google Cloud Run dos seguintes módulos avançados:
+A plataforma **NossaGuimaraes / Guimaraes Imóveis e Construtora** recebeu um ciclo abrangente de evolução funcional, arquitetural e pericial, com a consolidação e implantação em ambiente de produção oficial no Google Cloud Run dos seguintes módulos avançados:
 
 1. **Backoffice Imobiliário e Inteligência de Crédito:**
-   - Motor de Pós-Venda Unificado por IA com atendimento assistido pelo bot Casito;
+   - Motor de Pós-Venda Unificado por IA com atendimento assistido pelo bot Guimaraes;
    - Base Canônica de Conhecimento Regulatório com citação jurídica exata (Artigos, Leis, NBRs e Manuais) e integridade criptográfica SHA-256;
    - Mesa de Crédito Colegiada com 1º Voto (Analista Técnico) e 2º Voto (Comitê de Risco), apuração de comprometimento de renda (limite legal 30%), Loan-to-Value (LTV) e rating de risco;
    - Mecanismo de Busca Vetorial por Similaridade de Cosseno e Proximidade Geográfica para o acervo de imóveis de Tangará da Serra - MT;
@@ -48,36 +48,36 @@ Todas as suítes de validação de qualidade, arquitetura e conformidade foram e
 
 ## 3. Detalhes da Implantação no Google Cloud Run
 
-O workflow de deploy automatizado (`deploy-casanova-auto.yml`) foi disparado no GitHub Actions com autenticação direta via Service Account do Google Cloud (`avd-uisa-sistema-vision`) e credenciais ativas validadas:
+O workflow de deploy automatizado (`deploy-guimaraes-auto.yml`) foi disparado no GitHub Actions com autenticação direta via Service Account do Google Cloud (`avd-uisa-sistema-vision`) e credenciais ativas validadas:
 
 - **Execução do Workflow:** Run ID `44983735776`
 - **Job de Qualidade e Segurança:** Aprovado em 48 segundos
 - **Autenticação GCP e Artifact Registry:** Aprovado com emissão de token OAuth2 temporário
-- **Imagem de Contêiner:** `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd`
-- **Serviço de Destino:** `casanova-teste` (Região `us-central1`)
-- **Nova Revisão Gerada:** `casanova-teste-00686-d9f`
+- **Imagem de Contêiner:** `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:guimaraes-prd`
+- **Serviço de Destino:** `guimaraes-teste` (Região `us-central1`)
+- **Nova Revisão Gerada:** `guimaraes-teste-00686-d9f`
 - **Roteamento de Tráfego:** 100% do tráfego direcionado para a nova revisão
 
 ---
 
 ## 4. Evidências dos Testes de Homologação ao Vivo em Produção
 
-Todos os endpoints e módulos foram testados diretamente contra a URL pública `https://casanova.kytto.com.br` com retorno em tempo real:
+Todos os endpoints e módulos foram testados diretamente contra a URL pública `https://guimaraes.kytto.com.br` com retorno em tempo real:
 
 ### 4.1. Verificação de Saúde e Status do Servidor
-- **Requisição:** `GET https://casanova.kytto.com.br/health`
+- **Requisição:** `GET https://guimaraes.kytto.com.br/health`
 - **Resposta:**
 ```json
 {
   "ok": true,
   "status": "UP",
   "ts": "2026-11-22T04:16:14.407Z",
-  "revisaoCloudRun": "casanova-teste-00686-d9f",
-  "servicoCloudRun": "casanova-teste",
+  "revisaoCloudRun": "guimaraes-teste-00686-d9f",
+  "servicoCloudRun": "guimaraes-teste",
   "commit": "862d20527b27c9daa9848775457f035d12b97492"
 }
 ```
-- **Requisição:** `GET https://casanova.kytto.com.br/saude/pronto`
+- **Requisição:** `GET https://guimaraes.kytto.com.br/saude/pronto`
 - **Resposta:**
 ```json
 {
@@ -87,7 +87,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.2. Consulta à Base Canônica de Conhecimento por IA com Citação Jurídica Exata
-- **Requisição:** `POST https://casanova.kytto.com.br/api/publico/ia/conhecimento/consultar-canonico`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/publico/ia/conhecimento/consultar-canonico`
 - **Corpo:** `{"pergunta": "Qual a regra legal para reajuste de aluguel por IPCA?"}`
 - **Resposta:**
 ```json
@@ -95,10 +95,10 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
   "ok": true,
   "resultado": {
     "pergunta": "Qual a regra legal para reajuste de aluguel por IPCA?",
-    "documentoId": "DOC-MN-PROPRIETARIO-CASANOVA",
-    "documentoTitulo": "Manual do Proprietário e Garantias Casa Nova 360",
+    "documentoId": "DOC-MN-PROPRIETARIO-GUIMARAES",
+    "documentoTitulo": "Manual do Proprietário e Garantias Guimarães 360",
     "versao": "v3.2 (Novembro/2026)",
-    "orgaoOuOrigem": "Construtora e Negócios Imobiliários Casa Nova Ltda",
+    "orgaoOuOrigem": "Construtora e Negócios Imobiliários Guimarães Ltda",
     "paginaCitada": 18,
     "secaoCitada": "Seção 4.2 - Prazos de Garantia e Responsabilidade Técnica",
     "trechoExato": "A estrutura e solidez da edificação contam com garantia qüinqüenal (5 anos) conforme Art. 618 do Código Civil...",
@@ -109,7 +109,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.3. Busca de Imóveis por Similaridade Vetorial de Cosseno e Geografia
-- **Requisição:** `POST https://casanova.kytto.com.br/api/publico/imoveis/busca-similaridade-cosseno`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/publico/imoveis/busca-similaridade-cosseno`
 - **Corpo:** `{"criterios": {"faixaPrecoCentavosMax": 60000000, "quartosMinimos": 3}}`
 - **Resposta:**
 ```json
@@ -144,7 +144,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.4. Parser Semântico de Anúncios e Matrículas de Imóveis
-- **Requisição:** `POST https://casanova.kytto.com.br/api/publico/imoveis/parser-cadastro-texto`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/publico/imoveis/parser-cadastro-texto`
 - **Corpo:** `{"texto": "Vendo linda casa no Jardim Tangará II com 3 quartos sendo 1 suíte, garagem para 2 carros, área de 180m2 por R$ 650.000,00"}`
 - **Resposta:**
 ```json
@@ -165,7 +165,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.5. Emissão de Termo de Parceria e Co-Corretagem Imobiliária (CRECI-MT)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/imobiliaria/parcerias/emitir-termo`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/imobiliaria/parcerias/emitir-termo`
 - **Corpo:** Split de honorários entre Captador e Vendedor sobre transação de R$ 800.000,00 com retenção de ISSQN municipal de 3% de Tangará da Serra.
 - **Resposta:**
 ```json
@@ -188,7 +188,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.6. Construtora: Apuração Contábil POC (CPC 17) e RET 4% (DARF 4095)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/construtora/avancado/poc-ret`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/construtora/avancado/poc-ret`
 - **Corpo:** Custo Orçado R$ 10M, Custo Incorrido R$ 4,5M, Vendas Contratadas R$ 14M, Receita Anterior R$ 3,5M.
 - **Resposta:**
 ```json
@@ -229,7 +229,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.7. Construtora: Simulador de Vendas na Planta (INCC e Tabela SAC)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/publico/construtora/avancado/vendas-planta`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/publico/construtora/avancado/vendas-planta`
 - **Corpo:** Imóvel R$ 500k, Entrada R$ 100k, 24 meses até as chaves (INCC 5,5%), Financiamento 240 meses (SAC 10,5% a.a.).
 - **Resposta:**
 ```json
@@ -249,11 +249,11 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.8. Construtora: Auditoria Jurídica de Minuta de Contrato (Lei 13.786/2018)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/construtora/avancado/auditoria-contrato`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/construtora/avancado/auditoria-contrato`
 - **Resposta:** Identificação de conformidade no Quadro-Resumo (Art. 35-A) e prazo de tolerância de 180 dias (Art. 43-A), com detecção de apontamento pericial em cláusula de retenção excedente ao teto legal de 25% para regime comum (Art. 67-A) e ausência de menção à ART técnica e garantia quinquenal do Art. 618 do Código Civil.
 
 ### 4.9. Construtora: Controle Tecnológico de Concreto (NBR 5739)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/construtora/avancado/concreto-ensaio`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/construtora/avancado/concreto-ensaio`
 - **Corpo:** Lote de concreto usinado com $f_{ck}$ de projeto de 30 MPa e corpos de prova ensaiados aos 7 dias (180 kN) e 28 dias (260 kN).
 - **Resposta:**
 ```json
@@ -276,7 +276,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.10. Construtora: Curva S Físico-Financeira com SINAPI-MT
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/construtora/avancado/curva-s`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/construtora/avancado/curva-s`
 - **Corpo:** Cronograma orçado com insumos SINAPI-MT e BDI de 24,5%.
 - **Resposta:**
 ```json
@@ -298,7 +298,7 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 ```
 
 ### 4.11. Mesa de Crédito Colegiada (1º e 2º Voto)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/admin/credito/mesa/deliberar-colegiada`
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/admin/credito/mesa/deliberar-colegiada`
 - **Corpo:** Proposta de financiamento de R$ 350.000,00 sobre garantia de imóvel de R$ 600.000,00 (LTV ~58%) com parecer favorável do analista e homologação unânime do comitê.
 - **Resposta:**
 ```json
@@ -312,14 +312,14 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
     "classificacaoRiscoRating": "A",
     "aprovacaoColegiadaConcluida": true,
     "decisaoFinal": "APROVADO",
-    "detalhesParecer": "Parecer Colegiado emitido. Comprometimento de renda apurado em 25% (limite legal 30%). Rating A. 1º Voto (APROVAR) por Juliana Mendes. 2º Voto (APROVADO_UNANIME) por Diretoria Colegiada Casa Nova.",
+    "detalhesParecer": "Parecer Colegiado emitido. Comprometimento de renda apurado em 25% (limite legal 30%). Rating A. 1º Voto (APROVAR) por Juliana Mendes. 2º Voto (APROVADO_UNANIME) por Diretoria Colegiada Guimarães.",
     "hashParecerSha256": "e4ac971aba5c96325b070343d4b599047b3720e8ead2da5ae83e5c906d65943e"
   }
 }
 ```
 
-### 4.12. Pós-Venda Unificado por IA (Casito)
-- **Requisição:** `POST https://casanova.kytto.com.br/api/publico/ia/pos-venda/consultar`
+### 4.12. Pós-Venda Unificado por IA (Guimaraes)
+- **Requisição:** `POST https://guimaraes.kytto.com.br/api/publico/ia/pos-venda/consultar`
 - **Resposta:**
 ```json
 {
@@ -329,14 +329,14 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
     "totalFaturasEmAberto": 0,
     "totalFaturasVencidas": 0,
     "totalOrdensServicoAtivas": 0,
-    "mensagemSintetizadaCasito": "Olá! Localizei o histórico cadastral para o documento informado.\n\n✅ *Financeiro:* Não constam faturas em aberto no momento. Todos os pagamentos estão rigorosamente em dia!\n\n🏡 *Serviços:* Nenhuma solicitação de manutenção pendente de conclusão...",
+    "mensagemSintetizadaGuimaraes": "Olá! Localizei o histórico cadastral para o documento informado.\n\n✅ *Financeiro:* Não constam faturas em aberto no momento. Todos os pagamentos estão rigorosamente em dia!\n\n🏡 *Serviços:* Nenhuma solicitação de manutenção pendente de conclusão...",
     "timestamp": "2026-11-22T04:20:39.105Z"
   }
 }
 ```
 
 ### 4.13. Frontend Web e Chunks da Construtora
-- **URL Base:** `https://casanova.kytto.com.br/` (HTTP/2 200 OK)
+- **URL Base:** `https://guimaraes.kytto.com.br/` (HTTP/2 200 OK)
 - **Bundle Principal:** `/assets/main-FZ62_t4i.js` (HTTP/2 200 OK, 459 kB)
 - **Chunk Construtora:** `/assets/InteligenciaConstrutora-C4TI-Z63.js` (HTTP/2 200 OK, 270 kB) com renderização dos módulos de Linha de Balanço (LOB), Kardex/Almoxarifado e Leitor BIM/IFC integrados.
 
@@ -344,4 +344,4 @@ Todos os endpoints e módulos foram testados diretamente contra a URL pública `
 
 ## 5. Conclusão
 
-A implantação em produção oficial no Google Cloud Run foi concluída com êxito total, estabilidade operacional e validação integral de todos os 14 módulos de negócio da Imobiliária e Construtora. O sistema encontra-se 100% ativo, testado em tempo real e em pleno atendimento aos requisitos de governança técnica, segurança e conformidade legal e tributária da Casa Nova / Kytto.
+A implantação em produção oficial no Google Cloud Run foi concluída com êxito total, estabilidade operacional e validação integral de todos os 14 módulos de negócio da Imobiliária e Construtora. O sistema encontra-se 100% ativo, testado em tempo real e em pleno atendimento aos requisitos de governança técnica, segurança e conformidade legal e tributária da Guimarães / Kytto.

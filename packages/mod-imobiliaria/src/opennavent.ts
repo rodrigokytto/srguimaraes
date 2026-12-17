@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { precoReferencia } from "./regras.ts";
-import { type DadosImovel, type Imovel, type SiteImobiliaria, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
+import { type Imovel, type SiteImobiliaria, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
 
 /**
  * Feed no padrão oficial OpenNavent (Imovelweb / Navent / QuintoAndar Group).
@@ -92,7 +92,7 @@ export function gerarFeedOpennavent(site: SiteImobiliaria, imoveis: Imovel[], ag
         fotos,
         "      </Media>",
         "      <ContactInfo>",
-        `        <Name>${esc(site.marca?.nome || (site as any).nome || "Casa Nova")}</Name>`,
+        `        <Name>${esc(site.marca?.nome || (site as any).nome || "Guimarães")}</Name>`,
         `        <Email>${esc(site.contatos?.email || (site.contatos as any)?.emailPrincipal || "")}</Email>`,
         telefone ? `        <Telephone>${esc(telefone)}</Telephone>` : "",
         site.contatos.whatsappVendas ? `        <WhatsApp>${esc(site.contatos.whatsappVendas)}</WhatsApp>` : "",
@@ -108,11 +108,11 @@ export function gerarFeedOpennavent(site: SiteImobiliaria, imoveis: Imovel[], ag
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<ListingDataFeed xmlns="http://www.navent.com" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
     "  <Header>",
-    `    <Provider>${esc(site.marca?.nome || (site as any).nome || "Casa Nova")}</Provider>`,
+    `    <Provider>${esc(site.marca?.nome || (site as any).nome || "Guimarães")}</Provider>`,
     `    <Email>${esc(site.contatos?.email || (site.contatos as any)?.emailPrincipal || "")}</Email>`,
     `    <ContactPhone>${esc(telefone)}</ContactPhone>`,
     `    <Date>${agora.toISOString()}</Date>`,
-    "    <SoftwareHouse>Kytto Technologies / Casa Nova Imóveis</SoftwareHouse>",
+    "    <SoftwareHouse>Kytto Technologies / Guimarães Imóveis</SoftwareHouse>",
     "    <StandardVersion>OpenNavent-2.0</StandardVersion>",
     "  </Header>",
     "  <Listings>",

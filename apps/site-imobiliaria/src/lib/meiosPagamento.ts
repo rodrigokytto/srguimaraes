@@ -72,8 +72,8 @@ export interface RegistroPagamento {
 export const CONFIG_PAGAMENTO_RESOLVE = {
   chavePixPadrao: "financeiro@guimaraes.kytto.com.br",
   cnpj: "48.910.234/0001-88",
-  razaoSocial: "Resolve Casa Nova Manutencoes e Obras Ltda",
-  nomeFantasia: "Resolve Casa Nova",
+  razaoSocial: "Resolve Guimarães Manutencoes e Obras Ltda",
+  nomeFantasia: "Resolve Guimarães",
   cidade: "Tangara da Serra",
   uf: "MT",
   bancoPrincipal: "748 - Banco Cooperativo Sicredi S.A.",
@@ -125,7 +125,7 @@ export function gerarPayloadPixBacen(
 ): string {
   const chaveLimpa = chave.trim();
   const valorFormatado = valor.toFixed(2);
-  const txIdLimpo = txId.replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "RESOLVECASANOVA";
+  const txIdLimpo = txId.replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "RESOLVEGUIMARAES";
 
   // Sub-campos do Merchant Account Information (Tag 26)
   const gui = tlv("00", "br.gov.bcb.pix");

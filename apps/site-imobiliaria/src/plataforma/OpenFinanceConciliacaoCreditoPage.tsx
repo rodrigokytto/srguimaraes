@@ -27,7 +27,7 @@ interface LoteConciliado {
   inquilino: string;
   proprietario: string;
   valorAluguelPago: number;
-  taxaAdministracaoCasaNova: number;
+  taxaAdministracaoGuimaraes: number;
   repasseLiquidoProprietario: number;
   nsuAutenticacao: string;
   status: string;
@@ -487,7 +487,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
                   }}
                 >
                   <span>Bruto: R$ {lt.valorAluguelPago.toLocaleString("pt-BR")}</span>
-                  <span>Taxa Adm (10%): R$ {lt.taxaAdministracaoCasaNova.toLocaleString("pt-BR")}</span>
+                  <span>Taxa Adm (10%): R$ {lt.taxaAdministracaoGuimaraes.toLocaleString("pt-BR")}</span>
                   <strong style={{ color: "#166534" }}>
                     Repasse Pix: R$ {lt.repasseLiquidoProprietario.toLocaleString("pt-BR")}
                   </strong>

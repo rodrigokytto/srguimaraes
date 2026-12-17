@@ -13,8 +13,8 @@ with sync_playwright() as p:
     page.on("pageerror", lambda err: erros.append(f"PAGEERROR: {err}"))
     page.on("console", lambda msg: print(f"CONSOLE: [{msg.type}] {msg.text}"))
 
-    print("Navegando para https://casanova.kytto.com.br/loja-resolve...")
-    page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="commit", timeout=15000)
+    print("Navegando para https://guimaraes.kytto.com.br/loja-resolve...")
+    page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="commit", timeout=15000)
     page.wait_for_load_state("domcontentloaded")
     time.sleep(3)
 

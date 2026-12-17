@@ -248,7 +248,7 @@ export class ServicoErpMasterCompleto {
   ];
 
   private governanca: HoldingGovernanca = {
-    razaoSocial: "Casa Nova Participações & Negócios S/A",
+    razaoSocial: "Guimarães Participações & Negócios S/A",
     cnpj: "18.992.341/0001-09",
     cidade: "Tangará da Serra",
     uf: "MT",
@@ -296,7 +296,7 @@ export class ServicoErpMasterCompleto {
     {
       id: "cnh-01",
       numeroCarga: "CRG-2026-088",
-      obraDestino: "Obra Casa Nova 176,90m² (Radier)",
+      obraDestino: "Obra Guimarães 176,90m² (Radier)",
       motorista: "Marcos Silveira",
       placaBetoneira: "BT-01 (RRA-4E80)",
       recebedorMestreObra: "Mestre Odair",
@@ -325,7 +325,7 @@ export class ServicoErpMasterCompleto {
     },
     {
       id: "cam-02",
-      identificacao: "CAM-02 · Canteiro Obra Casa Nova 176m²",
+      identificacao: "CAM-02 · Canteiro Obra Guimarães 176m²",
       localizacao: "Poste Central Panorâmico",
       tecnologia: "ColorVu 4K Vision AI",
       statusConexao: "online",

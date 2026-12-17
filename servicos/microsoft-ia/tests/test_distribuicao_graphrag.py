@@ -27,11 +27,11 @@ class DistribuicaoGraphRAG(unittest.TestCase):
             self.assertEqual(modulos, {n for n in b.namelist() if n.startswith('graphrag/')})
             for n in modulos:
                 self.assertEqual(a.read(n), b.read(n), n)
-            self.assertEqual(a.read('graphrag-3.3.0.dist-info/licenses/LICENSE'), b.read('graphrag-3.3.0+nossacasa.1.dist-info/licenses/LICENSE'))
-            meta = b.read('graphrag-3.3.0+nossacasa.1.dist-info/METADATA').decode()
+            self.assertEqual(a.read('graphrag-3.3.0.dist-info/licenses/LICENSE'), b.read('graphrag-3.3.0+nossaguimaraes.1.dist-info/licenses/LICENSE'))
+            meta = b.read('graphrag-3.3.0+nossaguimaraes.1.dist-info/METADATA').decode()
             self.assertIn('Requires-Dist: nltk>=3.10.4,<3.11\n', meta)
-            self.assertIn('Version: 3.3.0+nossacasa.1\n', meta)
-            for n, h, tamanho in csv.reader(io.StringIO(b.read('graphrag-3.3.0+nossacasa.1.dist-info/RECORD').decode())):
+            self.assertIn('Version: 3.3.0+nossaguimaraes.1\n', meta)
+            for n, h, tamanho in csv.reader(io.StringIO(b.read('graphrag-3.3.0+nossaguimaraes.1.dist-info/RECORD').decode())):
                 if not h: continue
                 valor = b.read(n)
                 self.assertEqual(int(tamanho), len(valor))

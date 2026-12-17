@@ -10,7 +10,7 @@ export type Rascunho = {
   iv: string;
   cifra: string;
 };
-const PREFIXO = "casanova-rascunho-v1:";
+const PREFIXO = "guimaraes-rascunho-v1:";
 const enc = new TextEncoder();
 const b64 = (a: Uint8Array) => Array.from(a, (v) => String.fromCharCode(v)).join("");
 const codificar = (a: Uint8Array) => btoa(b64(a));
@@ -109,7 +109,7 @@ export async function abrirRascunho(r: Rascunho, senha: string, contexto: string
 }
 function banco(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("casanova-cofre", 2);
+    const r = indexedDB.open("guimaraes-cofre", 2);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains("rascunhos")) r.result.createObjectStore("rascunhos", { keyPath: "id" });
       if (!r.result.objectStoreNames.contains("preparo")) r.result.createObjectStore("preparo");

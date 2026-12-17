@@ -1,4 +1,4 @@
-# Apps Android Casa Nova: Campo v5.7.0, Resolve Técnico 3.0.3 e Cliente 4.0.2
+# Apps Android Guimarães: Campo v5.7.0, Resolve Técnico 3.0.3 e Cliente 4.0.2
 
 Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
 (02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
@@ -8,20 +8,20 @@ demonstrações sem conexão com a plataforma e foram retirados.
 
 | App | Quem usa | O que faz | Conversa com a plataforma? | Sem internet |
 | --- | --- | --- | --- | --- |
-| Casa Nova Campo (`br.com.kytto.casanova.campo`) | Corretor, gestor e vistoriador, com o usuário da plataforma | Agenda, check-in com GPS, captação, cliente, vistoria com fotos e assinatura, simulador; o gestor vê a equipe pelo próprio login | Sim: login em `/painel/entrar`, envio em `/api/imobiliaria/app-campo/sincronizar` | Funciona, só para quem já entrou naquele tablet e criou um PIN; cada registro guarda o autor |
+| Guimarães Campo (`br.com.kytto.guimaraes.campo`) | Corretor, gestor e vistoriador, com o usuário da plataforma | Agenda, check-in com GPS, captação, cliente, vistoria com fotos e assinatura, simulador; o gestor vê a equipe pelo próprio login | Sim: login em `/painel/entrar`, envio em `/api/imobiliaria/app-campo/sincronizar` | Funciona, só para quem já entrou naquele tablet e criou um PIN; cada registro guarda o autor |
 | Resolve Técnico (`br.com.kytto.resolve.tecnico`) | Técnico do Resolve (manutenção) | Moldura segura da tela real `/resolve/tecnico` (ordens de serviço) | Sim, é a própria página da plataforma | Não funciona: mostra "Sem conexão" e não guarda nada |
-| Casa Nova Cliente (`br.com.kytto.casanova.clientes`) | Cliente (locatário, proprietário, comprador) | Moldura segura da Área do Cliente real `/cliente`: contratos, boletos, vistorias e assinatura | Sim, é a própria página da plataforma | Não funciona |
+| Guimarães Cliente (`br.com.kytto.guimaraes.clientes`) | Cliente (locatário, proprietário, comprador) | Moldura segura da Área do Cliente real `/cliente`: contratos, boletos, vistorias e assinatura | Sim, é a própria página da plataforma | Não funciona |
 
 Só existe um app de cada tipo e um Resolve no pacote. O Campo substitui os antigos de corretor e de gestor: o
 gestor usa o mesmo app e vê a aba Equipe porque o perfil dele, vindo do login, permite.
 
-## Casa Nova Campo
+## Guimarães Campo
 
 O app é feito só para o trabalho de campo da imobiliária (corretor, gestor e vistoria), com o mesmo código em
 dois lugares:
 
-- no APK `br.com.kytto.casanova.campo`;
-- na web, em `https://casanova.kytto.com.br/app-campo/`.
+- no APK `br.com.kytto.guimaraes.campo`;
+- na web, em `https://guimaraes.kytto.com.br/app-campo/`.
 
 O código fica em `apps/android/campo-tablet/www`.
 
@@ -96,10 +96,10 @@ Fica para depois: OCR dos documentos (depende do serviço de IA no ar) e assinat
    Resolve 2.x. Eles têm outro pacote e não atualizam para os apps oficiais. Antes, confira o que foi digitado
    neles: nada era enviado à plataforma, então o que importa precisa ser lançado de novo no app oficial.
    O Cliente 4.0 instala por cima do 3.5, porque usa o mesmo pacote e o mesmo certificado.
-2. Baixe o APK em `https://casanova.kytto.com.br/aplicativos` (aba de downloads) ou em Painel > Aplicativo.
+2. Baixe o APK em `https://guimaraes.kytto.com.br/aplicativos` (aba de downloads) ou em Painel > Aplicativo.
 3. Confira o SHA-256 do arquivo com o que aparece na página (vem de `/downloads/manifesto-apks.json`).
 4. Abra o app e aceite as permissões de localização e câmera. Elas podem ser revistas em
-   Configurações > Apps > Casa Nova Campo > Permissões.
+   Configurações > Apps > Guimarães Campo > Permissões.
 5. Entre com seu usuário da plataforma.
 
 ## Segurança (itens S1 a S8 do relatório)
@@ -110,7 +110,7 @@ A casca fica em `apps/android/casca` e é a mesma para os dois apps.
   origem do próprio app e se o Android tiver liberado.
 - **Tráfego:** só HTTPS (`usesCleartextTraffic=false` e `network_security_config`), apenas com certificados do
   sistema.
-- **Navegação:** fica restrita a `https://casanova.kytto.com.br`. Telefone, WhatsApp, mapas e outros sites abrem
+- **Navegação:** fica restrita a `https://guimaraes.kytto.com.br`. Telefone, WhatsApp, mapas e outros sites abrem
   fora do app. O WebView não tem acesso a arquivos.
 - **Dados no aparelho:** `allowBackup=false` e regras de extração sem nenhum domínio. Os dados não vão para
   backup na nuvem nem para transferência entre aparelhos.
@@ -129,7 +129,7 @@ A casca fica em `apps/android/casca` e é a mesma para os dois apps.
    Para criar uma chave nova (uma vez só),
    rode no seu computador, com `gh` logado como admin do repositório:
    `bash apps/android/scripts/criar-chave-release.sh`.
-   O script gera a chave e senhas aleatórias em `~/CasaNova-chave-release`, cadastra os quatro segredos
+   O script gera a chave e senhas aleatórias em `~/Guimaraes-chave-release`, cadastra os quatro segredos
    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_SENHA`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_SENHA`) e já dispara o
    workflow do passo 3. Guarde essa pasta no cofre: sem ela não é possível atualizar os apps instalados.
 3. Rode o workflow **APKs Android** com `publicar = SIM`. Ele assina os três apps com a mesma chave e confere que
@@ -160,12 +160,12 @@ SHA-256 do arquivo, mas o **conteúdo** precisa ser idêntico. O `manifesto-apks
 SHA-256 de todos os arquivos do pacote, sem a assinatura. Antes de distribuir:
 
 ```bash
-python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.7.0_TESTE.apk CasaNovaCampoTablet_v5.7.0.apk
+python3 apps/android/scripts/conteudo-apk.py GuimaraesCampoTablet_v5.7.0_TESTE.apk GuimaraesCampoTablet_v5.7.0.apk
 # IGUAIS: mesmo conteúdo (...); só a assinatura difere.
 ```
 
 O build é reproduzível: duas compilações do mesmo commit dão o mesmo `conteudoSha256`. Tablets com a versão
 `_TESTE` precisam desinstalá-la antes de instalar a de release, porque a assinatura é outra.
 
-Dentro do app instalado, a casca acrescenta `CasaNovaApp/<pacote>/<versão>` ao user agent. A Área do Cliente usa
+Dentro do app instalado, a casca acrescenta `GuimaraesApp/<pacote>/<versão>` ao user agent. A Área do Cliente usa
 isso para não mostrar "Baixar APK" e "PWAs" dentro do próprio app.

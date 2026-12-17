@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 interface Props {
   bairroPadrao?: string;
   precoM2ConcorrenciaOverride?: number;
-  precoM2CasaNovaOverride?: number;
+  precoM2GuimaraesOverride?: number;
   terrenoMedioOverride?: number;
   ofertasConcorrenciaOverride?: number;
   nossasOfertasOverride?: number;
@@ -16,7 +16,7 @@ const DADOS_BAIRROS: Record<
   string,
   {
     precoM2Concorrencia: number;
-    precoM2CasaNova: number;
+    precoM2Guimaraes: number;
     terrenoMedio: number;
     ofertasConcorrencia: number;
     nossasOfertas: number;
@@ -24,35 +24,35 @@ const DADOS_BAIRROS: Record<
 > = {
   "Jardim Tarumã": {
     precoM2Concorrencia: 4111,
-    precoM2CasaNova: 4375,
+    precoM2Guimaraes: 4375,
     terrenoMedio: 120000,
     ofertasConcorrencia: 82,
     nossasOfertas: 25,
   },
   "Parque da Mata": {
     precoM2Concorrencia: 4650,
-    precoM2CasaNova: 4890,
+    precoM2Guimaraes: 4890,
     terrenoMedio: 145000,
     ofertasConcorrencia: 45,
     nossasOfertas: 18,
   },
   Centro: {
     precoM2Concorrencia: 5200,
-    precoM2CasaNova: 5450,
+    precoM2Guimaraes: 5450,
     terrenoMedio: 220000,
     ofertasConcorrencia: 60,
     nossasOfertas: 14,
   },
   "Jardim Europa": {
     precoM2Concorrencia: 3950,
-    precoM2CasaNova: 4100,
+    precoM2Guimaraes: 4100,
     terrenoMedio: 110000,
     ofertasConcorrencia: 38,
     nossasOfertas: 12,
   },
   Buritis: {
     precoM2Concorrencia: 3800,
-    precoM2CasaNova: 4050,
+    precoM2Guimaraes: 4050,
     terrenoMedio: 95000,
     ofertasConcorrencia: 29,
     nossasOfertas: 9,
@@ -62,7 +62,7 @@ const DADOS_BAIRROS: Record<
 export default function GeradorNovosNegociosIA({
   bairroPadrao = "Jardim Tarumã",
   precoM2ConcorrenciaOverride,
-  precoM2CasaNovaOverride,
+  precoM2GuimaraesOverride,
   terrenoMedioOverride,
   ofertasConcorrenciaOverride,
   nossasOfertasOverride,
@@ -83,7 +83,7 @@ export default function GeradorNovosNegociosIA({
     const dadosBase = DADOS_BAIRROS[bairro] || DADOS_BAIRROS["Jardim Tarumã"]!;
     return {
       precoM2Concorrencia: precoM2ConcorrenciaOverride || dadosBase.precoM2Concorrencia,
-      precoM2CasaNova: precoM2CasaNovaOverride || dadosBase.precoM2CasaNova,
+      precoM2Guimaraes: precoM2GuimaraesOverride || dadosBase.precoM2Guimaraes,
       terrenoMedio: terrenoMedioOverride || dadosBase.terrenoMedio,
       ofertasConcorrencia: ofertasConcorrenciaOverride || dadosBase.ofertasConcorrencia,
       nossasOfertas: nossasOfertasOverride || dadosBase.nossasOfertas,
@@ -91,7 +91,7 @@ export default function GeradorNovosNegociosIA({
   }, [
     bairro,
     precoM2ConcorrenciaOverride,
-    precoM2CasaNovaOverride,
+    precoM2GuimaraesOverride,
     terrenoMedioOverride,
     ofertasConcorrenciaOverride,
     nossasOfertasOverride,
@@ -106,7 +106,7 @@ export default function GeradorNovosNegociosIA({
     // 1. Cenário: Comprar Casa Pronta de Concorrente no Bairro
     const valorProntaConcorrente = metragemConstrucao * dadosBairro.precoM2Concorrencia;
 
-    // 2. Cenário: Construir com a Casa Nova Construtora
+    // 2. Cenário: Construir com a Guimarães Construtora
     const custoDiretoConstrucao = metragemConstrucao * custoM2Sinapi;
     const bdiConstrucao = custoDiretoConstrucao * bdiPercentual;
     const custoTotalConstrucao = custoDiretoConstrucao + bdiConstrucao;
@@ -136,7 +136,7 @@ export default function GeradorNovosNegociosIA({
 
   const gerarTextoProposta = () => {
     const clienteTxt = nomeCliente ? `Prezado(a) *${nomeCliente}*,\n\n` : "";
-    return `${clienteTxt}🏛️ *ESTUDO DE VIABILIDADE E ECONOMIA REAL · CASA NOVA IMÓVEIS & CONSTRUTORA*
+    return `${clienteTxt}🏛️ *ESTUDO DE VIABILIDADE E ECONOMIA REAL · GUIMARÃES CONSTRUTORA & ENGENHARIA*
 📍 Localização: *${bairro}*, Tangará da Serra - MT
 📐 Área Construída: *${metragemConstrucao} m²* · Padrão: *${padraoAcabamento === "normal" ? "Médio / R1-N" : "Superior"}*
 
@@ -144,7 +144,7 @@ export default function GeradorNovosNegociosIA({
 ❌ *Comprar Casa Pronta de Concorrente:* ${calculos.valorProntaConcorrente.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
    (Média auditada da concorrência no bairro: R$ ${dadosBairro.precoM2Concorrencia.toLocaleString("pt-BR")}/m²)
 
-✅ *Construir Personalizado com a Casa Nova:* ${calculos.custoTotalEmpreendimento.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+✅ *Construir Personalizado com a Guimarães Construtora:* ${calculos.custoTotalEmpreendimento.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
    • Terreno no bairro: ${valorTerreno.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
    • Obra Completa com Gestão e Engenharia: ${calculos.custoTotalConstrucao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
    • Custo Base SINAPI-MT Oficial: R$ ${custoM2Sinapi.toLocaleString("pt-BR")}/m²
@@ -222,11 +222,11 @@ Quer agendar uma visita ao canteiro de obras e ao lote neste fim de semana?`;
             </span>
           </div>
           <h2 style={{ margin: "4px 0", fontSize: "22px", fontWeight: 800, color: "#0f172a" }}>
-            Fechamento de Negócios: Construir pela Casa Nova vs Comprar Pronto
+            Fechamento de Negócios: Construir pela Guimarães Construtora vs Comprar Pronto
           </h2>
           <p style={{ margin: 0, fontSize: "14px", color: "#475569" }}>
             Utilize os dados auditados da concorrência e a tabela SINAPI-MT oficial para provar ao cliente ou investidor
-            a economia real de construir com a Casa Nova.
+            a economia real de construir com a Guimarães Construtora.
           </p>
         </div>
 
@@ -273,8 +273,8 @@ Quer agendar uma visita ao canteiro de obras e ao lote neste fim de semana?`;
           <p style={{ margin: 0 }}>
             &ldquo;Em Tangará da Serra, <strong>82 das 107 casas à venda no {bairro}</strong> são de imobiliárias
             concorrentes com preço inflacionado a R$ {dadosBairro.precoM2Concorrencia}/m². Apresente a viabilidade de
-            construir sob medida pela Casa Nova: com o terreno de R$ {valorTerreno.toLocaleString("pt-BR")} e o custo
-            SINAPI de R$ {custoM2Sinapi}/m², o cliente economiza{" "}
+            construir sob medida pela Guimarães Construtora: com o terreno de R$ {valorTerreno.toLocaleString("pt-BR")}{" "}
+            e o custo SINAPI de R$ {custoM2Sinapi}/m², o cliente economiza{" "}
             <strong>{calculos.economiaAbsoluta.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
             . Além disso, a Caixa financia até 80% do projeto completo com liberação em medições mensais, reduzindo a
             entrada para apenas{" "}
@@ -495,11 +495,13 @@ Quer agendar uma visita ao canteiro de obras e ao lote neste fim de semana?`;
                 </span>
               </div>
 
-              {/* Casa Nova */}
+              {/* Guimarães Construtora */}
               <div
                 style={{ padding: "12px", background: "#f0fdf4", borderRadius: "10px", border: "1px solid #bbf7d0" }}
               >
-                <span style={{ fontSize: "11px", color: "#166534", fontWeight: 700 }}>Construir c/ Casa Nova</span>
+                <span style={{ fontSize: "11px", color: "#166534", fontWeight: 700 }}>
+                  Construir c/ Guimarães Construtora
+                </span>
                 <div style={{ fontSize: "18px", fontWeight: 800, color: "#16a34a", marginTop: "4px" }}>
                   {calculos.custoTotalEmpreendimento.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                 </div>

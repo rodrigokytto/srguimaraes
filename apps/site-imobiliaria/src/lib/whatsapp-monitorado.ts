@@ -1,9 +1,9 @@
 /**
- * Módulo de Integração WhatsApp Monitorado da Casa Nova & Kytto.
+ * Módulo de Integração WhatsApp Monitorado da Guimarães Construtora & Kytto.
  * Centraliza o direcionamento de todas as ações de WhatsApp da plataforma para a
  * tela interna de atendimento e conversas monitoradas (/plataforma/atendimento),
  * assegurando compliance, gravação automática no CRM, rastreamento LGPD,
- * monitoramento por IA (Casito Super-Humano) e conexão com o Servidor Kytto / Meta API.
+ * monitoramento por IA (Guimaraes Super-Humano) e conexão com o Servidor Kytto / Meta API.
  */
 
 export interface OpcoesConversaMonitorada {

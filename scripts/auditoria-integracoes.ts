@@ -2,7 +2,7 @@ import { ServicoConectoresCorban } from "../packages/mod-credito/src/conectores-
 import { CATALOGO_INTEGRACOES } from "../packages/mod-integracoes/src/index.ts";
 
 console.log("================================================================================");
-console.log("   AUDITORIA GERAL DE INTEGRAÇÕES DO SISTEMA CASA NOVA (IMOB_FACIL)");
+console.log("   AUDITORIA GERAL DE INTEGRAÇÕES DO SISTEMA GUIMARÃES (IMOB_FACIL)");
 console.log("================================================================================\n");
 
 // 1. CATALOGO_INTEGRACOES (Módulo Integrações do Grupo)
@@ -45,7 +45,7 @@ console.log(`>>> 2. CONECTORES OFICIAIS CORBAN HABITAÇÃO (mod-credito): Total 
 console.log("\n--- DETALHAMENTO DO CATÁLOGO GERAL (mod-integracoes) ---");
 catGeral.forEach((c, idx) => {
   console.log(
-    `[${idx + 1}] ID: ${c.id.padEnd(25)} | Nome: ${c.nome.padEnd(45)} | Via: ${c.via.padEnd(30)} | Oficial: ${c.oficial ? "SIM" : "NÃO"} | Ativa: ${c.ativa ? "SIM" : "NÃO (Pendências: " + c.pendencias.length + ")"}`,
+    `[${idx + 1}] ID: ${c.id.padEnd(25)} | Nome: ${c.nome.padEnd(45)} | Via: ${c.via.padEnd(30)} | Oficial: ${c.oficial ? "SIM" : "NÃO"} | Ativa: ${c.ativa ? "SIM" : `NÃO (Pendências: ${c.pendencias.length})`}`,
   );
 });
 

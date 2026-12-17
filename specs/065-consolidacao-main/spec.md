@@ -8,7 +8,7 @@ O PR #92 foi incorporado em outra branch de funcionalidade. A revisão em produ�
 
 Nos conflitos, prevalecem as correções verificadas da 9a: anúncio atualizado não comprova disponibilidade, números sem preenchimento permanecem vazios e ofertas externas não se tornam imóveis próprios. `bootstrap.ts`, `demo.ts`, `Detalhe.tsx` e `EditarImovel.tsx` mantêm o conteúdo exato da 9a. Nenhuma migration aplicada, dependência ou configuração de execução da aplicação é alterada.
 
-A consolidação não requer nova revisão Cloud Run se o código executado pela aplicação permanecer idêntico. A revisão `casanova-teste-analise-9a353b2a` permanece servindo o domínio principal. Qualquer mudança posterior na aplicação exige novamente o roteiro de backup, candidata, validação e promoção exata. O workflow legado de deploy fica protegido por adesão explícita adicional e não deve ser habilitado para o serviço principal: ainda descreve região e promoção antigas. Nenhuma variável de habilitação foi criada nesta entrega.
+A consolidação não requer nova revisão Cloud Run se o código executado pela aplicação permanecer idêntico. A revisão `guimaraes-teste-analise-9a353b2a` permanece servindo o domínio principal. Qualquer mudança posterior na aplicação exige novamente o roteiro de backup, candidata, validação e promoção exata. O workflow legado de deploy fica protegido por adesão explícita adicional e não deve ser habilitado para o serviço principal: ainda descreve região e promoção antigas. Nenhuma variável de habilitação foi criada nesta entrega.
 
 ## Coleta de mercado
 

@@ -15,8 +15,8 @@ describe("evidência temporal da Construtora", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("registra horário interno sem declarar ICP mesmo com um PFX configurado", () => {
-    vi.stubEnv("CASANOVA_CERT_PFX_BASE64", "certificado-ficticio");
-    vi.stubEnv("CASANOVA_CERT_SENHA", "senha-ficticia");
+    vi.stubEnv("GUIMARAES_CERT_PFX_BASE64", "certificado-ficticio");
+    vi.stubEnv("GUIMARAES_CERT_SENHA", "senha-ficticia");
     const resultado = executarCarimboTempoIcpServidor(hash, { minuta: "ficticia" });
     expect(resultado).toMatchObject({
       carimboTempoAplicado: false,
@@ -29,7 +29,7 @@ describe("evidência temporal da Construtora", () => {
   });
 
   it("recusa tokens e assinaturas sem confiança configurada", async () => {
-    vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", undefined);
+    vi.stubEnv("NOSSA_GUIMARAES_ACT_CONFIANCA_PEM", undefined);
     await expect(verificarCarimboTempoEAssinatura(hash, "YWJj", "ZGVm")).resolves.toMatchObject({
       valido: false,
       carimboVerificado: false,
@@ -39,7 +39,7 @@ describe("evidência temporal da Construtora", () => {
   });
 
   it("recusa token que não pode ser verificado criptograficamente", async () => {
-    vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", "PEM inválido");
+    vi.stubEnv("NOSSA_GUIMARAES_ACT_CONFIANCA_PEM", "PEM inválido");
     await expect(verificarCarimboTempoEAssinatura(hash, "YWJj")).resolves.toMatchObject({
       valido: false,
       carimboVerificado: false,
@@ -47,7 +47,7 @@ describe("evidência temporal da Construtora", () => {
   });
 
   it("só aceita um token RFC 3161 assinado para o resumo e a confiança fornecidos", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "nossacasa-act-teste-"));
+    const dir = mkdtempSync(join(tmpdir(), "nossaguimaraes-act-teste-"));
     const cli = (...args: string[]) => execFileSync("openssl", args, { cwd: dir, stdio: "pipe" });
     try {
       cli(
@@ -118,14 +118,14 @@ describe("evidência temporal da Construtora", () => {
         ),
       ).rejects.toThrow("Não foi possível obter e verificar o carimbo");
 
-      vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", undefined);
+      vi.stubEnv("NOSSA_GUIMARAES_ACT_CONFIANCA_PEM", undefined);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
-      vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", readFileSync(join(dir, "certificado.pem"), "utf8"));
-      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", undefined);
+      vi.stubEnv("NOSSA_GUIMARAES_ACT_CONFIANCA_PEM", readFileSync(join(dir, "certificado.pem"), "utf8"));
+      vi.stubEnv("NOSSA_GUIMARAES_ACT_POLITICA_OID", undefined);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
-      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", "1.2.3.4.6");
+      vi.stubEnv("NOSSA_GUIMARAES_ACT_POLITICA_OID", "1.2.3.4.6");
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
-      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", configuracao.politicaOid);
+      vi.stubEnv("NOSSA_GUIMARAES_ACT_POLITICA_OID", configuracao.politicaOid);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({
         valido: true,
         carimboVerificado: true,

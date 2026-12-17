@@ -39,7 +39,7 @@ for item in acervo_tga[:20]:
 cod_exemplo = imoveis_admin[0]["codigo"]
 titulo_exemplo = imoveis_admin[0]["titulo"]
 bairro_exemplo = imoveis_admin[0]["bairro"]
-tour_url_exemplo = f"https://casanova.kytto.com.br/tour/{cod_exemplo.lower()}?som=1&autoplay=1"
+tour_url_exemplo = f"https://guimaraes.kytto.com.br/tour/{cod_exemplo.lower()}?som=1&autoplay=1"
 
 imovel_detalhe = {
     "imovel": {
@@ -139,7 +139,7 @@ def gerar_html_placa(tipo_placa: str, cod_imovel: str, titulo: str, bairro: str,
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Placa Oficial {tipo_placa} · Casa Nova Imóveis & Construtora</title>
+  <title>Placa Oficial {tipo_placa} · Guimarães Imóveis & Construtora</title>
   <style>
     @page {{ size: A4 portrait; margin: 10mm; }}
     * {{ box-sizing: border-box; }}
@@ -320,7 +320,7 @@ def gerar_html_placa(tipo_placa: str, cod_imovel: str, titulo: str, bairro: str,
   <div class="placa-container">
     <div class="faixa-topo">
       <div>
-        <div class="marca-nome">Casa Nova</div>
+        <div class="marca-nome">Guimarães</div>
         <div class="marca-sub">Imóveis & Construtora · Kytto Gestão</div>
       </div>
       <div class="creci-badge">CRECI J 6949</div>
@@ -353,7 +353,7 @@ def gerar_html_placa(tipo_placa: str, cod_imovel: str, titulo: str, bairro: str,
           <div class="fone-num">(65) 99902-5800</div>
         </div>
       </div>
-      <div class="site-link">casanova.kytto.com.br · Gestão Kytto · Tangará da Serra - MT</div>
+      <div class="site-link">guimaraes.kytto.com.br · Gestão Kytto · Tangará da Serra - MT</div>
     </div>
   </div>
 </body>
@@ -387,7 +387,7 @@ def main():
         def handle_route(route):
             url = route.request.url
             if "imobiliaria.publico.site" in url:
-                route.fulfill(status=200, content_type="application/json", body=json.dumps([{"result": {"data": {"id": "casanova", "nome": "Casa Nova Imóveis"}}}]))
+                route.fulfill(status=200, content_type="application/json", body=json.dumps([{"result": {"data": {"id": "guimaraes", "nome": "Guimarães Imóveis"}}}]))
             elif "painel/sessao" in url:
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({
                     "ok": True, "usuario": "admin", "nome": "Rodrigo Gonçalves", "perfil": "administrador", "permissoes": ["*"]
@@ -407,7 +407,7 @@ def main():
                     elif proc == "pessoas.clientes.prospeccao.diagnostico":
                         resps.append({"result": {"data": diagnostico_pessoas}})
                     elif proc == "imobiliaria.publico.site":
-                        resps.append({"result": {"data": {"id": "casanova", "nome": "Casa Nova Imóveis"}}})
+                        resps.append({"result": {"data": {"id": "guimaraes", "nome": "Guimarães Imóveis"}}})
                     else:
                         resps.append({"result": {"data": None}})
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(resps))
@@ -743,7 +743,7 @@ def main():
   <div class="cabecalho-doc">
     <div>
       <h1>FICHA TÉCNICA E HOMOLOGAÇÃO DE PLACA 3D</h1>
-      <span>CASA NOVA IMÓVEIS & CONSTRUTORA · KYTTO TECNOLOGIA</span>
+      <span>GUIMARÃES IMÓVEIS & CONSTRUTORA · KYTTO TECNOLOGIA</span>
     </div>
     <div class="badge-norma">PADRÃO ENGENHARIA ABNT · 2026</div>
   </div>
@@ -758,7 +758,7 @@ def main():
     <div class="cavalete-metal">
       <div class="mockup-topo">
         <div class="mockup-marca">
-          CASA NOVA<br/>
+          GUIMARÃES<br/>
           <span style="font-size: 10px; color: #059669;">Imóveis & Construtora</span>
         </div>
         <div class="mockup-creci">CRECI J 6949</div>
@@ -777,7 +777,7 @@ def main():
       </div>
       <div class="mockup-rodape">
         <span>Plantão: (65) 3325-1310</span>
-        <span>casanova.kytto.com.br</span>
+        <span>guimaraes.kytto.com.br</span>
       </div>
     </div>
     <div class="sombra-solo"></div>
@@ -830,7 +830,7 @@ def main():
     <div>
       <div class="linha-assinatura">
         Diretoria Operacional & CRECI<br/>
-        <span style="font-size: 11px; font-weight: normal; color: #64748b;">Casa Nova Imóveis & Construtora</span>
+        <span style="font-size: 11px; font-weight: normal; color: #64748b;">Guimarães Imóveis & Construtora</span>
       </div>
     </div>
   </div>
@@ -850,7 +850,7 @@ def main():
             locale="pt-BR"
         )
         p_mob = ctx_mobile.new_page()
-        p_mob.goto(f"https://casanova.kytto.com.br/tour/{cod_exemplo.lower()}?som=1&autoplay=1", wait_until="networkidle")
+        p_mob.goto(f"https://guimaraes.kytto.com.br/tour/{cod_exemplo.lower()}?som=1&autoplay=1", wait_until="networkidle")
         p_mob.wait_for_timeout(2500)
         p_mob.screenshot(path=f"{PRINTS_DIR}/11_tour_virtual_mobile.png")
         p_mob.close()

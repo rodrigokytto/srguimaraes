@@ -1,4 +1,4 @@
-casanova:
+guimaraes:
   base_path: /modelos/pesos
   diffusion_models: diffusion_models
   text_encoders: text_encoders

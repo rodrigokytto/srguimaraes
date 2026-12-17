@@ -3,15 +3,15 @@
   "estado": "publicada_validada_aguardando_aprovacao_humana_PR",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/24",
   "branch": "codex/microsoft-ia-20261022",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "codigoAplicacao": "5bee07c454386eb569b227a6245fa026bbdda1b8",
-  "imagemAplicacao": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
+  "imagemAplicacao": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
   "buildAplicacao": "61256149-e563-4788-acbe-a686ce32e287",
   "candidata": {
-    "revisao": "casanova-teste-00085-gux",
+    "revisao": "guimaraes-teste-00085-gux",
     "percentual": 100,
     "tag": "microsoft",
-    "url": "https://microsoft---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/automacoes",
+    "url": "https://microsoft---guimaraes-teste-nedqnqyahq-uc.a.run.app/plataforma/automacoes",
     "saude": true,
     "persistente": true,
     "modulos": 14,
@@ -20,17 +20,17 @@
     "percentualDuranteConferencia": 0
   },
   "worker": {
-    "servico": "casanova-microsoft-ia",
-    "revisao": "casanova-microsoft-ia-00005-9f2",
-    "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-microsoft@sha256:0fbd530237fa89d99c2f151dfcd9ca3dd88233b3d8ba1ecda2de7afed62bf6e9",
+    "servico": "guimaraes-microsoft-ia",
+    "revisao": "guimaraes-microsoft-ia-00005-9f2",
+    "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-microsoft@sha256:0fbd530237fa89d99c2f151dfcd9ca3dd88233b3d8ba1ecda2de7afed62bf6e9",
     "codigo": "ceb3120fcba6d3418ee7d700abdcd67cdffa0300",
     "build": "d7330b71-0c03-4c9d-9903-373bb16e9f18",
     "privado": true,
     "acessoAnonimo": 403,
     "invocador": "serviceAccount:108835006988-compute@developer.gserviceaccount.com",
-    "conta": "casanova-microsoft-worker@avd-uisa-sistema-vision.iam.gserviceaccount.com",
+    "conta": "guimaraes-microsoft-worker@avd-uisa-sistema-vision.iam.gserviceaccount.com",
     "semSegredosBancoOuModelo": true,
-    "reversao": "casanova-microsoft-ia-00004-26v"
+    "reversao": "guimaraes-microsoft-ia-00004-26v"
   },
   "licencas": {
     "decisao": "Rodrigo, 23/10/2026, specs/023-microsoft-ia/licencas-proposta.md",
@@ -42,7 +42,7 @@
     "pagosOuSemLicencaAutorizados": false
   },
   "homologacaoReal": {
-    "execucao": "casanova-microsoft-homologacao-p42xj",
+    "execucao": "guimaraes-microsoft-homologacao-p42xj",
     "concluida": true,
     "modelo": "vertex/gemini-3.5-flash",
     "corpus": "publico_minimizado_dois_escopos_empresa",
@@ -116,9 +116,9 @@
   },
   "promocao": {
     "executadaNestaRodada": true,
-    "origemEncontrada": "casanova-teste-msa243356",
-    "revisaoPromovida": "casanova-teste-00085-gux",
-    "reversaoSolicitada": "casanova-teste-00076-mil",
+    "origemEncontrada": "guimaraes-teste-msa243356",
+    "revisaoPromovida": "guimaraes-teste-00085-gux",
+    "reversaoSolicitada": "guimaraes-teste-00076-mil",
     "controle": "PATCH de tráfego com origem exata e etag; sem LATEST; 15 tags preservadas",
     "percentual": 100,
     "concluidaEmUTC": "2026-10-23T19:18:47.942146Z",

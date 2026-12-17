@@ -614,7 +614,9 @@ const EstudioModelo3D = forwardRef<
         }}
       >
         <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "12px", color: "#00f0ff", fontWeight: 800 }}>✨ Efeitos 3D Casa Nova:</span>
+          <span style={{ fontSize: "12px", color: "#00f0ff", fontWeight: 800 }}>
+            ✨ Efeitos 3D Guimarães Construtora:
+          </span>
           <button
             type="button"
             onClick={() => {

@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 
 mkdirSync("/home/ubuntu/upload", { recursive: true });
 
-const BASE = "https://casanova.kytto.com.br";
+const BASE = "https://guimaraes.kytto.com.br";
 const resultados = [];
 
 function registrar(categoria, item, ok, detalhes = "") {
@@ -30,7 +30,7 @@ async function fetchSeguro(url, opcoes = {}, timeoutMs = 15000) {
 
 async function validarTudo() {
   console.log("=================================================================");
-  console.log("INICIANDO VALIDAÇÃO INTEGRAL DE PRODUÇÃO — CASANOVA KYTTO");
+  console.log("INICIANDO VALIDAÇÃO INTEGRAL DE PRODUÇÃO — GUIMARAES KYTTO");
   console.log(`Data/Hora: ${new Date().toISOString()}`);
   console.log(`Alvo: ${BASE}`);
   console.log("=================================================================\n");
@@ -85,7 +85,7 @@ async function validarTudo() {
     "/api/gestao-portal/atendimento/waha/observabilidade",
     "/api/gestao-portal/consulta-cpf/telemetria-integracoes",
     "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp",
-    "/api/gestao-portal/casito/cerebro/prontuarios",
+    "/api/gestao-portal/guimaraes/cerebro/prontuarios",
     "/api/gestao-portal/eda/status",
   ];
 
@@ -101,18 +101,18 @@ async function validarTudo() {
   }
 
   // =================================================================
-  // 3. AUTENTICAÇÃO DO GESTOR & GOVERNANÇA DE APRENDIZADO IA CASITO
+  // 3. AUTENTICAÇÃO DO GESTOR & GOVERNANÇA DE APRENDIZADO IA GUIMARAES
   // =================================================================
-  console.log("\n--- 3. AUTENTICAÇÃO & GOVERNANÇA IA CASITO ---");
+  console.log("\n--- 3. AUTENTICAÇÃO & GOVERNANÇA IA GUIMARAES ---");
   const login = await fetchSeguro(`${BASE}/painel/entrar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
+    body: JSON.stringify({ site: "guimaraes", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
   });
   const token = login.json?.token;
   registrar(
     "Autenticação",
-    "Login Gestor Casa Nova",
+    "Login Gestor Guimarães",
     login.status === 200 && Boolean(token),
     `HTTP ${login.status} - Token obtido com sucesso`,
   );
@@ -132,14 +132,14 @@ async function validarTudo() {
       `Status Governança: ${dadosRep?.aprendizadoIa?.statusGovernanca} - Total Regras: ${dadosRep?.aprendizadoIa?.totalRegrasAtivasNoMotor}`,
     );
 
-    // Regras ativas no motor Casito
+    // Regras ativas no motor Guimaraes
     const regras = await fetchSeguro(`${BASE}/api/auditoria/webhooks-ia/regras-ativas`, {
       headers: authHeaders,
     });
     const listaRegras = regras.json?.regras || [];
     registrar(
       "Governança IA",
-      "Listagem de Regras Ativas no Motor Casito",
+      "Listagem de Regras Ativas no Motor Guimaraes",
       regras.status === 200 && regras.json?.total === 9,
       `Total Regras Retornadas: ${regras.json?.total}/9`,
     );
@@ -158,7 +158,7 @@ async function validarTudo() {
     ];
     for (const id of idsEsperados) {
       const encontrada = listaRegras.find((r) => r.id === id);
-      const ok = Boolean(encontrada && encontrada.respostaHomologada && encontrada.aprovadoPor);
+      const ok = Boolean(encontrada?.respostaHomologada && encontrada.aprovadoPor);
       registrar(
         "Governança IA",
         `Regra Homologada ${id}`,
@@ -176,7 +176,7 @@ async function validarTudo() {
   const wahaSemSegredo = await fetchSeguro(`${BASE}/api/gestao-portal/atendimento/waha/webhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event: "message", session: "casanova" }),
+    body: JSON.stringify({ event: "message", session: "guimaraes" }),
   });
   registrar(
     "Webhooks",
@@ -192,7 +192,7 @@ async function validarTudo() {
       "Content-Type": "application/json",
       "x-webhook-segredo": "segredo-incorreto-teste-123",
     },
-    body: JSON.stringify({ event: "message", session: "casanova" }),
+    body: JSON.stringify({ event: "message", session: "guimaraes" }),
   });
   registrar(
     "Webhooks",
@@ -237,7 +237,7 @@ async function validarTudo() {
         JSON.stringify({
           token,
           tenantId: "00000000-0000-4000-8000-000000000001",
-          empresaId: "emp-casanova",
+          empresaId: "emp-guimaraes",
           usuarioId: "gestor",
           permissoes: [
             "imobiliaria.ler",
@@ -260,7 +260,7 @@ async function validarTudo() {
             "pessoas.lgpd",
             "pessoas.ver_dados_completos",
           ],
-          site: "casanova",
+          site: "guimaraes",
           versaoUsuario: 13,
           usuario: "Gestor Operacional",
           perfil: "administrador",
@@ -321,7 +321,7 @@ async function validarTudo() {
     const wahaPresente =
       textoAtendimento.includes("WhatsApp") ||
       textoAtendimento.includes("Atendimento") ||
-      textoAtendimento.includes("Casito") ||
+      textoAtendimento.includes("Guimaraes") ||
       textoAtendimento.includes("WAHA") ||
       textoAtendimento.includes("Conversas");
     registrar("Frontend E2E", "Central de Atendimento e WhatsApp", wahaPresente, "Painel de mensageria ativo");
@@ -351,13 +351,13 @@ async function validarTudo() {
       fullPage: false,
     });
 
-    // 5.5 Assistente de IA Casito
-    console.log("Validando Assistente de IA Casito...");
+    // 5.5 Assistente de IA Guimaraes
+    console.log("Validando Assistente de IA Guimaraes...");
     await page.goto(`${BASE}/plataforma/assistente-ia`, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.waitForTimeout(3000);
     const textoIa = await page.content();
-    const iaOk = textoIa.includes("Casito") || textoIa.includes("Assistente") || textoIa.includes("Motor");
-    registrar("Frontend E2E", "Painel Assistente de IA Casito", iaOk, "Cérebro operacional e motor conectados");
+    const iaOk = textoIa.includes("Guimaraes") || textoIa.includes("Assistente") || textoIa.includes("Motor");
+    registrar("Frontend E2E", "Painel Assistente de IA Guimaraes", iaOk, "Cérebro operacional e motor conectados");
     await page.screenshot({
       path: "/home/ubuntu/upload/validacao_prd_assistente_ia.png",
       fullPage: false,

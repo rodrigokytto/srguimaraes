@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao } from "./demo.ts";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT, imoveisDemonstracao } from "./demo.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import { mapaTerritorialSite } from "./mapa-site.ts";
 
 const agora = new Date("2026-10-30T15:00:00Z");
 const imoveis = imoveisDemonstracao(agora);
-const base = { tenantId: DEMO_TENANT, empresaId: DEMO_EMPRESA_CASA_NOVA, agora, dias: 30 };
+const base = { tenantId: DEMO_TENANT, empresaId: DEMO_EMPRESA_GUIMARAES, agora, dias: 30 };
 const busca = (id: string, bairros?: string[], extra = {}): RegistroBusca => ({
   id,
   tenantId: base.tenantId,

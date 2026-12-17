@@ -14,10 +14,10 @@ describe("PR-0 Fase 0: Pendências que bloqueiam a contagem", () => {
     const repo = new RegistrosMemoria();
     await registrarResolveServidor(app, {
       repositorio: repo,
-      resolverSite: async (c) => (c === "casanova" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
+      resolverSite: async (c) => (c === "guimaraes" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
       sessao: async (cab) =>
         cab === "Bearer tec"
-          ? { tenantId: TENANT, usuarioId: "u-tec", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+          ? { tenantId: TENANT, usuarioId: "u-tec", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
           : null,
       agora: () => new Date("2026-11-21T14:00:00Z"),
     });

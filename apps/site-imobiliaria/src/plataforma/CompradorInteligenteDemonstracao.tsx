@@ -1,1 +1,1 @@
-export { default } from "./CompradorInteligenteNossaCasa";
+export { default } from "./CompradorInteligenteGuimaraes";

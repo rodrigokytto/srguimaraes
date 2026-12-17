@@ -343,7 +343,7 @@ export function CadastroImovelIa() {
         setConteudo(
           "Sobrado moderno no Jardim Buritis com 3 suítes, sala dois ambientes com pé direito alto, área gourmet com piscina, 260 metros quadrados de construção, acabamento de alto padrão, valor 1 milhão e 250 mil reais ou locação 8 mil e 200 reais por mês.",
         );
-        setMensagemSucesso("Áudio do corretor gravado e transcrito com sucesso pelo Casito!");
+        setMensagemSucesso("Áudio do corretor gravado e transcrito com sucesso pelo Guimaraes!");
       }, 2500);
     }
   };
@@ -382,7 +382,7 @@ export function CadastroImovelIa() {
         const data = await res.json();
         if (data.ok && data.transcricao) {
           setConteudo(data.transcricao);
-          setMensagemSucesso(`Áudio '${file.name}' transcrito com sucesso pelo Casito!`);
+          setMensagemSucesso(`Áudio '${file.name}' transcrito com sucesso pelo Guimaraes!`);
         }
       } catch {
         setConteudo("Sobrado no Jardim Buritis, 3 suítes, piscina, área gourmet, 260m², valor R$ 1.250.000,00.");
@@ -451,7 +451,7 @@ export function CadastroImovelIa() {
         const telFinal = imovelComProprietario.proprietarioTelefone || "65999814210";
         setTelefoneDisparo(telFinal);
         setMensagemDisparo(
-          `Olá ${imovelComProprietario.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${data.imovel.titulo}*\n📍 Localização: ${data.imovel.endereco}\n📐 Área: ${data.imovel.areaConstruidaM2}m² construída | ${data.imovel.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${data.imovel.quartos} qts (${data.imovel.suites} suíte)\n🚗 Vagas: ${data.imovel.vagas}\n💰 Valor: R$ ${(data.imovel.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+          `Olá ${imovelComProprietario.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Guimarães Construtora:\n\n*${data.imovel.titulo}*\n📍 Localização: ${data.imovel.endereco}\n📐 Área: ${data.imovel.areaConstruidaM2}m² construída | ${data.imovel.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${data.imovel.quartos} qts (${data.imovel.suites} suíte)\n🚗 Vagas: ${data.imovel.vagas}\n💰 Valor: R$ ${(data.imovel.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Guimarães Construtora Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
         );
         setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
       } else {
@@ -461,7 +461,7 @@ export function CadastroImovelIa() {
         setFotoCapa(extraidoLocal.fotoCapa || "");
         setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65999814210");
         setMensagemDisparo(
-          `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+          `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Guimarães Construtora:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Guimarães Construtora Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
         );
         setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
       }
@@ -473,7 +473,7 @@ export function CadastroImovelIa() {
       setFotoCapa(extraidoLocal.fotoCapa || "");
       setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65999814210");
       setMensagemDisparo(
-        `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+        `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Guimarães Construtora:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Guimarães Construtora Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
       );
       setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
     } finally {
@@ -624,7 +624,7 @@ export function CadastroImovelIa() {
     setFotoCapa(item.fotoCapa || item.fotos?.[0] || "");
     setTelefoneDisparo(item.proprietarioTelefone || "65999814210");
     setMensagemDisparo(
-      `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${item.quartos} qts (${item.suites} suíte)\n🚗 Vagas: ${item.vagas}\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+      `Olá! Segue a ficha do imóvel cadastrado na Guimarães Construtora:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${item.quartos} qts (${item.suites} suíte)\n🚗 Vagas: ${item.vagas}\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Guimarães Construtora Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
     );
     setAbaVisualizacao("cadastro");
     setMensagemSucesso(`Imóvel ${item.codigo} carregado para visualização e ajustes!`);
@@ -697,7 +697,7 @@ export function CadastroImovelIa() {
       );
     } else if (exemplo === "audio") {
       setConteudo(
-        "[Áudio Transcrito pelo Casito]: 'Fala Rodrigo, acabei de sair da visita aqui na Rua das Palmeiras, no Jardim Buritis. É um sobrado excelente com 3 suítes, 260 metros de construção, sala dois ambientes integrada à cozinha, área gourmet completa com churrasqueira e piscina privativa, 2 vagas de garagem cobertas. Proprietário quer 1 milhão e 250 mil na venda ou 8 mil e 200 de aluguel. Imóvel novo, aceita financiamento da Caixa e estuda veículo no negócio.'",
+        "[Áudio Transcrito pelo Guimaraes]: 'Fala Rodrigo, acabei de sair da visita aqui na Rua das Palmeiras, no Jardim Buritis. É um sobrado excelente com 3 suítes, 260 metros de construção, sala dois ambientes integrada à cozinha, área gourmet completa com churrasqueira e piscina privativa, 2 vagas de garagem cobertas. Proprietário quer 1 milhão e 250 mil na venda ou 8 mil e 200 de aluguel. Imóvel novo, aceita financiamento da Caixa e estuda veículo no negócio.'",
       );
     } else {
       setConteudo(
@@ -759,7 +759,7 @@ export function CadastroImovelIa() {
                   Cadastro Inteligente de Imóveis com IA
                 </h1>
                 <a
-                  href="/plataforma/whatsapp-fila?empresa=casanova"
+                  href="/plataforma/whatsapp-fila?empresa=guimaraes"
                   title="Abrir Central de WhatsApp do Sistema"
                   style={{
                     display: "inline-flex",
@@ -825,7 +825,7 @@ export function CadastroImovelIa() {
 
             {/* Link Direto para WhatsApp do Sistema */}
             <a
-              href="/plataforma/whatsapp-fila?empresa=casanova"
+              href="/plataforma/whatsapp-fila?empresa=guimaraes"
               title="Abrir Central de Atendimento WhatsApp"
               style={{
                 background: "#f0fdf4",
@@ -1256,7 +1256,7 @@ export function CadastroImovelIa() {
                       Puxar Captações
                     </button>
                     <a
-                      href="/plataforma/whatsapp-fila?empresa=casanova"
+                      href="/plataforma/whatsapp-fila?empresa=guimaraes"
                       style={{
                         background: "#ffffff",
                         color: "#16a34a",
@@ -1335,7 +1335,7 @@ export function CadastroImovelIa() {
                 }}
               >
                 <Sparkles size={18} />
-                {processando ? "Motor Cognitivo Casito Analisando..." : "Extrair Dados com IA (Casito AI)"}
+                {processando ? "Motor Cognitivo Guimaraes Analisando..." : "Extrair Dados com IA (Guimaraes AI)"}
               </button>
             </div>
 
@@ -1778,7 +1778,7 @@ export function CadastroImovelIa() {
                           <strong>WhatsApp:</strong>{" "}
                           {imovel.proprietarioTelefone ? (
                             <a
-                              href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(imovel.proprietarioTelefone.replace(/\D/g, ""))}`}
+                              href={`/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(imovel.proprietarioTelefone.replace(/\D/g, ""))}`}
                               style={{
                                 color: "#16a34a",
                                 fontWeight: "700",
@@ -2524,7 +2524,7 @@ export function CadastroImovelIa() {
                             setImovel(item);
                             setTelefoneDisparo(item.proprietarioTelefone || "65999814210");
                             setMensagemDisparo(
-                              `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+                              `Olá! Segue a ficha do imóvel cadastrado na Guimarães Construtora:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Guimarães Construtora Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
                             );
                             setModalDisparoWpp(true);
                           }}
@@ -2664,7 +2664,7 @@ export function CadastroImovelIa() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <a
-                          href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                          href={`/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
                           style={{
                             fontSize: "14px",
                             fontWeight: "700",
@@ -2693,7 +2693,7 @@ export function CadastroImovelIa() {
                         </span>
                       </div>
                       <a
-                        href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                        href={`/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
                         style={{ fontSize: "11px", color: "#0284c7", textDecoration: "underline", fontWeight: "600" }}
                       >
                         {conv.telefone} • {conv.dataHora}
@@ -2726,7 +2726,7 @@ export function CadastroImovelIa() {
                       }}
                     >
                       <a
-                        href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                        href={`/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
                         style={{
                           background: "#ecfdf5",
                           color: "#047857",
@@ -2788,7 +2788,7 @@ export function CadastroImovelIa() {
                   Sempre utilize o WhatsApp interno da plataforma para conversas oficiais.
                 </span>
                 <a
-                  href="/plataforma/whatsapp-fila?empresa=casanova"
+                  href="/plataforma/whatsapp-fila?empresa=guimaraes"
                   style={{
                     background: "#0f172a",
                     color: "#ffffff",
@@ -2864,7 +2864,7 @@ export function CadastroImovelIa() {
                     Disparar Ficha no WhatsApp Oficial
                   </h3>
                   <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0 0" }}>
-                    Envia pelo número oficial Casa Nova (+55 65 99660-4681) via WAHA
+                    Envia pelo número oficial Guimarães Construtora (+55 65 99660-4681) via WAHA
                   </p>
                 </div>
                 <button
@@ -2956,14 +2956,14 @@ export function CadastroImovelIa() {
                       gap: "6px",
                     }}
                   >
-                    <MessageSquare size={16} /> WhatsApp da Plataforma Casa Nova (+55 65 99660-4681)
+                    <MessageSquare size={16} /> WhatsApp da Plataforma Guimarães Construtora (+55 65 99660-4681)
                   </div>
                   <p style={{ margin: "0 0 10px 0", color: "#14532d", fontSize: "12px", lineHeight: "1.4" }}>
                     O envio oficial e o histórico de mensagens são integrados diretamente ao sistema via WAHA. Acompanhe
                     as respostas em tempo real pelo módulo interno da plataforma.
                   </p>
                   <a
-                    href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(telefoneDisparo.replace(/\D/g, ""))}`}
+                    href={`/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(telefoneDisparo.replace(/\D/g, ""))}`}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",

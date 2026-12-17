@@ -14,7 +14,7 @@ async function montar(opcoes: { semCobranca?: boolean; semToken?: boolean } = {}
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-a" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
@@ -43,7 +43,7 @@ async function montar(opcoes: { semCobranca?: boolean; semToken?: boolean } = {}
     site,
     sessao: async (cab) =>
       cab === "Bearer a"
-        ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+        ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
         : cab === "Bearer b"
           ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
           : null,
@@ -54,7 +54,7 @@ async function montar(opcoes: { semCobranca?: boolean; semToken?: boolean } = {}
     agora: () => new Date("2026-11-20T12:00:00Z"),
   });
   const ordem = await servico.abrirPedido({
-    site: "casanova",
+    site: "guimaraes",
     nome: fakerPT_BR.person.fullName(),
     telefone: "65900001234",
     endereco: "Rua de Teste, 10",
@@ -107,7 +107,7 @@ describe("Cobrança da Resolve pelo Asaas", () => {
       situacao: "pendente",
     });
     expect(emitir).toHaveBeenCalledWith(
-      expect.objectContaining({ referenciaExterna: `resolve:casanova:${protocolo}` }),
+      expect.objectContaining({ referenciaExterna: `resolve:guimaraes:${protocolo}` }),
     );
     // O CPF do pagador não fica gravado na ordem.
     expect(JSON.stringify(r.json().ordem)).not.toContain(quem.cpfCnpjPagador);
@@ -127,7 +127,7 @@ describe("Cobrança da Resolve pelo Asaas", () => {
         id: "pay_teste_1",
         value: 150,
         billingType: "PIX",
-        externalReference: `resolve:casanova:${protocolo}`,
+        externalReference: `resolve:guimaraes:${protocolo}`,
         paymentDate: "2026-11-20",
       },
     };
@@ -172,7 +172,7 @@ describe("Cobrança da Resolve pelo Asaas", () => {
       headers: { "asaas-access-token": TOKEN },
       payload: {
         event: "PAYMENT_CONFIRMED",
-        payment: { id: "pay_teste_1", value: 1, externalReference: `resolve:casanova:${protocolo}` },
+        payment: { id: "pay_teste_1", value: 1, externalReference: `resolve:guimaraes:${protocolo}` },
       },
     });
     expect(menor.json().ignorado).toBe(true);
@@ -208,7 +208,7 @@ describe("Cobrança da Resolve pelo Asaas", () => {
     });
     const corpo = {
       event: "TRANSFER_DONE",
-      transfer: { id: "tra_1", externalReference: "resolve-repasse:casanova:RES-2026-000001" },
+      transfer: { id: "tra_1", externalReference: "resolve-repasse:guimaraes:RES-2026-000001" },
     };
     const r = await app.inject({
       method: "POST",
@@ -220,7 +220,7 @@ describe("Cobrança da Resolve pelo Asaas", () => {
     expect(aviso).toHaveBeenCalledWith({
       evento: "TRANSFER_DONE",
       transferenciaId: "tra_1",
-      referencia: "resolve-repasse:casanova:RES-2026-000001",
+      referencia: "resolve-repasse:guimaraes:RES-2026-000001",
     });
   });
 });

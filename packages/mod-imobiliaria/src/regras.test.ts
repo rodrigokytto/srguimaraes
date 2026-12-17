@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { simularFinanciamento } from "./financiamento.ts";
 import {
   atendeFiltros,
@@ -169,7 +169,7 @@ describe("financiamento", () => {
 });
 
 describe("feed VRSync para os portais", () => {
-  const site = siteCasaNova("https://casanovaimoveistga.com.br");
+  const site = siteGuimaraes("https://guimaraesimoveistga.com.br");
 
   it("publica só imóveis visíveis e com foto, sem endereço", () => {
     const comEndereco = acervo.map((i) => ({ ...i, enderecoPrivado: "Rua Secreta, 99" }));
@@ -180,7 +180,7 @@ describe("feed VRSync para os portais", () => {
     expect(xml).toContain('displayAddress="Neighborhood"');
     expect(xml).toContain("<TransactionType>Sale/Rent</TransactionType>");
     expect(xml).toContain(
-      "https://casanovaimoveistga.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2615",
+      "https://guimaraesimoveistga.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2615",
     );
   });
 

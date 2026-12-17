@@ -1,8 +1,8 @@
 # Validação da entrega
 
 Fonte de execução: `4ecaaf6b41dd748b2f44e722a106364f3274b34c`.
-Candidata: `casanova-teste-menu-4ecaaf6b`, tag menu, 0% de tráfego.
-Produção preservada: `casanova-teste-prospeccao-4c9a06d`, 100%.
+Candidata: `guimaraes-teste-menu-4ecaaf6b`, tag menu, 0% de tráfego.
+Produção preservada: `guimaraes-teste-prospeccao-4c9a06d`, 100%.
 
 - 155 testes PWA aprovados em cinco formatos Chromium/WebKit.
 - Todas as 39 entradas do menu auditadas sem transbordamento horizontal.

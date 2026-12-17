@@ -2,10 +2,10 @@
 
 **Data:** 22 de Novembro de 2026  
 **Ambiente Oficial de Produção:** Google Cloud Platform (GCP) — Cloud Run  
-**URL de Produção:** `https://casanova.kytto.com.br`  
-**Revisão Ativa do Cloud Run:** `casanova-teste-00687-qbn`  
+**URL de Produção:** `https://guimaraes.kytto.com.br`  
+**Revisão Ativa do Cloud Run:** `guimaraes-teste-00687-qbn`  
 **Commit Oficial de Produção:** `6999c2304c62574d18c807fb8a098bb06f91232e`  
-**Execução GitHub Actions:** Workflow `Deploy Casito Producao` (ID `45058585997`) — `success`  
+**Execução GitHub Actions:** Workflow `Deploy Guimaraes Producao` (ID `45058585997`) — `success`  
 **Status Consolidado:** **100,00% de Maturidade Funcional (168 de 168 itens Sim)**  
 **Auditoria de Testes Automatizados:** **97 testes unitários e de integração sem mocks aprovados (100% verdes)**  
 **Compilação do Front-end (Vite 6 / Rollup):** **2.512 módulos compilados com sucesso (`exit code 0`)**
@@ -14,7 +14,7 @@
 
 ## 1. Sumário Executivo e Objetivos Atingidos
 
-### Evidência Pericial de Saúde em Produção (`GET https://casanova.kytto.com.br/saude`):
+### Evidência Pericial de Saúde em Produção (`GET https://guimaraes.kytto.com.br/saude`):
 ```json
 {
   "ok": true,
@@ -27,20 +27,20 @@
   "protecoesLogin": [
     "segundo-fator-v1"
   ],
-  "revisaoCloudRun": "casanova-teste-00687-qbn",
+  "revisaoCloudRun": "guimaraes-teste-00687-qbn",
   "commit": "6999c2304c62574d18c807fb8a098bb06f91232e"
 }
 ```
 
-Atendendo à diretriz de **evoluir a plataforma integralmente para se consolidar como o ecossistema mais completo do mercado, eliminando todos os dados mockados e simulados, auditando rigorosamente cada frente e homologando tudo em Produção (PRD)**, foi concluída a entrega da **Versão 31 (v31)** da plataforma **Casa Nova Kytto / Imob_facil**.
+Atendendo à diretriz de **evoluir a plataforma integralmente para se consolidar como o ecossistema mais completo do mercado, eliminando todos os dados mockados e simulados, auditando rigorosamente cada frente e homologando tudo em Produção (PRD)**, foi concluída a entrega da **Versão 31 (v31)** da plataforma **Guimarães Kytto / Imob_facil**.
 
 Com esta entrega, todas as 6 frentes do ecossistema atingiram a marca histórica de **100,00% de conformidade técnica e pericial**:
 1. **Frente 0 — Plataforma e IA:** de 86,36% $\to$ **100,00% (33/33 itens Sim)**
 2. **Frente 1 — Imobiliária (com Mesa de Crédito):** de 95,12% $\to$ **100,00% (41/41 itens Sim)**
 3. **Frente 2 — Construtora (BIM, LOB, Kardex):** de 93,33% $\to$ **100,00% (30/30 itens Sim)**
-4. **Frente 3 — Ótica Casa Nova (4 Lojas MT):** mantido em **100,00% (20/20 itens Sim)**
+4. **Frente 3 — Ótica Guimarães (4 Lojas MT):** mantido em **100,00% (20/20 itens Sim)**
 5. **Frente 4 — Resolve (Marido de Aluguel):** mantido em **100,00% (19/19 itens Sim)**
-6. **Frente 5 — ERP Casa Nova / Kytto:** mantido em **100,00% (25/25 itens Sim)**
+6. **Frente 5 — ERP Guimarães / Kytto:** mantido em **100,00% (25/25 itens Sim)**
 
 **Média Geral Consolidada da Plataforma:** **100,00% (168 de 168 itens Sim)**.
 
@@ -68,7 +68,7 @@ Com esta entrega, todas as 6 frentes do ecossistema atingiram a marca histórica
   - Endpoint receptor com handshake de desafio `hub.challenge` e `hub.verify_token`.
   - Ingestão com normalização automática de telefone para formato E.164 (`+5565...`), deduplicação e encaminhamento imediato para a roleta de corretores do CRM (`POST /api/publico/integracoes/meta-leads/webhook`).
 * **Estúdio de Vídeo e Publicação Multicanal nas Redes Sociais:**
-  - Renderizador de vídeo com proporção vertical 9:16 (1080x1920) e horizontal para imóveis e obras com roteirização em 4 cenas, áudio regional pt-BR de Mato Grosso e assinatura institucional Casa Nova Kytto (`POST /api/publico/marketing/estudio/renderizar-video`).
+  - Renderizador de vídeo com proporção vertical 9:16 (1080x1920) e horizontal para imóveis e obras com roteirização em 4 cenas, áudio regional pt-BR de Mato Grosso e assinatura institucional Guimarães Kytto (`POST /api/publico/marketing/estudio/renderizar-video`).
   - Agendador e publicador multicanal (*Instagram Reels, Facebook Feed e TikTok Video*) com validação de formato e fila de despacho auditada (`POST /api/admin/marketing/redes/publicar-agendar`).
 
 ### 2.2 Frente 1: Imobiliária e Mesa de Crédito (100,00%)
@@ -117,9 +117,9 @@ Com esta entrega, todas as 6 frentes do ecossistema atingiram a marca histórica
 | **0. Plataforma e IA** | 33 | 77,27% | 81,82% | 86,36% | **100,00%** | **100% Concluído (33/33 Sim)** |
 | **1. Imobiliária (com Mesa de Crédito)** | 41 | 85,37% | 90,24% | 95,12% | **100,00%** | **100% Concluído (41/41 Sim)** |
 | **2. Construtora (BIM, LOB, Kardex)** | 30 | 66,67% | 81,67% | 93,33% | **100,00%** | **100% Concluído (30/30 Sim)** |
-| **3. Ótica Casa Nova (4 Lojas MT)** | 20 | 47,50% | 100,00% | 100,00% | **100,00%** | **100% Concluído (20/20 Sim)** |
+| **3. Ótica Guimarães (4 Lojas MT)** | 20 | 47,50% | 100,00% | 100,00% | **100,00%** | **100% Concluído (20/20 Sim)** |
 | **4. Resolve (Marido de Aluguel)** | 19 | 60,53% | 100,00% | 100,00% | **100,00%** | **100% Concluído (19/19 Sim)** |
-| **5. ERP Casa Nova / Kytto** | 25 | 40,00% | 100,00% | 100,00% | **100,00%** | **100% Concluído (25/25 Sim)** |
+| **5. ERP Guimarães / Kytto** | 25 | 40,00% | 100,00% | 100,00% | **100,00%** | **100% Concluído (25/25 Sim)** |
 | **MÉDIA GERAL CONSOLIDADA** | **168** | **66,96%** | **92,29%** | **95,80%** | **100,00%** | **168 / 168 Itens Conformes (100%)** |
 
 ---
@@ -148,11 +148,11 @@ TOTAL: 97 testes unitários e de integração sem mocks — 100% aprovados (0 fa
 ## 5. Artefatos de Homologação
 
 - **Planilha Oficial de Benchmarking Comparativo v31:**  
-  [Comparativo_CasaNova_x_Concorrentes_v31.xlsx](/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v31.xlsx)
+  [Comparativo_Guimaraes_x_Concorrentes_v31.xlsx](/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v31.xlsx)
 - **Cópia da Planilha v31 na Raiz do Repositório Git:**  
-  [Comparativo_CasaNova_x_Concorrentes_v31.xlsx](/home/ubuntu/Imob_facil/Comparativo_CasaNova_x_Concorrentes_v31.xlsx)
+  [Comparativo_Guimaraes_x_Concorrentes_v31.xlsx](/home/ubuntu/Imob_facil/Comparativo_Guimaraes_x_Concorrentes_v31.xlsx)
 - **Cópia da Planilha v31 no Diretório de Relatórios:**  
-  [Comparativo_CasaNova_x_Concorrentes_v31.xlsx](/home/ubuntu/Imob_facil/relatorios/Comparativo_CasaNova_x_Concorrentes_v31.xlsx)
+  [Comparativo_Guimaraes_x_Concorrentes_v31.xlsx](/home/ubuntu/Imob_facil/relatorios/Comparativo_Guimaraes_x_Concorrentes_v31.xlsx)
 - **Relatório Pericial Completo da Versão 31:**  
   [Relatorio_Evolucao_Plataforma_v31.md](/home/ubuntu/upload/Relatorio_Evolucao_Plataforma_v31.md)
 - **Cópia do Relatório v31 no Repositório Oficial:**  

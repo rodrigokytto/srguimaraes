@@ -14,18 +14,18 @@ import { registrarPortal } from "./portal.ts";
 import { CONTAS_HOMOLOGACAO_MESTRES, SENHA_MESTRA_OFICIAL, ServicoUsuarios } from "./usuarios.ts";
 
 describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
-  const TENANT_CASANOVA = "00000000-0000-4000-8000-000000000001";
-  const CHAVE_SITE = "casanova";
+  const TENANT_GUIMARAES = "00000000-0000-4000-8000-000000000001";
+  const CHAVE_SITE = "guimaraes";
   const SENHA_OFICIAL = SENHA_MESTRA_OFICIAL;
 
   it("garante e autentica rodrigo.goncalves@kytto.com.br com todos os perfis", async () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 
-    await servico.garantirUsuariosMestres(TENANT_CASANOVA, CHAVE_SITE);
+    await servico.garantirUsuariosMestres(TENANT_GUIMARAES, CHAVE_SITE);
 
     const autenticado = await servico.autenticar(
-      TENANT_CASANOVA,
+      TENANT_GUIMARAES,
       CHAVE_SITE,
       "rodrigo.goncalves@kytto.com.br",
       SENHA_OFICIAL,
@@ -45,7 +45,7 @@ describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
 
     // Senha incorreta é rejeitada
     const errada = await servico.autenticar(
-      TENANT_CASANOVA,
+      TENANT_GUIMARAES,
       CHAVE_SITE,
       "rodrigo.goncalves@kytto.com.br",
       "senhaIncorreta123",
@@ -57,9 +57,9 @@ describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 
-    await servico.garantirUsuariosMestres(TENANT_CASANOVA, CHAVE_SITE);
+    await servico.garantirUsuariosMestres(TENANT_GUIMARAES, CHAVE_SITE);
 
-    const autenticado = await servico.autenticar(TENANT_CASANOVA, CHAVE_SITE, "rodrigo.goncalves", SENHA_OFICIAL);
+    const autenticado = await servico.autenticar(TENANT_GUIMARAES, CHAVE_SITE, "rodrigo.goncalves", SENHA_OFICIAL);
     expect(autenticado).not.toBeNull();
     expect(autenticado?.login).toBe("rodrigo.goncalves");
     expect(autenticado?.perfil).toBe("administrador");
@@ -96,10 +96,10 @@ describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 
-    await servico.garantirUsuariosMestres(TENANT_CASANOVA, CHAVE_SITE);
+    await servico.garantirUsuariosMestres(TENANT_GUIMARAES, CHAVE_SITE);
 
     const autenticado = await servico.autenticar(
-      TENANT_CASANOVA,
+      TENANT_GUIMARAES,
       CHAVE_SITE,
       "thiago.guimaraes@kytto.com.br",
       SENHA_OFICIAL,
@@ -112,8 +112,8 @@ describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
 });
 
 describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
-  const TENANT_CASANOVA = "00000000-0000-4000-8000-000000000001";
-  const EMPRESA_CASANOVA = "00000000-0000-4000-8000-000000000002";
+  const TENANT_GUIMARAES = "00000000-0000-4000-8000-000000000001";
+  const EMPRESA_GUIMARAES = "00000000-0000-4000-8000-000000000002";
   const SENHA_OFICIAL = SENHA_MESTRA_OFICIAL;
 
   it("garante fotos periciais fictícias válidas em JPEG com metadados", () => {
@@ -144,21 +144,21 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
   it("provisiona contratos, boletos, histórico, vistorias antes/depois, chamados e PDFs", async () => {
     const repo = new RegistrosMemoria();
 
-    await repo.transacao(TENANT_CASANOVA, async (tx) => {
+    await repo.transacao(TENANT_GUIMARAES, async (tx) => {
       await provisionarDadosCompletosRodrigo(tx, {
-        tenantId: TENANT_CASANOVA,
-        empresaId: EMPRESA_CASANOVA,
+        tenantId: TENANT_GUIMARAES,
+        empresaId: EMPRESA_GUIMARAES,
         clienteId: "cli-rodrigo-teste",
         nomeCliente: "Rodrigo Gonçalves",
         loginCliente: "rodrigo.goncalves@kytto.com.br",
       });
 
-      const contratos = await tx.listar<any>("contrato", EMPRESA_CASANOVA);
-      const cobrancas = await tx.listar<any>("cobranca", EMPRESA_CASANOVA);
-      const movimentos = await tx.listar<any>("movimento", EMPRESA_CASANOVA);
-      const vistorias = await tx.listar<any>("vistoria", EMPRESA_CASANOVA);
-      const chamados = await tx.listar<any>("chamado", EMPRESA_CASANOVA);
-      const documentos = await tx.listar<any>("documento", EMPRESA_CASANOVA);
+      const contratos = await tx.listar<any>("contrato", EMPRESA_GUIMARAES);
+      const cobrancas = await tx.listar<any>("cobranca", EMPRESA_GUIMARAES);
+      const movimentos = await tx.listar<any>("movimento", EMPRESA_GUIMARAES);
+      const vistorias = await tx.listar<any>("vistoria", EMPRESA_GUIMARAES);
+      const chamados = await tx.listar<any>("chamado", EMPRESA_GUIMARAES);
+      const documentos = await tx.listar<any>("documento", EMPRESA_GUIMARAES);
 
       expect(contratos).toHaveLength(2);
       expect(cobrancas).toHaveLength(7);
@@ -208,7 +208,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
     const repo = new RegistrosMemoria();
     const portal = new ServicoPortal(repo, false);
     const servicoUsuarios = new ServicoUsuarios(repo);
-    await servicoUsuarios.garantirUsuariosMestres(TENANT_CASANOVA, "casanova");
+    await servicoUsuarios.garantirUsuariosMestres(TENANT_GUIMARAES, "guimaraes");
 
     const app = Fastify();
     await registrarPortal(app, {
@@ -216,7 +216,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async (chave) =>
-        chave === "casanova" ? { tenantId: TENANT_CASANOVA, empresaId: EMPRESA_CASANOVA, chave: "casanova" } : null,
+        chave === "guimaraes" ? { tenantId: TENANT_GUIMARAES, empresaId: EMPRESA_GUIMARAES, chave: "guimaraes" } : null,
       sessaoEquipe: async () => null,
       autenticarUsuario: (t, s, l, p) => servicoUsuarios.autenticar(t, s, l, p),
     });
@@ -229,7 +229,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
         "x-portal-request": "1",
       },
       payload: {
-        site: "casanova",
+        site: "guimaraes",
         login: "rodrigo.goncalves@kytto.com.br",
         senha: SENHA_OFICIAL,
       },
@@ -285,7 +285,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
     const repo = new RegistrosMemoria();
     const portal = new ServicoPortal(repo, false);
     const servicoUsuarios = new ServicoUsuarios(repo);
-    await servicoUsuarios.garantirUsuariosMestres(TENANT_CASANOVA, "casanova");
+    await servicoUsuarios.garantirUsuariosMestres(TENANT_GUIMARAES, "guimaraes");
 
     const app = Fastify();
     await registrarPortal(app, {
@@ -293,7 +293,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async (chave) =>
-        chave === "casanova" ? { tenantId: TENANT_CASANOVA, empresaId: EMPRESA_CASANOVA, chave: "casanova" } : null,
+        chave === "guimaraes" ? { tenantId: TENANT_GUIMARAES, empresaId: EMPRESA_GUIMARAES, chave: "guimaraes" } : null,
       sessaoEquipe: async () => null,
       autenticarUsuario: (t, s, l, p) => servicoUsuarios.autenticar(t, s, l, p),
     });
@@ -302,7 +302,7 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
     await registrarOperacaoImobiliaria(app, {
       sessao: async () => null,
       sessaoCliente: async () => sessaoAtual,
-      site: async () => ({ tenantId: TENANT_CASANOVA, empresaId: EMPRESA_CASANOVA }),
+      site: async () => ({ tenantId: TENANT_GUIMARAES, empresaId: EMPRESA_GUIMARAES }),
       imobiliaria: {} as any,
       usuarios: async () => [],
       crm: repo,
@@ -320,12 +320,12 @@ describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
       method: "POST",
       url: "/api/cliente/entrar",
       headers: { "x-portal-request": "1" },
-      payload: { site: "casanova", login: "rodrigo.goncalves@kytto.com.br", senha: SENHA_OFICIAL },
+      payload: { site: "guimaraes", login: "rodrigo.goncalves@kytto.com.br", senha: SENHA_OFICIAL },
     });
     expect(resLogin.statusCode).toBe(200);
     const token = resLogin.json().token;
     const clienteId = resLogin.json().cliente.id;
-    sessaoAtual = { tenant: TENANT_CASANOVA, empresa: EMPRESA_CASANOVA, clienteId };
+    sessaoAtual = { tenant: TENANT_GUIMARAES, empresa: EMPRESA_GUIMARAES, clienteId };
 
     // 2. Listar Vistorias do Cliente
     const resVist = await app.inject({

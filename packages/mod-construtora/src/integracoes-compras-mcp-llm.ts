@@ -2,7 +2,7 @@
  * Módulo de Integrações Avançadas: Catálogo Expandido de LLMs Open & Free,
  * Hub de Ferramentas MCP (Model Context Protocol), Repositórios Git Open-Source
  * e Motor de Checkout Realista de Compras Corporativas (Ordem de Compra, PIX EMV, Chave NF-e 44 dígitos).
- * Plataforma Casa Nova / Guimarães Construtora & Engenharia - Tangará da Serra / MT.
+ * Plataforma Guimarães / Guimarães Construtora & Engenharia - Tangará da Serra / MT.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -302,21 +302,21 @@ export const FERRAMENTAS_MCP_DISPONIVEIS: FerramentaMcpExecutavel[] = [
       recebedor: "string",
       cidade: "string",
     },
-    origemGitOpen: "github.com/nossacasa-open/mcp-banco-central-pix",
+    origemGitOpen: "github.com/nossaguimaraes-open/mcp-banco-central-pix",
   },
   {
     nome: "rastrear_carga_rodoviaria",
     servidorId: "mcp-logistica-rastreamento",
     descricao: "Obtém a linha do tempo e coordenadas dos postos fiscais de MT para uma carga em trânsito.",
     parametrosSchema: { codigoRastreio: "string" },
-    origemGitOpen: "github.com/nossacasa-open/mcp-logistica-mt",
+    origemGitOpen: "github.com/nossaguimaraes-open/mcp-logistica-mt",
   },
   {
     nome: "transmitir_ordem_compra_edi",
     servidorId: "mcp-edi-fornecedores",
     descricao: "Transmite o pacote cXML da Ordem de Compra formal para o endpoint do fornecedor ou marketplace.",
     parametrosSchema: { numeroOrdem: "string", canalId: "string", payloadJson: "object" },
-    origemGitOpen: "github.com/nossacasa-open/mcp-procurement-edi",
+    origemGitOpen: "github.com/nossaguimaraes-open/mcp-procurement-edi",
   },
 ];
 
@@ -541,7 +541,7 @@ export function emitirOrdemCompraReal(params: {
   const totalGeralReais = subtotalReais + params.freteReais + params.difalReais;
 
   // Gerar chave Pix e payload EMV oficial
-  const txid = `NOSSACASA${numeroSequencial}`;
+  const txid = `NOSSA_GUIMARAES${numeroSequencial}`;
   const pix = gerarPayloadPixCopiaECola({
     chavePix: params.fornecedorCnpj.replace(/\D/g, "") || "09432111000155",
     nomeRecebedor: params.fornecedorNome,
@@ -681,7 +681,7 @@ export function executarFerramentaMcp(
       nomeRecebedor: String(parametros.recebedor || "Distribuidora Regional Tangara"),
       cidadeRecebedor: "Tangara da Serra",
       valorReais: valor,
-      txid: String(parametros.txid || "NOSSACASA1001"),
+      txid: String(parametros.txid || "NOSSA_GUIMARAES1001"),
     });
     return {
       sucesso: true,
@@ -938,7 +938,7 @@ export async function emitirOrdemCompraRealComPersistencia(params: {
 
   const pedidoCriado = await RepositorioPedidosCompra.salvar(params.tenantId, {
     tenantId: params.tenantId,
-    empresaId: params.empresaId ?? "empresa-casanova",
+    empresaId: params.empresaId ?? "empresa-guimaraes",
     obraId: "obra-taruma-01",
     obraNome: params.obraDestino,
     fornecedorNome: params.fornecedorNome,
@@ -1004,7 +1004,7 @@ export async function emitirOrdemCompraRealComPersistencia(params: {
 
   await ServicoSincronizacaoEventosInternos.despacharEvento(params.tenantId, {
     tipo: "compras.pedido.emitido_autonomo",
-    origem: "nossacasa_construtora",
+    origem: "nossaguimaraes_construtora",
     destino: "todos",
     aggregateId: pedidoCriado.id,
     payload: {

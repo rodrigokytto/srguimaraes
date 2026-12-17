@@ -79,7 +79,7 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
       "/home/ubuntu/Imob_facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/Imob_facil/apps/site-imobiliaria/public/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/imob-facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
-      "/home/ubuntu/nossacasa/catalogo-materiais-mt.json",
+      "/home/ubuntu/nossaguimaraes/catalogo-materiais-mt.json",
     ].filter(Boolean);
     for (const p of caminhos) {
       if (!p) continue;

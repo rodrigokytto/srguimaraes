@@ -78,7 +78,7 @@ export const BASES_DADOS_CATALOGO_33: ItemBaseDados[] = [
     baseLegal: "Execução contratual e legítimo interesse (Art. 7º, II e IX da LGPD)",
     retencao: "5 anos após encerramento do contrato imobiliário",
     status: "HOMOLOGADO",
-    observacao: "Canal oficial para atendimento direto ao cliente na Casa Nova Imóveis.",
+    observacao: "Canal oficial para atendimento direto ao cliente na Guimarães Construtora.",
   },
   {
     id: "meta-lead-ads",
@@ -476,7 +476,7 @@ export const BASES_DADOS_CATALOGO_33: ItemBaseDados[] = [
     baseLegal: "Séries estatísticas monetárias oficiais do Banco Central",
     retencao: "Atualização contínua com histórico decenal",
     status: "CONECTADO",
-    observacao: "Indexa a taxa balizadora dos simuladores de financiamento da Casa Nova Imóveis.",
+    observacao: "Indexa a taxa balizadora dos simuladores de financiamento da Guimarães Construtora.",
   },
   {
     id: "bacen-spi-pix",
@@ -504,7 +504,7 @@ export const BASES_DADOS_CATALOGO_33: ItemBaseDados[] = [
     baseLegal: "Programa Minha Casa Minha Vida (Lei nº 14.620/2023)",
     retencao: "Processo de financiamento habitacional homologado",
     status: "HOMOLOGADO",
-    observacao: "Correspondente Bancário Casa Nova integrado diretamente à esteira habitacional Caixa.",
+    observacao: "Correspondente Bancário Guimarães Construtora integrado diretamente à esteira habitacional Caixa.",
   },
   {
     id: "bb-agro-safra",
@@ -541,7 +541,7 @@ export const BASES_DADOS_CATALOGO_33: ItemBaseDados[] = [
     baseIdBackend: "base_eda_interno",
     categoria: "dados_proprios",
     categoriaRotulo: "Dados Próprios do Grupo (Event-Driven)",
-    nome: "Barramento de Eventos Internos EDA (Nossa Gente ⇄ Ultra ⇄ Casa Nova ⇄ ERP)",
+    nome: "Barramento de Eventos Internos EDA (Nossa Gente ⇄ Ultra ⇄ Guimarães Construtora ⇄ ERP)",
     oQueTraz:
       "Sincronização bilateral de demandas habitacionais, disponibilidades de lotes, subsídios consignados e medições",
     acesso: "Fastify EDA Mesh com HMAC-SHA-256, Idempotência ACK, Circuit Breaker e DLQ",

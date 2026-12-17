@@ -74,14 +74,14 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     id: "kytto_waha",
     nome: "Servidor Kytto WhatsApp",
     sigla: "KYTTO-WA",
-    orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 90000-0001)",
-    circuitoEndpoint: "WSS://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
-    protocoloCifra: "WebSocket Seguro · Engine WEBJS Sessão casanova",
+    orgaoResponsavel: "Kytto Tecnologia & Guimaraes IA (+55 65 90000-0001)",
+    circuitoEndpoint: "WSS://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app",
+    protocoloCifra: "WebSocket Seguro · Engine WEBJS Sessão guimaraes",
     baseLegal: "Marco Civil da Internet (Lei 12.965/14) & LGPD",
     descricaoTecnica:
-      "Roteamento prioritário pelo proxy WAHA no Cloud Run (sessão 'casanova'), com fallback resiliente e disparo ativo de notificações.",
-    parecerAuditoria: "Sessão 'casanova' WORKING no Cloud Run. Sem erro 401 da Meta API e pronta para disparo ativo.",
-    amostraTempoReal: "WORKING (Sessão casanova · Cloud Run)",
+      "Roteamento prioritário pelo proxy WAHA no Cloud Run (sessão 'guimaraes'), com fallback resiliente e disparo ativo de notificações.",
+    parecerAuditoria: "Sessão 'guimaraes' WORKING no Cloud Run. Sem erro 401 da Meta API e pronta para disparo ativo.",
+    amostraTempoReal: "WORKING (Sessão guimaraes · Cloud Run)",
     latenciaMsPadrao: 14,
   },
   {
@@ -441,7 +441,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     protocoloCifra: "REST Open API · Índice de Preços FIPE",
     baseLegal: "Resolução Contran & Padrão de Mercado para Dação em Pagamento",
     descricaoTecnica:
-      "Cotação média de veículos aceitos como entrada na aquisição de terrenos e casas pela Casa Nova e Construtora.",
+      "Cotação média de veículos aceitos como entrada na aquisição de terrenos e casas pela Guimarães Construtora e Construtora.",
     parecerAuditoria:
       "Tabela de referência automotiva atualizada mensalmente para precificação justa de bens de entrada.",
     amostraTempoReal: "Cotação Oficial FIPE Ativa (Hilux, S10, Strada)",
@@ -1350,7 +1350,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       };
     } else if (tipoEventoDespachar === "ultra.obra.medicao_fundacao_concluida") {
       origem = "ultra_construtora";
-      destino = "casanova_imoveis";
+      destino = "guimaraes_construtora";
       payload = {
         medicaoObraId: `med_fund_${Date.now()}`,
         etapa: "FUNDACAO_BALDRAME_E_PILATES",
@@ -1367,8 +1367,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         unidadesAptasEscrituracao: 24,
         vistoriaCorpoBombeiros: "AVCB_VIGENTE_APROVADO",
       };
-    } else if (tipoEventoDespachar === "casanova.contrato.compromisso_compra_venda_gerado") {
-      origem = "casanova_imoveis";
+    } else if (tipoEventoDespachar === "guimaraes.contrato.compromisso_compra_venda_gerado") {
+      origem = "guimaraes_construtora";
       destino = "ultra_construtora";
       payload = {
         contratoId: `ct_ccv_${Date.now()}`,
@@ -1398,11 +1398,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         issRetidoFonte: false,
       };
     } else {
-      origem = "casanova_imoveis";
+      origem = "guimaraes_construtora";
       destino = "ultra_construtora";
       payload = {
         reservaId: `res_${Date.now()}`,
-        corretorResponsavel: "Corretor Sênior Casa Nova Tangará",
+        corretorResponsavel: "Corretor Sênior Guimarães Construtora Tangará",
         creciResponsavel: "CRECI-MT 11.450-F",
         imovelReferencia: "CASA-ALVENARIA-JARDINS-08",
         valorSinalCentavos: 3000000,
@@ -1602,7 +1602,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         fontFamily: "'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
-      {/* CABEÇALHO DO MÓDULO DE TELEMETRIA NO PADRÃO CASA NOVA */}
+      {/* CABEÇALHO DO MÓDULO DE TELEMETRIA NO PADRÃO GUIMARÃES */}
       <div
         style={{
           display: "flex",
@@ -1889,7 +1889,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       {/* ABA 1: CIRCUITOS DE TELEMETRIA */}
       {abaAtiva === "circuitos" && (
         <>
-          {/* CARDS DE RESUMO OPERACIONAL (KPIS NO PADRÃO CASA NOVA) */}
+          {/* CARDS DE RESUMO OPERACIONAL (KPIS NO PADRÃO GUIMARÃES) */}
           <div
             style={{
               display: "grid",
@@ -2051,7 +2051,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             </div>
           </div>
 
-          {/* GRADE DOS 56 CIRCUITOS OFICIAIS NO PADRÃO CASA NOVA */}
+          {/* GRADE DOS 56 CIRCUITOS OFICIAIS NO PADRÃO GUIMARÃES */}
           <div
             style={{
               display: "grid",
@@ -2509,7 +2509,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <p style={{ margin: "6px 0 0 0", fontSize: 12, color: "#374151", lineHeight: 1.5 }}>
                   Sincronização assíncrona com assinatura HMAC-SHA-256, garantia estrita de idempotência, tolerância a
                   falhas e dead-letter queue (DLQ) entre RH de Pessoas (Nossa Gente), Construtora (Ultra), Imobiliária
-                  (Casa Nova) e ERP.
+                  (Guimarães Construtora) e ERP.
                 </p>
               </div>
 
@@ -2741,7 +2741,9 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <option value="ultra.obra.suprimento_conferido">
                   Ultra Construtora: Suprimento / Insumo Conferido em Obra
                 </option>
-                <option value="casanova.imovel.reserva_efetuada">Casa Nova: Reserva de Imóvel Efetuada</option>
+                <option value="guimaraes.imovel.reserva_efetuada">
+                  Guimarães Construtora: Reserva de Imóvel Efetuada
+                </option>
                 <option value="nossa_gente.consignado.margem_habitacional_averbada">
                   Nossa Gente: Averbação de Margem Consignada em Folha de Pagamento
                 </option>
@@ -2754,8 +2756,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <option value="ultra.obra.habite_se_emitido">
                   Ultra Construtora: Habite-se Emitido pela Prefeitura Municipal de Tangará
                 </option>
-                <option value="casanova.contrato.compromisso_compra_venda_gerado">
-                  Casa Nova Imóveis: Compromisso de Compra e Venda Bilateral Assinado
+                <option value="guimaraes.contrato.compromisso_compra_venda_gerado">
+                  Guimarães Construtora: Compromisso de Compra e Venda Bilateral Assinado
                 </option>
                 <option value="erp.cobranca.parcela_financiamento_conciliada">
                   ERP Kytto: Baixa e Conciliação Instantânea Pix da Parcela

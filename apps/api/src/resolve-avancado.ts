@@ -65,7 +65,7 @@ export function gerarCertificadoGarantia(params: {
   const agora = new Date();
   const diasRestantes = Math.max(0, Math.ceil((validade.getTime() - agora.getTime()) / (1000 * 60 * 60 * 24)));
 
-  const payloadHash = `${params.protocoloOrdem}|${params.clienteNome}|${conclusao.toISOString()}|${validade.toISOString()}|RESOLVE_CASA_NOVA`;
+  const payloadHash = `${params.protocoloOrdem}|${params.clienteNome}|${conclusao.toISOString()}|${validade.toISOString()}|RESOLVE_GUIMARAES`;
   const hash = createHash("sha256").update(payloadHash).digest("hex");
 
   const coberturas = params.servicosExecutados.map((s) => ({
@@ -282,7 +282,7 @@ export function gerarOrcamentoExpress(params: {
     .join("\n");
 
   const msg = [
-    `🛠️ *ORÇAMENTO EXPRESS RESOLVE - CASA NOVA* 🛠️`,
+    `🛠️ *ORÇAMENTO EXPRESS RESOLVE - GUIMARÃES* 🛠️`,
     `Olá, *${params.clienteNome}*! Segue a cotação técnica dos serviços solicitados para *${params.bairro}*:`,
     ``,
     itensTexto,
@@ -384,7 +384,7 @@ export function otimizarRotaTecnico(params: {
   const base = params.pontoPartidaBase ?? {
     lat: COORDENADAS_TANGARA.centro.lat,
     lon: COORDENADAS_TANGARA.centro.lon,
-    nome: "Sede Casa Nova Tangará Centro",
+    nome: "Sede Guimarães Tangará Centro",
   };
 
   const naoVisitados = [...params.paradas];

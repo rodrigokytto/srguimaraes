@@ -6,6 +6,9 @@ import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
 import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
 import { CONSULTAS_DADOS_PUBLICOS, DadosPublicos, ErroEntrada, type FonteDadosPublicos } from "./dados-publicos.ts";
+
+export { ehFonteDadosPublicaAberta, FONTES_DADOS_PUBLICOS_ABERTAS } from "./dados-publicos.ts";
+
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
 export type { EmpresaPublica } from "./prospeccao.ts";
@@ -70,7 +73,7 @@ export interface Integracao {
   dominios: string[];
   baseLegal: string;
   automatico: boolean;
-  // Auditoria E2E em conformidade com analise_evolucao_comparativo_mercado_NossaCasa_2026-11-23.xlsx
+  // Auditoria E2E em conformidade com analise_evolucao_comparativo_mercado_NossaGuimaraes_2026-11-23.xlsx
   runId?: string;
   provedor?: string;
   versaoSchema?: string;
@@ -781,6 +784,8 @@ interface Config {
   feedValido: (tenant: string, site: string) => Promise<boolean>;
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
+  /** Sondagem do catálogo (endpoints fixos do catálogo). Separado do conector restrito das consultas de dados públicos. */
+  requisitarCatalogo?: typeof fetch;
   requisitarEconomia?: typeof fetch;
   requisitarTerritorio?: typeof fetch;
   requisitarEmpresas?: typeof fetch;
@@ -871,6 +876,7 @@ export function criarModuloIntegracoes(config: Config) {
   });
   const agora = config.agora ?? (() => new Date());
   const fetcher = config.requisitar ?? fetch;
+  const fetcherCatalogo = config.requisitarCatalogo ?? fetch;
   /** Resumo de uma consulta pública para a evidência (não altera o dado devolvido ao painel). */
   const resumir = async <T>(
     p: Promise<{
@@ -879,6 +885,8 @@ export function criarModuloIntegracoes(config: Config) {
       ack?: string;
       registros?: number;
       latenciaEfetivaMs?: number;
+      reserva?: string;
+      recusaPrincipal?: string;
       dados: T | null;
     }>,
     contar: (d: T) => number,
@@ -897,7 +905,9 @@ export function criarModuloIntegracoes(config: Config) {
     return {
       ok: true,
       registros: contar(r.dados),
-      detalhe: texto(r.dados),
+      detalhe: r.reserva
+        ? `${texto(r.dados)} (via reserva ${r.reserva}; fonte principal recusou: ${r.recusaPrincipal ?? "motivo não informado"})`
+        : texto(r.dados),
       latenciaMs: r.latenciaEfetivaMs ?? 0,
       ack: r.ack ?? "HTTP 200",
     };
@@ -915,13 +925,13 @@ export function criarModuloIntegracoes(config: Config) {
     "brasilapi-cnpj": () =>
       resumir(
         dadosPublicos.cnpj("47960950000121"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `CNPJ 47960950000121: ${d.razaoSocial} (${d.situacao})`,
       ),
     "brasilapi-cep": () =>
       resumir(
         dadosPublicos.cep("78300000"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `CEP 78300000: ${d.cidade}/${d.estado}`,
       ),
     "brasilapi-ddd": () =>
@@ -969,7 +979,7 @@ export function criarModuloIntegracoes(config: Config) {
     "ibge-populacao": () =>
       resumir(
         dadosPublicos.populacao("5107958"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `${d.municipio}: ${d.habitantes} habitantes (${d.ano})`,
       ),
     "ibge-malha": () =>
@@ -987,7 +997,7 @@ export function criarModuloIntegracoes(config: Config) {
     "bcb-ptax": () =>
       resumir(
         dadosPublicos.ptax(agora()),
-        (d) => 1,
+        (_d) => 1,
         (d) => `PTAX compra ${d.cotacaoCompra} / venda ${d.cotacaoVenda}`,
       ),
     "awesomeapi-cambio": () =>
@@ -1178,7 +1188,7 @@ export function criarModuloIntegracoes(config: Config) {
     const inicio = performance.now();
     let resultado: Verificacao;
     try {
-      const r = await fetcher(url, {
+      const r = await fetcherCatalogo(url, {
         method: "GET",
         // Segue redirecionamentos legítimos (301/302 de gov.br, Caixa, Sefaz, PJe etc.) e usa cabeçalhos de navegador:
         // portais públicos recusam requisições sem User-Agent.
@@ -1263,13 +1273,31 @@ export function criarModuloIntegracoes(config: Config) {
   async function verificarConexoes(tenant: string, empresaId: string, id?: string) {
     if (!id || id === "ibge") await verificarPublica(tenant, empresaId, "ibge", true).catch(() => null);
     if (!id || id === "bcb") await verificarPublica(tenant, empresaId, "bcb", true).catch(() => null);
-    const alvos = (
-      id ? [id] : [...Object.keys(METADADOS_58_INTEGRACOES), ...CONSULTAS_DADOS_PUBLICOS.map((c) => c.id)]
-    ).filter((x) => x !== "ibge" && x !== "bcb");
+    const catalogoAlvos = [...Object.keys(METADADOS_58_INTEGRACOES), ...CONSULTAS_DADOS_PUBLICOS.map((c) => c.id)];
+    const alvos = (id ? [id] : catalogoAlvos).filter((x) => x !== "ibge" && x !== "bcb");
+    if (!id) {
+      // Verificações gravadas por versões anteriores para integrações internas: entram na limpeza de legado.
+      const existentes = await config.repositorio.transacao(tenant, (tx) =>
+        tx.listar<Verificacao>("verificacao", empresaId),
+      );
+      for (const v of existentes)
+        if (v.id && v.id !== "ibge" && v.id !== "bcb" && !catalogoAlvos.includes(v.id) && !alvos.includes(v.id))
+          alvos.push(v.id);
+    }
     for (const alvo of alvos) {
-      if (sondasDadosPublicos[alvo as FonteDadosPublicos])
+      if (sondasDadosPublicos[alvo as FonteDadosPublicos]) {
         await sondarDadosPublicos(tenant, empresaId, alvo as FonteDadosPublicos);
-      else await sondarConexao(tenant, empresaId, alvo);
+        continue;
+      }
+      const verificacao = await sondarConexao(tenant, empresaId, alvo);
+      if (!verificacao) {
+        // Sem endpoint público sondável (componente interno ou contrato comercial): descarta a
+        // verificação gravada por versões anteriores, que não reflete a sondagem atual.
+        await config.repositorio.transacao(tenant, async (tx) => {
+          const antigo = await tx.obter<Verificacao>("verificacao", `${empresaId}:${alvo}`, empresaId);
+          if (antigo) await tx.remover("verificacao", `${empresaId}:${alvo}`, empresaId);
+        });
+      }
     }
   }
   async function listar(tenant: string, site: string): Promise<Integracao[]> {

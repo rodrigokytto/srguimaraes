@@ -1,6 +1,6 @@
 # Site e painel da imobiliária
 
-Site público e painel da equipe das imobiliárias do grupo. A primeira é a **Casa Nova Imóveis** (Tangará da Serra - MT, CRECI J 6949), que hoje usa o site em casanovaimoveistga.com.br.
+Site público e painel da equipe das imobiliárias do grupo. A primeira é a **Guimarães Imóveis** (Tangará da Serra - MT, CRECI J 6949), que hoje usa o site em guimaraesimoveistga.com.br.
 
 O mesmo código atende qualquer imobiliária: marca (cores, logo), contatos, domínios e taxa de financiamento vêm da configuração do site no módulo `imobiliaria` (`packages/mod-imobiliaria`). O site descobre qual imobiliária é pelo domínio.
 
@@ -8,7 +8,7 @@ O mesmo código atende qualquer imobiliária: marca (cores, logo), contatos, dom
 
 ```bash
 pnpm install
-pnpm dev:api          # API em :3000, com o acervo real da Casa Nova (355 imóveis)
+pnpm dev:api          # API em :3000, com o acervo real da Guimarães (355 imóveis)
 pnpm dev:site         # site em http://localhost:5173  ·  painel em /painel (senha: a de IMOB_SENHA_PAINEL no seu ambiente local)
 ```
 
@@ -16,7 +16,7 @@ Produção (um serviço só): `pnpm --filter @plataforma/site-imobiliaria build`
 
 | Variável | Para quê |
 |---|---|
-| `IMOB_REPOSITORIO=postgres` | Grava no Postgres (`DATABASE_URL`); sem ela roda em memória com o acervo da Casa Nova |
+| `IMOB_REPOSITORIO=postgres` | Grava no Postgres (`DATABASE_URL`); sem ela roda em memória com o acervo da Guimarães |
 | `IMOB_ACERVO=demonstracao` | Troca o acervo real pelos 21 imóveis ilustrativos |
 | `IMOB_SENHA_PAINEL` | Senha do painel (obrigatória em produção) |
 | `PAINEL_SEGREDO` | Chave que assina o login do painel |
@@ -26,17 +26,17 @@ Produção (um serviço só): `pnpm --filter @plataforma/site-imobiliaria build`
 
 ```bash
 gcloud auth login
-bash infra/gcp/casanova-teste.sh ID_DO_PROJETO        # região padrão: southamerica-east1 (São Paulo)
+bash infra/gcp/guimaraes-teste.sh ID_DO_PROJETO        # região padrão: southamerica-east1 (São Paulo)
 ```
 
-O script copia as 3.630 fotos para o bucket `ID_DO_PROJETO-casanova-fotos` (só as que faltam, pode rodar de novo), gera a imagem no Cloud Build, publica o serviço `casanova-teste` no Cloud Run e guarda a senha do painel no Secret Manager. O ambiente de teste não é indexado pelo Google e guarda os pedidos em memória (somem quando o serviço reinicia); para valer, ligar o Postgres (`IMOB_REPOSITORIO=postgres`).
+O script copia as 3.630 fotos para o bucket `ID_DO_PROJETO-guimaraes-fotos` (só as que faltam, pode rodar de novo), gera a imagem no Cloud Build, publica o serviço `guimaraes-teste` no Cloud Run e guarda a senha do painel no Secret Manager. O ambiente de teste não é indexado pelo Google e guarda os pedidos em memória (somem quando o serviço reinicia); para valer, ligar o Postgres (`IMOB_REPOSITORIO=postgres`).
 
 Migration do banco: `packages/mod-imobiliaria/migrations/0001_imobiliaria.sql`.
 
 ## Acervo e marca
 
-- **355 imóveis reais** (346 à venda, 9 para alugar) com 3.630 fotos, fichas e descrições, coletados do site atual pelo navegador em 21/10/2026. Estão em `packages/mod-imobiliaria/dados/casanova-acervo.json`, gerado por `scripts/gerar-acervo-casanova.ts` a partir da coleta (`src/widesys.ts` converte o formato Widesys: tipo, quartos e suítes da ficha ou do texto, áreas, itens como piscina e energia solar, título padronizado, rodapé de contato removido).
-- **Logo oficial** em `public/marcas/casanova/` (original e versão branca). O arquivo do site atual tem só 329×100 px: vale pedir o vetor.
+- **355 imóveis reais** (346 à venda, 9 para alugar) com 3.630 fotos, fichas e descrições, coletados do site atual pelo navegador em 21/10/2026. Estão em `packages/mod-imobiliaria/dados/guimaraes-acervo.json`, gerado por `scripts/gerar-acervo-guimaraes.ts` a partir da coleta (`src/widesys.ts` converte o formato Widesys: tipo, quartos e suítes da ficha ou do texto, áreas, itens como piscina e energia solar, título padronizado, rodapé de contato removido).
+- **Logo oficial** em `public/marcas/guimaraes/` (original e versão branca). O arquivo do site atual tem só 329×100 px: vale pedir o vetor.
 - As fotos ainda apontam para o armazenamento do fornecedor atual. Antes de desligar o site antigo, é preciso copiá-las para o nosso armazenamento.
 
 ## O que tem

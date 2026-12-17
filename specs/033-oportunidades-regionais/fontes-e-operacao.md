@@ -2,9 +2,9 @@
 
 ## Verificado diretamente no navegador
 - App Meta RR Social Publisher 1111696947748598: publicado, administrador, caso de uso Instagram existente. Não foi revelada chave nem gerado token.
-- Instagram Casa Nova: https://www.instagram.com/casanovaimoveistga/ . Nome Casa Nova Imobiliária | Tangará da Serra MT, CRECI J6949; link de apresentação aponta a casanovaimoveistga.com.br/imoveis-venda. A vinculação administrativa à conta atual ainda não foi comprovada.
-- Facebook público localizado: https://www.facebook.com/casanovaimoveistga/ . Resultado de pesquisa aponta Tangará da Serra e o domínio oficial; não aparece na lista administrada desta sessão.
-- Páginas administradas na sessão: Rodrigo Ribeiro Gonçalves. Não presumir que seja a Casa Nova nem escolher como destinatária de leads imobiliários.
+- Instagram Guimarães: https://www.instagram.com/guimaraesimoveistga/ . Nome Guimarães Imobiliária | Tangará da Serra MT, CRECI J6949; link de apresentação aponta a guimaraesimoveistga.com.br/imoveis-venda. A vinculação administrativa à conta atual ainda não foi comprovada.
+- Facebook público localizado: https://www.facebook.com/guimaraesimoveistga/ . Resultado de pesquisa aponta Tangará da Serra e o domínio oficial; não aparece na lista administrada desta sessão.
+- Páginas administradas na sessão: Rodrigo Ribeiro Gonçalves. Não presumir que seja a Guimarães nem escolher como destinatária de leads imobiliários.
 - Caso de uso Lead Ads disponível no app: “Capturar e gerenciar leads de anúncios com a API de Marketing”. Salvo após autorização específica do responsável em 27/10/2026; confirmado na lista de casos de uso. Permissão leads_retrieval aparece como Pronto para teste; pages_manage_metadata ainda mostra Adicionar. Nenhum token, assinatura de página ou webhook ativado. Não interpretar o caso de uso salvo como acesso concedido aos ativos dos negócios.
 
 ## Grupos descobertos, não conectados
@@ -43,7 +43,7 @@ Nenhuma solicitação de participação, mensagem, publicação ou coleta de mem
 Classificação atual é de imóveis de venda; não criar prioridade vermelha de materiais ou produtos ópticos usando comparáveis imobiliários. Outros modelos exigem produto/SKU, quantidade, tributos, frete, prazo e dados próprios validados. Sem avaliação financeira, promessa de valorização ou abordagem automática.
 
 ## Direcionamento confirmado pelo responsável
-Em 27/10/2026 o responsável definiu foco em oportunidades de sites, marketplaces e publicações gerais de TGA/região, sem solicitar administração das páginas Casa Nova. Outro agente está publicando: não alterar serviço ou tráfego até coordenação explícita. A CLI GitHub foi autorizada com workflow e a árvore preservada foi enviada no PR #64.
+Em 27/10/2026 o responsável definiu foco em oportunidades de sites, marketplaces e publicações gerais de TGA/região, sem solicitar administração das páginas Guimarães. Outro agente está publicando: não alterar serviço ou tráfego até coordenação explícita. A CLI GitHub foi autorizada com workflow e a árvore preservada foi enviada no PR #64.
 
 Rodada local real de 27/10: 23 anúncios em Pompeu (6), MP (6), Kalari (5) e Casarão (6), 12 de Tangará da Serra e 11 de Sapezal. São 18 com área informada. Limite de seis detalhes por fonte, com robots e pausas. Nada gravado em produção; não representa cobertura completa. Ensaio local do grafo com empresa fictícia: 46 nós e 23 relações. Sem acervo próprio recente no ensaio, não há alerta vermelho certificado. Não inferir lead pessoal nem desconto de mercado a partir de menor preço total.
 

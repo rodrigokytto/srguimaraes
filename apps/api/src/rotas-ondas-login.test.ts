@@ -71,7 +71,7 @@ describe("plataforma avançada: área administrativa pede login", () => {
     const app = Fastify();
     // Como no servidor: as rotas internas também recebem a sessão (com permissões) e conferem a permissão.
     const sessaoEquipe = async (autorizacao?: string) =>
-      autorizacao === "Bearer valido" ? ({ tenantId: "t", site: "casanova", permissoes: ["*"] } as never) : null;
+      autorizacao === "Bearer valido" ? ({ tenantId: "t", site: "guimaraes", permissoes: ["*"] } as never) : null;
     await registrarPlataformaAvancadaComLogin(app, sessaoValida, {
       sessao: sessaoEquipe,
       leadsPortais: async () => [],

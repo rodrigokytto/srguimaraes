@@ -1,6 +1,6 @@
 # Relatório Técnico: Modelos de Inteligência Artificial Avançados, Precisão Meticulosa e Laudo Pericial Forense 360°
 
-**Plataforma Casa Nova Imóveis & Construtora (Imob_facil / Kytto)**  
+**Plataforma Guimarães Imóveis & Construtora (Imob_facil / Kytto)**  
 **Data:** 17 de Novembro de 2026  
 **Responsável Técnico:** Equipe de Inteligência Artificial & Engenharia de Dados (CRECI J 6949)  
 **Ambiente:** Produção (PRD) & Sandbox de Desenvolvimento  
@@ -9,7 +9,7 @@
 
 ## 1. Sumário Executivo
 
-Atendendo à diretriz de elevar a inteligência artificial a um nível de **precisão, profundidade e detalhamento meticuloso**, foi desenvolvida uma arquitetura de alta acurácia cognitiva para a esteira de **Consulta CPF 360°** e o assistente conversacional **Casito**.
+Atendendo à diretriz de elevar a inteligência artificial a um nível de **precisão, profundidade e detalhamento meticuloso**, foi desenvolvida uma arquitetura de alta acurácia cognitiva para a esteira de **Consulta CPF 360°** e o assistente conversacional **Guimaraes**.
 
 A cada pesquisa nominal ou por CPF, o sistema não se limita a buscar dados brutos: ele processa uma **investigação forense profunda**, cruzando vínculos empresariais (CNPJ/QSA), patrimônio imobiliário averbado (1º Ofício RI), certidões de distribuidores judiciais (TJMT, TRT-23, CENPROT), poder de compra na esteira oficial da Caixa Econômica Federal e conformidade notarial com outorga conjugal (Art. 1.647 do Código Civil).
 
@@ -73,4 +73,4 @@ As telas e fluxos foram validados e documentados em alta resolução:
 
 ## 5. Conclusão
 
-O sistema agora opera com o mais rigoroso padrão pericial do mercado imobiliário brasileiro, unindo inteligência artificial preditiva, conformidade notarial estrita (Provimento CNJ nº 88/2019) e governança de dados da Casa Nova Imóveis.
+O sistema agora opera com o mais rigoroso padrão pericial do mercado imobiliário brasileiro, unindo inteligência artificial preditiva, conformidade notarial estrita (Provimento CNJ nº 88/2019) e governança de dados da Guimarães Imóveis.

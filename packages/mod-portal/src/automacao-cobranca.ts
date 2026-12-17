@@ -189,7 +189,7 @@ export function gerarMensagemLembreteWhatsApp(
         `Você pode pagar com praticidade pelo Pix ou gerar o boleto diretamente no link:\n` +
         `🔗 ${linkBoleto}\n\n` +
         (pixCopiaECola ? `Ou copie a chave Pix Copia e Cola:\n\`${pixCopiaECola}\`\n\n` : "") +
-        `Qualquer dúvida estamos à disposição! Equipe Casa Nova Imóveis.`
+        `Qualquer dúvida estamos à disposição! Equipe Guimarães Imóveis.`
       );
     case "D-0":
       return (
@@ -214,7 +214,7 @@ export function gerarMensagemLembreteWhatsApp(
         `Consta em nosso sistema uma pendência no aluguel de *${descricaoImovel}*, com vencimento em *${dataFmt}* (${valorFmt}).\n\n` +
         `Pedimos a gentileza de regularizar ou entrar em contato conosco pelo WhatsApp para alinharmos a melhor forma:\n` +
         `🔗 Atualizar pagamento: ${linkBoleto}\n\n` +
-        `Estamos à disposição para ajudar. Departamento Financeiro - Casa Nova Imóveis.`
+        `Estamos à disposição para ajudar. Departamento Financeiro - Guimarães Imóveis.`
       );
   }
 }

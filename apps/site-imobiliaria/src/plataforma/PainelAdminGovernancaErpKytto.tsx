@@ -102,7 +102,7 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "26/07/2024",
   },
   {
-    id: "emp-casanossa",
+    id: "emp-gama-imobiliaria",
     razaoSocial: "Gama Negócios Imobiliários Ltda",
     nomeFantasia: "Gama Imobiliária (Matriz Tangará)",
     cnpj: "44.821.903/0001-15",
@@ -118,7 +118,7 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "15/03/2018",
   },
   {
-    id: "emp-casanova",
+    id: "emp-gama-consorcios",
     razaoSocial: "Gama Soluções Financeiras & Consórcios Ltda",
     nomeFantasia: "Gama Consórcios & Correspondente BACEN",
     cnpj: "51.079.580/0001-92",
@@ -145,7 +145,7 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     cep: "78.300-015",
     cidadeUf: "Tangará da Serra - MT",
     regimeTributario: "Simples Nacional (Anexo III)",
-    modulosAtivos: ["Ordens de Serviço", "Resolve Club", "Técnicos & Frotas", "PDV & TEF", "WhatsApp IA Casito"],
+    modulosAtivos: ["Ordens de Serviço", "Resolve Club", "Técnicos & Frotas", "PDV & TEF", "WhatsApp IA Guimaraes"],
     usuariosQtd: 18,
     status: "ativo",
     dataFundacao: "05/01/2024",
@@ -220,7 +220,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
   {
     id: "usr-01",
     nome: "Rodrigo Gonçalves",
-    email: "rodrigo@nossacasa.kytto.com.br",
+    email: "rodrigo@guimaraes.kytto.com.br",
     perfilRbac: "admin_master",
     perfilNome: "Administrador Master Global",
     empresaVinculo: "Grupo Gama Patrimonial (Holding)",
@@ -231,7 +231,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
   {
     id: "usr-02",
     nome: "Mariana Costa",
-    email: "mariana.financeiro@nossacasa.kytto.com.br",
+    email: "mariana.financeiro@guimaraes.kytto.com.br",
     perfilRbac: "gerente_financeiro",
     perfilNome: "Gerente Financeiro & Controladoria",
     empresaVinculo: "Gama Negócios Imobiliários",
@@ -242,7 +242,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
   {
     id: "usr-03",
     nome: "Eng. Paulo Roberto Siqueira",
-    email: "paulo.obras@casanova.ind.br",
+    email: "paulo.obras@guimaraes.ind.br",
     perfilRbac: "comprador_obras",
     perfilNome: "Engenheiro Residente & Compras",
     empresaVinculo: "Gama Soluções Financeiras & Consórcios",
@@ -297,7 +297,7 @@ const AUDITORIA_PADRAO: EventoAuditoria[] = [
   {
     id: "aud-04",
     timestamp: "14/11/2026 08:30:12",
-    usuarioNome: "Casito IA (Sistema)",
+    usuarioNome: "Guimaraes IA (Sistema)",
     modulo: "WHATSAPP_CLOUD",
     acao: "WEBHOOK_META_SYNC",
     detalhe: "142 templates HSM entregues e sincronizados com a Meta Graph API",
@@ -1023,7 +1023,7 @@ export default function PainelAdminGovernancaErpKytto({
                   <span style={{ fontSize: 11, color: "#16a34a" }}>RBAC Habilitado</span>
                 </div>
                 <div style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8 }}>
-                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Cota IA Casito Mensal</div>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Cota IA Guimaraes Mensal</div>
                   <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>15M tokens/mês</div>
                   <span style={{ fontSize: 11, color: "#0284c7" }}>Claude + Gemini</span>
                 </div>
@@ -1043,7 +1043,7 @@ export default function PainelAdminGovernancaErpKytto({
                   "SINAPI Obras & Custos MT",
                   "Financeiro Razão & EBITDA",
                   "IA Advisor Executivo",
-                  "IA Casito Atendimento WhatsApp",
+                  "IA Guimaraes Atendimento WhatsApp",
                   "WAHA Gateway Oficial",
                   "Holding & Consolidação Societária",
                 ].map((mod) => (

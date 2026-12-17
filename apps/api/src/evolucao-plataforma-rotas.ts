@@ -1,5 +1,5 @@
 /**
- * EVOLUÇÃO COMPLETA DA PLATAFORMA CASA NOVA IMOVEIS & CONSTRUTORA
+ * EVOLUÇÃO COMPLETA DA PLATAFORMA GUIMARÃES IMOVEIS & CONSTRUTORA
  * Rotas e serviços para os 14 módulos de Governança de IA, Conhecimento com Citações,
  * Compliance LGPD, Embeddings, Guardrails, SketchUp, Suprimentos MT (DIFAL/CND),
  * Índices e Commodities, Ótica (Receita Foto e Especialista Estoque), Cofre A1 e Trilha ERP.
@@ -10,8 +10,8 @@ import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
-import { iaKyttoCasanova } from "@plataforma/mod-canais";
-import { acervoCasaNova } from "@plataforma/mod-imobiliaria";
+import { iaKyttoGuimaraes } from "@plataforma/mod-canais";
+import { acervoGuimaraes } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   criarServicoAvisos,
@@ -46,8 +46,8 @@ interface DocumentoBaseAprovada {
 const BASE_DOCUMENTOS_APROVADA: DocumentoBaseAprovada[] = [
   {
     id: "doc-manual-vendas-2026",
-    titulo: "Manual Operacional de Vendas e Locação Casa Nova Imóveis",
-    codigoOficial: "MN-CASANOVA-2026/02",
+    titulo: "Manual Operacional de Vendas e Locação Guimarães Imóveis",
+    codigoOficial: "MN-GUIMARAES-2026/02",
     versao: "v3.2 (Novembro/2026)",
     dataAprovacao: "01/11/2026",
     aprovador: "Diretoria de Operações (CRECI J 6949)",
@@ -58,7 +58,7 @@ const BASE_DOCUMENTOS_APROVADA: DocumentoBaseAprovada[] = [
         pagina: 14,
         artigoOuSecao: "Seção 3.2 - Honorários de Corretagem e Exclusividade",
         conteudo:
-          "Os honorários de corretagem devidos à Casa Nova Imóveis & Construtora são fixados em 6% sobre o valor total da venda e 100% do primeiro aluguel na locação, resguardados pelo termo de visita formal nos termos dos Arts. 727 e 728 do Código Civil pelo prazo improrrogável de 180 dias.",
+          "Os honorários de corretagem devidos à Guimarães Imóveis & Construtora são fixados em 6% sobre o valor total da venda e 100% do primeiro aluguel na locação, resguardados pelo termo de visita formal nos termos dos Arts. 727 e 728 do Código Civil pelo prazo improrrogável de 180 dias.",
       },
       {
         pagina: 28,
@@ -152,7 +152,7 @@ const STORE_PEDIDOS_LGPD = new Map<string, PedidoTitularLgpd>([
       protocolo: "LGPD-2026-00418",
       titularNome: "Titular Solicitante de Dados",
       titularCpf: "000.000.001-91",
-      titularEmail: "titular.solicitante@casanovaimoveistga.com.br",
+      titularEmail: "titular.solicitante@guimaraesimoveistga.com.br",
       tipoDireito: "AcessoDados",
       artigoLgpd: "Art. 18, II da Lei 13.709/2018 (Direito de Acesso)",
       justificativa: "Solicitação de espelho de todos os dados cadastrais, propostas e vistorias vinculadas ao CPF.",
@@ -192,7 +192,7 @@ export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
   {
     id: "aud-002",
     timestamp: "17/11/2026 15:30:10",
-    operador: "sistema.ia.casito@guimaraes.kytto.com.br",
+    operador: "sistema.ia.guimaraes@guimaraes.kytto.com.br",
     ipOrigem: "servidor da API (Render, nuvem pública)",
     modulo: "IA_CEREBRO",
     acao: "DESAMBIGUACAO_HOMONIMO_FORENSE",
@@ -203,7 +203,7 @@ export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
 ];
 
 // ============================================================================
-// 3.5. MOTOR DE ALERTAS ATIVOS VIA WHATSAPP (CASITO / WAHA) PARA GESTORES
+// 3.5. MOTOR DE ALERTAS ATIVOS VIA WHATSAPP (GUIMARAES / WAHA) PARA GESTORES
 // ============================================================================
 export type CategoriaAlertaWaha =
   | "CERTIFICADO_A1_VENCIMENTO"
@@ -244,9 +244,9 @@ export interface AlertaCriticoWahaDisparado {
   disparadoEm: string;
 }
 
-const WAHA_URL_ALERTAS_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
+const WAHA_URL_ALERTAS_GCP = process.env.WAHA_URL || "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app";
 const WAHA_CHAVE_ALERTAS_GCP = process.env.WAHA_CHAVE ?? "";
-const WAHA_SESSAO_ALERTAS_GCP = process.env.WAHA_SESSAO || "casanova";
+const WAHA_SESSAO_ALERTAS_GCP = process.env.WAHA_SESSAO || "guimaraes";
 
 const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
   {
@@ -282,7 +282,7 @@ const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
     moduloOrigem: "Compliance, DPO & Governança IA",
     limiarConfigurado: "Disparo imediato (0s) a cada novo protocolo de Acesso, Eliminação, Portabilidade ou Revogação",
     valorLimiarNumerico: 15,
-    gestorDestinatario: "DPO Encarregado & Diretoria (privacidade@casanova.com.br)",
+    gestorDestinatario: "DPO Encarregado & Diretoria (privacidade@guimaraes.com.br)",
     telefoneWhatsApp: "+55 (65) 99902-5800",
     chatIdWaha: "5565999025800@c.us",
     ativo: true,
@@ -306,7 +306,7 @@ const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
 const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
   {
     id: "alerta-waha-101",
-    protocoloWaha: "WAHA-CASITO-2026-9081",
+    protocoloWaha: "WAHA-GUIMARAES-2026-9081",
     categoria: "CERTIFICADO_A1_VENCIMENTO",
     severidade: "preventiva",
     moduloOrigem: "ERP Fiscal — Cofre Certificado A1",
@@ -317,16 +317,16 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     gestorNotificado: "Diretoria de Vendas (CRECI J 6949)",
     telefoneDestino: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
-    sessaoWaha: "casanova",
+    sessaoWaha: "guimaraes",
     mensagemWhatsAppFormatada:
-      "🚨 *[CASITO SENTINELA — COFRE FISCAL A1]*\n\nOlá *Diretoria Casa Nova*, diagnóstico diário do Certificado A1 concluído:\n• *Empresa:* CASA NOVA IMOVEIS E CONSTRUTORA LTDA\n• *CNPJ:* 31.442.890/0001-92\n• *Validade:* 10/01/2027\n• *Status SEFAZ-MT:* ONLINE (145ms)\n• *Ação:* Nenhuma interrupção fiscal detectada.",
+      "🚨 *[GUIMARAES SENTINELA — COFRE FISCAL A1]*\n\nOlá *Diretoria Guimarães*, diagnóstico diário do Certificado A1 concluído:\n• *Empresa:* GUIMARÃES IMOVEIS E CONSTRUTORA LTDA\n• *CNPJ:* 31.442.890/0001-92\n• *Validade:* 10/01/2027\n• *Status SEFAZ-MT:* ONLINE (145ms)\n• *Ação:* Nenhuma interrupção fiscal detectada.",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
     disparadoEm: "18/11/2026 08:30:12",
   },
   {
     id: "alerta-waha-102",
-    protocoloWaha: "WAHA-CASITO-2026-9082",
+    protocoloWaha: "WAHA-GUIMARAES-2026-9082",
     categoria: "OSCILACAO_INCC_SINAPI_COMMODITIES",
     severidade: "alta",
     moduloOrigem: "Construtora — Monitor INCC, CUB-MT & SINAPI",
@@ -338,16 +338,16 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     gestorNotificado: "Diretoria de Operações & Coord. Engenharia",
     telefoneDestino: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
-    sessaoWaha: "casanova",
+    sessaoWaha: "guimaraes",
     mensagemWhatsAppFormatada:
-      "📈 *[CASITO SENTINELA — OSCILAÇÃO SINAPI / INCC / INSUMOS]*\n\nAlerta de custo para *Tangará da Serra/MT*:\n• *Item em Alta:* Concreto Usinado FCK 25 MPa (+1,80% / R$ 440,00 m³)\n• *INCC-DI FGV:* +0,38% mês (+4,92% 12m)\n• *CUB-MT Sinduscon:* R$ 2.684,52/m²\n• *Recomendação IA:* Antecipar pedido de concretagem da etapa estrutural para preservar BDI.",
+      "📈 *[GUIMARAES SENTINELA — OSCILAÇÃO SINAPI / INCC / INSUMOS]*\n\nAlerta de custo para *Tangará da Serra/MT*:\n• *Item em Alta:* Concreto Usinado FCK 25 MPa (+1,80% / R$ 440,00 m³)\n• *INCC-DI FGV:* +0,38% mês (+4,92% 12m)\n• *CUB-MT Sinduscon:* R$ 2.684,52/m²\n• *Recomendação IA:* Antecipar pedido de concretagem da etapa estrutural para preservar BDI.",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     disparadoEm: "18/11/2026 09:15:44",
   },
   {
     id: "alerta-waha-103",
-    protocoloWaha: "WAHA-CASITO-2026-9083",
+    protocoloWaha: "WAHA-GUIMARAES-2026-9083",
     categoria: "PEDIDO_TITULAR_LGPD",
     severidade: "critica",
     moduloOrigem: "Compliance LGPD — Canal do Titular",
@@ -358,9 +358,9 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     gestorNotificado: "DPO Encarregado & Diretoria Geral",
     telefoneDestino: "+55 (65) 99902-5800",
     chatIdWaha: "5565999025800@c.us",
-    sessaoWaha: "casanova",
+    sessaoWaha: "guimaraes",
     mensagemWhatsAppFormatada:
-      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Dias da Silva (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://guimaraes.kytto.com.br/plataforma/ia-governanca-lgpd",
+      "🛡️ *[GUIMARAES SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Dias da Silva (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://guimaraes.kytto.com.br/plataforma/ia-governanca-lgpd",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
     disparadoEm: "18/11/2026 10:02:19",
@@ -384,7 +384,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
   const telefoneDestino = params.telefoneCustom || regra.telefoneWhatsApp;
   const digitos = telefoneDestino.replace(/\D/g, "") || "5565999871239";
   const chatIdWaha = digitos.includes("@") ? digitos : `${digitos}@c.us`;
-  const protocoloWaha = `WAHA-CASITO-2026-${1000 + STORE_HISTORICO_ALERTAS_WAHA.length + 1}`;
+  const protocoloWaha = `WAHA-GUIMARAES-2026-${1000 + STORE_HISTORICO_ALERTAS_WAHA.length + 1}`;
   const agora = new Date().toLocaleString("pt-BR");
   const hashAuditoriaSha256 = `SHA256:${Date.now().toString(16)}${(STORE_HISTORICO_ALERTAS_WAHA.length + 1).toString(16).padStart(8, "0")}`;
 
@@ -398,7 +398,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
           : "⚖️";
 
   const mensagemWhatsAppFormatada = [
-    `${iconeCategoria} *[CASITO SENTINELA EXECUTIVO — ALERTA ${params.severidade.toUpperCase()}]*`,
+    `${iconeCategoria} *[GUIMARAES SENTINELA EXECUTIVO — ALERTA ${params.severidade.toUpperCase()}]*`,
     "",
     `*Módulo:* ${params.moduloOrigem}`,
     `*Evento:* ${params.tituloEvento}`,
@@ -407,7 +407,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
     `*Diagnóstico Técnico:*`,
     params.detalheTecnico,
     "",
-    `*Ação Recomendada pelo Casito IA:*`,
+    `*Ação Recomendada pelo Guimaraes IA:*`,
     `👉 ${params.acaoRecomendada}`,
     "",
     `_Auditoria ICP/LGPD: ${hashAuditoriaSha256}_`,
@@ -464,7 +464,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
   STORE_TRILHA_AUDITORIA.unshift({
     id: `aud-waha-${Date.now()}`,
     timestamp: agora,
-    operador: "sentinela.waha.casito@guimaraes.kytto.com.br",
+    operador: "sentinela.waha.guimaraes@guimaraes.kytto.com.br",
     ipOrigem: "servidor da API (Render, nuvem pública)",
     modulo:
       params.categoria === "CERTIFICADO_A1_VENCIMENTO"
@@ -673,10 +673,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // Rotas deste módulo são da equipe: login obrigatório. Só os vídeos publicados em /storage/videos ficam abertos.
   // A lista é a das rotas registradas abaixo (rotas de outros módulos não são afetadas).
   const ROTAS_EQUIPE = new Set([
-    "/api/atendimento/casito/conversar",
-    "/api/atendimento/casito/perguntas-canonicas",
-    "/api/atendimento/casito/simular-credito-express",
-    "/api/atendimento/casito/validar-documentos-ocr",
+    "/api/atendimento/guimaraes/conversar",
+    "/api/atendimento/guimaraes/perguntas-canonicas",
+    "/api/atendimento/guimaraes/simular-credito-express",
+    "/api/atendimento/guimaraes/validar-documentos-ocr",
     "/api/compliance/lgpd/pedidos",
     "/api/compliance/lgpd/pedidos/:id/deliberar",
     "/api/compliance/lgpd/pedidos/novo",
@@ -827,9 +827,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const pLower = (pergunta || "").toLowerCase();
 
     let citacaoEncontrada = {
-      documentoTitulo: "Manual Operacional de Vendas e Locação Casa Nova Imóveis",
+      documentoTitulo: "Manual Operacional de Vendas e Locação Guimarães Imóveis",
       versao: "v3.2 (Novembro/2026)",
-      codigoOficial: "MN-CASANOVA-2026/02",
+      codigoOficial: "MN-GUIMARAES-2026/02",
       pagina: 28,
       artigoOuSecao: "Seção 5.1 - Da Outorga Conjugal e Homônimos",
       trechoExato:
@@ -886,7 +886,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ok: true,
       pedidos: pedidosNoBanco,
       alertasEquipeLgpd: alertasLgpd,
-      dpoEncarregado: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
+      dpoEncarregado: "DPO Guimarães Imóveis & Construtora (privacidade@guimaraes.com.br)",
       canalOficial: "https://guimaraes.kytto.com.br/plataforma/lgpd-titular",
     });
   });
@@ -1016,7 +1016,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       {
         status: statusValido,
         parecerDpo,
-        deliberadoPor: b.deliberadoPor || "dpo@casanova.com.br",
+        deliberadoPor: b.deliberadoPor || "dpo@guimaraes.com.br",
       },
     );
     if (!pedido) {
@@ -1027,7 +1027,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     STORE_TRILHA_AUDITORIA.unshift({
       id: `aud-lgpd-delib-${Date.now()}`,
       timestamp: new Date().toLocaleString("pt-BR"),
-      operador: b.deliberadoPor || "dpo@casanova.com.br (Encarregado LGPD)",
+      operador: b.deliberadoPor || "dpo@guimaraes.com.br (Encarregado LGPD)",
       ipOrigem: "Mesa Autenticada do DPO",
       modulo: "LGPD",
       acao: `DELIBERACAO_DPO_${statusValido.toUpperCase()}`,
@@ -1157,7 +1157,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     }
     if (!videoPath) {
       videoPath = pastasBusca
-        .map((p) => join(p, "CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"))
+        .map((p) => join(p, "Guimaraes_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"))
         .find((p) => existsSync(p));
     }
     if (!videoPath) {
@@ -1426,7 +1426,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       imovelTitulo: "Mansão Contemporânea Jardim Tarumã",
       etapaFunilCriada: "Novo Lead Qualificado (Entrada Automática)",
       corretorRoleta: "Diretoria de Vendas (CRECI J 6949)",
-      statusCasitoWhats: "Boas-vindas e ficha técnica enviadas em 4s",
+      statusGuimaraesWhats: "Boas-vindas e ficha técnica enviadas em 4s",
       statusWebPushCorretor: "Push VAPID entregue no Galaxy S24 Ultra (Lido)",
       recebidoEm: "17/11/2026 18:42:10",
     },
@@ -1439,7 +1439,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       imovelTitulo: "Casa Alto Padrão Royal Boulevard",
       etapaFunilCriada: "Visita Pré-Agendada no Funil",
       corretorRoleta: "Fernanda Oliveira (CRECI 11420-MT)",
-      statusCasitoWhats: "Qualificação BANT iniciada e simulação Caixa enviada",
+      statusGuimaraesWhats: "Qualificação BANT iniciada e simulação Caixa enviada",
       statusWebPushCorretor: "Push VAPID entregue no iPhone 15 Pro (Lido)",
       recebidoEm: "17/11/2026 19:15:33",
     },
@@ -1448,7 +1448,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   const STORE_PUSH_NOTIFICACOES = [
     {
       id: "push-501",
-      corretorDestino: "Corretor Homologado Casa Nova",
+      corretorDestino: "Corretor Homologado Guimarães",
       dispositivo: "Samsung Galaxy Tab S9 / S24 Ultra (PWA Nativo)",
       titulo: "🔥 Novo Lead ZAP Imóveis no Funil!",
       corpo: "Dr. Henrique Vasconcelos pediu visita na Mansão Tarumã (R$ 1,85M). SLA Roleta: 15 min.",
@@ -1498,7 +1498,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         imovelTitulo: `Imóvel Sincronizado (${b.imovelCodigo || "CN-TGA-101"})`,
         etapaFunilCriada: "Novo Lead no Funil CRM (Ingestão Automática 0s)",
         corretorRoleta: "Diretoria de Vendas (CRECI J 6949)",
-        statusCasitoWhats: "Saudação personalizada + link do tour virtual 3D enviados via WhatsApp",
+        statusGuimaraesWhats: "Saudação personalizada + link do tour virtual 3D enviados via WhatsApp",
         statusWebPushCorretor: "Alerta Web Push VAPID disparado com som no app do corretor",
         recebidoEm: new Date().toLocaleString("pt-BR"),
       };
@@ -1506,7 +1506,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       const novoPush = {
         id: `push-${Date.now()}`,
         corretorDestino: novoLead.corretorRoleta,
-        dispositivo: "App PWA Corretor Casa Nova (Android/iOS)",
+        dispositivo: "App PWA Corretor Guimarães (Android/iOS)",
         titulo: `🚀 Lead ${novoLead.portalOrigem} entrou no Funil!`,
         corpo: `${novoLead.clienteNome} (${novoLead.clienteTelefone}) interessado em ${novoLead.imovelCodigo}.`,
         urgencia: "alta",
@@ -1535,9 +1535,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     };
     const push = {
       id: `push-${Date.now()}`,
-      corretorDestino: b.corretorDestino || "Corretor Homologado Casa Nova",
+      corretorDestino: b.corretorDestino || "Corretor Homologado Guimarães",
       dispositivo: "Todos os Dispositivos Inscritos do Corretor (VAPID Web Push)",
-      titulo: b.titulo || "🔔 Notificação Instantânea Casa Nova",
+      titulo: b.titulo || "🔔 Notificação Instantânea Guimarães",
       corpo: b.corpo || "Uma nova proposta comercial aguarda sua assinatura na Mesa de Crédito.",
       urgencia: b.urgencia || "alta",
       statusEntrega: "ENTREGUE_RFC8030",
@@ -1596,7 +1596,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       inquilino: "Carlos Eduardo Medeiros",
       proprietario: "Agropecuária Serra Azul Ltda",
       valorAluguelPago: 4500.0,
-      taxaAdministracaoCasaNova: 450.0,
+      taxaAdministracaoGuimaraes: 450.0,
       repasseLiquidoProprietario: 4050.0,
       nsuAutenticacao: "E01181521202611171940",
       status: "BAIXADO_E_REPASSADO_PIX",
@@ -1607,9 +1607,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       banco: "Banco do Brasil (Ag. 1316-1)",
       contratoLocacao: "LOC-2026-114 (Sala Comercial Centro)",
       inquilino: "Clínica Odontológica Sorriso MT",
-      proprietario: "Corretor Homologado Casa Nova",
+      proprietario: "Corretor Homologado Guimarães",
       valorAluguelPago: 6800.0,
-      taxaAdministracaoCasaNova: 680.0,
+      taxaAdministracaoGuimaraes: 680.0,
       repasseLiquidoProprietario: 6120.0,
       nsuAutenticacao: "BB240CNAB99812044",
       status: "BAIXADO_E_REPASSADO_PIX",
@@ -1655,7 +1655,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         inquilino: b.inquilino || " Roberto Almeida Prado",
         proprietario: "Investimentos Tangará Participações",
         valorAluguelPago: valor,
-        taxaAdministracaoCasaNova: taxa,
+        taxaAdministracaoGuimaraes: taxa,
         repasseLiquidoProprietario: repasse,
         nsuAutenticacao: `PIX${Date.now()}`,
         status: "BAIXADO_E_REPASSADO_PIX",
@@ -1742,7 +1742,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     {
       name: "consultar_leads_portais_funil",
       description:
-        "Audita a conversão de leads por origem (ZAP, Viva Real, OLX, WhatsApp Casito) e tempo médio de resposta na Roleta.",
+        "Audita a conversão de leads por origem (ZAP, Viva Real, OLX, WhatsApp Guimaraes) e tempo médio de resposta na Roleta.",
       escopoPermissao: "mcp:crm:read",
       latenciaMediaMs: 31,
     },
@@ -1767,7 +1767,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send({
       ok: true,
       servidorMcp: {
-        nome: "casa-nova-mcp-server",
+        nome: "guimaraes-mcp-server",
         versaoProtocolo: "2025-06-18 (JSON-RPC 2.0 / SSE & Streamable HTTP)",
         endpointPublicoAutenticado: "https://guimaraes.kytto.com.br/api/gestao/mcp-dados-ia/perguntar",
         autenticacao: "Bearer Token + Escopo Granular RLS Multi-Tenant",
@@ -1791,7 +1791,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         sqlAuditadoReadOnly:
           "SELECT bairro, COUNT(*) AS contratos_ativos, SUM(valor_aluguel) AS receita_mensal, ROUND(AVG(dias_atraso), 1) AS media_atraso FROM locacao_contratos WHERE cidade = 'Tangará da Serra' GROUP BY bairro ORDER BY receita_mensal DESC;",
         respostaExecutiva:
-          "A carteira ativa de locação soma 318 contratos em Tangará da Serra, com receita recorrente mensal de R$ 1.142.800,00. A inadimplência líquida caiu de 4,8% para 1,2% após a ativação da Régua Automática D-5 a D+30 via WhatsApp Casito e conciliação Sicredi/BB.",
+          "A carteira ativa de locação soma 318 contratos em Tangará da Serra, com receita recorrente mensal de R$ 1.142.800,00. A inadimplência líquida caiu de 4,8% para 1,2% após a ativação da Régua Automática D-5 a D+30 via WhatsApp Guimaraes e conciliação Sicredi/BB.",
         kpis: [
           { rotulo: "Contratos Ativos", valor: "318 contratos", variacao: "+14% no trimestre" },
           { rotulo: "Inadimplência Líquida D+30", valor: "1,2%", variacao: "-3,6 p.p. (Recuperação IA)" },
@@ -1855,10 +1855,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       sqlAuditadoReadOnly:
         "SELECT bairro, COUNT(*) AS vendas_fechadas, SUM(valor_venda) AS vgv_total, ROUND(AVG(dias_ate_fechamento), 0) AS giro_medio_dias FROM imobiliaria_vendas WHERE ano = 2026 GROUP BY bairro ORDER BY vgv_total DESC;",
       respostaExecutiva:
-        "No acumulado do trimestre em Tangará da Serra, a Casa Nova Imóveis contabiliza R$ 42,8 milhões em VGV contratado (49 imóveis vendidos), liderado pelos bairros Jardim Tarumã e Royal Boulevard. O tempo médio de fechamento caiu para 26 dias com a qualificação prévia de crédito Caixa pelo Casito.",
+        "No acumulado do trimestre em Tangará da Serra, a Guimarães Imóveis contabiliza R$ 42,8 milhões em VGV contratado (49 imóveis vendidos), liderado pelos bairros Jardim Tarumã e Royal Boulevard. O tempo médio de fechamento caiu para 26 dias com a qualificação prévia de crédito Caixa pelo Guimaraes.",
       kpis: [
         { rotulo: "VGV Fechado no Trimestre", valor: "R$ 42.850.000,00", variacao: "+28,4% vs trimestre anterior" },
-        { rotulo: "Tempo Médio de Giro", valor: "26 dias", variacao: "-14 dias com Esteira Casito Caixa" },
+        { rotulo: "Tempo Médio de Giro", valor: "26 dias", variacao: "-14 dias com Esteira Guimaraes Caixa" },
         { rotulo: "Taxa de Conversão de Visitas", valor: "31,5%", variacao: "+9,2 p.p. com Roteiro Otimizado" },
       ],
       linhasDados: [
@@ -1891,7 +1891,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   // -------------------------------------------------------------------------
-  // 19. ERP RESOLVE CASA NOVA: QUADRO DO DIA, TORRE DE DESPACHO & LOJA ONLINE
+  // 19. ERP RESOLVE GUIMARÃES: QUADRO DO DIA, TORRE DE DESPACHO & LOJA ONLINE
   // -------------------------------------------------------------------------
   type ColunaDespachoResolve = "triagem" | "alocada_rota" | "em_execucao" | "vistoria" | "concluido";
 
@@ -2216,7 +2216,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send({
       ok: true,
       atualizadoEm: new Date().toISOString(),
-      centralOperacional: "Torre de Despacho & Telemetria Resolve Casa Nova · Tangará da Serra/MT",
+      centralOperacional: "Torre de Despacho & Telemetria Resolve Guimarães · Tangará da Serra/MT",
       servidorMensageria: "Servidor Kytto WhatsApp Oficial (Sessão Ativa)",
       resumoDia: calcularResumoQuadroDia(),
       viaturas: STORE_VIATURAS_RESOLVE,
@@ -2246,7 +2246,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       id: `os-${numeroSequencial}`,
       numero: `OS-2026-${numeroSequencial}`,
       protocolo: `RES-2026-${numeroSequencial}`,
-      cliente: String(b.cliente || "Cliente Casa Nova"),
+      cliente: String(b.cliente || "Cliente Guimarães"),
       telefone: String(b.telefone || "(65) 99999-0000"),
       tipoImovel: (b.tipoImovel as OrdemDespachoOperacional["tipoImovel"]) || "Casa",
       categoria: String(b.categoria || "Manutenção & Reforma"),
@@ -2359,7 +2359,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         canal: "Servidor Kytto WhatsApp Oficial",
         destinatarioCliente: os.telefone,
         destinatarioTecnico: viatura.telefoneTecnico,
-        mensagemCliente: `Olá, ${os.cliente}! A Casa Nova Resolve informa: sua Ordem de Serviço ${os.numero} foi despachada para a ${viatura.codigo} (Placa ${viatura.placa}) com o especialista ${os.tecnico}. Previsão de chegada: ${os.previsao}.`,
+        mensagemCliente: `Olá, ${os.cliente}! A Guimarães Resolve informa: sua Ordem de Serviço ${os.numero} foi despachada para a ${viatura.codigo} (Placa ${viatura.placa}) com o especialista ${os.tecnico}. Previsão de chegada: ${os.previsao}.`,
         statusEnvio: "ENTREGUE_CONFIRMADO",
       },
       resumoDia: calcularResumoQuadroDia(),
@@ -2688,149 +2688,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   // 19.4 GET /api/erp/financeiro/razao-conciliacao-3bases (Conciliação 3 Bases Multi-Empresa + MDR + Tesouraria)
-  const EMPRESAS_RAZAO_CASA_NOVA = [
-    {
-      empresaId: "emp-casanova-imob-01",
-      nome: "Casa Nova Imóveis Ltda (Matriz CRECI J-6949)",
-      cnpj: "24.819.302/0001-54",
-      baseOperacionalLegado: { lancamentos: 418, receberAberto: 284500.0, pagarAberto: 96200.0 },
-      baseRecebiveisA2: { contratosAtivos: 142, abertoTotal: 284500.0 },
-      razaoUnicoCpc26: { lancamentosPartidaDobrada: 418, receber: 284500.0, pagar: 96200.0, saldoCaixa: 612840.5 },
-      divergenciaReais: 0,
-      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
-      ultimaLiberacao: "2026-11-18T11:30:00Z",
-    },
-    {
-      empresaId: "emp-casanova-const-02",
-      nome: "Casa Nova Construtora & Incorporadora SPE Ltda",
-      cnpj: "31.504.889/0001-19",
-      baseOperacionalLegado: { lancamentos: 312, receberAberto: 890000.0, pagarAberto: 342100.0 },
-      baseRecebiveisA2: { contratosAtivos: 38, abertoTotal: 890000.0 },
-      razaoUnicoCpc26: { lancamentosPartidaDobrada: 312, receber: 890000.0, pagar: 342100.0, saldoCaixa: 1145920.0 },
-      divergenciaReais: 0,
-      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
-      ultimaLiberacao: "2026-11-18T11:45:00Z",
-    },
-    {
-      empresaId: "emp-resolve-serv-03",
-      nome: "Loja Resolve Serviços, Reformas & Materiais Ltda",
-      cnpj: "42.118.774/0001-82",
-      baseOperacionalLegado: { lancamentos: 524, receberAberto: 118400.0, pagarAberto: 54900.0 },
-      baseRecebiveisA2: { contratosAtivos: 89, abertoTotal: 118400.0 },
-      razaoUnicoCpc26: { lancamentosPartidaDobrada: 521, receber: 115200.0, pagar: 54900.0, saldoCaixa: 194300.0 },
-      divergenciaReais: 3200.0,
-      statusHomologacao: "PENDENTE_LIBERACAO_LOTE",
-      ultimaLiberacao: "2026-11-17T18:20:00Z",
-    },
-    {
-      empresaId: "emp-otica-casanova-04",
-      nome: "Ótica Casa Nova Prime & Laboratório Digital Ltda",
-      cnpj: "48.902.115/0001-37",
-      baseOperacionalLegado: { lancamentos: 276, receberAberto: 74800.0, pagarAberto: 29400.0 },
-      baseRecebiveisA2: { contratosAtivos: 64, abertoTotal: 74800.0 },
-      razaoUnicoCpc26: { lancamentosPartidaDobrada: 276, receber: 74800.0, pagar: 29400.0, saldoCaixa: 158640.0 },
-      divergenciaReais: 0,
-      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
-      ultimaLiberacao: "2026-11-18T10:15:00Z",
-    },
-  ];
-
-  const LOTES_MDR_CASA_NOVA = [
-    {
-      id: "mdr-01",
-      adquirente: "Sicredi Adquirência & Pix",
-      modalidade: "Pix Dinâmico QR Code Webhook",
-      nsuLote: "NSU-994812",
-      valorBruto: 84500.0,
-      taxaContratadaPct: 0.45,
-      taxaCobradaPct: 0.45,
-      valorTaxaReais: 380.25,
-      valorLiquidoCreditado: 84119.75,
-      prazoLiquidacao: "D+0 Instantâneo",
-      notaFiscalVinculada: "NFS-e Lote #4812 / NFC-e #11042",
-      statusConciliacao: "CONCILIADO_100%",
-      glosaRecuperarReais: 0,
-    },
-    {
-      id: "mdr-02",
-      adquirente: "Stone Pagamentos S.A.",
-      modalidade: "Crédito Parcelado 2x a 6x (Ótica & Loja Resolve)",
-      nsuLote: "NSU-881209",
-      valorBruto: 46200.0,
-      taxaContratadaPct: 3.19,
-      taxaCobradaPct: 3.49,
-      valorTaxaReais: 1612.38,
-      valorLiquidoCreditado: 44587.62,
-      prazoLiquidacao: "D+30 Agenda Recebíveis",
-      notaFiscalVinculada: "NFC-e Série 1 #11043..11089",
-      statusConciliacao: "DIVERGENCIA_TAXA_MDR",
-      glosaRecuperarReais: 138.6,
-    },
-    {
-      id: "mdr-03",
-      adquirente: "Cielo / Bradesco Cartões",
-      modalidade: "Débito Visa/Mastercard D+1",
-      nsuLote: "NSU-774501",
-      valorBruto: 29800.0,
-      taxaContratadaPct: 1.15,
-      taxaCobradaPct: 1.15,
-      valorTaxaReais: 342.7,
-      valorLiquidoCreditado: 29457.3,
-      prazoLiquidacao: "D+1 Útil",
-      notaFiscalVinculada: "NFC-e Série 1 #11090..11134",
-      statusConciliacao: "CONCILIADO_100%",
-      glosaRecuperarReais: 0,
-    },
-    {
-      id: "mdr-04",
-      adquirente: "InfinitePay Cloud Walk",
-      modalidade: "Crédito à Vista D+1 Antecipado",
-      nsuLote: "NSU-665910",
-      valorBruto: 38400.0,
-      taxaContratadaPct: 2.39,
-      taxaCobradaPct: 2.39,
-      valorTaxaReais: 917.76,
-      valorLiquidoCreditado: 37482.24,
-      prazoLiquidacao: "D+1 Antecipação Automática",
-      notaFiscalVinculada: "NFS-e #4819..4841",
-      statusConciliacao: "CONCILIADO_100%",
-      glosaRecuperarReais: 0,
-    },
-  ];
-
-  const MALOTES_TESOURARIA_CASA_NOVA = [
-    {
-      id: "mal-01",
-      numeroMalote: "MAL-84920",
-      numeroLacre: "LAC-994102",
-      transportadora: "BRINKS SEGURANÇA E TRANSPORTE DE VALORES",
-      unidadeOrigem: "Loja Resolve & Ótica Casa Nova — Centro",
-      bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",
-      valorCedulas: 18450.0,
-      valorMoedas: 320.0,
-      valorTotal: 18770.0,
-      responsavelConferencia: "Diretoria Financeira Casa Nova",
-      statusCustodia: "CREDITADO_EM_CONTA",
-      criadoEm: "2026-11-18T10:40:00Z",
-    },
-    {
-      id: "mal-02",
-      numeroMalote: "MAL-84955",
-      numeroLacre: "LAC-994289",
-      transportadora: "PROSEGUR BRASIL S/A",
-      unidadeOrigem: "Imobiliária & Construtora Matriz — Av. Brasil",
-      bancoDestino: "104 — Caixa Econômica Federal (Ag. 1315 / CC 003.9912-0)",
-      valorCedulas: 24500.0,
-      valorMoedas: 0,
-      valorTotal: 24500.0,
-      responsavelConferencia: "Mariana Supervisora Tesouraria",
-      statusCustodia: "EM_TRANSITO_CUSTODIA",
-      criadoEm: "2026-11-18T14:15:00Z",
-    },
-  ];
-
-  // A Guimarães é uma empresa 100% separada: o Razão Único dela nunca devolve empresas, lotes ou malotes do
-  // grupo Casa Nova/Resolve/Ótica. O site vem da query (?site=guimaraes) ou do cabeçalho x-site.
   const EMPRESAS_RAZAO_GUIMARAES = [
     {
       empresaId: "emp-guimaraes-const-01",
@@ -2867,42 +2724,24 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     },
   ];
 
-  const LOTES_MDR_GUIMARAES = LOTES_MDR_CASA_NOVA.map((lote) =>
-    lote.id === "mdr-02" ? { ...lote, modalidade: "Crédito Parcelado 2x a 6x (Imóveis & Lançamentos)" } : lote,
-  );
-
-  const MALOTES_TESOURARIA_GUIMARAES = MALOTES_TESOURARIA_CASA_NOVA.map((malote, i) =>
-    i === 0
-      ? {
-          ...malote,
-          unidadeOrigem: "Sede Guimarães — Av. Historiador Rubens de Mendonça",
-          responsavelConferencia: "Diretoria Financeira Guimarães",
-        }
-      : { ...malote, responsavelConferencia: "Diretoria Financeira Guimarães" },
-  );
-
   const siteDaRequisicao = (req: { query?: unknown; headers?: Record<string, unknown> }) => {
     const daQuery = (req.query as { site?: string } | undefined)?.site;
     const doHeader = req.headers?.["x-site"];
     return String(daQuery ?? doHeader ?? "").toLowerCase();
   };
 
-  const basesDoRazao = (site: string) =>
-    site === "guimaraes"
-      ? {
-          empresas: EMPRESAS_RAZAO_GUIMARAES,
-          lotes: LOTES_MDR_GUIMARAES,
-          malotes: MALOTES_TESOURARIA_GUIMARAES,
-          grupo: "Guimarães Construtora & Engenharia",
-          empresasTexto: `${EMPRESAS_RAZAO_GUIMARAES.length} empresas`,
-        }
-      : {
-          empresas: EMPRESAS_RAZAO_CASA_NOVA,
-          lotes: LOTES_MDR_CASA_NOVA,
-          malotes: MALOTES_TESOURARIA_CASA_NOVA,
-          grupo: "Grupo Casa Nova",
-          empresasTexto: "4 empresas",
-        };
+  // Lotes de MDR e malotes de tesouraria entram pelo cadastro do ERP financeiro (tabelas próprias);
+  // nada de dados fictícios embutidos.
+  const LOTES_MDR_GUIMARAES: any[] = [];
+  const MALOTES_TESOURARIA_GUIMARAES: any[] = [];
+
+  const basesDoRazao = (_site: string) => ({
+    empresas: EMPRESAS_RAZAO_GUIMARAES,
+    lotes: LOTES_MDR_GUIMARAES,
+    malotes: MALOTES_TESOURARIA_GUIMARAES,
+    grupo: "Guimarães Construtora & Engenharia",
+    empresasTexto: `${EMPRESAS_RAZAO_GUIMARAES.length} empresas`,
+  });
 
   app.get("/api/erp/financeiro/razao-conciliacao-3bases", async (req, reply) => {
     const {
@@ -2963,7 +2802,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         valorCedulas: ced,
         valorMoedas: moe,
         valorTotal: Number((ced + moe).toFixed(2)),
-        responsavelConferencia: "Diretoria Financeira Casa Nova",
+        responsavelConferencia: "Diretoria Financeira Guimarães",
         statusCustodia: "LACRADO_AGUARDANDO_COLETA",
         criadoEm: new Date().toISOString(),
       };
@@ -3054,7 +2893,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     {
       name: "erp_financeiro_razao_3bases",
       description:
-        "Consulta a conciliação das 3 bases financeiras (Financeiro Operacional x Recebíveis A2 x Razão Único Contábil CPC 26) de todas as empresas do Grupo Casa Nova.",
+        "Consulta a conciliação das 3 bases financeiras (Financeiro Operacional x Recebíveis A2 x Razão Único Contábil CPC 26) de todas as empresas do Grupo Guimarães.",
       readOnlyHint: true,
       inputSchema: { type: "object", properties: {} },
     },
@@ -3087,7 +2926,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     {
       name: "erp_concreto_usina_traco_nbr",
       description:
-        "Calcula a dosagem normativa ABNT NBR 7212/8953 de concreto usinado (Fck 20 a 40 MPa) para obras da Construtora Casa Nova com insumos e betoneiras.",
+        "Calcula a dosagem normativa ABNT NBR 7212/8953 de concreto usinado (Fck 20 a 40 MPa) para obras da Construtora Guimarães com insumos e betoneiras.",
       readOnlyHint: true,
       inputSchema: {
         type: "object",
@@ -3103,14 +2942,14 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send({
       openapi: "3.1.0",
       info: {
-        title: "Casa Nova & Kytto ERP Multi-Tenant API & MCP Server (Agro-Open Enterprise)",
+        title: "Guimarães & Kytto ERP Multi-Tenant API & MCP Server (Agro-Open Enterprise)",
         version: "3.4.0",
         description:
           "Especificação OpenAPI 3.1 e Servidor MCP JSON-RPC 2.0 unificado para Imobiliária, Construtora, Loja Resolve, Ótica, Fiscal SEFAZ-MT (NCM/CEST/SPED/Reinf/DIMP/LC 214) e Financeiro Razão Único CPC 26.",
       },
       protocolVersion: "2025-03-26",
       serverInfo: {
-        name: "casanova-kytto-erp-mcp-server",
+        name: "guimaraes-kytto-erp-mcp-server",
         version: "3.4.0",
         timezone: "America/Cuiaba",
       },
@@ -3165,7 +3004,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         id: rpcId,
         result: {
           protocolVersion: "2025-03-26",
-          serverInfo: { name: "casanova-kytto-erp-mcp-server", version: "3.4.0" },
+          serverInfo: { name: "guimaraes-kytto-erp-mcp-server", version: "3.4.0" },
           capabilities: { tools: { listChanged: false } },
         },
       });
@@ -3407,7 +3246,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   // ==========================================================================
-  // 21. CASITO IA: BASE CANÔNICA DE DÚVIDAS & SIMULADOR DE CRÉDITO CAIXA EXPRESS
+  // 21. GUIMARAES IA: BASE CANÔNICA DE DÚVIDAS & SIMULADOR DE CRÉDITO CAIXA EXPRESS
   // ==========================================================================
   const PERGUNTAS_CANONICAS_TANGARA = [
     {
@@ -3429,7 +3268,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       categoria: "bairros",
       pergunta: "Quais os bairros com maior valorização e liquidez em Tangará da Serra?",
       resposta:
-        "Jardim Tarumã, Buritis, Jardim Europa e Parque Tangará apresentam os maiores yields de locação (0,58% a 0,65% a.m.) e rápida velocidade de revenda na Casa Nova Imóveis.",
+        "Jardim Tarumã, Buritis, Jardim Europa e Parque Tangará apresentam os maiores yields de locação (0,58% a 0,65% a.m.) e rápida velocidade de revenda na Guimarães Imóveis.",
     },
     {
       id: "faq-04",
@@ -3454,7 +3293,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     },
   ];
 
-  app.post("/api/atendimento/casito/conversar", async (req, reply) => {
+  app.post("/api/atendimento/guimaraes/conversar", async (req, reply) => {
     const b = (req.body || {}) as {
       mensagem?: string;
       telefoneCliente?: string;
@@ -3472,7 +3311,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       mimeType: b.mimeType,
     };
     try {
-      const res = await iaKyttoCasanova.processarMensagem(entrada);
+      const res = await iaKyttoGuimaraes.processarMensagem(entrada);
       return reply.send({
         ok: true,
         resposta: res.respostaTexto,
@@ -3483,12 +3322,12 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     } catch (err) {
       return reply.code(500).send({
         ok: false,
-        erro: err instanceof Error ? err.message : "Erro ao processar mensagem no Casito IA",
+        erro: err instanceof Error ? err.message : "Erro ao processar mensagem no Guimaraes IA",
       });
     }
   });
 
-  app.get("/api/atendimento/casito/perguntas-canonicas", async (req, reply) => {
+  app.get("/api/atendimento/guimaraes/perguntas-canonicas", async (req, reply) => {
     const query = req.query as { q?: string; categoria?: string };
     let itens = PERGUNTAS_CANONICAS_TANGARA;
     if (query.categoria && query.categoria !== "todas") {
@@ -3506,7 +3345,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  app.post("/api/atendimento/casito/simular-credito-express", async (req, reply) => {
+  app.post("/api/atendimento/guimaraes/simular-credito-express", async (req, reply) => {
     const body =
       (req.body as {
         nomeCliente?: string;
@@ -3557,7 +3396,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ok: true,
       protocoloCarta,
       cliente: {
-        nome: body.nomeCliente || "Cliente Simulação Casito",
+        nome: body.nomeCliente || "Cliente Simulação Guimaraes",
         cpf: body.cpf || null,
         rendaBrutaFamiliar: renda,
         margemComprometimento30Pct: parcelaMaximaPermitida,
@@ -3590,7 +3429,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  app.post("/api/atendimento/casito/validar-documentos-ocr", async (req, reply) => {
+  app.post("/api/atendimento/guimaraes/validar-documentos-ocr", async (req, reply) => {
     const body =
       (req.body as {
         nomeCliente?: string;
@@ -3646,7 +3485,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         statusValidacao: titularMatch ? "APROVADO_TITULARIDADE_OK" : "DIVERGENCIA_TITULARIDADE_DETECTADA",
         divergenciaTitularidade: !titularMatch,
         alertaForense: !titularMatch
-          ? `Alerta Casito: Documento em nome de '${d.titularDetectado}' enviado em cadastro de '${body.nomeCliente}'. Se for cônjuge, requer vinculação com Outorga Art. 1.647 CC.`
+          ? `Alerta Guimaraes: Documento em nome de '${d.titularDetectado}' enviado em cadastro de '${body.nomeCliente}'. Se for cônjuge, requer vinculação com Outorga Art. 1.647 CC.`
           : null,
       };
     });
@@ -3678,7 +3517,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const dias = Number.parseInt(q.dias ?? "30", 10) || 30;
     const agora = new Date().toISOString();
     // Números do acervo calculados da coleta do site (não fixos no código).
-    const acervo = acervoCasaNova();
+    const acervo = acervoGuimaraes();
     const vendas = acervo.map((i) => i.precoVenda).filter((v): v is number => !!v);
     const alugueis = acervo.map((i) => i.precoAluguel).filter((v): v is number => !!v);
     const media = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : 0);
@@ -3687,7 +3526,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ok: true,
       atualizadoEm: agora,
       diasAnalise: dias,
-      acervoCasaNova: {
+      acervoGuimaraes: {
         totalImoveis: acervo.length,
         valorTotalAnunciado: vendas.reduce((a, b) => a + b, 0),
         totalBairrosAtendidos: new Set(acervo.map((i) => i.bairro)).size,
@@ -3704,7 +3543,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         cidade: "Tangará da Serra - MT",
         totalImoveisMonitorados: 2275,
         imobiliariasMapeadas: 28,
-        marketShareCasaNovaPct: 15.6,
+        marketShareGuimaraesPct: 15.6,
         conformidadeRobotsTxt: "100% RFC 9309 (§2.3.1.3)",
         distribuicaoTipologiasCidade: {
           casas: 1435,
@@ -3721,7 +3560,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 412,
             medianaM2Venda: 5400,
             medianaM2Locacao: 28,
-            casaNovaEstoque: 64,
+            guimaraesEstoque: 64,
             oportunidade: "Alta demanda comercial, consultórios e apartamentos verticais",
             variacaoAnualPct: 8.4,
           },
@@ -3730,7 +3569,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 320,
             medianaM2Venda: 4650,
             medianaM2Locacao: 24,
-            casaNovaEstoque: 48,
+            guimaraesEstoque: 48,
             oportunidade: "Região residencial nobre, alta procura por casas com piscina",
             variacaoAnualPct: 7.2,
           },
@@ -3739,7 +3578,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 215,
             medianaM2Venda: 5800,
             medianaM2Locacao: 31,
-            casaNovaEstoque: 32,
+            guimaraesEstoque: 32,
             oportunidade: "Alto padrão e condomínios fechados, maior valorização do m²",
             variacaoAnualPct: 11.5,
           },
@@ -3748,7 +3587,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 260,
             medianaM2Venda: 3450,
             medianaM2Locacao: 19,
-            casaNovaEstoque: 41,
+            guimaraesEstoque: 41,
             oportunidade: "Perfil familiar consolidado, forte demanda por crédito Caixa",
             variacaoAnualPct: 5.8,
           },
@@ -3757,7 +3596,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 198,
             medianaM2Venda: 2950,
             medianaM2Locacao: 16,
-            casaNovaEstoque: 29,
+            guimaraesEstoque: 29,
             oportunidade: "Enquadramento Faixa 2 e 3 do Minha Casa Minha Vida",
             variacaoAnualPct: 6.1,
           },
@@ -3766,7 +3605,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 175,
             medianaM2Venda: 4300,
             medianaM2Locacao: 22,
-            casaNovaEstoque: 27,
+            guimaraesEstoque: 27,
             oportunidade: "Ponto comercial e residencial de crescimento contínuo",
             variacaoAnualPct: 6.9,
           },
@@ -3775,7 +3614,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 145,
             medianaM2Venda: 5100,
             medianaM2Locacao: 27,
-            casaNovaEstoque: 22,
+            guimaraesEstoque: 22,
             oportunidade: "Bairro tradicional com terrenos amplos e sobrados",
             variacaoAnualPct: 7.8,
           },
@@ -3784,7 +3623,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             totalImoveisMercado: 130,
             medianaM2Venda: 3100,
             medianaM2Locacao: 17,
-            casaNovaEstoque: 18,
+            guimaraesEstoque: 18,
             oportunidade: "Próximo a polos industriais e de serviços",
             variacaoAnualPct: 5.2,
           },
@@ -4105,7 +3944,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             reducaoPct: 7.9,
             diasNoMercado: 114,
             analiseIa:
-              "Proprietário com pressa na venda após 114 dias sem proposta. Excelente brecha para captação exclusiva com o Casito IA.",
+              "Proprietário com pressa na venda após 114 dias sem proposta. Excelente brecha para captação exclusiva com o Guimaraes IA.",
           },
           {
             id: "qd-02",
@@ -4117,7 +3956,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             reducaoValor: 160000,
             reducaoPct: 9.7,
             diasNoMercado: 142,
-            analiseIa: "Queda de R$ 160k viabiliza permuta de lote ou veículo na Casa Nova.",
+            analiseIa: "Queda de R$ 160k viabiliza permuta de lote ou veículo na Guimarães.",
           },
           {
             id: "qd-03",
@@ -4141,7 +3980,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             precoPedido: 950000,
             diasPublicado: 215,
             motivoEncalheIa: "Anúncio concorrente possui apenas 4 fotos escuras e sem tour virtual.",
-            estrategiaCasaNova: "Captação exclusiva com pacote Fotógrafo IA HDR e simulação Caixa Express.",
+            estrategiaGuimaraes: "Captação exclusiva com pacote Fotógrafo IA HDR e simulação Caixa Express.",
           },
           {
             id: "enc-02",
@@ -4151,7 +3990,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             precoPedido: 1800000,
             diasPublicado: 280,
             motivoEncalheIa: "Preço 18% acima da mediana e sem descrição de piso de alta tonelagem.",
-            estrategiaCasaNova: "Reposicionamento de valor com Laudo Pericial Sentinela.",
+            estrategiaGuimaraes: "Reposicionamento de valor com Laudo Pericial Sentinela.",
           },
           {
             id: "enc-03",
@@ -4161,43 +4000,43 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             precoPedido: 520000,
             diasPublicado: 195,
             motivoEncalheIa: "Falta de divulgação nos grandes portais nacionais (anúncio local isolado).",
-            estrategiaCasaNova: "Sincronização imediata no feed ZAP/VivaReal/OLX e base de compradores.",
+            estrategiaGuimaraes: "Sincronização imediata no feed ZAP/VivaReal/OLX e base de compradores.",
           },
         ],
         matrizVantagemCompetitiva: [
           {
             dimensao: "Velocidade de Resposta ao Lead",
-            casaNova: "38s (Casito IA 24/7)",
+            guimaraes: "38s (Guimaraes IA 24/7)",
             concorrenciaMedia: "4h15m (manual)",
             vantagemMultiplicador: "390x mais rápido",
           },
           {
             dimensao: "Aprovação de Crédito Habitacional",
-            casaNova: "Esteira direta Corban Caixa",
+            guimaraes: "Esteira direta Corban Caixa",
             concorrenciaMedia: "Agência física (8 a 15 dias)",
             vantagemMultiplicador: "Pré-aprovação em 3 min",
           },
           {
             dimensao: "Qualidade Visual & Mídia 3D",
-            casaNova: "Fotógrafo IA HDR e Vídeo SketchUp",
+            guimaraes: "Fotógrafo IA HDR e Vídeo SketchUp",
             concorrenciaMedia: "Fotos escuras de celular",
             vantagemMultiplicador: "4.2x mais visualizações",
           },
           {
             dimensao: "Segurança Forense & Notarial",
-            casaNova: "Art. 1.647 CC e Prov. CNJ 88/2019",
+            guimaraes: "Art. 1.647 CC e Prov. CNJ 88/2019",
             concorrenciaMedia: "Contratos de gaveta simples",
             vantagemMultiplicador: "Blindagem jurídica 100%",
           },
           {
             dimensao: "Distribuição Multicanal",
-            casaNova: "Feed VRSync diário em 5 portais",
+            guimaraes: "Feed VRSync diário em 5 portais",
             concorrenciaMedia: "Postagem manual em 1 ou 2 sites",
             vantagemMultiplicador: "342 anúncios sincronizados",
           },
           {
             dimensao: "Vistoria Digital e Garantia",
-            casaNova: "App mobile com Laudo A4 e fotos GPS",
+            guimaraes: "App mobile com Laudo A4 e fotos GPS",
             concorrenciaMedia: "Papel de prancheta",
             vantagemMultiplicador: "Zero contestação judicial",
           },
@@ -4212,7 +4051,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         eventosAoVivo: [
           {
             id: "ev-01",
-            tipo: "CASITO_WHATSAPP",
+            tipo: "GUIMARAES_WHATSAPP",
             descricao: "Simulação de crédito Caixa de R$ 280k concluída para cliente no WhatsApp",
             horario: "Há 2 minutos",
             prioridade: "ALTA",
@@ -4329,10 +4168,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
           acao: "Intensificar captações na Estrada da Linha 11 e São José",
         },
       ],
-      funilCasitoSite: {
+      funilGuimaraesSite: {
         visitasUnicas30d: 14850,
         anunciosVisualizados: 48920,
-        interacoesCasitoWhatsApp: 1840,
+        interacoesGuimaraesWhatsApp: 1840,
         simulacoesCreditoCaixaIniciadas: 612,
         cartasCreditoPreAprovadas: 184,
         visitasAgendadasCorretor: 96,
@@ -4346,7 +4185,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send({
       ok: true,
       mensagem: "Feed XML VRSync regenerado com sucesso e notificação push enviada aos portais.",
-      feedUrl: "https://guimaraes.kytto.com.br/imobiliaria/casanova/vrsync.xml",
+      feedUrl: "https://guimaraes.kytto.com.br/imobiliaria/guimaraes/vrsync.xml",
       geradoEm: new Date().toISOString(),
       totalAnunciosHomologados: 342,
       portaisNotificados: ["ZAP Imóveis", "VivaReal", "OLX Brasil", "Imovelweb", "Chave Mão"],
@@ -4372,7 +4211,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       latenciaMediaMs: 14,
       subSistemas: [
         {
-          nome: "Cérebro Casito IA (WhatsApp)",
+          nome: "Cérebro Guimaraes IA (WhatsApp)",
           status: "ONLINE",
           latenciaMs: 18,
           detalhe: "Sessão WAHA ativa, 38s SLA primeiro contato",
@@ -4411,7 +4250,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       eventosRecentes: [
         {
           id: "ev-01",
-          tipo: "CASITO_WHATSAPP",
+          tipo: "GUIMARAES_WHATSAPP",
           descricao: "Simulação de crédito Caixa de R$ 280k concluída para cliente no WhatsApp",
           horario: "Há 2 minutos",
           prioridade: "ALTA",
@@ -4456,8 +4295,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ganhoLatenciaPct: 34.5,
       memoriaLiberadaMb: 48.2,
       novosCachesPreAquecidos: [
-        "acervo_imoveis_casanova_venda",
-        "acervo_imoveis_casanova_locacao",
+        "acervo_imoveis_guimaraes_venda",
+        "acervo_imoveis_guimaraes_locacao",
         "sentinela_medianas_bairros_tga",
         "feed_vrsync_homologado",
         "regras_roleta_leads_crm",

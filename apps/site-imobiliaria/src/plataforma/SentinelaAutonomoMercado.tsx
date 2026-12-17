@@ -108,7 +108,7 @@ export function SentinelaAutonomoMercado({ anuncios, bairroAtivo, onSelecionarBa
   // Copiar alerta formatado para WhatsApp do corretor
   const copiarAlertaWhatsApp = (op: (typeof oportunidades)[0]) => {
     const nomeImob = obterNomeConcorrente(op.anuncio.fonte);
-    const texto = `🚨 *OFERTA PARA CONFERÊNCIA* - Sentinela Casa Nova
+    const texto = `🚨 *OFERTA PARA CONFERÊNCIA* - Sentinela Guimarães Construtora
 📍 *Bairro:* ${op.bairroNorm}
 🏡 *Imóvel:* ${op.anuncio.titulo}
 💰 *Preço Anunciado:* ${reais(op.anuncio.preco)} (${reais(op.m2Anuncio)}/m²)

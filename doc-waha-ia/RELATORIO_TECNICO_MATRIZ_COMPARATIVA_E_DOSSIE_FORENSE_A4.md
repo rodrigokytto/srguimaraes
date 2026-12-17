@@ -1,16 +1,16 @@
 # Relatório Técnico: Matriz Comparativa Forense Lado a Lado, Dossiê A4 com 4 Quadrantes e Laudo Pericial no WhatsApp
 
 **Data de Emissão:** 17 de Novembro de 2026  
-**Sistema:** Casa Nova Imóveis & Construtora (Imob_facil) · Plataforma de Gestão Imobiliária & IA Casito  
-**Módulos Envolvidos:** `mod-canais` (IA Cognitiva Casito & Bureau), `apps/site-imobiliaria` (Consulta CPF 360 & WhatsApp Fila Trex), `apps/api` (Fastify Endpoints & Webhooks WAHA)  
+**Sistema:** Guimarães Imóveis & Construtora (Imob_facil) · Plataforma de Gestão Imobiliária & IA Guimaraes  
+**Módulos Envolvidos:** `mod-canais` (IA Cognitiva Guimaraes & Bureau), `apps/site-imobiliaria` (Consulta CPF 360 & WhatsApp Fila Trex), `apps/api` (Fastify Endpoints & Webhooks WAHA)  
 **Conformidade:** Provimento CNJ nº 88/2019, Lei Federal nº 9.613/1998 (PLD/CFT), Lei Geral de Proteção de Dados (LGPD nº 13.709/2018), Art. 1.647 do Código Civil Brasileiro  
-**Responsável Técnico:** Casito Super-Humano · CRECI J 6949  
+**Responsável Técnico:** Guimaraes Super-Humano · CRECI J 6949  
 
 ---
 
 ## 1. Sumário Executivo
 
-Atendendo à diretriz de aprimoramento contínuo e sofisticação dos modelos de Inteligência Artificial da Casa Nova Imóveis, foi implementada uma tríade de inovações visuais e analíticas para elevar a precisão pericial e a usabilidade em três pontas estratégicas:
+Atendendo à diretriz de aprimoramento contínuo e sofisticação dos modelos de Inteligência Artificial da Guimarães Imóveis, foi implementada uma tríade de inovações visuais e analíticas para elevar a precisão pericial e a usabilidade em três pontas estratégicas:
 
 1. **Matriz Comparativa Forense Lado a Lado no Modal de Homônimos:**
    - Adicionado alternador de visualização entre `🗂️ Cards com 4 Quadrantes` e `📊 Matriz Comparativa Forense (Lado a Lado)`.

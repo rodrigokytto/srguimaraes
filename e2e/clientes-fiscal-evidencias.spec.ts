@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficial RFB (RTC)", async ({
+test("Modo Clientes 360, Cadência Guimaraes, Proposta, Visita e Calculadora Oficial RFB (RTC)", async ({
   page,
   request,
   baseURL,
@@ -12,7 +12,7 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
 
   // 1. Autenticação no painel
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBeTruthy();
   const sessao = await resposta.json();
@@ -49,8 +49,8 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
     });
   }
 
-  // 4. Abrir Painel da Cadência Autônoma do Casito com Régua Multi-Etapas (D+0 a D+15)
-  const btnCadencia = page.locator("button", { hasText: "Cadência Casito" }).first();
+  // 4. Abrir Painel da Cadência Autônoma do Guimaraes com Régua Multi-Etapas (D+0 a D+15)
+  const btnCadencia = page.locator("button", { hasText: "Cadência Guimaraes" }).first();
   if (await btnCadencia.isVisible()) {
     await btnCadencia.click();
     await page.waitForTimeout(1000);
@@ -68,7 +68,7 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
 
     // Evidência 3: Painel da Cadência com Régua Multi-Etapas e Preview do WhatsApp
     await page.screenshot({
-      path: "evidencias/03-painel-cadencia-casito-multietapas.png",
+      path: "evidencias/03-painel-cadencia-guimaraes-multietapas.png",
       fullPage: false,
     });
   }

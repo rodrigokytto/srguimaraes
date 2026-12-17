@@ -73,7 +73,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
       const resp = executarFerramentaMcp("mcp-banco-central-pix", "gerar_pix_imediato", {
         chavePix: "09432111000155",
         valorReais: 6304.0,
-        txid: "NOSSACASA99",
+        txid: "NOSSA_GUIMARAES99",
       });
       expect(resp.sucesso).toBe(true);
       expect(resp.resultado.payloadPix).toBeDefined();
@@ -85,7 +85,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
   describe("3. Motor de PIX Copia-e-Cola (Padrão Banco Central EMV & CRC16)", () => {
     it("deve calcular o CRC16 correto conforme especificação polinomial 0x1021", () => {
       const textoTeste =
-        "00020126360014br.gov.bcb.pix01140943211100015552040000530398654076304.005802BR5915Distribuidora R6015Tangara da Serra62170513NOSSACASA10016304";
+        "00020126360014br.gov.bcb.pix01140943211100015552040000530398654076304.005802BR5915Distribuidora R6015Tangara da Serra62170513NOSSA_GUIMARAES10016304";
       const crc = calcularCrc16Pix(textoTeste);
       expect(crc).toHaveLength(4);
       expect(/^[0-9A-F]{4}$/.test(crc)).toBe(true);
@@ -97,7 +97,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
         nomeRecebedor: "Distribuidora Regional Tangara",
         cidadeRecebedor: "Tangara da Serra",
         valorReais: 6304.0,
-        txid: "NOSSACASA1001",
+        txid: "NOSSA_GUIMARAES1001",
       });
 
       expect(payloadCompleto.startsWith("000201")).toBe(true);
@@ -133,7 +133,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
   describe("5. Emissão Realista de Ordem de Compra (PO Corporativo)", () => {
     it("deve emitir Ordem de Compra com hash SHA-256, PIX EMV e Chave NF-e 44 dígitos", () => {
       const po = emitirOrdemCompraReal({
-        tenantId: "tenant-nossacasa-prd",
+        tenantId: "tenant-nossaguimaraes-prd",
         obraDestino: "Residencial Tarumã - Casa 12",
         fornecedorNome: "Distribuidora Regional Tangará de Materiais Ltda",
         fornecedorCnpj: "09.432.111/0001-41",

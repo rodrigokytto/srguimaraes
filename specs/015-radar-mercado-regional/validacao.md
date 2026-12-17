@@ -8,7 +8,7 @@ Navegador local isolado 3121, memória e acervo de demonstração: login fictíc
 
 Em 390×844, largura de conteúdo=390px, sem rolagem horizontal; captura em evidencias/radar-mobile-local.jpg. Override removido. A coleta Caixa falhou no ambiente local e o estado ficou explícito por fonte; não houve contorno de proteção. Coletor KCF real validou 178 anúncios de venda/locação com preço, 134 com área explícita em Tangará e Barra do Bugres (quantidades do momento).
 
-Scheduler existente casanova-leiloes conferido habilitado: 20 6 * * *, America/Cuiaba, endpoint /leiloes/radar. Nova rotina compartilha autenticação existente e executa independente do resultado de leilões. Marketplace ainda aguarda acesso autorizado; importação manual autorizada não é conexão automática. Usuário ainda não informou feeds parceiros ou acesso Meta. Não se afirma cobertura de todos os anúncios ou vendas efetivadas.
+Scheduler existente guimaraes-leiloes conferido habilitado: 20 6 * * *, America/Cuiaba, endpoint /leiloes/radar. Nova rotina compartilha autenticação existente e executa independente do resultado de leilões. Marketplace ainda aguarda acesso autorizado; importação manual autorizada não é conexão automática. Usuário ainda não informou feeds parceiros ou acesso Meta. Não se afirma cobertura de todos os anúncios ou vendas efetivadas.
 
 ## Ampliação solicitada durante a entrega
 Usuário confirmou que não há feeds parceiros nem autorização Meta e pediu coleta diária de sites públicos, OLX e outras fontes. Mantida a importação autorizada sem exigir credenciais agora. Acrescentados coletor OLX de páginas públicas de venda/locação em TGA, regras robots por grupo/caminho/curinga e fonte Denilson de anúncios públicos recentes (recorte, não catálogo inteiro).
@@ -37,8 +37,8 @@ Código a852e20 publicado com CI/Qualidade/Segurança aprovados (39857400415/398
 
 ## Homologação publicada — controles consolidados
 - Código `d457bcebd4eaa222dc081ca726bee5be3c85c0c6`, imagem/build e checks registrados em `infra/gcp/producao/liberacao-20261022-radar.json`. CI, Qualidade e Segurança aprovados. Revisor Gemini segue adiado pelo usuário, sem remoção do check.
-- Revisão `casanova-teste-cold457bce` pronta e com 100% do tráfego, promoção condicionada por etag. Preservadas 12 tags, mesma conta, Cloud SQL e variáveis/referências de segredos. Sem migração, nova dependência ou dados fictícios em produção.
-- Agendamento `casanova-leiloes` ENABLED, `20 6 * * *`, America/Cuiaba, endpoint protegido existente.
+- Revisão `guimaraes-teste-cold457bce` pronta e com 100% do tráfego, promoção condicionada por etag. Preservadas 12 tags, mesma conta, Cloud SQL e variáveis/referências de segredos. Sem migração, nova dependência ou dados fictícios em produção.
+- Agendamento `guimaraes-leiloes` ENABLED, `20 6 * * *`, America/Cuiaba, endpoint protegido existente.
 - Navegador no domínio principal: 9/9 habilitados, nove botões individuais, execução global com confirmação; nenhuma configuração de produção alterada no teste. Captura `evidencias/coletas-producao.jpg`.
 - Reanálise real concluída, 524 anúncios preservados (183 externos: 178 KCF e 5 Denilson), 6 sinais para revisão humana. Caixa/MT e OLX mantêm falhas explícitas; não são conexões validadas.
 - Navegação do sinal Jardim Tanaka ao grafo verificou método `mediana_acervo_v2`, seis comparáveis, mediana R$ 4.952,70/m² e relações de evidência. Visão do grafo: 1572 entidades, 2257 relações, zero rejeitados e zero isolados; preserva versão anterior.

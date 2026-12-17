@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { registrarErp } from "./erp-rotas.js";
 
-describe("Rotas Fastify do ERP Avançado Casa Nova / Kytto", () => {
+describe("Rotas Fastify do ERP Avançado Guimarães / Kytto", () => {
   it("POST /api/admin/erp/avancado/aging deve retornar aging de duplicatas e índice de inadimplência", async () => {
     const app = Fastify();
     await registrarErp(app);
@@ -124,7 +124,7 @@ describe("Rotas Fastify do ERP Avançado Casa Nova / Kytto", () => {
       url: "/api/admin/erp/avancado/fechamento-contabil",
       payload: {
         empresaCnpj: "12.345.678/0001-90",
-        empresaRazaoSocial: "CASA NOVA GESTAO LTDA",
+        empresaRazaoSocial: "GUIMARÃES GESTAO LTDA",
         mesAnoCompetencia: "2026-11",
         linhasContas: [
           {

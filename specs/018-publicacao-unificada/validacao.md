@@ -1,5 +1,5 @@
 # Publicação confirmada — 22/10/2026
-Código publicado: b7488952b3e758ec59a51a2f27dcbe34c7453a51. Revisão casanova-teste-00066-bul com 100% do tráfego; origem cold457bce. Imagem sha256:5d2f91894d61abede5034ede3b92ed15746187c9e7676ffb3d5f95bd2f931240. Cloud Build 722af057-79fb-4d9b-9d0c-118a44fc6a05 SUCCESS com smoke, Trivy e SBOM. Backup 1792707136429 SUCCESSFUL. Migrations migrar-qnt42 e permissões xtgkw concluídas. Promoção por etag, tags e configurações preservadas.
+Código publicado: b7488952b3e758ec59a51a2f27dcbe34c7453a51. Revisão guimaraes-teste-00066-bul com 100% do tráfego; origem cold457bce. Imagem sha256:5d2f91894d61abede5034ede3b92ed15746187c9e7676ffb3d5f95bd2f931240. Cloud Build 722af057-79fb-4d9b-9d0c-118a44fc6a05 SUCCESS com smoke, Trivy e SBOM. Backup 1792707136429 SUCCESSFUL. Migrations migrar-qnt42 e permissões xtgkw concluídas. Promoção por etag, tags e configurações preservadas.
 
 710 testes dos módulos, sete verificações PostgreSQL reais e 36 jornadas de produção desktop/celular aprovadas. Seis checks técnicos aprovados no código publicado. Revisão por IA indisponível por API_KEY_INVALID, revisão humana pendente; não houve self-merge.
 

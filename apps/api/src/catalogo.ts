@@ -3,8 +3,8 @@ import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } fr
 import {
   AGENTE_ATENDENTE,
   ClienteCloudApi,
-  casitoBrain,
   criarModuloCanais,
+  guimaraesBrain,
   RoteamentoMemoria,
   RoteamentoPostgres,
 } from "@plataforma/mod-canais";
@@ -63,7 +63,7 @@ import {
   pesquisaDocumentalPostgres,
 } from "@plataforma/mod-ia";
 import {
-  acervoCasaNova,
+  acervoGuimaraes as acervoGuimaraesPacote,
   criarModuloImobiliaria,
   imoveisDemonstracao,
   type OfertaComparavel,
@@ -72,8 +72,7 @@ import {
   RepositorioMemoria,
   RepositorioPostgres,
   referenciaBairroTga,
-  siteCasaNova,
-  siteGuimaraesConstrutora,
+  siteGuimaraes,
 } from "@plataforma/mod-imobiliaria";
 import {
   consultarMercadoCredito,
@@ -195,7 +194,7 @@ const ia = criarModuloIA({
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
- * sem isso roda em memória com o acervo real da Casa Nova coletado do site atual
+ * sem isso roda em memória com o acervo real da Guimarães coletado do site atual
  * (IMOB_ACERVO=demonstracao troca pelos 21 imóveis ilustrativos).
  */
 /** Pool do Postgres quando IMOB_REPOSITORIO=postgres (servidor.ts aplica as migrations e a carga inicial). */
@@ -205,15 +204,10 @@ let bancoPostgres: import("@plataforma/db").Banco | null = null;
 /** Site e acervo iniciais (carga do Postgres vazio e base do modo em memória). */
 export function dadosIniciais() {
   return {
-    sites: [
-      siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173"),
-      // Guimarães precisa existir como site próprio: sem isso o catálogo público caía no
-      // fallback da Casa Nova e o site exibia CREA e telefones de outra marca.
-      siteGuimaraesConstrutora(process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br"),
-    ],
+    sites: [siteGuimaraes(process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br")],
     imoveis: usarAcervoDemonstracao(process.env)
       ? imoveisDemonstracao()
-      : [...acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }), ...acervoGuimaraes()],
+      : [...acervoGuimaraesPacote(), ...acervoGuimaraes()],
   };
 }
 
@@ -283,8 +277,8 @@ export const imobiliaria = criarModuloImobiliaria({
 /** Adaptadores do catálogo: fontes fornecidas pelos módulos, sem acesso cruzado a tabelas. */
 const resolverEmpresa = async (tenant: string, chave: string) => {
   let s = await imobiliaria.repositorio.resolverSite(chave);
-  if (!s && (chave.includes("nossacasa") || chave.includes("casanova"))) {
-    s = await imobiliaria.repositorio.resolverSite("casanova");
+  if (!s && (chave.includes("nossaguimaraes") || chave.includes("guimaraes"))) {
+    s = await imobiliaria.repositorio.resolverSite("guimaraes");
   }
   if (!s && (chave.includes("gama") || chave.includes("domus"))) {
     s = await imobiliaria.repositorio.resolverSite("domus");
@@ -366,7 +360,7 @@ export const oauthMercadoLivre = criarOAuthMercadoLivre({
   clientSecret: process.env.MERCADO_LIVRE_CLIENT_SECRET,
   empresa: async (tenant) => construtora.comercial.empresa(tenant),
   validarAtor: async (tenant, ator) =>
-    (await usuarios.listar(tenant, "casanova")).some((u) => u.id === ator && u.ativo && u.perfil === "administrador"),
+    (await usuarios.listar(tenant, "guimaraes")).some((u) => u.id === ator && u.ativo && u.perfil === "administrador"),
 });
 const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
@@ -508,7 +502,7 @@ export const integracoes = criarModuloIntegracoes({
     fonteOfertasArquivo(),
     {
       id: "acervo",
-      nome: "Casa Nova · acervo publicado",
+      nome: "Guimarães · acervo publicado",
       async coletar(tenant, empresa) {
         return anunciosAcervo(
           await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
@@ -577,6 +571,7 @@ export const integracoes = criarModuloIntegracoes({
     }
   },
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  requisitarCatalogo: fetch,
   requisitarTerritorio: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
@@ -708,7 +703,7 @@ export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 export const repositorioAvisosEquipe = registros("leiloes");
 export const avisosEquipe = criarServicoAvisos({
   escopoAmbiente: async () => {
-    const site = await imobiliaria.repositorio.resolverSite("casanova");
+    const site = await imobiliaria.repositorio.resolverSite("guimaraes");
     return site ? { tenantId: site.tenantId, empresaId: site.empresaId } : null;
   },
   repositorio: repositorioAvisosEquipe,
@@ -862,7 +857,7 @@ const antivirusCompras = process.env.CLAMAV_URL
     ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
     : undefined;
 async function empresaEmailCompras(tenant: string) {
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (!site || site.tenantId !== tenant) throw Error("Empresa de envio não configurada.");
   return site.empresaId;
 }
@@ -977,7 +972,7 @@ export const construtora = criarModuloConstrutora({
         ia.cerebro.executar({ tenantId, empresaId, tarefa: "comparacao_propostas", prompt, sinal })
     : undefined,
   portalFornecedores: {
-    origem: "https://nossacasa.kytto.com.br",
+    origem: "https://nossaguimaraes.kytto.com.br",
     email: {
       async disponivel(t) {
         const e = await empresaEmailCompras(t);
@@ -990,7 +985,7 @@ export const construtora = criarModuloConstrutora({
         const e = await empresaEmailCompras(t);
         if ((await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() !== "contato@kytto.com.br")
           throw Error("Remetente de compras não configurado.");
-        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "Casa Nova — Compras" });
+        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "Guimarães — Compras" });
       },
     },
     arquivos:
@@ -1058,7 +1053,7 @@ export const construtora = criarModuloConstrutora({
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
   async responsaveisDisponiveis(tenant, empresa) {
-    const chave = process.env.IMOB_SITE_PADRAO ?? "casanova",
+    const chave = process.env.IMOB_SITE_PADRAO ?? "guimaraes",
       e = await resolverEmpresa(tenant, chave);
     if (e?.id !== empresa) return [];
     return (await usuarios.listar(tenant, chave))
@@ -1108,7 +1103,7 @@ export const moduloCrm = criarModuloCrm({
     pessoas: () => pessoas,
     usuarios,
     portal,
-    site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+    site: process.env.IMOB_SITE_PADRAO ?? "guimaraes",
     resolverEmpresa,
   }),
   fichaCliente: {
@@ -1185,11 +1180,11 @@ export const moduloCrm = criarModuloCrm({
       pessoas: () => pessoas,
       usuarios,
       portal,
-      site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+      site: process.env.IMOB_SITE_PADRAO ?? "guimaraes",
       resolverEmpresa,
     }),
     async ofertas(ctx, empresaId) {
-      const empresa = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      const empresa = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "guimaraes");
       if (empresa?.id !== empresaId) return [];
       const estoque = await imobiliaria.repositorio.listarImoveis(ctx.tenantId, empresaId, ["publicado"]);
       return estoque.map((i) => ({
@@ -1245,14 +1240,14 @@ export const moduloCrm = criarModuloCrm({
     const pode = (permissao: string) => ctx.permissoes.has("*") || ctx.permissoes.has(permissao);
     const empresas: { id: string; nome: string; origem: EntradaAcaoComercial["origem"] }[] = [];
     if (pode("imobiliaria.lead.ler")) {
-      const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "guimaraes");
       if (site) empresas.push({ ...site, origem: "imobiliaria" });
     }
     if (pode("otica.ler")) empresas.push({ ...(await otica.comercial.empresa(ctx.tenantId)), origem: "otica" });
     return empresas;
   },
   async fontes(ctx, empresa) {
-    const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     if (site?.id === empresa) {
       const fonte = ctx.servicos.obter<{
         acoes(tenant: string, empresa: string): Promise<EntradaAcaoComercial[]>;
@@ -1329,7 +1324,7 @@ export const canais = criarModuloCanais({
     if (process.env[nome]) return process.env[nome];
     // Sem valor padrão: segredo ausente desliga o webhook ou o envio (503), nunca usa texto do código.
     if (nome.startsWith("WHATSAPP_") || nome.startsWith("WAHA_"))
-      return process.env.WAHA_API_KEY || process.env.WAHA_CHAVE || process.env.WHATSAPP_TOKEN_CASANOVA || undefined;
+      return process.env.WAHA_API_KEY || process.env.WAHA_CHAVE || process.env.WHATSAPP_TOKEN_GUIMARAES || undefined;
     return undefined;
   },
   cerebro: {
@@ -1339,13 +1334,13 @@ export const canais = criarModuloCanais({
           const res = await ia.cerebro.executar(pedido);
           if (res?.texto && !res.bloqueado) return res;
         } catch (e) {
-          console.warn("Fallback para Casito Brain:", e);
+          console.warn("Fallback para Guimaraes Brain:", e);
         }
       }
       const ultimaMsg =
         [...pedido.mensagens].reverse().find((m: { role: string; content: string }) => m.role === "user")?.content ||
         "";
-      const saida = casitoBrain.processarMensagem({
+      const saida = guimaraesBrain.processarMensagem({
         mensagem: ultimaMsg,
         telefoneCliente: "+5565900000001",
         nomeCliente: "Cliente Atendimento",
@@ -1425,7 +1420,7 @@ const certificadoAssinatura = async (tenant: string) => {
   return certificadoEmpresa && Date.parse(certificadoEmpresa.info.validoAte) > Date.now() ? certificadoEmpresa : null;
 };
 const siteDoTenant = async (tenant: string) => {
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   return site?.tenantId === tenant ? site : null;
 };
 const chaveAssinaturaDedicada = process.env.ASSINATURA_PIMENTA?.trim();
@@ -1725,7 +1720,7 @@ export const pessoas = criarModuloPessoas({
   },
   consultarCnpj: process.env.CNPJ_PUBLICO === "1" ? criarConsultaCnpjPublico() : undefined,
   acervo: criarAcervoParaPessoas(async (tenant) => {
-    const site = await resolverEmpresa(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await resolverEmpresa(tenant, process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     return site ? imobiliaria.repositorio.listarImoveis(tenant, site.id, ["publicado"]) : [];
   }),
 });
@@ -1775,13 +1770,13 @@ export const microsoftIA = criarMicrosoftIA({
         id: "mercado",
         titulo: "Mercado imobiliário de Tangará da Serra",
         fonte: "Radar público autorizado da plataforma",
-        texto: `Casa Nova Imóveis analisa o mercado de Tangará da Serra. No conjunto consultado em ${data}, existem ${r.analises.length} anúncios, incluindo ${r.analises.filter((a) => a.anuncio.fonte !== "acervo").length} anúncios externos. São preços anunciados, não vendas ou avaliações comprovadas. A cidade e a empresa são apenas contexto comercial público.`,
+        texto: `Guimarães Imóveis analisa o mercado de Tangará da Serra. No conjunto consultado em ${data}, existem ${r.analises.length} anúncios, incluindo ${r.analises.filter((a) => a.anuncio.fonte !== "acervo").length} anúncios externos. São preços anunciados, não vendas ou avaliações comprovadas. A cidade e a empresa são apenas contexto comercial público.`,
       },
       {
         id: "qualidade",
         titulo: "Qualidade das referências do radar",
         fonte: "Diagnóstico do radar autorizado",
-        texto: `O radar usado por Casa Nova Imóveis em Tangará da Serra identifica ${r.analises.filter((a) => a.amostra < 3).length} anúncios com menos de três comparáveis: de zero a dois. Não se pode afirmar que todos tenham a mesma quantidade; a distribuição por quantidade não está neste resumo. Há ${r.analises.filter((a) => a.oportunidade).length} sinais comerciais para revisão, sem recomendação de investimento. ${ultimas.filter((e) => e.estado === "falha").length} fontes falharam na última execução registrada, sem comprovar falha persistente.`,
+        texto: `O radar usado por Guimarães Imóveis em Tangará da Serra identifica ${r.analises.filter((a) => a.amostra < 3).length} anúncios com menos de três comparáveis: de zero a dois. Não se pode afirmar que todos tenham a mesma quantidade; a distribuição por quantidade não está neste resumo. Há ${r.analises.filter((a) => a.oportunidade).length} sinais comerciais para revisão, sem recomendação de investimento. ${ultimas.filter((e) => e.estado === "falha").length} fontes falharam na última execução registrada, sem comprovar falha persistente.`,
       },
     ];
     const obs = economia.indicadores.filter((i) => i.observacao && i.estado === "atual");
@@ -1790,7 +1785,7 @@ export const microsoftIA = criarMicrosoftIA({
         id: "economia",
         titulo: "Referências econômicas oficiais",
         fonte: "Banco Central SGS432 e SGS433 / IBGE",
-        texto: `O Banco Central distribui referências usadas no contexto de Casa Nova Imóveis e do mercado de Tangará da Serra: ${obs.map((i) => `${i.nome}: ${i.observacao!.valor.toLocaleString("pt-BR")} por cento, unidade ${i.unidade}, referência ${i.observacao!.data}, fonte ${i.observacao!.atribuicao}`).join("; ")}. Esses indicadores não são CET, taxas contratadas, aprovação de crédito ou previsão. Não há dados de clientes nesta fonte.`,
+        texto: `O Banco Central distribui referências usadas no contexto de Guimarães Imóveis e do mercado de Tangará da Serra: ${obs.map((i) => `${i.nome}: ${i.observacao!.valor.toLocaleString("pt-BR")} por cento, unidade ${i.unidade}, referência ${i.observacao!.data}, fonte ${i.observacao!.atribuicao}`).join("; ")}. Esses indicadores não são CET, taxas contratadas, aprovação de crédito ou previsão. Não há dados de clientes nesta fonte.`,
       });
     return docs;
   },
@@ -1833,7 +1828,7 @@ export type {
   AgendamentoVisitaWhatsApp,
   CampanhaPromocionalWhatsApp,
   ConversaWhatsAppOficial,
-  EmojiCasitoItem,
+  EmojiGuimaraesItem,
   MensagemWhatsAppOficial,
 } from "@plataforma/mod-canais";
 export type { MercadoCredito, ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";

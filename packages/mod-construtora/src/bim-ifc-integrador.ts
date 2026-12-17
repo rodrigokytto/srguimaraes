@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo Integrador BIM / IFC & Quantity Takeoff (QTO) SINAPI
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Parser de arquivos BIM padrão IFC (Industry Foundation Classes - IFC2x3 e IFC4 STEP ISO 10303-21);

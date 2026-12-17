@@ -4,18 +4,18 @@ import { expect, test } from "@playwright/test";
 test("conexões reais e cenários por instituição distinguem simulação de concessão", async ({ page, request }, info) => {
   const chave = randomUUID().slice(0, 8);
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   const sessao = await r.json();
   const headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
-  const c = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const c = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: `Cliente Fictício Cenários ${chave}`, login: `comparacao-${chave}`, papel: "comprador" },
   });
   expect(c.ok()).toBeTruthy();
   const clienteId = (await c.json()).cliente.id;
-  const d = await request.post("/api/gestao-portal/credito?site=casanova", {
+  const d = await request.post("/api/gestao-portal/credito?site=guimaraes", {
     headers,
     data: {
       clienteId,
@@ -59,7 +59,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   if (info.project.name.startsWith("prd-")) {
     await expect(conexoes).toContainText("O módulo nativo de Crédito está desativado");
   } else {
-    const rotaCatalogo = "/api/gestao-portal/credito/catalogos-publicos/bb?site=casanova";
+    const rotaCatalogo = "/api/gestao-portal/credito/catalogos-publicos/bb?site=guimaraes";
     expect((await request.get(rotaCatalogo)).status()).toBe(401);
     expect((await request.get(rotaCatalogo.replace("/bb?", "/desconhecido?"), { headers })).status()).toBe(404);
     const catalogos = conexoes.getByRole("region", { name: "Catálogos públicos do Open Finance" });

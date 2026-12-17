@@ -862,7 +862,7 @@ export const EVENTOS_BARRAMENTO_PADRAO = [
   {
     id: "evt-ultra-01",
     tipo: "construtora.pedido.aprovado",
-    origem: "nossacasa_construtora",
+    origem: "nossaguimaraes_construtora",
     destino: "ultra_operacoes",
     aggregateId: "PC-2026-TGA-084",
     payload: {
@@ -887,7 +887,7 @@ export const EVENTOS_BARRAMENTO_PADRAO = [
     id: "evt-ultra-02",
     tipo: "ultra.canteiro.recebimento_confirmado",
     origem: "ultra_operacoes",
-    destino: "nossacasa_construtora",
+    destino: "nossaguimaraes_construtora",
     aggregateId: "REC-2026-TGA-092",
     payload: {
       nfeNumero: "0008421",
@@ -932,7 +932,7 @@ export const EVENTOS_BARRAMENTO_PADRAO = [
   {
     id: "evt-ultra-04",
     tipo: "construtora.qualidade.laudo_fck_aprovado",
-    origem: "nossacasa_construtora",
+    origem: "nossaguimaraes_construtora",
     destino: "ultra_operacoes",
     aggregateId: "LAUDO-FCK-2026-088",
     payload: {
@@ -955,7 +955,7 @@ export const EVENTOS_BARRAMENTO_PADRAO = [
   {
     id: "evt-ultra-05",
     tipo: "construtora.cotacao.disparada_multi_locais",
-    origem: "nossacasa_construtora",
+    origem: "nossaguimaraes_construtora",
     destino: "todos",
     aggregateId: "COT-2026-46LOC-01",
     payload: {
@@ -987,7 +987,7 @@ export const EVENTOS_BARRAMENTO_PADRAO = [
     id: "evt-ultra-06",
     tipo: "ultra.estoque.transferencia_concluida",
     origem: "ultra_operacoes",
-    destino: "nossacasa_construtora",
+    destino: "nossaguimaraes_construtora",
     aggregateId: "TRANSF-2026-034",
     payload: {
       origemAlmoxarifado: "Hub Central Ultra Tangará",

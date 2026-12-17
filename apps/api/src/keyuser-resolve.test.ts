@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
-  const TENANT_CASANOVA = "a0000000-0000-4000-8000-000000000001";
+  const TENANT_GUIMARAES = "a0000000-0000-4000-8000-000000000001";
   const login = "valoliane@gmail.com";
   const senha = fakerPT_BR.internet.password({ length: 16 });
 
@@ -12,7 +12,7 @@ describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 
-    const usuario = await servico.garantirUsuario(TENANT_CASANOVA, "casanova", {
+    const usuario = await servico.garantirUsuario(TENANT_GUIMARAES, "guimaraes", {
       login,
       nome: "Valdenir Oliane (Resolve)",
       perfil: "keyuser_resolve",
@@ -24,13 +24,13 @@ describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
     expect(usuario.perfil).toBe("keyuser_resolve");
     expect(usuario.ativo).toBe(true);
 
-    const autenticado = await servico.autenticar(TENANT_CASANOVA, "casanova", login, senha);
+    const autenticado = await servico.autenticar(TENANT_GUIMARAES, "guimaraes", login, senha);
     expect(autenticado).not.toBeNull();
     expect(autenticado?.login).toBe(login);
     expect(autenticado?.perfil).toBe("keyuser_resolve");
 
     // Senha incorreta deve ser recusada
-    const errada = await servico.autenticar(TENANT_CASANOVA, "casanova", login, "senha_invalida");
+    const errada = await servico.autenticar(TENANT_GUIMARAES, "guimaraes", login, "senha_invalida");
     expect(errada).toBeNull();
   });
 
@@ -38,7 +38,7 @@ describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 
-    await servico.garantirUsuario(TENANT_CASANOVA, "casanova", {
+    await servico.garantirUsuario(TENANT_GUIMARAES, "guimaraes", {
       login,
       nome: "Valdenir Oliane (Resolve)",
       perfil: "keyuser_resolve",
@@ -46,7 +46,7 @@ describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
       ativo: false,
     });
 
-    const autenticado = await servico.autenticar(TENANT_CASANOVA, "casanova", login, senha);
+    const autenticado = await servico.autenticar(TENANT_GUIMARAES, "guimaraes", login, senha);
     expect(autenticado).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
 import {
-  registrarNotificacaoAgendamentoWhatsAppNoCasito,
+  registrarNotificacaoAgendamentoWhatsAppNoGuimaraes,
   resolverChatIdWaha,
   WAHA_CHAVE_GCP,
   WAHA_SESSAO_GCP,
@@ -507,7 +507,7 @@ export async function registrarErp(app: FastifyInstance) {
       estabelecimento: {
         cnpj: "01.234.567/0001-89",
         inscricaoEstadual: "13.456.789-0",
-        razaoSocial: "GRUPO CASA NOVA IMÓVEIS & SERVIÇOS LTDA",
+        razaoSocial: "GRUPO GUIMARÃES IMÓVEIS & SERVIÇOS LTDA",
         municipio: "Tangará da Serra / MT",
         codigoIbge: "5107958",
       },
@@ -639,19 +639,19 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // Itens com "curva ABC" escrita à mão saíram: o estoque gravado fica em erp-estoque.ts (/api/admin/erp/estoque).
   // -------------------------------------------------------------------------
-  // 7. Clientes, WhatsApp Omnichannel & Casito IA
+  // 7. Clientes, WhatsApp Omnichannel & Guimaraes IA
   // -------------------------------------------------------------------------
   app.get("/api/erp/whatsapp/status", async () => {
     return {
       sucesso: true,
       metaStatus: "CONNECTED",
       numeroOficial: "+55 (65) 99933-2211",
-      displayPhoneNumber: "Resolve Casa Nova & CasaNossa",
+      displayPhoneNumber: "Resolve Guimarães & Guimarães",
       qualityRating: "GREEN (High Quality)",
       hsmTemplatesAtivos: 18,
       conversasAtivas: 24,
       triagemIaAtiva: true,
-      casitoIaStatus: "ONLINE (LLM Multimodal + SINAPI MT)",
+      guimaraesIaStatus: "ONLINE (LLM Multimodal + SINAPI MT)",
     };
   });
 
@@ -674,22 +674,22 @@ export async function registrarErp(app: FastifyInstance) {
       sucesso: true,
       tenants: [
         {
-          id: "casanossa",
-          nome: "CasaNossa Negócios Imobiliários",
+          id: "guimaraes",
+          nome: "Guimarães Negócios Imobiliários",
           cnpj: "01.234.567/0001-89",
           municipio: "Tangará da Serra / MT",
           status: "ativo",
         },
         {
-          id: "casanova",
-          nome: "CasaNova Construtora e Incorporadora",
+          id: "guimaraes",
+          nome: "Guimaraes Construtora e Incorporadora",
           cnpj: "01.234.567/0002-60",
           municipio: "Tangará da Serra / MT",
           status: "ativo",
         },
         {
           id: "resolve",
-          nome: "Resolve Casa Nova Manutenção e Reformas",
+          nome: "Resolve Guimarães Manutenção e Reformas",
           cnpj: "01.234.567/0003-41",
           municipio: "Tangará da Serra / MT",
           status: "ativo",
@@ -718,8 +718,8 @@ export async function registrarErp(app: FastifyInstance) {
         cnpj: "08.058.100/0001-81",
         ie: "13.567.890-1",
         im: "5107958",
-        razaoSocial: "CASA NOVA MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA",
-        nomeFantasia: "GRUPO CASA NOVA · RESOLVE CASA NOVA",
+        razaoSocial: "GUIMARÃES MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA",
+        nomeFantasia: "GRUPO GUIMARÃES · RESOLVE GUIMARÃES",
         cnaePrincipal: "4744-0/99",
         crt: "3",
         regimeTributario: "lucro_presumido",
@@ -1140,8 +1140,8 @@ export async function registrarErp(app: FastifyInstance) {
     },
     linhasNegocio: [
       {
-        id: "casanossa",
-        empresa: "Casa Nova Imóveis",
+        id: "guimaraes",
+        empresa: "Guimarães Imóveis",
         segmento: "Locação Residencial & Comercial e Vendas",
         carteiraTotal: 420000.0,
         totalEmDia: 404040.0,
@@ -1186,7 +1186,7 @@ export async function registrarErp(app: FastifyInstance) {
       },
       {
         id: "resolve",
-        empresa: "Resolve Casa Nova 360",
+        empresa: "Resolve Guimarães 360",
         segmento: "Manutenção Predial, Obras e Reformas",
         carteiraTotal: 185000.0,
         totalEmDia: 175010.0,
@@ -1455,9 +1455,9 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.post("/api/admin/erp/cobranca/disparar-whatsapp", async (req: FastifyRequest, _reply: FastifyReply) => {
     const body = (req.body as any) || {};
-    const cliente = String(body.cliente || "Cliente Casa Nova");
+    const cliente = String(body.cliente || "Cliente Guimarães");
     const valor = Number(body.valor) || 2450.0;
-    const pixCopiaCola = `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valor.toFixed(2)}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`;
+    const pixCopiaCola = `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valor.toFixed(2)}5802BR5925GUIMARÃES NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`;
     const linkPortal = "https://guimaraes.kytto.com.br/cliente";
 
     return {
@@ -1495,7 +1495,7 @@ export async function registrarErp(app: FastifyInstance) {
       valorParcela,
       dataAcordo: new Date().toISOString(),
       status: "homologado_ativo",
-      termoConfissaoDivida: `Termo de Confissão e Renegociação de Dívida celebrado entre ${cliente} e Grupo Kytto / Casa Nova Imóveis.`,
+      termoConfissaoDivida: `Termo de Confissão e Renegociação de Dívida celebrado entre ${cliente} e Grupo Kytto / Guimarães Imóveis.`,
       anexos: [] as Array<{ id: string; nome: string; url?: string; enviadoEm: string }>,
     };
     renegociacoesEmMemoria.unshift(acordo);
@@ -1694,7 +1694,7 @@ export async function registrarErp(app: FastifyInstance) {
       status: "enviada",
       dataEnvio: "14/11/2026",
       dataValidade: "24/11/2026",
-      linkAceitePublico: "https://nossacasa.kytto.com.br/proposta/PROP-2026-089-AZ98",
+      linkAceitePublico: "https://nossaguimaraes.kytto.com.br/proposta/PROP-2026-089-AZ98",
     },
     {
       id: "prop-102",
@@ -1710,7 +1710,7 @@ export async function registrarErp(app: FastifyInstance) {
       status: "aprovada",
       dataEnvio: "10/11/2026",
       dataValidade: "20/11/2026",
-      linkAceitePublico: "https://nossacasa.kytto.com.br/proposta/PROP-2026-088-BC12",
+      linkAceitePublico: "https://nossaguimaraes.kytto.com.br/proposta/PROP-2026-088-BC12",
     },
   ];
 
@@ -2506,7 +2506,7 @@ export async function registrarErp(app: FastifyInstance) {
       volumeM3: Number(corpo?.volumeM3) || 8.0,
       caminhaoBetoneira: "BET-07 (8m³) - RAU-9G81",
       motorista: "Edson Moreira",
-      clienteObra: corpo?.clienteObra || "Canteiro CasaNossa - Bloco C",
+      clienteObra: corpo?.clienteObra || "Canteiro Guimarães - Bloco C",
       slumpMedidoCm: 13.0,
       status: "dosando",
       horaLimiteAplicacao: "14:15",
@@ -2666,7 +2666,7 @@ export async function registrarErp(app: FastifyInstance) {
       numeroContrato: "CNT-2026-088",
       empreiteiro: "Construtora & Estruturas Aliança Ltda",
       cnpjCpf: "23.456.789/0001-44",
-      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Residencial CasaNossa)",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Residencial Guimarães)",
       objeto: "Execução de Alvenaria Estrutural, Lajes e Concretagem Fck 25 MPa",
       valorTotalContrato: 480000.0,
       valorMedidoAcumulado: 288000.0,
@@ -2813,7 +2813,7 @@ export async function registrarErp(app: FastifyInstance) {
       id: `evt-${randomUUID().slice(0, 8)}`,
       tipo: "ultra.obra.medicao_homologada",
       origem: "ultra_operacoes" as const,
-      destino: "nossacasa_construtora" as const,
+      destino: "nossaguimaraes_construtora" as const,
       aggregateId: c.numeroContrato,
       payload: payloadEvento,
       estado: "entregue" as const,
@@ -2826,7 +2826,7 @@ export async function registrarErp(app: FastifyInstance) {
     const eventoRh = {
       id: `evt-${randomUUID().slice(0, 8)}`,
       tipo: "nossagente.rh.empreitada_liberada",
-      origem: "nossacasa_construtora" as const,
+      origem: "nossaguimaraes_construtora" as const,
       destino: "nossagente_rh" as const,
       aggregateId: c.numeroContrato,
       payload: {
@@ -2996,7 +2996,7 @@ export async function registrarErp(app: FastifyInstance) {
     const eventoUltra = {
       id: `evt-${randomUUID().slice(0, 8)}`,
       tipo: "balanca.ticket_pesado",
-      origem: "nossacasa_balanca" as const,
+      origem: "nossaguimaraes_balanca" as const,
       destino: "ultra_canteiro" as const,
       aggregateId: novoTicket.numeroTicket,
       payload: payloadEvento,
@@ -3154,7 +3154,7 @@ export async function registrarErp(app: FastifyInstance) {
     {
       id: "LAB-2026-088",
       lote: "LOTE-TGA-2026-088",
-      cliente: "Construtora CasaNossa Tangará Ltda",
+      cliente: "Guimarães Construtora Ltda",
       obra: "Residencial Bela Vista - Pilares Térreo Bloco A",
       fckProjeto: 30,
       slumpMedidoCm: 14,
@@ -3841,10 +3841,10 @@ export async function registrarErp(app: FastifyInstance) {
       dataFundacao: "02/07/2024",
     },
     {
-      id: "emp-casanossa",
+      id: "emp-guimaraes-imobiliaria",
       codigo: "IMOBILIARIA",
-      nomeFantasia: "CasaNossa Negócios Imobiliários",
-      razaoSocial: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+      nomeFantasia: "Guimarães Negócios Imobiliários",
+      razaoSocial: "Guimarães Gestão & Negócios Imobiliários Ltda",
       cnpj: "44.921.840/0001-12",
       inscricaoMunicipal: "12450",
       inscricaoEstadual: "ISENTO",
@@ -3858,10 +3858,10 @@ export async function registrarErp(app: FastifyInstance) {
       dataFundacao: "15/03/2019",
     },
     {
-      id: "emp-casanova",
+      id: "emp-guimaraes",
       codigo: "CONSTRUTORA",
-      nomeFantasia: "CasaNova Construtora & Engenharia",
-      razaoSocial: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
+      nomeFantasia: "Guimaraes Construtora & Engenharia",
+      razaoSocial: "Guimaraes Empreendimentos Imobiliários e Construções Ltda",
       cnpj: "48.112.903/0001-87",
       inscricaoMunicipal: "18920",
       inscricaoEstadual: "13.987.654-2",
@@ -3877,7 +3877,7 @@ export async function registrarErp(app: FastifyInstance) {
     {
       id: "emp-resolve",
       codigo: "RESOLVE",
-      nomeFantasia: "Resolve Casa Nova (Assistência 360)",
+      nomeFantasia: "Resolve Guimarães (Assistência 360)",
       razaoSocial: "Resolve Serviços de Manutenção & Reparos Rápidos Ltda",
       cnpj: "51.340.778/0001-44",
       inscricaoMunicipal: "24510",
@@ -3945,8 +3945,8 @@ export async function registrarErp(app: FastifyInstance) {
     {
       id: "emp-holding",
       codigo: "HOLDING",
-      nomeFantasia: "Holding Grupo CasaNossa Participações",
-      razaoSocial: "CasaNossa Holding S.A.",
+      nomeFantasia: "Holding Grupo Guimarães Participações",
+      razaoSocial: "Guimarães Holding S.A.",
       cnpj: "40.100.200/0001-30",
       inscricaoMunicipal: "10020",
       inscricaoEstadual: "ISENTO",
@@ -4313,8 +4313,8 @@ export async function registrarErp(app: FastifyInstance) {
       valorTotal: 189.9,
       mensagemTexto:
         "Olá Carlos! Aqui está o comprovante da sua compra na Stallone Nutre Sport (Tangará da Serra). DANFE NFC-e nº 1026 autorizada na SEFAZ-MT.",
-      linkDanfePdf: "https://nossacasa.kytto.com.br/danfe/nfce-1026.pdf",
-      linkXml: "https://nossacasa.kytto.com.br/xml/51261156099531000138650010000010261098871101.xml",
+      linkDanfePdf: "https://nossaguimaraes.kytto.com.br/danfe/nfce-1026.pdf",
+      linkXml: "https://nossaguimaraes.kytto.com.br/xml/51261156099531000138650010000010261098871101.xml",
       statusEnvio: "LIDO",
       dataHoraEnvio: new Date().toLocaleString("pt-BR"),
     },
@@ -4338,8 +4338,8 @@ export async function registrarErp(app: FastifyInstance) {
           ultimaAtividade: "Há 3 minutos",
         },
         {
-          empresaId: "emp-casanossa",
-          empresaNome: "CasaNossa Negócios Imobiliários",
+          empresaId: "emp-guimaraes-imobiliaria",
+          empresaNome: "Guimarães Negócios Imobiliários",
           status: "OPEN",
           conectado: true,
           telefoneConectado: "+55 65 99933-1100",
@@ -4385,10 +4385,10 @@ export async function registrarErp(app: FastifyInstance) {
       return { sucesso: false, erro: "Número de telefone do WhatsApp é obrigatório com DDD (mínimo 10 dígitos)." };
     }
 
-    const linkPdf = `https://nossacasa.kytto.com.br/danfe/${tipoDoc.toLowerCase()}-${numDoc}.pdf`;
+    const linkPdf = `https://nossaguimaraes.kytto.com.br/danfe/${tipoDoc.toLowerCase()}-${numDoc}.pdf`;
     const linkXml = chaveAcesso
-      ? `https://nossacasa.kytto.com.br/xml/${chaveAcesso}.xml`
-      : `https://nossacasa.kytto.com.br/xml/doc-${numDoc}.xml`;
+      ? `https://nossaguimaraes.kytto.com.br/xml/${chaveAcesso}.xml`
+      : `https://nossaguimaraes.kytto.com.br/xml/doc-${numDoc}.xml`;
 
     const textoFormatado =
       body.mensagem ||
@@ -4622,13 +4622,13 @@ export async function registrarErp(app: FastifyInstance) {
   // ==================================================================
 
   // ==========================================
-  // MÓDULO RESOLVE CASA NOVA - NOTIFICAÇÕES WHATSAPP
+  // MÓDULO RESOLVE GUIMARÃES - NOTIFICAÇÕES WHATSAPP
   // ==========================================
 
   app.get("/api/erp/resolve/whatsapp/status", async () => {
     return {
       ok: true,
-      servidor: "WAHA_GCP_CASANOVA",
+      servidor: "WAHA_GCP_GUIMARAES",
       sessao: WAHA_SESSAO_GCP,
       numeroOficial: "+55 65 99660-4681",
       plantaoEmergencia: "+55 65 99660-4681",
@@ -4658,8 +4658,8 @@ export async function registrarErp(app: FastifyInstance) {
     const dataFormatada = dataAgendada.includes("-") ? dataAgendada.split("-").reverse().join("/") : dataAgendada;
 
     const mensagem =
-      `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
-      `Olá, *${clienteNome}*! Eu sou o *Casito*, assistente oficial de IA da *Casa Nova & Resolve*. Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
+      `*RESOLVE GUIMARÃES · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
+      `Olá, *${clienteNome}*! Eu sou o *Guimaraes*, assistente oficial de IA da *Guimarães & Resolve*. Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
       `📋 *OS:* ${numeroOs}\n` +
       `🔖 *Protocolo:* ${protocolo}\n` +
       `📅 *Data do Atendimento:* ${dataFormatada}\n` +
@@ -4671,7 +4671,7 @@ export async function registrarErp(app: FastifyInstance) {
       `💰 *Valor Total do Chamado:* R$ ${valorTotal.toFixed(2)}\n\n` +
       `🛡️ *Garantia Formal de 90 Dias* emitida com Laudo Técnico e Nota Fiscal.\n` +
       `📲 Pela manhã do dia agendado, você receberá um WhatsApp confirmando a rota da viatura.\n\n` +
-      `🤖 *Atendimento IA Casito ativo:* responda *1* para confirmar presença no local, *2* para status da viatura ou *3* para reagendar.`;
+      `🤖 *Atendimento IA Guimaraes ativo:* responda *1* para confirmar presença no local, *2* para status da viatura ou *3* para reagendar.`;
 
     let statusEnvio = "ENTREGUE";
     let chatIdResolvido: string | undefined;
@@ -4692,7 +4692,7 @@ export async function registrarErp(app: FastifyInstance) {
       statusEnvio = "SIMULADO_FALLBACK";
     }
 
-    registrarNotificacaoAgendamentoWhatsAppNoCasito({
+    registrarNotificacaoAgendamentoWhatsAppNoGuimaraes({
       telefone,
       chatIdResolvido,
       clienteNome,
@@ -4734,7 +4734,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     const mensagem =
       `*BOM DIA! LEMBRETE DE ATENDIMENTO HOJE* ☀️🛠️\n\n` +
-      `Olá, *${clienteNome}*! A equipe da *Resolve Casa Nova* confirma que seu atendimento está programado para *HOJE*:\n\n` +
+      `Olá, *${clienteNome}*! A equipe da *Resolve Guimarães* confirma que seu atendimento está programado para *HOJE*:\n\n` +
       `📋 *OS:* ${numeroOs}\n` +
       `⏰ *Previsão de Chegada:* ${slotHorario}\n` +
       `📍 *Local:* ${endereco}\n` +
@@ -4788,7 +4788,7 @@ export async function registrarErp(app: FastifyInstance) {
     for (const item of dests) {
       const rawTel = item.info?.telefone || "";
       const telLimpo = String(rawTel).replace(/\D/g, "");
-      const msg = item.info?.mensagem || `Notificação Resolve Casa Nova - OS ${body?.os?.numeroOs || ""}`;
+      const msg = item.info?.mensagem || `Notificação Resolve Guimarães - OS ${body?.os?.numeroOs || ""}`;
 
       let statusEnvio = "SIMULADO_FALLBACK";
       let chatIdResolvido: string | undefined;
@@ -4816,7 +4816,7 @@ export async function registrarErp(app: FastifyInstance) {
 
       if (item.tipo === "cliente" && telLimpo && telLimpo.length >= 10) {
         const osInfo = body?.os || {};
-        registrarNotificacaoAgendamentoWhatsAppNoCasito({
+        registrarNotificacaoAgendamentoWhatsAppNoGuimaraes({
           telefone: telLimpo,
           chatIdResolvido,
           clienteNome: String(osInfo.clienteNome || item.info?.nome || "Cliente Resolve"),
@@ -4850,7 +4850,7 @@ export async function registrarErp(app: FastifyInstance) {
       osNumero: body?.os?.numeroOs || "OS-2026",
       horario,
       entregas: resultados,
-      mensagem: "Notificações via WhatsApp despachadas para Cliente, Prestador de Serviço e Central Casa Nova.",
+      mensagem: "Notificações via WhatsApp despachadas para Cliente, Prestador de Serviço e Central Guimarães.",
     };
   });
 
@@ -4915,7 +4915,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     if (clienteTelefone && clienteTelefone.length >= 10) {
       const msgWhatsCliente =
-        `*RESOLVE CASA NOVA · SINAL DE 50% VALIDADO POR IA* ⚡✅\n\n` +
+        `*RESOLVE GUIMARÃES · SINAL DE 50% VALIDADO POR IA* ⚡✅\n\n` +
         `Olá, *${clienteNome}*! Seu comprovante de pagamento de sinal emergencial de R$ ${valorIdentificado.toFixed(2)} foi *VALIDADO E CONCILIADO AUTOMATICAMENTE* por nosso motor de Inteligência Artificial.\n\n` +
         `📋 *OS:* ${numeroOs}\n` +
         `🔖 *Protocolo:* ${protocolo}\n` +
@@ -4963,7 +4963,7 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // Endpoints de Parceiros & Prestadores Credenciados - Resolve Casa Nova
+  // Endpoints de Parceiros & Prestadores Credenciados - Resolve Guimarães
   const parceirosEmMemoria: any[] = [
     {
       id: "parc-101",
@@ -5301,7 +5301,7 @@ export async function registrarErp(app: FastifyInstance) {
       }
 
       const msgWhatsapp =
-        `📦 *POSIÇÃO DE ESTOQUE - ALMOXARIFADO RESOLVE CASA NOVA*\n` +
+        `📦 *POSIÇÃO DE ESTOQUE - ALMOXARIFADO RESOLVE GUIMARÃES*\n` +
         `📍 *Tangará da Serra - MT*\n` +
         `───────────────────────────────\n` +
         `Olá, parceiro *${parceiroNome}*!\n` +
@@ -5384,7 +5384,7 @@ export async function registrarErp(app: FastifyInstance) {
     }
   });
   // =========================================================================
-  // GESTÃO INTEGRADA DE ORDENS DE SERVIÇO RESOLVE CASA NOVA (LOJA & BACKOFFICE)
+  // GESTÃO INTEGRADA DE ORDENS DE SERVIÇO RESOLVE GUIMARÃES (LOJA & BACKOFFICE)
   // =========================================================================
   const STORE_ORDENS_SERVICO_RESOLVE: any[] = [
     {

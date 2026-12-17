@@ -1,9 +1,9 @@
 # RELATÓRIO TÉCNICO EXECUTIVO
 ## Restauração e Aprimoramento da Consulta CPF 360, Data de Nascimento, Grafo de Relacionamentos e Barramento de Eventos Internos
-**Plataforma Imob_facil / Casa Nova Imóveis — Ecossistema Kytto**  
+**Plataforma Imob_facil / Guimarães Imóveis — Ecossistema Kytto**  
 **Data:** 16 de Novembro de 2026  
 **Status do Monorepo:** 100% Verde (`pnpm verificar` com 42 tarefas bem-sucedidas)  
-**Ambiente:** Produção Google Cloud Run (`casanova-teste` / `https://casanova.kytto.com.br`)
+**Ambiente:** Produção Google Cloud Run (`guimaraes-teste` / `https://guimaraes.kytto.com.br`)
 
 ---
 
@@ -11,7 +11,7 @@
 
 O presente relatório consolida a restauração integral, o refinamento arquitetural e a validação em produção dos módulos de **Busca por CPF e Data de Nascimento com Dados Reais**, **Dossiê 360 Cadastral e Patrimonial**, **Grafo Interativo de Relacionamentos 360**, **Análise e Simulação de Score de Crédito**, e o **Barramento de Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)**.
 
-Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produção, mantendo preservados o Servidor Kytto (+55 65 99660-4681), o cérebro cognitivo do Casito IA, os orquestradores de compras/construção e todas as integrações legadas e ativas do grupo.
+Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produção, mantendo preservados o Servidor Kytto (+55 65 99660-4681), o cérebro cognitivo do Guimaraes IA, os orquestradores de compras/construção e todas as integrações legadas e ativas do grupo.
 
 ---
 
@@ -52,7 +52,7 @@ Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produç
 Para assegurar a perenidade do código e a aprovação contínua na esteira de CI/CD:
 1. **Quebra de Dependência Circular:** Os tipos e contratos de dados enriquecidos foram extraídos para o arquivo isolado `apps/site-imobiliaria/src/plataforma/consulta-cpf-tipos.ts`. Isso eliminou qualquer dependência bidirecional entre `ConsultaCpfPage.tsx` e `GrafoRelacionamento360.tsx`, resultando em **0 violações** no `dependency-cruiser` (`pnpm arquitetura`).
 2. **Tipagem Estrita TypeScript (`tsc --noEmit`):** Correção de todas as uniões estritas de tipos em itens opcionais (`ambientesPrioritarios`, `tecnologiaEGadgets`, `certidoes`), zerando 100% dos erros do compilador.
-3. **Resiliência do Orquestrador Multimodal em Testes de Carga:** Ampliação dos timeouts dos testes de CAdES/ICP-Brasil e ajuste do teste de parecer executivo da construtora para validação elástica do cabeçalho corporativo ("Tangará da Serra", "Casa Nova", "Parecer", "Engenharia").
+3. **Resiliência do Orquestrador Multimodal em Testes de Carga:** Ampliação dos timeouts dos testes de CAdES/ICP-Brasil e ajuste do teste de parecer executivo da construtora para validação elástica do cabeçalho corporativo ("Tangará da Serra", "Guimarães", "Parecer", "Engenharia").
 
 ---
 
@@ -74,11 +74,11 @@ A execução do comando oficial de integridade total `pnpm verificar` resultou e
 
 | Recurso / Módulo | Link Oficial em Produção | Status |
 | :--- | :--- | :--- |
-| **Consulta CPF 360 & Dossiê** | [Consulta CPF 360](https://casanova.kytto.com.br/plataforma/consulta-cpf) | HTTP 200 OK |
-| **Score Detalhado & Open Finance** | [Score de Crédito 360](https://casanova.kytto.com.br/plataforma/score-detalhe) | HTTP 200 OK |
-| **Atendimento Servidor Kytto** | [Atendimento Servidor Kytto](https://casanova.kytto.com.br/plataforma/atendimento) | HTTP 200 OK |
-| **Barramento de Eventos Internos** | `https://casanova.kytto.com.br/api/admin/erp/sincronizacao-eventos/despachar` | HTTP 200 OK (Ativo) |
-| **Saúde da Aplicação (Healthcheck)** | [Saúde Casanova](https://casanova.kytto.com.br/saude) | HTTP 200 OK |
+| **Consulta CPF 360 & Dossiê** | [Consulta CPF 360](https://guimaraes.kytto.com.br/plataforma/consulta-cpf) | HTTP 200 OK |
+| **Score Detalhado & Open Finance** | [Score de Crédito 360](https://guimaraes.kytto.com.br/plataforma/score-detalhe) | HTTP 200 OK |
+| **Atendimento Servidor Kytto** | [Atendimento Servidor Kytto](https://guimaraes.kytto.com.br/plataforma/atendimento) | HTTP 200 OK |
+| **Barramento de Eventos Internos** | `https://guimaraes.kytto.com.br/api/admin/erp/sincronizacao-eventos/despachar` | HTTP 200 OK (Ativo) |
+| **Saúde da Aplicação (Healthcheck)** | [Saúde Guimaraes](https://guimaraes.kytto.com.br/saude) | HTTP 200 OK |
 
 ---
 *Relatório gerado e auditado automaticamente pela engenharia da Manus AI.*

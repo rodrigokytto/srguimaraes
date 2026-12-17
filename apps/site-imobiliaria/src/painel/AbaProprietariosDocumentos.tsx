@@ -165,14 +165,14 @@ const CERTIDOES_PADRAO_IMOVEL: ItemCertidaoImovel[] = [
     id: "cert-6",
     tipo: "autorizacao_venda",
     nome: "Contrato de Prestação de Serviços Imobiliários e Autorização com Exclusividade",
-    orgaoEmissor: "Casa Nova Imóveis · CRECI-MT",
+    orgaoEmissor: "Guimarães Construtora · CRECI-MT",
     status: "pendente",
   },
   {
     id: "cert-7",
     tipo: "vistoria",
     nome: "Laudo Fotográfico de Vistoria Inicial de Entrada e Inventário de Itens",
-    orgaoEmissor: "Departamento de Vistoria Técnica Casa Nova",
+    orgaoEmissor: "Departamento de Vistoria Técnica Guimarães Construtora",
     status: "pendente",
   },
 ];
@@ -357,7 +357,7 @@ export function AbaProprietariosDocumentos({
         </div>
       </div>
 
-      {/* Bloco Oficial de Fichas de Captação & Autorizações da Casa Nova */}
+      {/* Bloco Oficial de Fichas de Captação & Autorizações da Guimarães Construtora */}
       <div
         style={{
           display: "flex",
@@ -388,7 +388,7 @@ export function AbaProprietariosDocumentos({
           </div>
           <div>
             <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
-              📄 Fichas Oficiais de Captação & Autorizações (Casa Nova Imóveis)
+              📄 Fichas Oficiais de Captação & Autorizações (Guimarães Construtora)
             </h3>
             <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748b" }}>
               Emita e imprima em folha A4 a <strong>Ficha de Captação</strong> e o{" "}
@@ -970,7 +970,7 @@ export function AbaProprietariosDocumentos({
             dentro imediatamente pelo site.
           </p>
 
-          {/* Cartaz da Placa Visual Casa Nova Imóveis */}
+          {/* Cartaz da Placa Visual Guimarães Construtora */}
           <div
             id="placa-fachada"
             style={{
@@ -994,8 +994,8 @@ export function AbaProprietariosDocumentos({
               }}
             >
               <img
-                src="/marcas/casanova/logo-branco.png"
-                alt="Casa Nova Imóveis"
+                src="/marcas/guimaraes/logo-branco.png"
+                alt="Guimarães Construtora"
                 style={{ height: "26px", width: "auto" }}
                 onError={(e) => {
                   (e.currentTarget as HTMLElement).style.display = "none";
@@ -1142,7 +1142,7 @@ export function AbaProprietariosDocumentos({
                 Conferir a data de captação e os dados cadastrados
               </div>
               <div style={{ fontSize: "11px", color: "#64748b" }}>
-                Corretor: {dados.corretorId || "Equipe Casa Nova"} · Conferir localização das chaves
+                Corretor: {dados.corretorId || "Equipe Guimarães"} · Conferir localização das chaves
               </div>
             </div>
 

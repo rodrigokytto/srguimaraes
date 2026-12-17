@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aprovarCreditoCasaNovaCorban,
+  aprovarCreditoGuimaraesCorban,
   atualizarStatusDocumentoCorban,
   BANCOS_CORBAN,
   compararMultiBancosCorban,
@@ -59,7 +59,7 @@ const retornoAprovado = {
   taxaAnualPercent: 11.2,
 };
 
-describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventados", () => {
+describe("Corban Guimarães: esteira sem taxa, protocolo ou aprovação inventados", () => {
   it("bancos sem taxa nem comissão escritas no código, com CNPJ para achar a taxa no BCB", () => {
     for (const b of Object.values(BANCOS_CORBAN)) {
       expect(b.taxaNominalAa).toBe(0);
@@ -132,8 +132,8 @@ describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventado
   });
 
   it("pré-análise interna exige analista e parecer e não se passa por aprovação do banco", () => {
-    expect(() => aprovarCreditoCasaNovaCorban({ proposta: proposta() })).toThrow("analista e o parecer");
-    const { parecer } = aprovarCreditoCasaNovaCorban({
+    expect(() => aprovarCreditoGuimaraesCorban({ proposta: proposta() })).toThrow("analista e o parecer");
+    const { parecer } = aprovarCreditoGuimaraesCorban({
       proposta: proposta(),
       analistaResponsavel: "Analista fictício",
       parecerTecnico: "Renda comprovada por holerites; parcela em 24% da renda.",
@@ -201,7 +201,7 @@ describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventado
   it("delibera segundo voto colegiado para liberação definitiva de envio bancário", () => {
     const p = proposta();
     // 1º Voto do Analista Técnico
-    const { parecer } = aprovarCreditoCasaNovaCorban({
+    const { parecer } = aprovarCreditoGuimaraesCorban({
       proposta: p,
       analistaResponsavel: "Rodrigo Gonçalves (Analista Sênior)",
       parecerTecnico:
@@ -213,7 +213,7 @@ describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventado
     // 2º Voto do Gestor Colegiado
     const resultadoColegiado = registrarSegundoVotoColegiadoCorban({
       proposta: p,
-      gestorResponsavel: "Diretoria de Crédito Imobiliário Casa Nova",
+      gestorResponsavel: "Diretoria de Crédito Imobiliário Guimarães",
       decisao: "favoravel",
       parecerColegiado:
         "Deliberação colegiada favorável em conformidade com as diretrizes do CMN e regras de governança Corban.",

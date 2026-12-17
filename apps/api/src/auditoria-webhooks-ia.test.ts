@@ -12,7 +12,7 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     const relatorio = await executarAuditoriaWebhooksEIA();
 
     expect(relatorio).toBeDefined();
-    expect(relatorio.empresa).toContain("Casa Nova");
+    expect(relatorio.empresa).toContain("Guimarães");
     expect(relatorio.auditoriaWebhooks.geralOk).toBe(true);
     expect(relatorio.auditoriaWebhooks.itens).toHaveLength(2);
 
@@ -41,12 +41,12 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(15);
     for (const prop of relatorio.aprendizadoIa.propostasAprendizado) {
       expect(prop.status).toBe("APROVADO_EM_PRODUCAO");
-      expect(prop.implantadoNoMotorCasito).toBe(true);
+      expect(prop.implantadoNoMotorGuimaraes).toBe(true);
       expect(prop.hashHomologacaoSha256).toHaveLength(64);
     }
   });
 
-  it("deve permitir a aprovação individual e em lote de propostas de aprendizado com sincronização no motor Casito", () => {
+  it("deve permitir a aprovação individual e em lote de propostas de aprendizado com sincronização no motor Guimaraes", () => {
     const ok = aprovarPropostaAprendizado("prop-004", "Rodrigo Gonçalves (DPO e Administrador)");
     expect(ok).toBe(true);
 
@@ -85,7 +85,7 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(corpo.ok).toBe(true);
     expect(corpo.relatorio.auditoriaWebhooks.itens).toHaveLength(2);
 
-    // 3. Listar regras ativas no motor Casito
+    // 3. Listar regras ativas no motor Guimaraes
     const resRegras = await app.inject({
       method: "GET",
       url: "/api/auditoria/webhooks-ia/regras-ativas",
@@ -103,13 +103,13 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
       headers: { authorization: "Bearer token-valido" },
       payload: {
         propostaId: "prop-002",
-        aprovadorNome: "DPO e Jurídico Casa Nova",
+        aprovadorNome: "DPO e Jurídico Guimarães",
       },
     });
     expect(resAprovar.statusCode).toBe(200);
     const corpoAprovar = resAprovar.json();
     expect(corpoAprovar.ok).toBe(true);
-    expect(corpoAprovar.aprovadoPor).toBe("DPO e Jurídico Casa Nova");
-    expect(corpoAprovar.implantadoNoMotorCasito).toBe(true);
+    expect(corpoAprovar.aprovadoPor).toBe("DPO e Jurídico Guimarães");
+    expect(corpoAprovar.implantadoNoMotorGuimaraes).toBe(true);
   });
 });

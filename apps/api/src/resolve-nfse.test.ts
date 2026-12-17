@@ -15,14 +15,14 @@ async function montar(nfse?: EmissorNfseResolve) {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-a" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
         : null;
   const sessao = async (cab?: string) =>
     cab === "Bearer a"
-      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["fiscal.rascunho.gravar"], site: "casanova", expiraEm: 0 }
+      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["fiscal.rascunho.gravar"], site: "guimaraes", expiraEm: 0 }
       : cab === "Bearer b"
         ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["fiscal.rascunho.gravar"], site: "outra", expiraEm: 0 }
         : null;
@@ -30,7 +30,7 @@ async function montar(nfse?: EmissorNfseResolve) {
   const parametros = new ServicoParametrosResolve(repositorio);
   registrarNfseResolve(app, { site, sessao, repositorio, servico, parametros, nfse });
   const o = await servico.abrirPedido({
-    site: "casanova",
+    site: "guimaraes",
     nome: fakerPT_BR.person.fullName(),
     telefone: "65900003333",
     endereco: "Rua de Teste, 3",
