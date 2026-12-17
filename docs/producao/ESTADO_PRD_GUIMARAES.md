@@ -94,7 +94,7 @@ Data: 14/12/2026
 - Financeiro & Razão: `GET /api/erp/financeiro/razao-conciliacao-3bases?site=guimaraes` devolve 3 empresas da Guimarães (Construtora, Incorporadora, Participações) e malotes/lotes próprios; as ferramentas MCP usam a mesma base. O texto do painel cita a Guimarães.
 - Fiscal & Tributário MT: unidades "Guimarães Incorporação & Vendas (CRECI-MT)" e "Guimarães Construtora & Engenharia (CREA-MT)"; itens de Loja Resolve e Ótica não entram; simulador sem locação e com "Venda de Materiais de Construção"; servidor MCP preview `guimaraes-kytto-erp-mcp-server`.
 - Assistente de IA e Inteligência comercial: abas "Orçamento Resolve", "Triagem Resolve" e "Valorizar com a Resolve" ocultas.
-- Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Guimarães, CasaNossa, Gama, Ótica ou locação.
+- Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Guimarães, Guimarães, Gama, Ótica ou locação.
 - Testes: site 415/420 (as 4 falhas de FichaOnpageCliente, CompradorInteligente e assinatura são pré-existentes; `consultaCep` é dependente de rede e expirou no ambiente) e API 1382/1405 (23 skip), com teste novo garantindo a base da Guimarães. Commits `9c2f6857`, `424227ca` e `f193c4bf`.
 
 ## 14/12/2026 20:35 (Brasília) — Blindagem adicional de marca

@@ -450,7 +450,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const respDosar = await app.inject({
       method: "POST",
       url: "/api/admin/erp/usina-concreto/dosar",
-      payload: { tracoCodigo: "TR-FCK30", volumeM3: 8.0, clienteObra: "Canteiro Central CasaNossa" },
+      payload: { tracoCodigo: "TR-FCK30", volumeM3: 8.0, clienteObra: "Canteiro Central Guimarães" },
     });
     expect(respDosar.statusCode).toBe(200);
     const dos = JSON.parse(respDosar.body);
@@ -485,7 +485,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const respEnvio = await app.inject({
       method: "POST",
       url: "/api/admin/erp/fiscal/pacote-contador/enviar-escritorio",
-      payload: { competencia: "2026-11", emailContador: "contabil@casanossa.com.br" },
+      payload: { competencia: "2026-11", emailContador: "contabil@guimaraes.com.br" },
     });
     expect(respEnvio.statusCode).toBe(200);
     const envio = JSON.parse(respEnvio.body);
@@ -642,7 +642,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
       url: "/api/erp/laboratorio/lotes",
       payload: {
         lote: "TEST-TGA-2026",
-        cliente: "CasaNossa Incorporações",
+        cliente: "Guimarães Incorporações",
         obra: "Torre Imperial Bloco B",
         fckProjeto: 30,
         slumpMedidoCm: 15,

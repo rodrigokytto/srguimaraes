@@ -70,6 +70,40 @@ function validar<T>(fn: (x: unknown) => T | null): (x: unknown) => T {
 
 const obj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
+/**
+ * Hosts fixos de dados abertos e prefixos de caminho que o conector do servidor pode consultar.
+ * Lista fechada: só https, sem credenciais, sem porta alternativa e sem outro caminho.
+ */
+export const FONTES_DADOS_PUBLICOS_ABERTAS: Readonly<Record<string, readonly string[]>> = {
+  "brasilapi.com.br": [
+    "/api/cnpj/v1/",
+    "/api/cep/v2/",
+    "/api/ddd/v1/",
+    "/api/feriados/v1/",
+    "/api/fipe/",
+    "/api/banks/v1",
+  ],
+  "servicodados.ibge.gov.br": ["/api/v1/localidades/estados/", "/api/v3/agregados/4714/", "/api/v3/malhas/municipios/"],
+  "api.bcb.gov.br": ["/dados/serie/bcdata.sgs."],
+  "olinda.bcb.gov.br": ["/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo"],
+  "economia.awesomeapi.com.br": ["/json/last/"],
+  "api.open-meteo.com": ["/v1/forecast"],
+  "geocoding-api.open-meteo.com": ["/v1/search"],
+};
+
+/** Verdadeiro quando o endereço é de uma fonte pública fixa (proteção contra requisição arbitrária do servidor). */
+export function ehFonteDadosPublicaAberta(alvo: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(alvo);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return false;
+  const prefixos = FONTES_DADOS_PUBLICOS_ABERTAS[u.hostname];
+  return Boolean(prefixos && prefixos.some((p) => u.pathname.startsWith(p)));
+}
+
 export class DadosPublicos {
   private readonly requisitar: typeof fetch;
   private readonly agora: () => Date;

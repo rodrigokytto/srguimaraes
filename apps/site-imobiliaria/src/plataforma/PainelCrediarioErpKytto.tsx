@@ -532,7 +532,7 @@ export default function PainelCrediarioErpKytto({
                   <span style={{ fontSize: 11, color: "#16a34a", fontWeight: 700 }}>ATIVO</span>
                 </div>
                 <p style={{ margin: 0, fontSize: 12, color: "#475569" }}>
-                  "Sua parcela do crediário CasaNossa / Resolve vence hoje! Pague com Pix Copia e Cola instantâneo sem
+                  "Sua parcela do crediário Guimarães / Resolve vence hoje! Pague com Pix Copia e Cola instantâneo sem
                   juros."
                 </p>
               </div>

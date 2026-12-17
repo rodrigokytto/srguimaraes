@@ -30,7 +30,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
     },
     linhasNegocio: [
       {
-        id: "casanossa",
+        id: "guimaraes",
         empresa: "Gama Negócios Imobiliários",
         segmento: "Locação Residencial & Comercial e Vendas",
         carteiraTotal: 420000.0,
@@ -291,7 +291,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
             }}
           >
             <option value="todas">Todas as Linhas de Negócio</option>
-            <option value="casanossa">Gama Negócios Imobiliários (CRECI 12.450-J)</option>
+            <option value="guimaraes">Gama Negócios Imobiliários (CRECI 12.450-J)</option>
             <option value="resolve">Gama Soluções Financeiras & Consórcios (BACEN)</option>
             <option value="nutre">Stallone Nutre Sport (Suplementos/Varejo)</option>
             <option value="alvorada">Construtora Alvorada (Lotes/Incorporação)</option>

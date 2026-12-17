@@ -115,3 +115,35 @@ it("camada de outro município falha sem expor a resposta upstream", async () =>
     await app.close();
   }
 });
+
+it.each([
+  "https://brasilapi.com.br/api/cnpj/v1/47960950000121",
+  "https://brasilapi.com.br/api/fipe/marcas/v1/trator%20de%20rodas",
+  "https://servicodados.ibge.gov.br/api/v1/localidades/estados/MT/municipios",
+  "https://servicodados.ibge.gov.br/api/v3/agregados/4714/periodos/-1/variaveis/93?localidades=N6%5B5107958%5D",
+  "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/3?formato=json",
+  "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='12-17-2025'&@dataFinalCotacao='12-17-2026'&$top=1&$orderby=dataHoraCotacao%20desc&$format=json",
+  "https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL",
+  "https://api.open-meteo.com/v1/forecast?latitude=-14.6200&longitude=-57.9900&current=temperature_2m&timezone=America%2FCuiaba&forecast_days=3",
+  "https://geocoding-api.open-meteo.com/v1/search?name=Tangar%C3%A1%20da%20Serra&count=5&language=pt&format=json&countryCode=BR",
+])("libera fonte pública fixa de dados abertos: %s", async (url) => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}"));
+  const chamar = requisitadorPublico(undefined, fetcher);
+  await chamar(url, { headers: { accept: "application/json" } });
+  expect(fetcher.mock.calls[0]?.[0]).toBe(url);
+  expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({ accept: "application/json" });
+});
+
+it.each([
+  "http://brasilapi.com.br/api/cnpj/v1/47960950000121",
+  "https://brasilapi.com.br.evil.invalid/api/cnpj/v1/47960950000121",
+  "https://brasilapi.com.br@outra.invalid/api/cnpj/v1/1",
+  "https://brasilapi.com.br:8443/api/cnpj/v1/47960950000121",
+  "https://servicodados.ibge.gov.br/api/v3/agregados/4715/periodos/-1",
+  "https://outra.invalid/api/cnpj/v1/47960950000121",
+  "https://169.254.169.254/latest/meta-data/",
+])("recusa destino fora da lista de fontes públicas: %s", async (url) => {
+  const fetcher = vi.fn<typeof fetch>();
+  await expect(requisitadorPublico(undefined, fetcher)(url)).rejects.toThrow("Fonte não autorizada");
+  expect(fetcher).not.toHaveBeenCalled();
+});

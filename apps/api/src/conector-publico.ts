@@ -1,4 +1,4 @@
-import { FONTES_PUBLICAS, FONTES_TERRITORIO } from "@plataforma/mod-integracoes";
+import { ehFonteDadosPublicaAberta, FONTES_PUBLICAS, FONTES_TERRITORIO } from "@plataforma/mod-integracoes";
 
 /** Somente fontes fixas; identidade da instância nunca sai para IBGE ou BCB. */
 export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetch = fetch): typeof fetch {
@@ -21,7 +21,12 @@ export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetc
     const alvo = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
     const camada = Object.entries(FONTES_TERRITORIO).find(([, url]) => url === alvo)?.[0];
     const bcbAutorizado = alvo.startsWith("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados");
-    if (!camada && !bcbAutorizado && !Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo))
+    if (
+      !camada &&
+      !bcbAutorizado &&
+      !Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo) &&
+      !ehFonteDadosPublicaAberta(alvo)
+    )
       throw new Error("Fonte não autorizada.");
     if (!origem || (!camada && alvo !== FONTES_PUBLICAS.ibge.url)) return requisitar(entrada, opcoes);
     const caminho = camada ? `/ibge/territorio/${camada}` : "/ibge/municipios-mt";

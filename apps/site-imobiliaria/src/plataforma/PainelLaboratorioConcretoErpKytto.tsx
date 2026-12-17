@@ -40,7 +40,7 @@ export const PainelLaboratorioConcretoErpKytto: React.FC<PainelLaboratorioConcre
     {
       id: "LAB-2026-088",
       lote: "LOTE-TGA-2026-088",
-      cliente: "Construtora CasaNossa Tangará Ltda",
+      cliente: "Guimarães Construtora Ltda",
       obra: "Residencial Bela Vista - Pilares Térreo Bloco A",
       fckProjeto: 30,
       slumpMedidoCm: 14,

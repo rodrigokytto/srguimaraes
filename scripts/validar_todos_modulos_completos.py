@@ -54,7 +54,7 @@ def main():
             localStorage.setItem('plataforma-menu', 'aberto');
             localStorage.setItem('plataforma:sessao', JSON.stringify({{
                 token: "{token}",
-                tenantId: "casanossa",
+                tenantId: "guimaraes",
                 empresaId: "emp-guimaraes",
                 usuarioId: "gestor",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar", "financeiro.gerenciar", "portal.financeiro"],

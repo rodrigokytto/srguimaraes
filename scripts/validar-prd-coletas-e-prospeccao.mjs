@@ -38,7 +38,7 @@ async function main() {
         "plataforma:sessao",
         JSON.stringify({
           token,
-          tenantId: "casanossa",
+          tenantId: "guimaraes",
           empresaId: "emp-guimaraes",
           usuarioId: "gestor",
           permissoes: [

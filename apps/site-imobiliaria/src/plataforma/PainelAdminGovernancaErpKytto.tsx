@@ -102,7 +102,7 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "26/07/2024",
   },
   {
-    id: "emp-casanossa",
+    id: "emp-gama-imobiliaria",
     razaoSocial: "Gama Negócios Imobiliários Ltda",
     nomeFantasia: "Gama Imobiliária (Matriz Tangará)",
     cnpj: "44.821.903/0001-15",
@@ -118,7 +118,7 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "15/03/2018",
   },
   {
-    id: "emp-guimaraes",
+    id: "emp-gama-consorcios",
     razaoSocial: "Gama Soluções Financeiras & Consórcios Ltda",
     nomeFantasia: "Gama Consórcios & Correspondente BACEN",
     cnpj: "51.079.580/0001-92",

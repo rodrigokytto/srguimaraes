@@ -86,7 +86,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
     clienteNome: "Rodrigo Mendes Fagundes",
     clienteTelefone: "+55 (65) 99654-1188",
     departamento: "imobiliaria_vendas",
-    departamentoNome: "CasaNossa Vendas & Imóveis",
+    departamentoNome: "Guimarães Vendas & Imóveis",
     ultimaMensagem: "Gostei da casa no Jardim Europa de R$ 680 mil. Consigo agendar uma visita amanhã às 15h?",
     dataHora: "14/11 11:15",
     status: "ia_triagem",
@@ -129,7 +129,7 @@ const REGUAS_PADRAO: ReguaEtapa[] = [
     nome: "Confirmação & Pós-Serviço Imediato",
     gatilhoDias: 3,
     descricaoGatilho: "3 dias após conclusão da Ordem de Serviço ou Entrega de Chaves",
-    templateHsm: "casanossa_pos_servico_avaliacao_v1",
+    templateHsm: "guimaraes_pos_servico_avaliacao_v1",
     taxaEntregaPct: 99.4,
     taxaRespostaPct: 78.2,
     disparosMes: 142,
@@ -141,7 +141,7 @@ const REGUAS_PADRAO: ReguaEtapa[] = [
     nome: "Garantia & Verificação de Qualidade",
     gatilhoDias: 30,
     descricaoGatilho: "30 dias após serviço para atestar ausência de vazamentos ou ruídos",
-    templateHsm: "casanossa_garantia_30dias_check_v2",
+    templateHsm: "guimaraes_garantia_30dias_check_v2",
     taxaEntregaPct: 98.9,
     taxaRespostaPct: 62.5,
     disparosMes: 118,
@@ -503,26 +503,26 @@ export default function PainelClientesWhatsappErpKytto({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
               {[
                 {
-                  nome: "casanossa_boasvindas_os",
+                  nome: "guimaraes_boasvindas_os",
                   categoria: "UTILIDADE",
                   texto: "Olá, {{1}}! Sua Ordem de Serviço #{{2}} foi aberta. Técnico: {{3}}. Acompanhe aqui: {{4}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_deslocamento_tecnico",
+                  nome: "guimaraes_deslocamento_tecnico",
                   categoria: "UTILIDADE",
                   texto:
                     "O técnico {{1}} está a caminho do seu endereço (tempo estimado: {{2}} min). Veja no mapa: {{3}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_cobranca_pix_os",
+                  nome: "guimaraes_cobranca_pix_os",
                   categoria: "UTILIDADE",
                   texto: "Olá {{1}}, seu serviço foi concluído! Segue chave Pix Copia e Cola no valor de {{2}}: {{3}}",
                   status: "APROVADO",
                 },
                 {
-                  nome: "casanossa_pesquisa_nps_pos_reforma",
+                  nome: "guimaraes_pesquisa_nps_pos_reforma",
                   categoria: "PESQUISA",
                   texto: "Como foi sua experiência com a Resolve Guimarães? De 0 a 10, que nota você daria? {{1}}",
                   status: "APROVADO",

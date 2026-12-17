@@ -6,6 +6,9 @@ import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
 import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
 import { CONSULTAS_DADOS_PUBLICOS, DadosPublicos, ErroEntrada, type FonteDadosPublicos } from "./dados-publicos.ts";
+
+export { ehFonteDadosPublicaAberta, FONTES_DADOS_PUBLICOS_ABERTAS } from "./dados-publicos.ts";
+
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
 export type { EmpresaPublica } from "./prospeccao.ts";

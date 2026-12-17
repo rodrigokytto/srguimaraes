@@ -185,7 +185,7 @@ const DADOS_EMPRESAS_FISCAL: Record<
   { nome: string; cnpj: string; im: string; ie: string; notificacao?: string }
 > = {
   todas: {
-    nome: "Holding Grupo CasaNossa (Consolidado)",
+    nome: "Holding Grupo Guimarães (Consolidado)",
     cnpj: "40.100.200/0001-30",
     im: "10020",
     ie: "ISENTO",
@@ -198,7 +198,7 @@ const DADOS_EMPRESAS_FISCAL: Record<
     notificacao: "231836 (PM Tangará da Serra)",
   },
   imobiliaria: {
-    nome: "CasaNossa Negócios Imobiliários",
+    nome: "Guimarães Negócios Imobiliários",
     cnpj: "44.921.840/0001-12",
     im: "12450",
     ie: "ISENTO",
@@ -2282,9 +2282,9 @@ export default function ErpKyttoMultiModulo() {
                     </>
                   ) : (
                     <>
-                      <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
+                      <option value="todas">🏢 Holding Grupo Guimarães (Consolidado)</option>
                       <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
-                      <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
+                      <option value="imobiliaria">🏠 Guimarães Negócios Imobiliários (IM: 12450)</option>
                       <option value="construtora">🏗️ Guimaraes Construtora & Engenharia (IM: 18920 / IE MT)</option>
                       <option value="resolve">🔧 Resolve Guimarães 360 (IM: 24510)</option>
                       <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>

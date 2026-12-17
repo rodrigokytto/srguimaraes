@@ -599,9 +599,9 @@ export default function PainelCerebroAprendizadoGuimaraes() {
             </div>
             <p style={{ margin: "6px 0 0 0", fontSize: 13, opacity: 0.9, maxWidth: 780, lineHeight: 1.5 }}>
               O Guimaraes cruza mais de 14.000 perguntas em tempo real com dados 100% reais de Tangará da Serra/MT:
-              catálogo tabelado da Resolve Serviços (garantia de 90 dias), projetos de engenharia da Construtora Casa
-              Nova (garantia de 5 anos e medições Caixa), regras de locação com Seguro Fiança e Caução de 3 meses,
-              salvando prontuários cognitivos e aprendendo de maneira autônoma contínua.
+              catálogo tabelado da Resolve Serviços (garantia de 90 dias), projetos de engenharia da Guimarães
+              Construtora (garantia de 5 anos e medições Caixa), compra e venda de imóveis e construção de
+              empreendimentos, salvando prontuários cognitivos e aprendendo de maneira autônoma contínua.
             </p>
           </div>
         </div>

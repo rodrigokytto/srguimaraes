@@ -217,18 +217,16 @@ describe("rotas tRPC integracoes.dadosPublicos", () => {
   }
 
   it("cep devolve o dado real e entrada inválida vira BAD_REQUEST", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        resposta({
-          cep: "78300000",
-          state: "MT",
-          city: "Tangará da Serra",
-          neighborhood: null,
-          street: null,
-          service: "open-cep",
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      resposta({
+        cep: "78300000",
+        state: "MT",
+        city: "Tangará da Serra",
+        neighborhood: null,
+        street: null,
+        service: "open-cep",
+      }),
+    );
     const m = modulo(fetcher);
     const r = await m.router.createCaller(contexto()).dadosPublicos.cep({ site: "guimaraes", cep: "78300000" });
     expect(r.dados?.cidade).toBe("Tangará da Serra");

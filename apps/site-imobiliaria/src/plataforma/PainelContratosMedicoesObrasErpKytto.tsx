@@ -47,7 +47,7 @@ export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedic
       numeroContrato: "CNT-2026-088",
       empreiteiro: "Construtora & Estruturas Aliança Ltda",
       cnpjCpf: "23.456.789/0001-44",
-      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Residencial CasaNossa)",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Residencial Guimarães)",
       objeto: "Execução de Alvenaria Estrutural, Lajes e Concretagem Fck 25 MPa",
       valorTotalContrato: 480000.0,
       valorMedidoAcumulado: 288000.0,

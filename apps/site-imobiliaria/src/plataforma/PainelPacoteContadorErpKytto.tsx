@@ -110,7 +110,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       origem: "ultra_operacoes",
       destino: "nossaguimaraes_construtora",
       aggregateId: "REQ-OBRA-088",
-      resumo: "Canteiro Central CasaNossa: 100 sc Cimento CP II e 12m³ de Areia Média com urgência alta.",
+      resumo: "Canteiro Central Guimarães: 100 sc Cimento CP II e 12m³ de Areia Média com urgência alta.",
       estado: "entregue",
       sha256: "f0e1d2c3b4a567890123456789abcdef0123456789abcdef0123456789abcdef1",
       horario: "14/11/2026 14:30",
@@ -166,7 +166,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
       const resp = await fetchAutenticado("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ competencia, emailContador: "contabil@casanossa.com.br" }),
+        body: JSON.stringify({ competencia, emailContador: "contabil@guimaraes.com.br" }),
       });
       const dados = (await resp.json().catch(() => ({}))) as { sucesso?: boolean; protocolo?: string; erro?: string };
       if (resp.ok && dados.sucesso && dados.protocolo) {
@@ -355,7 +355,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
             <CheckCircle2 size={20} color="#16a34a" />
             <span style={{ fontSize: 13, color: "#166534", fontWeight: 700 }}>
               Protocolo Contábil Homologado: <strong>{protocoloEnvio}</strong> · Transmitido para{" "}
-              <strong>contabil@casanossa.com.br</strong> (Escritório Tangará da Serra).
+              <strong>contabil@guimaraes.com.br</strong> (Escritório Tangará da Serra).
             </span>
           </div>
           <span
@@ -710,7 +710,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
                         {evt.destino === "ultra_operacoes"
                           ? "Ultra Construtora"
                           : evt.destino === "nossaguimaraes_construtora"
-                            ? "CasaNossa ERP"
+                            ? "Guimarães ERP"
                             : "Todos"}
                       </span>
                     </td>

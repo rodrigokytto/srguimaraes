@@ -248,7 +248,7 @@ function CodigoBarrasDanfe({ chave }: { chave: string }) {
   );
 }
 
-function QrCodeNfceSefazMt({ url }: { url: string }) {
+function QrCodeNfceSefazMt({ url: _url }: { url: string }) {
   return (
     <div
       style={{
@@ -315,9 +315,9 @@ export const EMPRESAS_EMITENTES_FISCAL: Record<
     ie: "13.456.789-0",
     endereco: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jd. Rio Preto, Tangará da Serra - MT",
   },
-  "emp-casanossa": {
-    nome: "CasaNossa Negócios Imobiliários",
-    razao: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+  "emp-guimaraes-imobiliaria": {
+    nome: "Guimarães Negócios Imobiliários",
+    razao: "Guimarães Gestão & Negócios Imobiliários Ltda",
     cnpj: "44.921.840/0001-12",
     im: "12450",
     ie: "ISENTO",

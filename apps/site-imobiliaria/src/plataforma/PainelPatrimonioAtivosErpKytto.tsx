@@ -161,7 +161,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Sala Segura / Datacenter TGA",
     responsavelNome: "Rodrigo Gonçalves",
     estadoConservacao: "otimo",
-    empresaPertencente: "CasaNossa Imóveis",
+    empresaPertencente: "Guimarães Imóveis",
   },
 ];
 
