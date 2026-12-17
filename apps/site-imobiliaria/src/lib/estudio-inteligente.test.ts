@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { inferirAmbienteOuEtapa, ordenarCenasPorAmbiente, type Projeto, roteiroInicial, sugerirRoteiroInteligente } from "./estudio";
+import {
+  inferirAmbienteOuEtapa,
+  ordenarCenasPorAmbiente,
+  type Projeto,
+  roteiroInicial,
+  sugerirRoteiroInteligente,
+} from "./estudio";
 import { extrairBadgeFidedigna } from "./estudio-composicao";
 
 describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () => {
@@ -30,6 +36,7 @@ describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () =>
       autorId: "autor-teste",
       atualizadoEm: "2026-01-01T00:00:00.000Z",
       comentarios: [],
+      geracoes: [],
       id: "proj-teste-01",
       titulo: "Residencial Tarumã Prime",
       chamada: "Solidez que constrói. Confiança que realiza.",
@@ -74,6 +81,7 @@ describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () =>
       autorId: "autor-teste",
       atualizadoEm: "2026-01-01T00:00:00.000Z",
       comentarios: [],
+      geracoes: [],
       id: "proj-teste-badge",
       titulo: "Residencial Tarumã",
       chamada: "Solidez que constrói",
@@ -110,6 +118,7 @@ describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () =>
       autorId: "autor-teste",
       atualizadoEm: "2026-01-01T00:00:00.000Z",
       comentarios: [],
+      geracoes: [],
       id: "proj-desordenado",
       titulo: "Tour Residencial",
       chamada: "Solidez que constrói",
@@ -124,7 +133,13 @@ describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () =>
         { id: "c-living", ativoId: "a-living", legenda: "", prompt: "", enquadramento: "inteiro", movimento: "fixo" },
       ],
       ativos: [
-        { id: "a-noturna", nome: "foto_fachada_noite_iluminacao.jpg", tipo: "imagem", mime: "image/jpeg", tamanho: 1024 },
+        {
+          id: "a-noturna",
+          nome: "foto_fachada_noite_iluminacao.jpg",
+          tipo: "imagem",
+          mime: "image/jpeg",
+          tamanho: 1024,
+        },
         { id: "a-suite", nome: "suite_master_com_closet.jpg", tipo: "imagem", mime: "image/jpeg", tamanho: 1024 },
         { id: "a-fachada", nome: "fachada_frontal_diurna.jpg", tipo: "imagem", mime: "image/jpeg", tamanho: 1024 },
         { id: "a-living", nome: "living_estar_integrado.jpg", tipo: "imagem", mime: "image/jpeg", tamanho: 1024 },
