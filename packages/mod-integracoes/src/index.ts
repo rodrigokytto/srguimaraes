@@ -1273,13 +1273,31 @@ export function criarModuloIntegracoes(config: Config) {
   async function verificarConexoes(tenant: string, empresaId: string, id?: string) {
     if (!id || id === "ibge") await verificarPublica(tenant, empresaId, "ibge", true).catch(() => null);
     if (!id || id === "bcb") await verificarPublica(tenant, empresaId, "bcb", true).catch(() => null);
-    const alvos = (
-      id ? [id] : [...Object.keys(METADADOS_58_INTEGRACOES), ...CONSULTAS_DADOS_PUBLICOS.map((c) => c.id)]
-    ).filter((x) => x !== "ibge" && x !== "bcb");
+    const catalogoAlvos = [...Object.keys(METADADOS_58_INTEGRACOES), ...CONSULTAS_DADOS_PUBLICOS.map((c) => c.id)];
+    const alvos = (id ? [id] : catalogoAlvos).filter((x) => x !== "ibge" && x !== "bcb");
+    if (!id) {
+      // Verificações gravadas por versões anteriores para integrações internas: entram na limpeza de legado.
+      const existentes = await config.repositorio.transacao(tenant, (tx) =>
+        tx.listar<Verificacao>("verificacao", empresaId),
+      );
+      for (const v of existentes)
+        if (v.id && v.id !== "ibge" && v.id !== "bcb" && !catalogoAlvos.includes(v.id) && !alvos.includes(v.id))
+          alvos.push(v.id);
+    }
     for (const alvo of alvos) {
-      if (sondasDadosPublicos[alvo as FonteDadosPublicos])
+      if (sondasDadosPublicos[alvo as FonteDadosPublicos]) {
         await sondarDadosPublicos(tenant, empresaId, alvo as FonteDadosPublicos);
-      else await sondarConexao(tenant, empresaId, alvo);
+        continue;
+      }
+      const verificacao = await sondarConexao(tenant, empresaId, alvo);
+      if (!verificacao) {
+        // Sem endpoint público sondável (componente interno ou contrato comercial): descarta a
+        // verificação gravada por versões anteriores, que não reflete a sondagem atual.
+        await config.repositorio.transacao(tenant, async (tx) => {
+          const antigo = await tx.obter<Verificacao>("verificacao", `${empresaId}:${alvo}`, empresaId);
+          if (antigo) await tx.remover("verificacao", `${empresaId}:${alvo}`, empresaId);
+        });
+      }
     }
   }
   async function listar(tenant: string, site: string): Promise<Integracao[]> {

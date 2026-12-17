@@ -193,3 +193,32 @@ describe("Sondagem do catálogo separada do conector restrito de dados públicos
     expect(catalogo.mock.calls.some(([u]) => String(u).includes("caixa.gov.br"))).toBe(true);
   });
 });
+
+describe("Verificação legada descartada quando não há endpoint sondável", () => {
+  it("apaga a verificação antiga de integração interna e não a exibe como falha", async () => {
+    const repo = new RegistrosMemoria();
+    await repo.transacao(T, (tx) =>
+      tx.salvar("verificacao", `${E}:ia`, E, {
+        id: "ia",
+        verificadaEm: "2026-10-21T13:00:00.000Z",
+        estado: "falha",
+        dados: null,
+        detalhe: "Endpoint fora do ar ou recusou a conexão.",
+        runId: "legado",
+      }),
+    );
+    const m = criarModuloIntegracoes({
+      repositorio: repo,
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
+      pendenciasFiscal: () => [],
+      feedValido: async () => true,
+      iaConfigurada: true,
+      requisitar: vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 })),
+      requisitarCatalogo: vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 })),
+      agora: () => new Date("2026-10-21T14:00:00Z"),
+    });
+    await m.router.createCaller(contexto()).ativarTodas({ site: "guimaraes" });
+    const legado = await repo.transacao(T, (tx) => tx.obter("verificacao", `${E}:ia`, E));
+    expect(legado).toBeNull();
+  });
+});
