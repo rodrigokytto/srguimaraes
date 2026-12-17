@@ -62,8 +62,8 @@ jobs:
           url='https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'
           integridade='sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA=='
           test "$(sed -n '/^packages:$/,/^snapshots:$/s/^  xlsx@\(.*\):$/\1/p' pnpm-lock.yaml)" = "$url"
-          rg --fixed-strings --after-context 1 "  xlsx@${url}:" pnpm-lock.yaml |
-            rg --fixed-strings "resolution: {integrity: $integridade, tarball: $url}"
+          grep -F -A 1 "  xlsx@${url}:" pnpm-lock.yaml |
+            grep -Fx "    resolution: {integrity: $integridade, tarball: $url}"
 
   vulnerabilidades:
     needs: integridade-sheetjs
