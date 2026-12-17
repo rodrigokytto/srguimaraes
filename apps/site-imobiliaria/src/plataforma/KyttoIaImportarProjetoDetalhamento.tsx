@@ -500,6 +500,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Parâmetros herdados do pacote homologado; são descartados quando o utilizador envia um projeto próprio.
   const [metaDoPacote, setMetaDoPacote] = useState(true);
   const [lendoArquivos, setLendoArquivos] = useState(false);
+  const [padraoDoPacote, setPadraoDoPacote] = useState(true);
+  const obraLidaRef = useRef<{ nome: string; areaM2?: number } | null>(null);
   const [nomeObra, setNomeObra] = useState(() => pacoteAtivoDef.nome);
   const [areaM2, setAreaM2] = useState<number | undefined>(() => pacoteAtivoDef.areaConstruidaM2);
   const [pavimentos, setPavimentos] = useState<number | undefined>(() => pacoteAtivoDef.pavimentos);
@@ -1143,7 +1145,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 ufDestino: "MT",
                 areaConstruidaM2: Number(areaM2) > 0 ? Number(areaM2) : undefined,
                 numeroPavimentos: Number(pavimentos) > 0 ? Number(pavimentos) : undefined,
-                padraoConstrucao: metaDoPacote ? undefined : padraoSelecionado,
+                padraoConstrucao: padraoDoPacote ? undefined : padraoSelecionado,
                 contexto: especificacoesTexto,
                 arquivos: arquivosProjetoIa,
               })
@@ -1219,10 +1221,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       }
 
       setProjetoAtual(resultado);
+      // Dados reais do projeto lido pela IA passam a mandar no nome, área e padrão da obra.
+      if (resultado?.nomeProjeto) setNomeObra(resultado.nomeProjeto);
+      if (resultado?.areaConstruidaM2) setAreaM2(resultado.areaConstruidaM2);
+      if (resultado?.padraoConstrucao) setPadraoSelecionado(resultado.padraoConstrucao as PadraoImovel);
+      obraLidaRef.current = resultado
+        ? { nome: resultado.nomeProjeto || nomeObra, areaM2: resultado.areaConstruidaM2 }
+        : null;
       setDocumentosCadernos(
         gerarCadernosProjetosPadrao({
-          nomeObra: resultado?.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 1840.0,
+          nomeObra: resultado?.nomeProjeto || nomeObra || "Projeto enviado",
+          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 180,
           cidade: cidadeDestino,
           marcaAco,
           marcaCimento,
@@ -1379,6 +1388,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     // Aguarda o retorno da mutação do backend
     try {
       await promessaMutacao;
+      const lida = obraLidaRef.current;
+      if (lida)
+        addLog(
+          `[KyttoIA Visão & Geometria] 📖 Obra lida no projeto: "${lida.nome}"${lida.areaM2 ? ` (${lida.areaM2.toLocaleString("pt-BR")} m² construídos)` : ""}.`,
+        );
     } catch {
       // Erro gerenciado em processarProjetoIa
     }
@@ -1412,6 +1426,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Trocar padrão global em 1 clique com sincronização dinâmica de área
   async function alterarPadraoGlobal(novoPadrao: PadraoImovel) {
+    setPadraoDoPacote(false);
     setPadraoSelecionado(novoPadrao);
 
     // 1. Caso especial: usuário seleciona MCMV estando na Casa Pátio ou em 420m²
