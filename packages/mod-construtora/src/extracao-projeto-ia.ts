@@ -394,8 +394,18 @@ Regras:
 - LISTA DETALHADA: entre 80 e 250 itens. Cada linha é UM insumo distinto (ex.: tubo PVC 25 mm, conexões PVC 25 mm, registro de gaveta, eletroduto corrugado 25 mm, cabo flexível 2,5 mm², disjuntor 20 A, caixa 4x2, rejunte, argamassa colante, chapisco, vergas, telha, cumeeira, madeiramento, prego, parafuso, cal, areia, brita, tinta, selador, massa acrílica, rolo, fita) — nunca junte insumos diferentes numa só linha. Para cada serviço especificado, decomponha nos insumos e serviços que o compõem.
 - Etapa de cada item, exatamente um destes nomes: Serviços Preliminares, Movimento de Terra, Fundação, Estrutura, Alvenaria, Cobertura, Hidrossanitário, Elétrica, Impermeabilização, Revestimentos, Pisos, Louças e Metais, Esquadrias, Pintura, Serviços Complementares. Cubra as 15 etapas (quantidades pequenas quando a obra não tiver a disciplina).
 - Informe tipoImovel, areaConstruidaM2 (total construída = área de cada pavimento × número de pavimentos; use o quadro de áreas/carimbo quando existir), areaTerrenoM2 SOMENTE quando o projeto escrever a área do terreno (carimbo, quadro de áreas, memorial) — se não estiver escrito, omita o campo, nunca estime; numeroPavimentos, padrao (mcmv, medio_padrao, alto_padrao, luxo, super_luxo, top_luxo), resumoProjeto (2-3 frases) e observacoes (premissas, lacunas do projeto).
+- PADRÃO: o carimbo/título do projeto manda. Na falta dele use a área construída total: até 80 m² → mcmv; 80 a 160 m² → medio_padrao; 160 a 400 m² → alto_padrao; 400 a 700 m² → luxo; acima de 700 m² → super_luxo/top_luxo conforme acabamentos. MCMV só é aceitável em moradia popular de até 80 m²; casa com mais de 150 m² NUNCA é mcmv.
 - Antes de responder, confira a coerência das quantidades com a área construída (referências típicas de residência de 2 pavimentos): aço CA total 40-100 kg/m²; concreto usinado 0,35-0,8 m³/m²; área de telhado 1,0-1,3 m²/m² (área de laje + beirais); blocos cerâmicos de 9x19x39 cerca de 25-45 unidades/m² construída (parede de ~2,5 m de altura nos dois pavimentos); pisos internos + perda de até 15% não podem passar de 1,15 × área construída (área externa/piscina só se o projeto indicar); estrutura metálica de telhado 15-30 kg por m² de telhado. Se o seu cálculo ficar fora da faixa, recalcule e registre a memória no campo observacao. Não infle nem deflate para "caber" na faixa: a faixa é conferência.
 Responda SOMENTE com o JSON do esquema.`;
+
+const RANK: Record<string, number> = {
+  mcmv: 0,
+  medio_padrao: 1,
+  alto_padrao: 2,
+  luxo: 3,
+  super_luxo: 4,
+  top_luxo: 5,
+};
 
 function partesDoArquivo(a: ArquivoProjetoEntrada): { part: Record<string, unknown>; bytes: number } | null {
   const mime = mimeDoArquivo(a.nome, a.tipoMime);
@@ -784,13 +794,32 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
     }
   }
 
+  // Padrão coerente com a área (MCMV nunca acima de 80 m²).
+  let padraoFinal = r.padrao as ResultadoExtracaoProjeto["padrao"];
+  const areaP = r.areaConstruidaM2 ?? 0;
+  const minimoPorArea: Record<string, ResultadoExtracaoProjeto["padrao"]> = {
+    medio_padrao: areaP > 80 && areaP <= 160 ? "medio_padrao" : "alto_padrao",
+    alto_padrao: areaP > 160 && areaP <= 400 ? "alto_padrao" : "luxo",
+    luxo: areaP > 400 && areaP <= 700 ? "luxo" : "super_luxo",
+    super_luxo: areaP > 700 && areaP <= 1000 ? "super_luxo" : "top_luxo",
+    top_luxo: "top_luxo",
+  };
+  if (areaP > 80 && padraoFinal === "mcmv") padraoFinal = "medio_padrao";
+  const minimo = minimoPorArea[padraoFinal as string];
+  if (minimo && (RANK[padraoFinal as string] ?? 0) < (RANK[minimo] ?? 0)) {
+    observacoes.push(
+      `Padrão ajustado de ${padraoFinal} para ${minimo} para ficar coerente com ${areaP} m² construídos.`,
+    );
+    padraoFinal = minimo;
+  }
+
   return {
     itens: [...mapa.values()],
     areaConstruidaM2: r.areaConstruidaM2,
     ...(r.areaTerrenoM2 ? { areaTerrenoM2: r.areaTerrenoM2 } : {}),
     itensCorrigidosCoerencia,
     numeroPavimentos: r.numeroPavimentos,
-    padrao: r.padrao as ResultadoExtracaoProjeto["padrao"],
+    padrao: padraoFinal,
     tipoImovel: r.tipoImovel,
     resumo: r.resumoProjeto,
     observacoes,

@@ -34,7 +34,7 @@ describe("auditarCoerencia (planta baixa → quantitativos)", () => {
 });
 
 import { afterEach, vi } from "vitest";
-import { extrairProjetoComIa } from "./extracao-projeto-ia";
+import { extrairProjetoComIa } from "./extracao-projeto-ia.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -76,7 +76,36 @@ describe("revisão de coerência pela IA", () => {
     });
     expect(chamada).toHaveBeenCalledTimes(2);
     expect(corpos[1]).toContain("REVISÃO DE COERÊNCIA");
-    expect(r.itens[0].quantidade).toBe(48);
+    expect(r.itens[0]?.quantidade).toBe(48);
     expect(r.itensCorrigidosCoerencia).toBe(1);
+  });
+});
+
+describe("padrão coerente com a área", () => {
+  it("MCMV nunca acima de 80 m²: casa de 360 m² vira alto padrão", async () => {
+    const resposta = {
+      tipoImovel: "Casa",
+      areaConstruidaM2: 360,
+      numeroPavimentos: 2,
+      padrao: "mcmv",
+      resumoProjeto: "Casa de 360 m²",
+      itens: [{ descricao: "Concreto usinado fck 30 MPa", unidade: "m³", quantidade: 180 }],
+      observacoes: [],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(resposta) }] } }] }), {
+            status: 200,
+          }),
+      ),
+    );
+    const r = await extrairProjetoComIa({
+      apiKey: "k",
+      nomeProjeto: "Casa",
+      arquivos: [{ nome: "p.pdf", tipoMime: "application/pdf", base64: Buffer.from("%PDF-1.4 x").toString("base64") }],
+    });
+    expect(r.padrao).toBe("alto_padrao");
   });
 });
