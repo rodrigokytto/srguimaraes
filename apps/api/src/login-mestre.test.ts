@@ -7,36 +7,36 @@ const ambiente = { IMOB_SENHA_PAINEL: "segredo-do-cofre", RESOLVE_SENHA_USUARIO:
 
 describe("login por segredo do ambiente", () => {
   it("aceita login mestre só com a senha do Secret Manager", () => {
-    expect(provisaoPorSegredo("admin", "segredo-do-cofre", ambiente, "casanova")?.perfil).toBe("administrador");
-    expect(provisaoPorSegredo("rodrigo.goncalves", "segredo-do-cofre", ambiente, "casanova")?.nome).toBe(
+    expect(provisaoPorSegredo("admin", "segredo-do-cofre", ambiente, "guimaraes")?.perfil).toBe("administrador");
+    expect(provisaoPorSegredo("rodrigo.goncalves", "segredo-do-cofre", ambiente, "guimaraes")?.nome).toBe(
       "Rodrigo Gonçalves",
     );
-    expect(provisaoPorSegredo("admin", "outra", ambiente, "casanova")).toBeNull();
+    expect(provisaoPorSegredo("admin", "outra", ambiente, "guimaraes")).toBeNull();
   });
 
   it("ggamas entra com os 4 perfis da homologação; rodrigo com os 5", () => {
     const g = provisaoPorSegredo("ggamas@gmail.com", "segredo-do-cofre", ambiente, "domus");
     expect(g?.perfil).toBe("gerente");
     expect(g?.perfis).toEqual(["corretor", "cliente", "vendedor", "gerente"]);
-    const r = provisaoPorSegredo("rodrigo.goncalves@kytto.com.br", "segredo-do-cofre", ambiente, "casanova");
+    const r = provisaoPorSegredo("rodrigo.goncalves@kytto.com.br", "segredo-do-cofre", ambiente, "guimaraes");
     expect(r?.perfis).toContain("corretor");
     expect(provisaoPorSegredo("admin", "segredo-do-cofre", ambiente, "domus")?.nome).toBe("Administrador Domus");
   });
 
   it("sem segredo no ambiente, nenhuma senha abre a conta mestre", () => {
-    expect(provisaoPorSegredo("admin", "", {}, "casanova")).toBeNull();
-    expect(provisaoPorSegredo("admin", "casanova2026", {}, "casanova")).toBeNull();
+    expect(provisaoPorSegredo("admin", "", {}, "guimaraes")).toBeNull();
+    expect(provisaoPorSegredo("admin", "guimaraes2026", {}, "guimaraes")).toBeNull();
   });
 
   it("key user da Resolve só entra com RESOLVE_SENHA_USUARIO definido", () => {
-    expect(provisaoPorSegredo("valoliane@gmail.com", "segredo-resolve", ambiente, "casanova")?.perfil).toBe(
+    expect(provisaoPorSegredo("valoliane@gmail.com", "segredo-resolve", ambiente, "guimaraes")?.perfil).toBe(
       "keyuser_resolve",
     );
-    expect(provisaoPorSegredo("valoliane@gmail.com", "segredo-resolve", {}, "casanova")).toBeNull();
+    expect(provisaoPorSegredo("valoliane@gmail.com", "segredo-resolve", {}, "guimaraes")).toBeNull();
   });
 
   it("login fora da lista não ganha conta por segredo", () => {
-    expect(provisaoPorSegredo("rodrigo.silva", "segredo-do-cofre", ambiente, "casanova")).toBeNull();
+    expect(provisaoPorSegredo("rodrigo.silva", "segredo-do-cofre", ambiente, "guimaraes")).toBeNull();
   });
 });
 
@@ -68,7 +68,7 @@ describe("nenhuma senha escrita no servidor", () => {
     const fonte = readFileSync(fileURLToPath(new URL("./servidor.ts", import.meta.url)), "utf8");
     expect(fonte).not.toMatch(/senha\w*\s*===\s*["'`]/i);
     expect(fonte).not.toMatch(/senha:\s*["'`][^"'`]+["'`]/);
-    expect(fonte).not.toMatch(/\?\?\s*["'`]casanova2026["'`]/);
+    expect(fonte).not.toMatch(/\?\?\s*["'`]guimaraes2026["'`]/);
     expect(fonte).not.toMatch(/Verdao/);
   });
 });

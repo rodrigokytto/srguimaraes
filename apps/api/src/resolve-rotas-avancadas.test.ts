@@ -11,10 +11,10 @@ async function montar() {
   const repositorio = new RegistrosMemoria();
   await registrarResolveServidor(app, {
     repositorio,
-    resolverSite: async (chave) => (chave === "casanova" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
+    resolverSite: async (chave) => (chave === "guimaraes" ? { tenantId: TENANT, empresaId: EMPRESA } : null),
     sessao: async (cab) =>
       cab === "Bearer equipe"
-        ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+        ? { tenantId: TENANT, usuarioId: "u-equipe", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
         : null,
     agora: () => new Date("2026-11-21T12:00:00Z"),
   });
@@ -22,7 +22,7 @@ async function montar() {
   return { app, equipe };
 }
 
-describe("Rotas Fastify Avançadas do Módulo Resolve Casa Nova", () => {
+describe("Rotas Fastify Avançadas do Módulo Resolve Guimarães", () => {
   it("GET /api/publico/resolve/reputacao-prestadores deve listar avaliações públicas e reputação geral", async () => {
     const { app } = await montar();
     const resp = await app.inject({

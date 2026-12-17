@@ -161,11 +161,11 @@ export default function ModalCadastroParceiroPrestador({
             </div>
             <div>
               <h2 style={{ fontSize: "17px", fontWeight: 900, margin: 0 }}>
-                <span style={{ color: "#ffffff" }}>Cadastro de Prestador Parceiro · Resolve Casa Nova</span>
+                <span style={{ color: "#ffffff" }}>Cadastro de Prestador Parceiro · Resolve Guimarães</span>
               </h2>
               <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#FFF7ED" }}>
-                Preste serviços para o Grupo Casa Nova em Tangará da Serra (MT) · Repasses pontuais via Pix e demanda
-                garantida
+                Preste serviços para o Grupo Guimarães Construtora em Tangará da Serra (MT) · Repasses pontuais via Pix
+                e demanda garantida
               </p>
             </div>
           </div>
@@ -298,7 +298,7 @@ export default function ModalCadastroParceiroPrestador({
 
                 <a
                   href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                    `Olá! Acabei de me cadastrar como prestador parceiro na Casa Nova Resolve. Meu protocolo é ${parceiroCadastrado.protocolo} (${parceiroCadastrado.nomeCompleto}).`,
+                    `Olá! Acabei de me cadastrar como prestador parceiro na Guimarães Construtora Resolve. Meu protocolo é ${parceiroCadastrado.protocolo} (${parceiroCadastrado.nomeCompleto}).`,
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -397,8 +397,8 @@ export default function ModalCadastroParceiroPrestador({
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <Sparkles size={20} color="#16a34a" />
                   <span style={{ fontSize: "13px", color: "#065f46", fontWeight: 700 }}>
-                    Vantagens Casa Nova: Demanda constante de serviços em TGA, repasses semanais via Pix e suporte da
-                    Construtora.
+                    Vantagens Guimarães Construtora: Demanda constante de serviços em TGA, repasses semanais via Pix e
+                    suporte da Construtora.
                   </span>
                 </div>
                 <span
@@ -879,7 +879,7 @@ export default function ModalCadastroParceiroPrestador({
                     />
                     <span>
                       Declaro que as informações prestadas são verdadeiras e aceito os termos operacionais, padrão de
-                      vestimenta e pontualidade da <strong>Resolve Casa Nova</strong> para atendimento presencial
+                      vestimenta e pontualidade da <strong>Resolve Guimarães</strong> para atendimento presencial
                       homologado.
                     </span>
                   </label>

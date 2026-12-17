@@ -18,7 +18,7 @@ porque tem análise própria no radar de leilões.
 ## Fontes e atualização (uma vez por dia)
 | Dado | Fonte | Atualização |
 | --- | --- | --- |
-| Anúncios | Acervo Casa Nova, Caixa MT, KCF, Denilson, OLX (respeitando robots) e feeds de parceiros autorizados | Coleta diária às 06:20 (America/Cuiaba) |
+| Anúncios | Acervo Guimarães, Caixa MT, KCF, Denilson, OLX (respeitando robots) e feeds de parceiros autorizados | Coleta diária às 06:20 (America/Cuiaba) |
 | Quartos, banheiros, vagas, condomínio, IPTU | O que o cartão público mostra (KCF: dormitórios, suítes, banheiros, vagas; OLX: quartos, banheiros, vagas, condomínio) | Junto com os anúncios |
 | Índice do m² por cidade e bairro | Calculado pela plataforma com os anúncios de terceiros reobservados (mínimo de 3 por grupo) | Gravado a cada coleta diária |
 | Juros do financiamento | Banco Central, SGS 20772 (taxa média PF com taxas de mercado) | Rotina diária (dado mensal) |

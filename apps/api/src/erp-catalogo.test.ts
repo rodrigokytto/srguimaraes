@@ -65,7 +65,7 @@ function fiscalCompleta(tipo: "produto" | "servico" = "produto") {
       };
 }
 
-function sessao(permissoes: string[], tenantId = TENANT_A, site = "casanova"): Sessao {
+function sessao(permissoes: string[], tenantId = TENANT_A, site = "guimaraes"): Sessao {
   return {
     tenantId,
     usuarioId: "00000000-0000-4000-8000-000000000099",
@@ -94,7 +94,7 @@ async function criarApp(repo = new RegistrosMemoria(), autorizacao = sessao(grav
     repositorio: repo,
     sessao: async (cabecalho) => (cabecalho === "Bearer teste" ? autorizacao : null),
     resolverSite: async (chave) => {
-      if (chave === "casanova") return siteA;
+      if (chave === "guimaraes") return siteA;
       if (chave === "outra") return siteB;
       if (chave === "tenant-b") return siteC;
       return chave === siteAutenticado.empresaId ? siteAutenticado : null;
@@ -460,7 +460,7 @@ describe("rotas do catálogo ERP", () => {
     });
     await criarViaApi(app, publico);
     await criarViaApi(app, dados("Rascunho privado", "produto", { publicarLoja: false }));
-    const r = await app.inject({ url: "/api/loja-resolve/catalogo?site=casanova" });
+    const r = await app.inject({ url: "/api/loja-resolve/catalogo?site=guimaraes" });
     expect(r.statusCode).toBe(200);
     expect(r.json().itens).toHaveLength(1);
     expect(r.json().itens[0]).toEqual(expect.objectContaining({ nome: "Produto público", preco: 0, tipo: "produto" }));

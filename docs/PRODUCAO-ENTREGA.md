@@ -21,7 +21,7 @@ Pesquisa de 20 referências de mercado e código público: [concorrentes e GitHu
 - Migrations de core/pessoas/CRM completam os schemas já usados pelos módulos. O isolamento das novas tabelas é forçado por RLS. Instalação previamente criada por outro mecanismo precisa ter seu esquema comparado antes da adoção; não se pressupõe equivalência pelo nome das tabelas.
 - `/saude` para processo e `/saude/pronto` para dependências. Encerramento fecha o servidor e os pools. Configuração e acervo existentes não são regravados no início do runtime de produção.
 - Executáveis compilados separados: `dist/migrar.mjs`, `dist/permissoes-banco.mjs`, `dist/bootstrap.mjs`, `dist/servidor.mjs`.
-- Bootstrap explícito, transacional e idempotente preserva site e usuários existentes. Em instalação nova carrega o site/acervo Casa Nova rastreado no repositório; revisar o acervo e as fotos antes de expor ao público. Não inventa CNPJ, contratos, contas bancárias ou dados legais das empresas.
+- Bootstrap explícito, transacional e idempotente preserva site e usuários existentes. Em instalação nova carrega o site/acervo Guimarães rastreado no repositório; revisar o acervo e as fotos antes de expor ao público. Não inventa CNPJ, contratos, contas bancárias ou dados legais das empresas.
 
 ## Evidência local
 
@@ -57,9 +57,9 @@ O plano começa com indexação e automações desabilitadas. Liberar indexaçã
 
 ## Ambiente atual preservado
 
-Consulta somente leitura em 21/10/2026: serviço `casanova-teste`, região `us-central1`, projeto `gcp-projeto-casanova`; tráfego 100% na revisão `casanova-teste-00013-446`, com tag `cerebro` apontando para `casanova-teste-00016-wel`. Banco Cloud SQL `casanova-pg` com backups habilitados. A revisão etiquetada e o banco não foram alterados. Essa fotografia pode mudar com o trabalho de outros operadores; não utilizá-la como autorização ou estado corrente.
+Consulta somente leitura em 21/10/2026: serviço `guimaraes-teste`, região `us-central1`, projeto `gcp-projeto-guimaraes`; tráfego 100% na revisão `guimaraes-teste-00013-446`, com tag `cerebro` apontando para `guimaraes-teste-00016-wel`. Banco Cloud SQL `guimaraes-pg` com backups habilitados. A revisão etiquetada e o banco não foram alterados. Essa fotografia pode mudar com o trabalho de outros operadores; não utilizá-la como autorização ou estado corrente.
 
-A nova produção exige destino próprio. Não reaproveitar silenciosamente o serviço/base de teste. O gerador bloqueia `casanova-teste` e não executa nenhum comando remoto.
+A nova produção exige destino próprio. Não reaproveitar silenciosamente o serviço/base de teste. O gerador bloqueia `guimaraes-teste` e não executa nenhum comando remoto.
 
 ## Pendências reais
 

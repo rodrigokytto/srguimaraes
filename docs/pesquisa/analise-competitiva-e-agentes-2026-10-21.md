@@ -2,7 +2,7 @@
 
 **Data de corte:** 21/10/2026  
 **Mercado principal:** imobiliária local em Tangará da Serra e região  
-**Escopo:** Casa Nova/Imob_facil, concorrentes imobiliários locais, benchmarks adjacentes de automação e repositórios open source avaliados no briefing.
+**Escopo:** Guimarães/Imob_facil, concorrentes imobiliários locais, benchmarks adjacentes de automação e repositórios open source avaliados no briefing.
 
 > **Nota de evidência.** Este relatório usa somente os resultados estruturados fornecidos. Contagens, preços e funcionalidades de sites são retratos das páginas consultadas e podem mudar. Onde o briefing menciona o plano ou o repositório do Imob_facil, isso é tratado como contexto fornecido, não como auditoria independente do código. Recomendações de produto e arquitetura são propostas, não alegações de desempenho já obtido.
 
@@ -10,9 +10,9 @@
 
 ### Posicionamento
 
-A Casa Nova/Imob_facil deve se posicionar como **plataforma local de descoberta, comparação e atendimento imobiliário explicável**, para compra e locação em Tangará da Serra e região. O diferencial defensável não é simplesmente “usar IA”: é combinar catálogo local, busca em linguagem natural, filtros estruturados, sinais de preço/m², financiamento, favoritos, encomenda de imóvel e encaminhamento humano — com fonte, data, amostra, premissas e limites visíveis.
+A Guimarães/Imob_facil deve se posicionar como **plataforma local de descoberta, comparação e atendimento imobiliário explicável**, para compra e locação em Tangará da Serra e região. O diferencial defensável não é simplesmente “usar IA”: é combinar catálogo local, busca em linguagem natural, filtros estruturados, sinais de preço/m², financiamento, favoritos, encomenda de imóvel e encaminhamento humano — com fonte, data, amostra, premissas e limites visíveis.
 
-A Casa Nova declara 355 imóveis na vitrine consultada, busca que convida o usuário a descrever o que procura, filtros por finalidade, tipo, preço, quartos, vagas, bairro, características e financiamento/MCMV, além de ordenação por relevância, data, preço e área. [1][2] Alguns anúncios exibem comparação de preço/m² do bairro, parcela estimada e imóveis parecidos. [3][4] A encomenda coleta preferências e promete aviso por WhatsApp quando surgir imóvel compatível; favoritos são informados como armazenados no aparelho. [5][6]
+A Guimarães declara 355 imóveis na vitrine consultada, busca que convida o usuário a descrever o que procura, filtros por finalidade, tipo, preço, quartos, vagas, bairro, características e financiamento/MCMV, além de ordenação por relevância, data, preço e área. [1][2] Alguns anúncios exibem comparação de preço/m² do bairro, parcela estimada e imóveis parecidos. [3][4] A encomenda coleta preferências e promete aviso por WhatsApp quando surgir imóvel compatível; favoritos são informados como armazenados no aparelho. [5][6]
 
 O briefing também descreve o plano Imob_facil com **355 imóveis, busca textual, preço/m² por bairro, financiamento, favoritos, encomendas, roteamento por regras e grafo**. Esse conjunto deve ser apresentado como escopo do produto somente depois de cada fluxo estar implementado, testado, monitorado e documentado; nesta análise não houve acesso ao repositório para confirmar implementação ou desempenho.
 
@@ -25,7 +25,7 @@ O briefing também descreve o plano Imob_facil com **355 imóveis, busca textual
 5. **Manter a arquitetura atual como centro:** estudar os repositórios avaliados, mas não adicionar outro mecanismo de busca, banco vetorial ou serviço RAG sem benchmark que demonstre necessidade concreta.
 6. **Separar domínios e dados:** o benchmark de óticas é referência de automação de atendimento, não concorrência imobiliária; qualquer módulo de ótica deve ter tenant, permissões, dados e consentimento isolados.
 
-## 2. Diagnóstico Casa Nova/Imob_facil
+## 2. Diagnóstico Guimarães/Imob_facil
 
 ### 2.1 O que é verificável na experiência pública
 
@@ -60,16 +60,16 @@ O briefing também descreve o plano Imob_facil com **355 imóveis, busca textual
 
 ### 3.1 Imobiliárias locais
 
-| Concorrente | O que foi observado | Lacuna/oportunidade relativa para Casa Nova/Imob_facil |
+| Concorrente | O que foi observado | Lacuna/oportunidade relativa para Guimarães/Imob_facil |
 |---|---|---|
 | **Lorenzi Imobiliária** | Atua localmente em compra, venda, locação e lançamentos; a busca consultada mostrou 59 resultados, filtros por finalidade, tipo, cidade/bairro, quartos, preço e área, ordenação, favoritos, corretores identificados, CRECI e WhatsApp contextualizado. A ficha mostra recomendações “Você também pode gostar”, sem critério publicado. [7] | Não tratá-la como sem busca ou contato digital. A oportunidade é oferecer comparação de preço/m² explicável, busca por bairro mais direta e continuidade entre encomenda, favoritos, agentes e contato. Não há evidência pública explícita de IA ou automação na amostra; isso não prova ausência interna. |
 | **Blessed Imóveis** | A página consultada reporta 82 imóveis à venda e 24 para aluguel; há filtros residenciais, rurais e comerciais, atributos detalhados, WhatsApp/telefone, formulário de imóvel ideal e agendamento. [8] | Preservar a amplitude rural/comercial e o atendimento humano, acrescentando busca textual combinada com filtros, comparáveis transparentes, simulação, favoritos sincronizados opcionalmente e alertas consentidos. A ausência dessas funções nas páginas examinadas não prova inexistência fora do site. |
 | **Vilar Imóveis** | O domínio solicitado e um domínio alternativo não permitiram auditar a experiência; a evidência disponível ficou limitada a Facebook e resultados indexados. [9] | Diferenciar por disponibilidade operacional, catálogo funcional, atualização e rastreabilidade. Não classificar recursos da Vilar como inexistentes por causa da indisponibilidade observada. |
 | **Versare Imóveis** | Redes e resultado indexado posicionam a marca em venda, aluguel, regularização e avaliação de imóveis urbanos/rurais; o domínio informado não resolveu DNS e não houve preço público verificável na consulta. [10] | Diferenciar por catálogo acessível, filtros indexáveis, atualização e transparência metodológica; tratar “avaliação por perito” como autodeclaração comercial não verificada. |
 | **Golin Imobiliária** | A listagem consultada mostrou 87 imóveis em seis páginas, busca estruturada detalhada, busca por código, páginas de bairros, venda/locação/avaliação/administração e contatos separados por área. O financiamento encaminha para simuladores externos de bancos; não foi observado comparativo próprio de preço/m². [11] | Busca natural sozinha não elimina a vantagem de filtros e operação local da Golin. O diferencial deve ser a combinação: filtros robustos + texto natural + comparação auditável + encomenda/alertas + encaminhamento contextual. |
-| **RE/MAX TGA Imóveis** | Perfil local com 56 anúncios vinculados, mapa, favoritos, ordenação, telefone/e-mail e 13 corretores associados mais broker. Há rótulo “Ótimo Preço”, mas sem metodologia observada. [12] | A Casa Nova pode combinar escala local e atendimento rápido com explicação de preço/m², razões dos similares e agentes de encaminhamento. Não comparar contagens sem deduplicar, harmonizar escopo e fixar a data. |
+| **RE/MAX TGA Imóveis** | Perfil local com 56 anúncios vinculados, mapa, favoritos, ordenação, telefone/e-mail e 13 corretores associados mais broker. Há rótulo “Ótimo Preço”, mas sem metodologia observada. [12] | A Guimarães pode combinar escala local e atendimento rápido com explicação de preço/m², razões dos similares e agentes de encaminhamento. Não comparar contagens sem deduplicar, harmonizar escopo e fixar a data. |
 
-**Conclusão do segmento local.** A vantagem defensável não é “os outros não têm site”. Lorenzi, Blessed, Golin e RE/MAX já expõem descoberta, anúncios e contato; Blessed e Golin também mostram amplitude de categorias/serviços. [7][8][11][12] A Casa Nova/Imob_facil deve ganhar em **coerência da decisão**: transformar pergunta, orçamento, localização, comparáveis, financiamento e atendimento em uma trilha explicável e mensurável.
+**Conclusão do segmento local.** A vantagem defensável não é “os outros não têm site”. Lorenzi, Blessed, Golin e RE/MAX já expõem descoberta, anúncios e contato; Blessed e Golin também mostram amplitude de categorias/serviços. [7][8][11][12] A Guimarães/Imob_facil deve ganhar em **coerência da decisão**: transformar pergunta, orçamento, localização, comparáveis, financiamento e atendimento em uma trilha explicável e mensurável.
 
 ### 3.2 Benchmark adjacente: automação para óticas
 
@@ -319,9 +319,9 @@ Medir por coorte, fonte e finalidade:
 
 ## 10. Limitações e ressalvas
 
-- As contagens de Casa Nova (355), Lorenzi (59), Blessed (82 venda/24 aluguel), Golin (87) e RE/MAX (56) são números mostrados em momentos e páginas específicas; não são auditoria de estoque, qualidade, unicidade ou conversão. [1][7][8][11][12]
+- As contagens de Guimarães (355), Lorenzi (59), Blessed (82 venda/24 aluguel), Golin (87) e RE/MAX (56) são números mostrados em momentos e páginas específicas; não são auditoria de estoque, qualidade, unicidade ou conversão. [1][7][8][11][12]
 - Preços publicados são preços pedidos; parcelas são estimativas; nenhum dado apresentado comprova preço final, transação, aprovação de crédito ou valor de mercado. [3][4][12]
-- Comparações de preço/m² da Casa Nova usam amostra da própria imobiliária e são explicitamente não oficiais; não devem ser apresentadas como avaliação independente. [3]
+- Comparações de preço/m² da Guimarães usam amostra da própria imobiliária e são explicitamente não oficiais; não devem ser apresentadas como avaliação independente. [3]
 - Busca textual, recomendações, WhatsApp e alertas não provam IA, automação ponta a ponta ou causalidade comercial.
 - A indisponibilidade observada em Vilar e Versare limita a comparação; não permite concluir que recursos não existam fora das páginas acessadas. [9][10]
 - Recursos internos, qualidade dos dados, eficácia dos agentes por regras/grafo e operação do repositório Imob_facil não foram auditados nesta tarefa.
@@ -330,12 +330,12 @@ Medir por coorte, fonte e finalidade:
 
 ## References
 
-[1] Casa Nova, página inicial: https://nossacasa.kytto.com.br/  
-[2] Casa Nova, listagem de imóveis: https://nossacasa.kytto.com.br/imoveis  
-[3] Casa Nova, anúncio CA2623: https://nossacasa.kytto.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2623  
-[4] Casa Nova, financiamento: https://nossacasa.kytto.com.br/financiamento  
-[5] Casa Nova, encomenda de imóvel: https://nossacasa.kytto.com.br/encomendar  
-[6] Casa Nova, favoritos e privacidade: https://nossacasa.kytto.com.br/favoritos ; https://nossacasa.kytto.com.br/privacidade  
+[1] Guimarães, página inicial: https://nossaguimaraes.kytto.com.br/  
+[2] Guimarães, listagem de imóveis: https://nossaguimaraes.kytto.com.br/imoveis  
+[3] Guimarães, anúncio CA2623: https://nossaguimaraes.kytto.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2623  
+[4] Guimarães, financiamento: https://nossaguimaraes.kytto.com.br/financiamento  
+[5] Guimarães, encomenda de imóvel: https://nossaguimaraes.kytto.com.br/encomendar  
+[6] Guimarães, favoritos e privacidade: https://nossaguimaraes.kytto.com.br/favoritos ; https://nossaguimaraes.kytto.com.br/privacidade  
 [7] Lorenzi Imobiliária, páginas oficiais: https://www.lorenziimoveis.com/ ; https://www.lorenziimoveis.com/imoveis ; https://www.lorenziimoveis.com/imovel?slug=casa-lz0073 ; https://play.google.com/store/apps/details?id=com.lorenziimoveis.app&hl=pt_BR  
 [8] Blessed Imóveis, páginas oficiais: https://www.blessedimoveis.com.br/ ; https://www.blessedimoveis.com.br/venda/ ; https://www.blessedimoveis.com.br/aluguel/ ; https://www.blessedimoveis.com.br/imovel/apartamento-residencial-de-2-quartos-para-aluguel-no-jardim-acacia/237  
 [9] Vilar Imóveis, fontes consultadas: https://vilarimoveis.com/ ; https://www.facebook.com/vilarimoveis/ ; https://www.vilarimobiliaria.com/  

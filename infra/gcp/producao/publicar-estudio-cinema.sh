@@ -12,7 +12,7 @@
 #   enviar                 push da branch + PR para o main (o merge fica com a equipe)
 #   imagem                 confere a produção, constrói a imagem do commit numa cópia limpa e mostra o digest
 #   candidata <DIGEST>     sobe a revisão sem tráfego (só muda a imagem) e testa saúde, tela e API do estúdio
-#   promover <REVISAO>     backup do casanova-pg e troca 100% do tráfego para a candidata
+#   promover <REVISAO>     backup do guimaraes-pg e troca 100% do tráfego para a candidata
 #   cinema                 imagem do render (Blender/Cycles) + bucket privado + Cloud Run Job "estudio-cinema"
 #   renderizar <PASTA> <ID>  envia a pasta do projeto (SKP, planos, marca, fontes, trilha), roda o job e baixa os vídeos
 #   voltar <REVISAO>       devolve o tráfego para a revisão anterior
@@ -22,10 +22,10 @@
 set -euo pipefail
 PROJETO=${PROJETO:-avd-uisa-sistema-vision}
 REGIAO=${REGIAO:-us-central1}
-SERVICO=${SERVICO:-casanova-teste}
+SERVICO=${SERVICO:-guimaraes-teste}
 BRANCH=feat/estudio-cinema-prd
 REPO=imob-facil
-IMAGEM_BASE=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPO}/casanova-producao
+IMAGEM_BASE=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPO}/guimaraes-producao
 CINEMA_IMG_BASE=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPO}/estudio-cinema
 BUCKET=${BUCKET:-${PROJETO}-estudio-cinema}
 JOB=estudio-cinema
@@ -151,7 +151,7 @@ candidata() {
   teste() { if "${@:2}" >/dev/null 2>&1; then echo "  ok    $1"; else echo "  FALHA $1"; falhas=$((falhas + 1)); fi; }
   teste "saúde" curl -fsS "$url/saude/pronto"
   teste "tela /plataforma/estudio-videos" curl -fsS "$url/plataforma/estudio-videos"
-  teste "API do estúdio exige login (401)" bash -c "[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url/api/estudio/projetos?site=casanova)\" = 401 ]"
+  teste "API do estúdio exige login (401)" bash -c "[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url/api/estudio/projetos?site=guimaraes)\" = 401 ]"
   teste "tela /plataforma/mercado (não regrediu)" curl -fsS "$url/plataforma/mercado"
   [[ $falhas -eq 0 ]] || { echo "$falhas teste(s) falharam: a candidata fica sem tráfego. Nada foi promovido."; exit 5; }
   echo "Candidata aprovada. Conferir à mão: $url/plataforma/estudio-videos (login normal da equipe)."
@@ -161,13 +161,13 @@ promover() {
   local rev=$1 descricao backup
   ANTERIOR=${ANTERIOR:-$(revisao_atual)}
   descricao="pre-estudio-${rev}-$(date -u +%Y%m%dT%H%M%SZ)"
-  passo "Backup novo de casanova-pg antes da promoção"
-  gcloud sql backups create --instance=casanova-pg --project="$PROJETO" --description="$descricao" --quiet
-  backup=$(gcloud sql backups list --instance=casanova-pg --project="$PROJETO" --filter="description=$descricao" --format=json)
+  passo "Backup novo de guimaraes-pg antes da promoção"
+  gcloud sql backups create --instance=guimaraes-pg --project="$PROJETO" --description="$descricao" --quiet
+  backup=$(gcloud sql backups list --instance=guimaraes-pg --project="$PROJETO" --filter="description=$descricao" --format=json)
   echo "$backup" | jq -e 'length == 1 and .[0].status == "SUCCESSFUL"' >/dev/null || { echo "Backup não confirmado; nada promovido." >&2; exit 3; }
   passo "Promover $rev (anterior: $ANTERIOR)"
   REVISAO_ANTERIOR="$ANTERIOR" bash "$RAIZ/infra/gcp/producao/trocar-para-unificada.sh" promover "$rev"
-  curl -fsS https://casanova.kytto.com.br/saude/pronto && echo
+  curl -fsS https://guimaraes.kytto.com.br/saude/pronto && echo
   echo "Para voltar: bash $0 voltar $ANTERIOR"
 }
 
@@ -240,7 +240,7 @@ case "${1:-}" in
     promover "$CANDIDATA"
     cinema
     passo "Publicação concluída"
-    echo "No ar: https://casanova.kytto.com.br/plataforma/estudio-videos · voltar: bash $0 voltar $ANTERIOR"
+    echo "No ar: https://guimaraes.kytto.com.br/plataforma/estudio-videos · voltar: bash $0 voltar $ANTERIOR"
     ;;
   *) sed -n '2,22p' "$0"; exit 2 ;;
 esac

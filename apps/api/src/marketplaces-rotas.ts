@@ -14,7 +14,7 @@ import { ErroOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { ErroApiMercadoLivre } from "./mercadolivre-vendedor-cliente.ts";
 
 export const ROTA_NOTIFICACOES_ML = "/integracoes/mercadolivre/notificacoes";
-const COOKIE = "__Secure-casanova-ml-vendedor";
+const COOKIE = "__Secure-guimaraes-ml-vendedor";
 const TELA = "/plataforma/erp";
 
 const LER = ["*", "acesso.gerenciar", "erp.marketplaces", "financeiro.ler", "financeiro.operar", "financeiro.admin"];

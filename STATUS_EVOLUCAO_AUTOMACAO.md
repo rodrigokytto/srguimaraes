@@ -1,4 +1,4 @@
-# Evolução e Automação de Ponta a Ponta - Resolve Casa Nova & ERP Kytto
+# Evolução e Automação de Ponta a Ponta - Resolve Guimarães & ERP Kytto
 
 ## Entregas Realizadas nesta Iteração
 1. **Barramento de Eventos Internos (`apps/site-imobiliaria/src/lib/barramentoEventosResolve.ts`)**:
@@ -12,7 +12,7 @@
    - Adicionada função `adicionarOrdemManualErp` para criação no ERP integrada ao barramento.
 
 3. **Certificado Oficial de Garantia 90 Dias & Laudo A4 (`apps/site-imobiliaria/src/components/CertificadoGarantiaA4Modal.tsx`)**:
-   - Timbre oficial Resolve Casa Nova Tangará da Serra.
+   - Timbre oficial Resolve Guimarães Tangará da Serra.
    - Discriminação de serviços, materiais aplicados com NCM, medições técnicas.
    - Garantia legal de 90 dias (Art. 26 da Lei 8.078/1990 CDC).
    - Assinatura digital do cliente coletada em canvas touch e do técnico responsável.

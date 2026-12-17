@@ -6,7 +6,7 @@ def main():
         browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
         context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, locale="pt-BR")
         page = context.new_page()
-        page.goto("https://casanova.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
+        page.goto("https://guimaraes.kytto.com.br/resolve/tecnico", wait_until="networkidle", timeout=45000)
         time.sleep(2)
         # Rolar até o final
         page.mouse.wheel(0, 1600)

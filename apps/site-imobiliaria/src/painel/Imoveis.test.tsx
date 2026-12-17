@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ImovelAdmin } from "../lib/api";
 import { calcularDiasCarteira, obterColunasImoveis, verificarVideoImovel } from "./Imoveis";
 
-describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial", () => {
+describe("Imoveis - Diferenciação Multi-tenant Guimarães Construtora vs Gama Patrimonial", () => {
   const imovelMock = {
     id: "imob-001",
     codigo: "CA2660",
@@ -36,14 +36,14 @@ describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial",
     expect(info.temVideo).toBe(false);
   });
 
-  it("obterColunasImoveis para Casa Nova (!ehGama) não inclui botão de consórcio e mantém QR Code, Vídeo IA e Vistoria", () => {
+  it("obterColunasImoveis para Guimarães Construtora (!ehGama) não inclui botão de consórcio e mantém QR Code, Vídeo IA e Vistoria", () => {
     const colunas = obterColunasImoveis(
       () => {},
       () => {},
       () => {},
       () => {},
       () => {},
-      false, // ehGama = false (Casa Nova)
+      false, // ehGama = false (Guimarães Construtora)
       "/plataforma",
     );
     const colAcoes = colunas.find((c) => c.id === "acoesRapidas");

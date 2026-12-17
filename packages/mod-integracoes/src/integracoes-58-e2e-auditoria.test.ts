@@ -17,7 +17,7 @@ function contexto(permissoes = ["*"]) {
   };
 }
 
-describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_comparativo_mercado_NossaCasa_2026-11-23.xlsx)", () => {
+describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_comparativo_mercado_NossaGuimaraes_2026-11-23.xlsx)", () => {
   it("catálogo contém exatamente as 58 integrações homologadas", () => {
     const chaves = Object.keys(METADADOS_58_INTEGRACOES);
     expect(chaves).toHaveLength(58);
@@ -45,7 +45,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
     const repo = new RegistrosMemoria();
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
@@ -53,7 +53,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
       modoProducao: true,
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
-    const lista = await m.router.createCaller(contexto()).listar({ site: "casanova" });
+    const lista = await m.router.createCaller(contexto()).listar({ site: "guimaraes" });
     expect(lista).toHaveLength(74); // 58 originais + 16 consultas de dados públicos
     const semVerificacao = lista.filter((i) => i.id !== "vrsync" && i.id !== "persistencia");
     for (const item of semVerificacao) {
@@ -68,7 +68,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 }));
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
@@ -78,7 +78,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
     const alvo = Object.entries(METADADOS_58_INTEGRACOES).find(
       ([id, meta]) => id !== "ibge" && id !== "bcb" && meta.endpointOficial.startsWith("https://www."),
     )!;
-    const lista = await m.router.createCaller(contexto()).verificar({ site: "casanova", id: alvo[0] });
+    const lista = await m.router.createCaller(contexto()).verificar({ site: "guimaraes", id: alvo[0] });
     expect(fetcher).toHaveBeenCalledWith(
       alvo[1].endpointOficial,
       expect.objectContaining({ signal: expect.anything() }),

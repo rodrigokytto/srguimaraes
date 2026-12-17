@@ -1,5 +1,5 @@
 /**
- * Mapeamento de fotos curadas em alta resolução para os serviços da Resolve Casa Nova.
+ * Mapeamento de fotos curadas em alta resolução para os serviços da Resolve Guimarães.
  * Estilo visual: QuintoAndar / Airbnb (iluminação natural, ambiente limpo, foco na execução e no espaço).
  */
 
@@ -135,6 +135,6 @@ export function obterFotoServico(id: string, categoria: string): FotoServicoInfo
   }
   return {
     url: "https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=800&q=80",
-    alt: "Serviço residencial Resolve Casa Nova Tangará da Serra",
+    alt: "Serviço residencial Resolve Guimarães Tangará da Serra",
   };
 }

@@ -13,7 +13,7 @@ try {
   if (!caminho || !url || !process.env.UISA_INPUT_SHA256) throw new Error("Configuração incompleta.");
   if (modo === "simular" && !process.env.UISA_SIMULACAO_LOCAL)
     throw new Error("Simulação integral exige uma cópia local isolada.");
-  if (modo === "simular" && (url.includes("cloudsql") || url.includes("casanova-pg")))
+  if (modo === "simular" && (url.includes("cloudsql") || url.includes("guimaraes-pg")))
     throw new Error("Simulação integral proibida no banco de produção.");
   const arquivo = readFileSync(caminho);
   if (createHash("sha256").update(arquivo).digest("hex") !== process.env.UISA_INPUT_SHA256)
@@ -23,7 +23,7 @@ try {
     throw new Error("Destino divergente.");
   if (modo === "gravar" && (!process.env.UISA_BACKUP || process.env.UISA_CONFIRMADA !== "4356:3806"))
     throw new Error("Gravação sem confirmação ou backup.");
-  const conexao = conectar(`${url}${url.includes("?") ? "&" : "?"}application_name=casanova-uisa-migracao`, {
+  const conexao = conectar(`${url}${url.includes("?") ? "&" : "?"}application_name=guimaraes-uisa-migracao`, {
     maximoConexoes: 1,
   });
   pool = conexao.pool;

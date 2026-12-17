@@ -5,9 +5,9 @@ import sys
 
 # A autenticação no GCP é feita pelo próprio workflow (Workload Identity; chave só como segredo do repositório).
 # Nunca passe chave ou token como input do workflow: o valor fica no payload do evento e no log da execução.
-print("Disparando deploy-casanova-auto.yml...")
+print("Disparando deploy-guimaraes-auto.yml...")
 cmd = [
-    "gh", "workflow", "run", "deploy-casanova-auto.yml",
+    "gh", "workflow", "run", "deploy-guimaraes-auto.yml",
     "-f", "confirmar_deploy_prd=SIM",
     "-f", "modo_rapido=SIM",
 ]
@@ -20,7 +20,7 @@ time.sleep(5)
 # Obter a run mais recente
 out = subprocess.check_output([
     "gh", "run", "list",
-    "--workflow=deploy-casanova-auto.yml",
+    "--workflow=deploy-guimaraes-auto.yml",
     "--limit", "3",
     "--json", "databaseId,status,conclusion,headSha,createdAt"
 ], text=True)

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page, request }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await r.json());
@@ -40,7 +40,7 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar calendário (.ics)", exact: true }).click();
   const arquivo = await download;
-  expect(arquivo.suggestedFilename()).toBe("casanova-agenda.ics");
+  expect(arquivo.suggestedFilename()).toBe("guimaraes-agenda.ics");
   const caminho = await arquivo.path();
   const texto = (await import("node:fs/promises")).readFile(caminho!, "utf8");
   expect(await texto).toContain("BEGIN:VCALENDAR");

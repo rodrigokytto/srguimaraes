@@ -777,7 +777,7 @@ export default function PainelPatrimonioAtivosErpKytto({
                         fontWeight: 800,
                       }}
                     >
-                      GRUPO CASA NOVA · PATRIMÔNIO
+                      GRUPO GUIMARÃES · PATRIMÔNIO
                     </div>
                     <div
                       style={{ fontSize: 16, fontWeight: 900, color: "#38bdf8", fontFamily: "monospace", marginTop: 4 }}

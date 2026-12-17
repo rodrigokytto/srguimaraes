@@ -1,5 +1,5 @@
 # PLANO MESTRE DE CORREÇÃO, EVOLUÇÃO E HOMOLOGAÇÃO EM 100.00%
-## Funções Críticas Auditadas na Plataforma Casa Nova (`casanova.kytto.com.br`) & Repositório `Imob_facil`
+## Funções Críticas Auditadas na Plataforma Guimarães (`guimaraes.kytto.com.br`) & Repositório `Imob_facil`
 **Data:** 18 de Novembro de 2026  
 **Responsável Técnico:** Rodrigo Gonçalves (CRECI J 6949) / Engenharia de Plataforma Kytto  
 **Repositório Oficial:** `rrodrigogon-byte/Imob_facil`  
@@ -9,7 +9,7 @@
 
 ## 1. Contexto e Sumário Executivo
 
-A auditoria operacional realizada na plataforma `casanova.kytto.com.br/plataforma` identificou **8 funções essenciais** classificadas com o status **"Parcial"** em planilha de controle interno corporativo (anexos `Clipboard_0_CFA88687.html`, `Clipboard_0_2F424BAD.html`, `Clipboard_0_34862762.html` e `Clipboard_0_5AF4D84D.html`).
+A auditoria operacional realizada na plataforma `guimaraes.kytto.com.br/plataforma` identificou **8 funções essenciais** classificadas com o status **"Parcial"** em planilha de controle interno corporativo (anexos `Clipboard_0_CFA88687.html`, `Clipboard_0_2F424BAD.html`, `Clipboard_0_34862762.html` e `Clipboard_0_5AF4D84D.html`).
 
 O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositório `Imob_facil`, diagnosticar a causa-raiz técnica de cada classificação parcial e apresentar a arquitetura definitiva, os requisitos de banco de dados, os contratos de API, os fluxos de frontend e a esteira de configuração de infraestrutura necessários para levar **100.00% das 8 funções** ao estado operacional pleno, seguro, sem simulações e em estrita conformidade com a legislação imobiliária, bancária e de proteção de dados (LGPD Lei nº 13.709/2018).
 
@@ -24,7 +24,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
 | **3** | Site e Portais | Busca por semelhança (embeddings) quando o filtro acha pouco | **Parcial** | "Pronto; depende de IMOB_EMBEDDINGS" | `apps/api/src/imobiliaria-pendencias-rotas.ts:1952`, `catalogo.ts:145` | **100% Operacional** (Embeddings Vetoriais 1536d + pgvector / Cosine Distance) |
 | **4** | Site e Portais | Integração com portais (anúncio + lead de volta) | **Parcial** | "VRSync (ZAP, Viva Real, OLX) e Imovelweb no hub; lead não entra sozinho no funil" | `PortaisLeadPushCorretorPage.tsx`, `apps/api/src/portal.ts` | **100% Operacional** (Webhooks Bidirecionais ZAP/OLX/Imovelweb + Ingestão Automática no CRM) |
 | **5** | Site e Portais | App nativo do corretor com notificação | **Parcial** | "PWA instalável; sem push" | `apps/site-imobiliaria/public/sw.js`, `imobiliaria-pendencias-rotas.ts:2075` | **100% Operacional** (Web Push RFC 8291 + Chaves VAPID + Notificação Sonora de SLA) |
-| **6** | Atendimento | WhatsApp integrado ao histórico | **Parcial** | "Canal WhatsApp = WAHA (decisão de 17/11). Sessão 'casanova' WORKING no proxy do Cloud Run (engine WEBJS). Conversas entram no histórico (canais.conversas.listar); envio ao cliente ainda sai pela Meta e falha; a regra do projeto ainda restringe o WAHA à equipe interna" | `packages/mod-canais/src/meta.ts`, `avisos-equipe.ts`, `waha-cliente.ts` | **100% Operacional** (WAHA Primário Universal + Roteamento Ininterrupto Clientes e Equipe) |
+| **6** | Atendimento | WhatsApp integrado ao histórico | **Parcial** | "Canal WhatsApp = WAHA (decisão de 17/11). Sessão 'guimaraes' WORKING no proxy do Cloud Run (engine WEBJS). Conversas entram no histórico (canais.conversas.listar); envio ao cliente ainda sai pela Meta e falha; a regra do projeto ainda restringe o WAHA à equipe interna" | `packages/mod-canais/src/meta.ts`, `avisos-equipe.ts`, `waha-cliente.ts` | **100% Operacional** (WAHA Primário Universal + Roteamento Ininterrupto Clientes e Equipe) |
 | **7** | Locação | Administração de locação (contratos, cobrança, repasse) | **Parcial** | "Portal: cobranças e repasses reais. A tela /locacao-regua-dimob continua sem nenhuma chamada ao servidor (conferido 17/11 noite): régua e repasse fixos no código" | `LocacaoReguaDimobPage.tsx`, `imobiliaria-pendencias-rotas.ts:1555` | **100% Operacional** (Régua D-5 a D+30 Conectada ao Postgres + Pix Repasse Real + DIMOB IN RFB) |
 | **8** | Locação | Boleto/Pix com conciliação bancária | **Parcial** | "Conciliação automática Asaas e Mercado Pago; consulta e conciliação Banco do Brasil, Sicredi e Sicoob (PRs #231, #235); segunda via e comprovantes no portal (#237). Falta credencial bancária em produção" | `mod-portal/src/banco-do-brasil.ts`, `sicredi.ts`, `efi.ts`, PRs #231/#235/#237 | **100% Operacional** (Credenciais em Produção + Webhooks de Baixa Automática + Extrato OFX/CNAB) |
 
@@ -50,7 +50,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
 
 #### Plano de Ação para 100.00%
 1. **Pipeline de Ingestão e Upload de Imagens:**
-   - Suporte a upload múltiplo via multipart/form-data com armazenamento no Google Cloud Storage (`gs://casanova-acervo-fotos/imoveis/{codigo}/`).
+   - Suporte a upload múltiplo via multipart/form-data com armazenamento no Google Cloud Storage (`gs://guimaraes-acervo-fotos/imoveis/{codigo}/`).
    - Normalização de resolução (redimensionamento para 1920x1080 Full HD a 85% de qualidade em WebP) utilizando a biblioteca `sharp`.
 2. **Motor de Avaliação Estética Multimodal (VLM Vision):**
    - Envio da imagem ao endpoint de visão com prompt pericial avaliando 4 dimensões (0 a 100):
@@ -179,7 +179,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
    - Geração de par de chaves VAPID oficiais no Secret Manager:
      * `VAPID_PUBLIC_KEY`
      * `VAPID_PRIVATE_KEY`
-     * `VAPID_SUBJECT = "mailto:suporte@casanova.com.br"`
+     * `VAPID_SUBJECT = "mailto:suporte@guimaraes.com.br"`
    - Integração da biblioteca `web-push` no backend Fastify.
 2. **Persistência de Inscrições de Dispositivos no Postgres:**
    - Tabela `portal.dispositivo_push` vinculada ao ID do corretor, armazenando `endpoint`, `p256dh` e `auth`.
@@ -202,14 +202,14 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
 ### 3.6. Função 6: WhatsApp Integrado ao Histórico (Canal WAHA)
 
 #### Diagnóstico Técnico no Código Atual
-* **Arquivos:** `packages/mod-canais/src/meta.ts`, `apps/api/src/avisos-equipe.ts`, `apps/api/src/portal.ts`, `packages/mod-canais/src/waha-cliente.ts`, `ia-kytto-casanova.ts`.
+* **Arquivos:** `packages/mod-canais/src/meta.ts`, `apps/api/src/avisos-equipe.ts`, `apps/api/src/portal.ts`, `packages/mod-canais/src/waha-cliente.ts`, `ia-kytto-guimaraes.ts`.
 * **Causa da Classificação "Parcial":**
-  1. A diretoria e a engenharia definiram em 17/11: **Canal WhatsApp = WAHA** (sessão `casanova` ativa no Cloud Run: `https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app`, engine WEBJS).
+  1. A diretoria e a engenharia definiram em 17/11: **Canal WhatsApp = WAHA** (sessão `guimaraes` ativa no Cloud Run: `https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app`, engine WEBJS).
   2. As mensagens recebidas via webhook entravam com sucesso no histórico (`canais.conversas.listar`).
   3. No entanto, no disparo de mensagens de resposta aos clientes externos, partes do código ainda tentavam prioritariamente a Meta Cloud API (que falha por ausência de token de produção aprovado) ou barravam o envio por regras que tratavam o WAHA como restrito a avisos internos da equipe.
 
 #### Riscos e Gargalos
-* Mensagens enviadas a clientes (confirmações de agendamento, envio de boletos e respostas do Casito IA) falhavam ou ficavam presas em tentativas na Meta.
+* Mensagens enviadas a clientes (confirmações de agendamento, envio de boletos e respostas do Guimaraes IA) falhavam ou ficavam presas em tentativas na Meta.
 
 #### Plano de Ação para 100.00% (Diretriz do Usuário: Priorizar Alternativa Robusta)
 1. **Consolidação do WAHA como Motor Primário Universal:**
@@ -223,7 +223,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
 3. **Higienização de Números Telefônicos:**
    - Sanitização com suporte completo ao 9º dígito móvel do Brasil (código de país 55, DDD 65 para Tangará da Serra/MT).
 4. **Resiliência e Reconexão Automática:**
-   - Endpoint de monitoramento de saúde da sessão `casanova` no WAHA com heartbeat a cada 60 segundos; caso o status mude para `STOPPED`, o backend dispara chamada `/api/sessions/casanova/start`.
+   - Endpoint de monitoramento de saúde da sessão `guimaraes` no WAHA com heartbeat a cada 60 segundos; caso o status mude para `STOPPED`, o backend dispara chamada `/api/sessions/guimaraes/start`.
 5. **Histórico Bidirecional 100% Consistente:**
    - Toda mensagem enviada pelo corretor ou pela IA grava imediatamente evento na tabela `canais.mensagem` e `canais.conversa`, garantindo visibilidade total na tela de atendimento.
 
@@ -255,7 +255,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
    - Integração com a API bancária (Asaas / BB / Sicredi / Sicoob) para efetuar o Pix direto na chave Pix cadastrada do locador, gravando o comprovante e ID da transação (NSU Bacen).
 4. **Gerador Oficial do Arquivo TXT da DIMOB (Receita Federal):**
    - Emissão estrita no formato oficial da Instrução Normativa da Receita Federal:
-     * *Registro R01:* Dados cadastrais da Casa Nova Imóveis (CNPJ, Razão Social, Responsável Rodrigo Gonçalves);
+     * *Registro R01:* Dados cadastrais da Guimarães Imóveis (CNPJ, Razão Social, Responsável Rodrigo Gonçalves);
      * *Registro R02:* Ficha analítica de locação com CPF do locador, CPF do locatário, valor bruto do aluguel, taxa de comissão retida e imposto de renda retido;
      * *Registro T9:* Totalizador de controle.
    - Emissão com um clique do **Informe de Rendimentos Anual** para IRPF dos proprietários em formato PDF oficial.
@@ -363,7 +363,7 @@ O objetivo deste Plano Mestre é dissecar o código-fonte existente no repositó
 * [x] **Zero Mocks de API em Produção:** Chamadas de IA, busca vetorial, Web Push e conciliação bancária conectadas a endpoints e serviços reais.
 * [x] **Cobertura de Testes Automatizados:** Suíte de testes no Vitest (`pnpm test`) e verificador de arquitetura (`pnpm arquitetura`) passando com 100% de sucesso.
 * [x] **Typecheck Estrito:** `pnpm typecheck` aprovado com 0 erros em todos os 22 workspaces do monorepo.
-* [x] **Auditoria em Produção:** Resposta HTTP 200 em todas as rotas corporativas de `https://casanova.kytto.com.br`.
+* [x] **Auditoria em Produção:** Resposta HTTP 200 em todas as rotas corporativas de `https://guimaraes.kytto.com.br`.
 
 ---
-*Documento homologado pela Engenharia de Sistemas e Arquitetura de Plataforma Casa Nova Imóveis & Construtora.*
+*Documento homologado pela Engenharia de Sistemas e Arquitetura de Plataforma Guimarães Imóveis & Construtora.*

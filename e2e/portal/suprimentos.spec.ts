@@ -15,7 +15,7 @@ test("suprimentos: menor custo entregue, pendência de frete e resultado invalid
   request,
 }, info) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript(
@@ -74,7 +74,7 @@ test("suprimentos: menor custo entregue, pendência de frete e resultado invalid
 
 test("coletas: fonte pendente não habilita e alteração disponível exige confirmação", async ({ page, request }) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript(
@@ -127,7 +127,7 @@ test("coletas: fonte pendente não habilita e alteração disponível exige conf
 
 test("marketplaces: prepara anúncios com confirmação e mantém conexões pendentes", async ({ page, request }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBe(true);
   await page.addInitScript(
@@ -183,7 +183,7 @@ test("marketplaces: diagnóstico não salva monitoramento e outras redes mostram
   request,
 }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBe(true);
   await page.addInitScript(

@@ -1,6 +1,6 @@
 /**
  * Cliente Oficial WAHA (WhatsApp HTTP API) & Bridge de Controle Privado
- * Casa Nova Imóveis & Construtora (casanova.kytto.com.br)
+ * Guimarães Imóveis & Construtora (guimaraes.kytto.com.br)
  *
  * Suporta tanto a comunicação direta com o container WAHA quanto via ponte
  * de controle privada (Porta 3040 / Cloud Run Proxy).
@@ -58,15 +58,15 @@ export class WahaCliente {
         config?.baseUrl ||
         process.env.WAHA_URL ||
         process.env.WAHA_CONTROL_URL ||
-        "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app"
+        "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app"
       ).replace(/\/$/, ""),
       apiKey: config?.apiKey || process.env.WAHA_CHAVE || "",
       bridgeSecret: config?.bridgeSecret || process.env.WAHA_CONTROL_BRIDGE_SECRET || "",
-      sessaoPadrao: config?.sessaoPadrao || process.env.WAHA_SESSAO || "casanova",
+      sessaoPadrao: config?.sessaoPadrao || process.env.WAHA_SESSAO || "guimaraes",
       webhookUrl:
         config?.webhookUrl ||
         process.env.WAHA_WEBHOOK_URL ||
-        "https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook",
+        "https://guimaraes.kytto.com.br/api/gestao-portal/atendimento/waha/webhook",
     };
   }
 
@@ -80,7 +80,7 @@ export class WahaCliente {
 
   public sanitizarSessao(nome?: string): string {
     const s = String(nome || this.config.sessaoPadrao).trim();
-    return PADRAO_SESSAO.test(s) ? s : "casanova";
+    return PADRAO_SESSAO.test(s) ? s : "guimaraes";
   }
 
   public normalizarTelefone(numero: string): string {

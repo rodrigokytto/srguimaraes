@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Troca o site (serviço casanova-teste, domínios nossacasa/casanova.kytto.com.br) para a plataforma-unificada.
+# Troca o site (serviço guimaraes-teste, domínios nossaguimaraes/guimaraes.kytto.com.br) para a plataforma-unificada.
 # Cada etapa é chamada à parte e só faz o que diz. Nada promove tráfego sozinho.
 #
 #   1) bash infra/gcp/producao/trocar-para-unificada.sh conferir
@@ -9,12 +9,12 @@
 #   5) (depois de conferir a candidata) ... promover <REVISAO>     |  voltar <REVISAO_ANTERIOR>
 #
 # A imagem vem de `node scripts/construir-imagem-producao.mjs --executar` numa cópia limpa do commit revisado.
-# O segredo de migração é a mesma referência usada nos jobs casanova-auditoria-* (nome:versão, nunca o valor).
+# O segredo de migração é a mesma referência usada nos jobs guimaraes-auditoria-* (nome:versão, nunca o valor).
 set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
-SERVICO=casanova-teste
-PAPEL_RUNTIME=casanova_runtime
+SERVICO=guimaraes-teste
+PAPEL_RUNTIME=guimaraes_runtime
 TAG=unificada
 # Atendimento sobe sem integração ativa. Crédito depende da central de documentos, que só entra com
 # bucket privado (DOCUMENTOS_GCS): os dois ficam desligados até o bucket existir.
@@ -48,24 +48,24 @@ case "${1:-}" in
   conferir)
     gcloud run services describe "$SERVICO" "${G[@]}" \
       --format='table(status.traffic[].revisionName,status.traffic[].percent,status.traffic[].tag)'
-    echo "Antes de seguir: tráfego 100% deve estar na revisão em uso (referência observada: casanova-teste-cold457bce) e há backup recente?"
-    gcloud sql backups list --instance=casanova-pg --project="$PROJETO" --limit=3
+    echo "Antes de seguir: tráfego 100% deve estar na revisão em uso (referência observada: guimaraes-teste-cold457bce) e há backup recente?"
+    gcloud sql backups list --instance=guimaraes-pg --project="$PROJETO" --limit=3
     ;;
   migrar)
     exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
     # Só acrescenta arquivos pendentes e verifica os checksums do histórico aplicado.
-    job casanova-unificada-migrar "$2" "$3" --args=/app/dist/migrar.mjs
+    job guimaraes-unificada-migrar "$2" "$3" --args=/app/dist/migrar.mjs
     ;;
   permissoes)
     exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
-    job casanova-unificada-permissoes "$2" "$3" --args=/app/dist/permissoes-banco.mjs \
+    job guimaraes-unificada-permissoes "$2" "$3" --args=/app/dist/permissoes-banco.mjs \
       --set-env-vars="RUNTIME_DB_ROLE=${PAPEL_RUNTIME}"
     ;;
   candidata)
     exigir_imagem "${2:-}"
     # Mesma configuração, segredos e domínio do serviço; muda a imagem e a lista de módulos. Sem tráfego.
     gcloud run deploy "$SERVICO" "${G[@]}" --image="$2" --no-traffic --tag="$TAG" \
-      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}|IMOB_NAO_INDEXAR=0|SITE_URL_PUBLICA=https://casanova.kytto.com.br" --quiet
+      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}|IMOB_NAO_INDEXAR=0|SITE_URL_PUBLICA=https://guimaraes.kytto.com.br" --quiet
     URL=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
       jq -r --arg t "$TAG" '.status.traffic[] | select(.tag == $t) | .url')
     REV=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
@@ -77,8 +77,8 @@ case "${1:-}" in
     ;;
   dominio)
     exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
-    job casanova-unificada-dominio "$2" "$3" --args=/app/dist/atualizar-url-publica.mjs \
-      --set-env-vars="CONFIRMAR_URL_PUBLICA=https://casanova.kytto.com.br"
+    job guimaraes-unificada-dominio "$2" "$3" --args=/app/dist/atualizar-url-publica.mjs \
+      --set-env-vars="CONFIRMAR_URL_PUBLICA=https://guimaraes.kytto.com.br"
     ;;
   promover)
     [[ "${2:-}" =~ ^${SERVICO}-[0-9]{5}-[a-z0-9]{3}$ ]] || { echo "Informe a revisão candidata exata." >&2; exit 2; }

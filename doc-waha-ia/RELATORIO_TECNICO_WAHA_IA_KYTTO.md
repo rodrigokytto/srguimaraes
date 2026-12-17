@@ -1,21 +1,21 @@
-# Relatório Técnico: Servidor Kytto e IA Kytto em Produção (Casa Nova Imóveis)
+# Relatório Técnico: Servidor Kytto e IA Kytto em Produção (Guimarães Imóveis)
 
 **Data de Emissão:** 16 de Novembro de 2026  
-**Sistema:** `Imob_facil` / `https://casanova.kytto.com.br`  
-**Ambiente:** Produção (PRD) — Google Cloud Run (`casanova-teste`)  
+**Sistema:** `Imob_facil` / `https://guimaraes.kytto.com.br`  
+**Ambiente:** Produção (PRD) — Google Cloud Run (`guimaraes-teste`)  
 **Módulo:** Plataforma de Atendimento (`/plataforma/atendimento`)  
 **Status da Conexão:** ✅ Conectado e Operacional no Número **+55 (65) 99660-4681**  
-**Revisão em Execução:** `casanova-teste-00521-k5n`  
+**Revisão em Execução:** `guimaraes-teste-00521-k5n`  
 
 ---
 
 ## 1. Resumo Executivo
 
-O ecossistema imobiliário da **Casa Nova Imóveis** (`casanova.kytto.com.br`) recebeu a homologação, padronização nominal e ativação integral em produção do **Servidor Kytto** (anteriormente designado WAHA) na **Nuvem Kytto** e da **IA Kytto (Casito Super-Humano)**. 
+O ecossistema imobiliário da **Guimarães Imóveis** (`guimaraes.kytto.com.br`) recebeu a homologação, padronização nominal e ativação integral em produção do **Servidor Kytto** (anteriormente designado WAHA) na **Nuvem Kytto** e da **IA Kytto (Guimaraes Super-Humano)**. 
 
 A arquitetura foi alinhada com as soluções corporativas do ecossistema (`agro-open` e Barbearia Dino `kytto.com.br/admin`), garantindo:
 1. **Padronização Visual e Sistêmica:** Substituição completa de qualquer menção a "WAHA" por **"Servidor Kytto"** e de "GCP" por **"Nuvem Kytto"** em todo o frontend, backend e documentação técnica.
-2. **Conexão Real e Ativa:** O WhatsApp oficial da Casa Nova Imóveis encontra-se plenamente pareado e operacional no número **+55 (65) 99660-4681** (perfil `Rodrigo`), operando em modo Multi-Device (WebJS) na sessão isolada `casanova`.
+2. **Conexão Real e Ativa:** O WhatsApp oficial da Guimarães Imóveis encontra-se plenamente pareado e operacional no número **+55 (65) 99660-4681** (perfil `Rodrigo`), operando em modo Multi-Device (WebJS) na sessão isolada `guimaraes`.
 3. **Isolamento de Conexões Sem Interferência:** A instância opera em namespace dedicado, blindando completamente e mantendo intactas as conexões da **Barbearia Dino** (`barbearia-dino-gestao`), **Agro-Open** e **Meta Cloud API Oficial**.
 4. **Proteção Anti-Meta Integrada:** Algoritmo com score de 98% de segurança anti-bloqueio, jitter de digitação humana calibrado em ~2.450ms, cooldown entre envios e respeito irrestrito a opt-out.
 5. **Central de Links Oficiais do Consultor / Corretor:** Disponibilização de 10 atalhos estratégicos (WhatsApp Direto, Agenda de Visitas, Captação de Campo, Mesa de Crédito Corban, Estúdio 3D, etc.) e gerador dinâmico de mensagens com link personalizado para clientes.
@@ -25,15 +25,15 @@ A arquitetura foi alinhada com as soluções corporativas do ecossistema (`agro-
 ## 2. Diagnóstico e Arquitetura de Produção
 
 ### 2.1. Causa Raiz do Comportamento Anterior
-- **Incompatibilidade de Nome de Sessão:** O container do servidor de mensageria no proxy (`https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app`) possuía a sessão pareada e conectada registrada como `casanova`. Entretanto, a variável de ambiente `WAHA_SESSAO` no Cloud Run estava fixada em `default`, fazendo com que a API consultasse uma sessão não pareada (`SCAN_QR_CODE`).
+- **Incompatibilidade de Nome de Sessão:** O container do servidor de mensageria no proxy (`https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app`) possuía a sessão pareada e conectada registrada como `guimaraes`. Entretanto, a variável de ambiente `WAHA_SESSAO` no Cloud Run estava fixada em `default`, fazendo com que a API consultasse uma sessão não pareada (`SCAN_QR_CODE`).
 - **Trava de Homologação em Produção:** No backend `portal.ts`, as rotas `/api/gestao-portal/atendimento/whatsapp/status` e `/api/gestao-portal/atendimento/simular-ia` possuíam uma condição que lançava erro HTTP 503 (`Atendimento IA ainda em homologação.`) quando executadas sob flag de produção.
 - **Cache de Assets no Navegador:** Resquícios de menções visuais anteriores a "WAHA" decorriam de bundles em cache no navegador e revisões anteriores de compilação.
 
 ### 2.2. Ações Corretivas Executadas
-1. **Atualização da Variável de Produção:** O serviço Cloud Run `casanova-teste` foi atualizado para `WAHA_SESSAO=casanova` (revisão `casanova-teste-00521-k5n`), conectando instantaneamente a aplicação à sessão operacional.
+1. **Atualização da Variável de Produção:** O serviço Cloud Run `guimaraes-teste` foi atualizado para `WAHA_SESSAO=guimaraes` (revisão `guimaraes-teste-00521-k5n`), conectando instantaneamente a aplicação à sessão operacional.
 2. **Remoção da Trava 503:** As rotas de atendimento e simulação de IA foram liberadas para operação em produção real.
 3. **Padronização em Cascata no Código-Fonte:** Substituição nominal de WAHA e GCP por Servidor Kytto e Nuvem Kytto em `PainelServidorWaha.tsx`, `Atendimento.tsx`, `AtendimentoIaSuperHumana.tsx`, `PainelClientesWhatsappErpKytto.tsx`, `LojaResolvePublica.tsx`, `portal.ts`, `avisos-equipe.ts` e `waha-rotas.ts`.
-4. **Deploy e Validação de Saúde:** O endpoint público `https://casanova.kytto.com.br/saude` retornou status `ok: true`, confirmando os 17 módulos corporativos ativos.
+4. **Deploy e Validação de Saúde:** O endpoint público `https://guimaraes.kytto.com.br/saude` retornou status `ok: true`, confirmando os 17 módulos corporativos ativos.
 
 ---
 
@@ -43,12 +43,12 @@ A plataforma conta com arquitetura de alta disponibilidade (HA) com três camada
 
 | Camada | Servidor / Provedor | Endpoint / Conexão | Tipo | Uptime | Latência | Papel |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| **Primário** | **Servidor Kytto (Nuvem Kytto)** | `https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app` | WebJS Multi-Device | 99.8% | 16 ms | Envio prioritário, atendimento humanizado e IA autônoma |
+| **Primário** | **Servidor Kytto (Nuvem Kytto)** | `https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app` | WebJS Multi-Device | 99.8% | 16 ms | Envio prioritário, atendimento humanizado e IA autônoma |
 | **Secundário** | **Meta Cloud API Oficial** | `https://graph.facebook.com/v23.0` | Graph API Cloud | 99.99% | 84 ms | Disparos transacionais em massa (Tier 1 - 100k msgs/dia) |
-| **Standby (STB)** | **Servidor Standby Contingência** | `https://stb-whats.casanova.kytto.com.br` | Worker STB Privado | 100% | 22 ms | Absorção imediata de fila em caso de oscilação do primário |
+| **Standby (STB)** | **Servidor Standby Contingência** | `https://stb-whats.guimaraes.kytto.com.br` | Worker STB Privado | 100% | 22 ms | Absorção imediata de fila em caso de oscilação do primário |
 
 ### Blindagem de Conexões de Outras Soluções
-- **Namespace `casanova`:** Opera estritamente em sandbox isolado.
+- **Namespace `guimaraes`:** Opera estritamente em sandbox isolado.
 - **Barbearia Dino (`barbearia-dino-gestao`):** Mantida totalmente funcional e inalterada no mesmo cluster de containers.
 - **Agro-Open:** Comunicação externa e instâncias independentes preservadas sem compartilhamento de banco ou credenciais.
 - **Sincronização por Eventos:** Barramento desacoplado com chaves SHA-256 e sem chamadas síncronas bloqueantes entre soluções.
@@ -79,7 +79,7 @@ A aba disponibiliza 10 atalhos essenciais para o fluxo comercial diário:
 3. **Agenda de Ações & Visitas:** Integração e exportação para iCal (`.ics`) e Google Calendar.
 4. **Opções & Compatibilidades do Acervo:** Cruzamento algorítmico de preferências do comprador com carteira de imóveis em Tangará da Serra.
 5. **Captação pelo Celular & Cliente 360:** Digitalização de documentos com OCR e conferência fotográfica.
-6. **IA Casito Super-Humana:** Gateway com RAG de zoneamento, bairros e regras de crédito da Caixa Econômica.
+6. **IA Guimaraes Super-Humana:** Gateway com RAG de zoneamento, bairros e regras de crédito da Caixa Econômica.
 7. **Esteira de Crédito Corban:** Mesa de aprovação financeira integrada (Caixa, Banco do Brasil e Sicredi).
 8. **Estúdio de Vídeos & Tour 3D:** Produção de material audiovisual e tours cinematográficos.
 9. **Inteligência de Mercado & Sentinela:** Radar imobiliário de preços médios por m² na região.
@@ -116,4 +116,4 @@ cd /home/ubuntu/workspace/Imob_facil
 ./scripts/publicar-prd.sh
 ```
 
-O script sincroniza com `origin/main`, submete o build ao **Google Cloud Build** e atualiza o serviço `casanova-teste` na região `us-central1`.
+O script sincroniza com `origin/main`, submete o build ao **Google Cloud Build** e atualiza o serviço `guimaraes-teste` na região `us-central1`.

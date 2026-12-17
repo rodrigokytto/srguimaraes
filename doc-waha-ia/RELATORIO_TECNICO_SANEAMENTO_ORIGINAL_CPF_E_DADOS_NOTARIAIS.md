@@ -1,12 +1,12 @@
 # Relatório Técnico de Saneamento Integral e Restauração de Dados Originais na Consulta CPF 360
-**Casa Nova Imóveis & Construtora (Tangará da Serra/MT) · Plataforma Kytto Compliance**  
+**Guimarães Imóveis & Construtora (Tangará da Serra/MT) · Plataforma Kytto Compliance**  
 **Data da Auditoria:** 17 de Novembro de 2026 · **Responsável:** Engenharia de Dados & IA Notarial Kytto  
 
 ---
 
 ## 1. Sumário Executivo & Diagnóstico da Ocorrência
 
-O usuário reportou através de evidência visual (`pasted_file_SwbNUy_image.webp`) uma inconsistência cadastral na tela `https://casanova.kytto.com.br/plataforma/consulta-cpf`:
+O usuário reportou através de evidência visual (`pasted_file_SwbNUy_image.webp`) uma inconsistência cadastral na tela `https://guimaraes.kytto.com.br/plataforma/consulta-cpf`:
 1. **Divergência de Filiação e Dados Pessoais:** O titular **RODRIGO FICTÍCIO TESTE** estava exibindo filiação materna fictícia (*Maria das Graças Silva Dias*) e paterna (*Sebastião Rodrigues Dias*), naturalidade incorreta (*Vitória - ES*) e RG de outro estado (*ES-1.928.341-SSP/ES*), oriundos de registros residuais fictícios injetados no cache local (`localStorage`).
 2. **Dígitos Verificadores de CPF (Módulo 11 da Receita Federal):** Alguns CPFs demonstrativos de leads qualificados (como Roberto Mendes, Dr. Carlos Eduardo e Mariana Alencar) possuíam dígitos verificadores com divergência de cálculo no Módulo 11 da Receita Federal do Brasil (RFB), acionando alerta de CPF inválido.
 3. **Data de Nascimento e Qualificação Notarial:** Inconsistência na propagação da data de nascimento canônica e preservação da outorga uxória notarial (Art. 1.647, Código Civil).

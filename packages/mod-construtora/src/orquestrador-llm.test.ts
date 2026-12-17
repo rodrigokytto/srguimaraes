@@ -58,7 +58,7 @@ describe("Orquestrador de LLMs Multimodais e Pipeline de Vídeos de Engenharia",
     expect(projeto?.arquivosAnexados.length).toBeGreaterThan(0);
 
     // Cria um novo projeto
-    const novo = await PipelineVideosEngenharia.criarProjeto(tenantId, "empresa-casanova-01", {
+    const novo = await PipelineVideosEngenharia.criarProjeto(tenantId, "empresa-guimaraes-01", {
       obraId: "obra-manaca-03",
       obraNome: "Residencial Manacá - Casa 03",
       tituloVideo: "Fachada e Acabamento em Porcelanato 84x84",

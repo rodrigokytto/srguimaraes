@@ -3,7 +3,7 @@ import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@p
 import { describe, expect, it } from "vitest";
 import { criarModuloCredito } from "./index.ts";
 
-describe("Novas Rotas Competitivas da Mesa de Crédito e Corban Casa Nova", () => {
+describe("Novas Rotas Competitivas da Mesa de Crédito e Corban Guimarães", () => {
   const eventos = new BarramentoMemoria();
   const servicos = new RegistroServicos();
   const m = criarModuloCredito({

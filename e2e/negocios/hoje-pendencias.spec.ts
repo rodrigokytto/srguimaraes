@@ -4,7 +4,7 @@ test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ page, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Ensaio mutável exclusivo do servidor local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await login.json());
@@ -66,7 +66,7 @@ test("Hoje: falha parcial não apaga estoque nem apresenta fontes como zero", as
 
 test("Hoje: dossiê abre no contexto e ações funcionam por teclado", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const { token } = await login.json();
   const ambiente = await request.get("/painel/ambiente", { headers: { authorization: `Bearer ${token}` } });

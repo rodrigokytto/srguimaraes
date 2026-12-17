@@ -10,12 +10,12 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
       portal: {} as any,
       producao: false,
       habilitado: () => true,
-      resolverSite: async () => ({ tenantId: "t-casanova", empresaId: "e-casanova", chave: "casanova" }),
+      resolverSite: async () => ({ tenantId: "t-guimaraes", empresaId: "e-guimaraes", chave: "guimaraes" }),
       sessaoEquipe: async (h?: string) =>
         h === "Bearer equipe"
           ? {
-              tenantId: "t-casanova",
-              site: "casanova",
+              tenantId: "t-guimaraes",
+              site: "guimaraes",
               usuarioId: "equipe-ficticia",
               permissoes: ["portal.gerenciar"],
               expiraEm: Date.now() + 60_000,

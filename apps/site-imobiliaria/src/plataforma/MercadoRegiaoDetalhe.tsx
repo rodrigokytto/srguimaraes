@@ -54,7 +54,7 @@ export function MercadoRegiaoDetalhe() {
   const [quartosFiltro, setQuartosFiltro] = useState<number | "todos">("todos");
   const [concorrenteFoco, setConcorrenteFoco] = useState<string | "todos">("todos");
 
-  const site = !SITE || SITE.includes("localhost") ? "casanova" : SITE;
+  const site = !SITE || SITE.includes("localhost") ? "guimaraes" : SITE;
   const acervo = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site }), [site]);
   const radar = useCarregar(() => api.leiloes.mercado.consultar.query({ site }), [site]);
   const imoveisNossos = acervo.dados;
@@ -205,7 +205,7 @@ export function MercadoRegiaoDetalhe() {
   const totalOfertas = totalNossas + totalConcorrentes;
   const shareNosso = totalOfertas > 0 ? (totalNossas / totalOfertas) * 100 : 0;
 
-  // Preço Médio Casa Nova
+  // Preço Médio Guimarães Construtora
   const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => acc + (i.precoComparacao || 0), 0);
   const qtdPrecosNossos = nossosNoBairro.filter((i) => (i.precoComparacao ?? 0) > 0).length;
   const precoMedioNosso = qtdPrecosNossos ? Math.round(somaPrecoNosso / qtdPrecosNossos) : 0;
@@ -277,9 +277,9 @@ export function MercadoRegiaoDetalhe() {
   const rankingImobiliariasNoBairro = useMemo(() => {
     const mapa = new Map<string, { total: number; somaPreco: number; somaM2: number; qtdM2: number }>();
 
-    // Adiciona Casa Nova
+    // Adiciona Guimarães Construtora
     if (totalNossas > 0) {
-      mapa.set("casanova", {
+      mapa.set("guimaraes", {
         total: totalNossas,
         somaPreco: somaPrecoNosso,
         somaM2: somaM2Nosso,
@@ -302,8 +302,8 @@ export function MercadoRegiaoDetalhe() {
 
     return Array.from(mapa.entries())
       .map(([id, dados]) => {
-        const nome = id === "casanova" ? "Casa Nova Imóveis (Nossos)" : obterNomeConcorrente(id);
-        const qtdPrecos = id === "casanova" ? qtdPrecosNossos : dados.total;
+        const nome = id === "guimaraes" ? "Guimarães Construtora (Nossos)" : obterNomeConcorrente(id);
+        const qtdPrecos = id === "guimaraes" ? qtdPrecosNossos : dados.total;
         const precoMed = qtdPrecos > 0 ? Math.round(dados.somaPreco / qtdPrecos) : 0;
         const m2Med = dados.qtdM2 ? Math.round(dados.somaM2 / dados.qtdM2) : 0;
         const shareLocal = totalOfertas > 0 ? (dados.total / totalOfertas) * 100 : 0;
@@ -314,7 +314,7 @@ export function MercadoRegiaoDetalhe() {
           precoMedio: precoMed,
           m2Medio: m2Med,
           shareLocal,
-          ehNosso: id === "casanova",
+          ehNosso: id === "guimaraes",
         };
       })
       .sort((a, b) => b.total - a.total);
@@ -322,13 +322,13 @@ export function MercadoRegiaoDetalhe() {
 
   // NÍVEL 4: Lista Filtrada de Imóveis para Raio-X Detalhado
   const imoveisFiltradosRaioX = useMemo(() => {
-    // 1. Itens da Casa Nova
+    // 1. Itens da Guimarães Construtora
     const itensNossosFormatados = nossosNoBairro.map((i) => ({
       id: `nosso-${i.id}`,
       origemId: i.id,
       codigo: i.codigo,
       titulo: i.titulo,
-      imobiliaria: "Casa Nova Imóveis",
+      imobiliaria: "Guimarães Construtora",
       ehNosso: true,
       preco: i.precoComparacao || 0,
       area: i.areaConstruida ?? null,
@@ -362,7 +362,7 @@ export function MercadoRegiaoDetalhe() {
 
     // Filtro por Concorrente
     if (concorrenteFoco !== "todos") {
-      if (concorrenteFoco === "casanova") {
+      if (concorrenteFoco === "guimaraes") {
         combinados = combinados.filter((item) => item.ehNosso);
       } else {
         const nomeAlvo = obterNomeConcorrente(concorrenteFoco).toLowerCase();
@@ -777,7 +777,8 @@ export function MercadoRegiaoDetalhe() {
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}>
                 <span>🔨</span>
                 <span>
-                  Estudo de Viabilidade Comercial: Construir com a Casa Nova vs Comprar Pronto no {bairroSelecionado}
+                  Estudo de Viabilidade Comercial: Construir com a Guimarães Construtora vs Comprar Pronto no{" "}
+                  {bairroSelecionado}
                 </span>
               </h3>
               <p style={{ margin: "4px 0 0 0", fontSize: 12, opacity: 0.9 }}>
@@ -904,7 +905,9 @@ export function MercadoRegiaoDetalhe() {
               Concorrência média: <strong>{precoMedioConc ? reais(precoMedioConc) : "Sem dados"}</strong>
             </div>
             <div style={{ marginTop: 8, fontSize: 11, color: "#0284c7", fontWeight: 600 }}>
-              {spreadPreco >= 0 ? "✓ Imóveis Casa Nova com acabamento superior" : "✓ Preço altamente competitivo"}
+              {spreadPreco >= 0
+                ? "✓ Imóveis Guimarães Construtora com acabamento superior"
+                : "✓ Preço altamente competitivo"}
             </div>
           </div>
 
@@ -959,7 +962,7 @@ export function MercadoRegiaoDetalhe() {
               <span style={{ fontSize: 24, fontWeight: 900, color: "#0f172a" }}>{reais(vgvTotal)}</span>
             </div>
             <div style={{ fontSize: 12, color: "#64748b" }}>
-              Casa Nova: <strong>{reais(somaPrecoNosso)}</strong> ({totalNossas} casas)
+              Guimarães Construtora: <strong>{reais(somaPrecoNosso)}</strong> ({totalNossas} casas)
             </div>
             <div style={{ marginTop: 8, fontSize: 11, color: "#d97706", fontWeight: 600 }}>
               Concorrentes: <strong>{reais(somaPrecoConc)}</strong> ({totalConcorrentes} casas)
@@ -982,11 +985,11 @@ export function MercadoRegiaoDetalhe() {
           <Sparkles size={22} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <h4 style={{ margin: "0 0 4px 0", fontSize: 14, fontWeight: 800, color: "#166534" }}>
-              Diagnóstico de Inteligência Comercial Casa Nova em {bairroSelecionado}:
+              Diagnóstico de Inteligência Comercial Guimarães Construtora em {bairroSelecionado}:
             </h4>
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "#14532d" }}>
               {totalOfertas
-                ? `${totalNossas} casas da Casa Nova e ${totalConcorrentes} ofertas externas na amostra consultada.`
+                ? `${totalNossas} casas da Guimarães Construtora e ${totalConcorrentes} ofertas externas na amostra consultada.`
                 : "Sem ofertas confirmadas para este bairro."}
             </p>
           </div>
@@ -1060,7 +1063,7 @@ export function MercadoRegiaoDetalhe() {
               </span>
             </div>
             <div style={{ margin: "8px 0 4px 0", fontSize: 13 }}>
-              Casa Nova: <strong>{segmentacaoFaixas.economica.nossas}</strong> · Concorrentes:{" "}
+              Guimarães Construtora: <strong>{segmentacaoFaixas.economica.nossas}</strong> · Concorrentes:{" "}
               <strong>{segmentacaoFaixas.economica.concorrentes}</strong>
             </div>
             <div style={{ fontSize: 12, color: "#64748b", display: "flex", justifyContent: "space-between" }}>
@@ -1104,7 +1107,7 @@ export function MercadoRegiaoDetalhe() {
               </span>
             </div>
             <div style={{ margin: "8px 0 4px 0", fontSize: 13 }}>
-              Casa Nova: <strong>{segmentacaoFaixas.medio.nossas}</strong> · Concorrentes:{" "}
+              Guimarães Construtora: <strong>{segmentacaoFaixas.medio.nossas}</strong> · Concorrentes:{" "}
               <strong>{segmentacaoFaixas.medio.concorrentes}</strong>
             </div>
             <div style={{ fontSize: 12, color: "#64748b", display: "flex", justifyContent: "space-between" }}>
@@ -1148,7 +1151,7 @@ export function MercadoRegiaoDetalhe() {
               </span>
             </div>
             <div style={{ margin: "8px 0 4px 0", fontSize: 13 }}>
-              Casa Nova: <strong>{segmentacaoFaixas.alto.nossas}</strong> · Concorrentes:{" "}
+              Guimarães Construtora: <strong>{segmentacaoFaixas.alto.nossas}</strong> · Concorrentes:{" "}
               <strong>{segmentacaoFaixas.alto.concorrentes}</strong>
             </div>
             <div style={{ fontSize: 12, color: "#64748b", display: "flex", justifyContent: "space-between" }}>
@@ -1407,8 +1410,8 @@ export function MercadoRegiaoDetalhe() {
             <strong>
               {concorrenteFoco === "todos"
                 ? "Todas as Imobiliárias"
-                : concorrenteFoco === "casanova"
-                  ? "Apenas Casa Nova Imóveis"
+                : concorrenteFoco === "guimaraes"
+                  ? "Apenas Guimarães Construtora"
                   : obterNomeConcorrente(concorrenteFoco)}
             </strong>
           </div>
@@ -1456,7 +1459,7 @@ export function MercadoRegiaoDetalhe() {
                       gap: 4,
                     }}
                   >
-                    {imovel.ehNosso ? "★ CASA NOVA IMÓVEIS" : imovel.imobiliaria}
+                    {imovel.ehNosso ? "★ GUIMARÃES CONSTRUTORA" : imovel.imobiliaria}
                   </span>
                   <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>{imovel.codigo}</span>
                 </div>
@@ -1548,7 +1551,7 @@ export function MercadoRegiaoDetalhe() {
                           }}
                         >
                           <TrendingDown size={13} />
-                          Preço pedido: {Math.abs(diffM2).toFixed(1)}% abaixo da média da Casa Nova
+                          Preço pedido: {Math.abs(diffM2).toFixed(1)}% abaixo da média da Guimarães Construtora
                         </span>
                       ) : diffM2 > 8 ? (
                         <span
@@ -1565,7 +1568,7 @@ export function MercadoRegiaoDetalhe() {
                           }}
                         >
                           <TrendingUp size={13} />
-                          Preço pedido: +{diffM2.toFixed(1)}% sobre a média da Casa Nova
+                          Preço pedido: +{diffM2.toFixed(1)}% sobre a média da Guimarães Construtora
                         </span>
                       ) : (
                         <span

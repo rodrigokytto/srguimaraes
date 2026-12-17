@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de ERP Financeiro Real da Construção Civil & Incorporação Imobiliária
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Contas a Pagar e Receber com centro de custo obrigatório vinculado à Obra;

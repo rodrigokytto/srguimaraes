@@ -87,7 +87,7 @@ describe("rota leiloes.mercado.comparar", () => {
   it("imóvel: compara o acervo atual com o radar, com juros e SINAPI na referência", async () => {
     const { radar, chamador } = montar();
     await radar.coletar(T, EMP);
-    const r = await chamador.mercado.comparar({ site: "casanova", alvo: { tipo: "imovel", id: "imovel-1" } });
+    const r = await chamador.mercado.comparar({ site: "guimaraes", alvo: { tipo: "imovel", id: "imovel-1" } });
     if (r.tipo !== "imovel") throw Error("tipo inesperado");
     expect(r.encontrado).toBe(true);
     const o = r.operacoes[0]!;
@@ -103,24 +103,24 @@ describe("rota leiloes.mercado.comparar", () => {
   it("bairro e região; imóvel fora do acervo publicado não é encontrado", async () => {
     const { radar, chamador } = montar();
     await radar.coletar(T, EMP);
-    const b = await chamador.mercado.comparar({ site: "casanova", alvo: { tipo: "bairro", bairro: "Centro" } });
+    const b = await chamador.mercado.comparar({ site: "guimaraes", alvo: { tipo: "bairro", bairro: "Centro" } });
     if (b.tipo !== "bairro") throw Error("tipo inesperado");
     expect(b.bairro.grupos[0]).toMatchObject({ tipo: "casa", operacao: "venda", nossos: 1, mercado: 3 });
     expect(b.bairro.grupos[0]!.evolucao).toHaveLength(1);
-    const reg = await chamador.mercado.comparar({ site: "casanova", alvo: { tipo: "regiao" } });
+    const reg = await chamador.mercado.comparar({ site: "guimaraes", alvo: { tipo: "regiao" } });
     if (reg.tipo !== "regiao") throw Error("tipo inesperado");
     expect(reg.regiao.totalMercado).toBe(3);
-    const nada = await chamador.mercado.comparar({ site: "casanova", alvo: { tipo: "imovel", id: "outro" } });
+    const nada = await chamador.mercado.comparar({ site: "guimaraes", alvo: { tipo: "imovel", id: "outro" } });
     expect(nada).toMatchObject({ tipo: "imovel", encontrado: false, operacoes: [] });
   });
   it("exige integracoes.ler e a ferramenta de agente devolve só números e textos", async () => {
     const { chamador: semPermissao } = montar(["leiloes.ler"]);
-    await expect(semPermissao.mercado.comparar({ site: "casanova", alvo: { tipo: "regiao" } })).rejects.toThrow();
+    await expect(semPermissao.mercado.comparar({ site: "guimaraes", alvo: { tipo: "regiao" } })).rejects.toThrow();
     const { radar, leiloes, ctx } = montar();
     await radar.coletar(T, EMP);
     const f = leiloes.modulo.ferramentas!.find((x) => x.nome === "mercado_comparar")!;
     const saida = JSON.stringify(
-      await f.executar({ ...ctx, tenantId: T }, { site: "casanova", alvo: { tipo: "imovel", id: "imovel-1" } }),
+      await f.executar({ ...ctx, tenantId: T }, { site: "guimaraes", alvo: { tipo: "imovel", id: "imovel-1" } }),
     );
     expect(saida).not.toMatch(/https?:\/\//);
     expect(saida).toMatch(/acima da mediana/);
@@ -129,8 +129,8 @@ describe("rota leiloes.mercado.comparar", () => {
 
 it("Sentinela exige leitura, limita filtros e não permite coletar com permissão de leitura", async () => {
   const leitor = montar(["integracoes.ler"]).chamador;
-  expect((await leitor.mercado.sentinela({ site: "casanova" })).total).toBe(0);
-  await expect(leitor.mercado.coletar({ site: "casanova" })).rejects.toThrow();
-  await expect(montar([]).chamador.mercado.sentinela({ site: "casanova" })).rejects.toThrow();
-  await expect(leitor.mercado.sentinela({ site: "casanova", dias: 61 })).rejects.toThrow();
+  expect((await leitor.mercado.sentinela({ site: "guimaraes" })).total).toBe(0);
+  await expect(leitor.mercado.coletar({ site: "guimaraes" })).rejects.toThrow();
+  await expect(montar([]).chamador.mercado.sentinela({ site: "guimaraes" })).rejects.toThrow();
+  await expect(leitor.mercado.sentinela({ site: "guimaraes", dias: 61 })).rejects.toThrow();
 });

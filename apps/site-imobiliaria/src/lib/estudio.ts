@@ -129,7 +129,7 @@ export const roteiroInicial: Roteiro = {
     legendas: true,
     estiloLegenda: "karaoke",
     gerarAoImportar: true,
-    motor: "nossacasa",
+    motor: "nossaguimaraes",
   },
   formato: "vertical",
   chamada: "Seu sonho tem endereço.",
@@ -247,7 +247,7 @@ export function sugerirRoteiroInteligente(p: Projeto, nomeEmpresa = "Guimarães 
     const ativo = p.ativos.find((a) => a.id === cena.ativoId);
     const inferencia = ativo ? inferirAmbienteOuEtapa(ativo.nome) : null;
     const legendaFinal =
-      cena.legenda && cena.legenda.trim() && cena.legenda !== "Conheça o projeto."
+      cena.legenda?.trim() && cena.legenda !== "Conheça o projeto."
         ? cena.legenda
         : (inferencia?.legenda ??
           (p.confirmados?.[idx] || "Excelência executiva e projeto planejado para o seu futuro."));

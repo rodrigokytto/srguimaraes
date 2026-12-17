@@ -34,7 +34,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00458-6vx",
+                    "revisao": "guimaraes-teste-00458-6vx",
                     "commit": "40a85cfd",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -56,10 +56,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -67,7 +67,7 @@ def main():
         """)
 
         print("1. Abrindo catalogo_servicos...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
         page.wait_for_selector("button:has-text('Acervo Completo')", timeout=15000)
         page.locator("button:has-text('Acervo Completo')").click()
         time.sleep(2)

@@ -7,7 +7,7 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 const SENHA_ADMIN = "Senha-equipe-ficticia-E2E";
 
 async function token(request: APIRequestContext, usuario = "admin", senha = SENHA_ADMIN) {
-  const r = await request.post("/painel/entrar", { data: { site: "casanova", usuario, senha } });
+  const r = await request.post("/painel/entrar", { data: { site: "guimaraes", usuario, senha } });
   expect(r.ok(), `entrar como ${usuario}`).toBeTruthy();
   return (await r.json()) as { token: string; expiraEm: string };
 }

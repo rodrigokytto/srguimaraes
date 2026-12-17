@@ -14,14 +14,14 @@ async function montar(ia?: IaOnda33) {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-a" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
         : null;
   const sessao = async (cab?: string) =>
     cab === "Bearer a"
-      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["resolve.operacao"], site: "casanova", expiraEm: 0 }
+      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["resolve.operacao"], site: "guimaraes", expiraEm: 0 }
       : cab === "Bearer b"
         ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["resolve.operacao"], site: "outra", expiraEm: 0 }
         : null;
@@ -34,7 +34,7 @@ async function montar(ia?: IaOnda33) {
   });
   // Ordem concluída com laudo do técnico: o histórico real da empresa.
   const o = await servico.abrirPedido({
-    site: "casanova",
+    site: "guimaraes",
     nome: fakerPT_BR.person.fullName(),
     telefone: "65900007777",
     endereco: "Rua de Teste, 1",

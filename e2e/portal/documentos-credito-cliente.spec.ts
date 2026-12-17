@@ -8,13 +8,13 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   const chave = randomUUID().slice(0, 8),
     login = `doc-${chave}`;
   const acesso = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(acesso.ok()).toBeTruthy();
   const sessaoEquipe = await acesso.json();
   const token = sessaoEquipe.token;
   const headers = { authorization: `Bearer ${token}`, "x-portal-request": "1" };
-  const gestao = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const gestao = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   expect(gestao.ok(), await gestao.text()).toBeTruthy();
   const empresaId = (await gestao.json()).empresaId;
   const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
@@ -22,7 +22,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     data: {
       empresaId,
       empresaTipo: "imobiliaria",
-      empresaNome: "Casa Nova",
+      empresaNome: "Guimarães",
       sistema: "teste-e2e",
       idExterno: chave,
       tipo: "PF",
@@ -33,13 +33,13 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   expect(cadastro.ok(), await cadastro.text()).toBeTruthy();
   const pessoaId = (await cadastro.json()).result.data.pessoaId;
   expect(pessoaId).toBeTruthy();
-  const convite = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const convite = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: `Cliente Fictício Documentos ${chave}`, login, papel: "comprador", pessoaId },
   });
   expect(convite.ok(), await convite.text()).toBeTruthy();
   const c = await convite.json();
-  const criar = await request.post("/api/gestao-portal/credito?site=casanova", {
+  const criar = await request.post("/api/gestao-portal/credito?site=guimaraes", {
     headers,
     data: {
       clienteId: c.cliente.id,
@@ -104,7 +104,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     await formulario.getByLabel("Limite interno de comprometimento (%)").fill("30,25");
     await formulario.getByRole("button", { name: "Criar dossiê" }).click();
     await expect(mesa.getByRole("heading", { name: `Solicitação vinculada ${chave}` })).toBeFocused();
-    const resposta = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+    const resposta = await request.get("/api/gestao-portal/credito?site=guimaraes", { headers });
     expect(
       (await resposta.json()).find((x: { referencia: string }) => x.referencia === `Solicitação vinculada ${chave}`),
     ).toMatchObject({
@@ -161,7 +161,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   expect(docs).toHaveLength(1);
   expect(docs[0].empresaId).toBe(empresaId);
   expect(docs[0].aptoUsoDecisivo).toBe(false);
-  const anexosEquipe = await request.get(`/api/gestao-portal/credito/${d.id}/anexos?site=casanova`, { headers });
+  const anexosEquipe = await request.get(`/api/gestao-portal/credito/${d.id}/anexos?site=guimaraes`, { headers });
   expect(anexosEquipe.ok(), await anexosEquipe.text()).toBeTruthy();
   expect((await anexosEquipe.json()).documentos).toHaveLength(1);
   const equipePagina = await page.context().newPage();
@@ -179,7 +179,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   await expect(equipePagina.getByRole("button", { name: "Fechar documento do processo" })).toBeVisible();
   await equipePagina.screenshot({ path: info.outputPath("conferencia-documentos-equipe.png"), fullPage: false });
   await equipePagina.close();
-  const cancelar = await request.post(`/api/gestao-portal/credito/${d.id}?site=casanova`, {
+  const cancelar = await request.post(`/api/gestao-portal/credito/${d.id}?site=guimaraes`, {
     headers,
     data: { acao: "cancelar", versao: d.versao, evidencia: "Encerramento fictício para testar bloqueio de anexos" },
   });

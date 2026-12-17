@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
 async function main() {
-  console.log("=== INICIANDO EMULAÇÃO COMPLETA DOS APLICATIVOS CASA NOVA ===");
+  console.log("=== INICIANDO EMULAÇÃO COMPLETA DOS APLICATIVOS GUIMARÃES ===");
 
   const browser = await chromium.launch({
     headless: true,
@@ -45,7 +45,7 @@ async function main() {
   await pageTablet.waitForTimeout(1000);
 
   // Testar App Cliente
-  console.log("\n--- Testando App Casa Nova Cliente no Simulador ---");
+  console.log("\n--- Testando App Guimarães Cliente no Simulador ---");
   const btnAppCliente = pageTablet.locator('button:has-text("Cliente · Autovistoria IA")').first();
   await btnAppCliente.click();
   await pageTablet.waitForTimeout(500);
@@ -81,12 +81,12 @@ async function main() {
   }
 
   // Testar App Corretor
-  console.log("\n--- Testando App Casa Nova Corretor no Simulador ---");
-  const btnAppCorretor = pageTablet.locator('button:has-text("Casa Nova Corretor + IA")').first();
+  console.log("\n--- Testando App Guimarães Corretor no Simulador ---");
+  const btnAppCorretor = pageTablet.locator('button:has-text("Guimarães Corretor + IA")').first();
   await btnAppCorretor.click();
   await pageTablet.waitForTimeout(500);
 
-  const subAbasCorretor = ["Showroom", "Casito IA", "Caixa & Locação", "Roleta", "Comissões", "Vistorias de Campo"];
+  const subAbasCorretor = ["Showroom", "Guimaraes IA", "Caixa & Locação", "Roleta", "Comissões", "Vistorias de Campo"];
 
   for (const sub of subAbasCorretor) {
     console.log(`  > Clicando na sub-aba do Corretor: ${sub}`);
@@ -117,7 +117,7 @@ async function main() {
   await btnAppTecnico.click();
   await pageTablet.waitForTimeout(500);
 
-  const subAbasTecnico = ["Ordens", "Laudo & Fotos", "Casito IA", "Assinatura S-Pen", "Viatura", "Garantia 90D"];
+  const subAbasTecnico = ["Ordens", "Laudo & Fotos", "Guimaraes IA", "Assinatura S-Pen", "Viatura", "Garantia 90D"];
 
   for (const sub of subAbasTecnico) {
     console.log(`  > Clicando na sub-aba do Técnico: ${sub}`);

@@ -14,7 +14,7 @@ if (!bindir) {
     throw new Error("Postgres local não encontrado. Instale os binários ou configure PG_BINDIR.");
   }
 }
-const dir = mkdtempSync("/tmp/nossacasa-prd-"),
+const dir = mkdtempSync("/tmp/nossaguimaraes-prd-"),
   dados = join(dir, "dados"),
   socket = join(dir, "socket");
 mkdirSync(socket, { mode: 0o700 });
@@ -24,7 +24,7 @@ const logApp = [];
 const rodar = (bin, args, env = {}) =>
   execFileSync(bin, args, { cwd: raiz, env: { ...process.env, ...env }, stdio: "inherit" });
 const pg = (bin, args) => rodar(join(bindir, bin), args);
-const banco = `nossacasa_teste_${process.pid}`;
+const banco = `nossaguimaraes_teste_${process.pid}`;
 const url = `postgresql://postgres@localhost:54582/${banco}?host=${socket}`;
 const envBase = {
   MIGRACAO_DATABASE_URL: url,
@@ -243,7 +243,7 @@ try {
         SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
         PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
         PORT: String(portaHttp),
-        CASANOVA_PASSKEY_ORIGEM: endereco,
+        GUIMARAES_PASSKEY_ORIGEM: endereco,
         SITE_DIR: join(imagem, "site"),
         IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
         MODULOS_HABILITADOS:

@@ -27,7 +27,7 @@ test("interesse no imóvel conduz à triagem e ao cadastro sem prometer aprovaç
   await expect(jornada.getByRole("heading", { name: "Seu cenário precisa de ajustes" })).toBeVisible();
   await jornada.getByLabel("Seu nome").fill("Cliente Fictício de Teste");
   await jornada.getByLabel("WhatsApp com DDD").fill("(65) 99999-7654");
-  await jornada.getByRole("checkbox", { name: /Autorizo a Casa Nova/ }).check();
+  await jornada.getByRole("checkbox", { name: /Autorizo a Guimarães/ }).check();
   await jornada.getByRole("button", { name: "Cadastrar interesse e solicitar análise" }).click();
   await expect(jornada).toContainText("Protocolo");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Auditoria Jurídica Automatizada de Minutas Contratuais
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Legislações e Guardrails Validados:
  * - Lei nº 13.786/2018 (Lei do Distrato Imobiliário):

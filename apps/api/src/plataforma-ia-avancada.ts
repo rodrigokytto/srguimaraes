@@ -1,5 +1,5 @@
 /**
- * MOTOR AVANÇADO DE PLATAFORMA E IA - CASA NOVA / KYTTO
+ * MOTOR AVANÇADO DE PLATAFORMA E IA - GUIMARÃES / KYTTO
  * Pós-Venda Unificado Multimódulo, Base Canônica de Conhecimento com Citação Exata,
  * Mesa de Crédito Colegiada (1º e 2º Voto) e Validador Cadastral Pericial.
  */
@@ -42,7 +42,7 @@ export interface RelatorioPosVendaUnificado {
   totalOrdensServicoAtivas: number;
   faturas: FaturaPosVenda[];
   ordensServico: OrdemServicoPosVenda[];
-  mensagemSintetizadaCasito: string;
+  mensagemSintetizadaGuimaraes: string;
   timestamp: string;
 }
 
@@ -55,28 +55,28 @@ export function consolidarAtendimentoPosVendaIa(
   const faturasVencidas = faturasAcervo.filter((f) => f.status === "VENCIDO");
   const ordensAtivas = ordensAcervo.filter((os) => os.status !== "FINALIZADO");
 
-  let textoCasito = `Olá! Localizei o histórico cadastral para o documento informado.\n\n`;
+  let textoGuimaraes = `Olá! Localizei o histórico cadastral para o documento informado.\n\n`;
 
   if (faturasAbertas.length > 0) {
-    textoCasito += `📄 *Financeiro:* Há ${faturasAbertas.length} fatura(s) pendente(s):\n`;
+    textoGuimaraes += `📄 *Financeiro:* Há ${faturasAbertas.length} fatura(s) pendente(s):\n`;
     for (const fat of faturasAbertas) {
       const vReais = (fat.valorCentavos / 100).toFixed(2);
-      textoCasito += `• ${fat.moduloOrigem} (${fat.competencia}): R$ ${vReais} - Vencimento: ${fat.dataVencimento} [${fat.status}]\n`;
+      textoGuimaraes += `• ${fat.moduloOrigem} (${fat.competencia}): R$ ${vReais} - Vencimento: ${fat.dataVencimento} [${fat.status}]\n`;
     }
   } else {
-    textoCasito += `✅ *Financeiro:* Não constam faturas em aberto no momento. Todos os pagamentos estão rigorosamente em dia!\n`;
+    textoGuimaraes += `✅ *Financeiro:* Não constam faturas em aberto no momento. Todos os pagamentos estão rigorosamente em dia!\n`;
   }
 
   if (ordensAtivas.length > 0) {
-    textoCasito += `\n🛠️ *Serviços e Manutenções:* Há ${ordensAtivas.length} ordem(ns) de serviço em andamento:\n`;
+    textoGuimaraes += `\n🛠️ *Serviços e Manutenções:* Há ${ordensAtivas.length} ordem(ns) de serviço em andamento:\n`;
     for (const os of ordensAtivas) {
-      textoCasito += `• [${os.protocolo}] ${os.descricaoServico} - Status: ${os.status.replace("_", " ")} (Previsão: ${os.dataPrevisao})\n`;
+      textoGuimaraes += `• [${os.protocolo}] ${os.descricaoServico} - Status: ${os.status.replace("_", " ")} (Previsão: ${os.dataPrevisao})\n`;
     }
   } else {
-    textoCasito += `\n🏡 *Serviços:* Nenhuma solicitação de manutenção pendente de conclusão.`;
+    textoGuimaraes += `\n🏡 *Serviços:* Nenhuma solicitação de manutenção pendente de conclusão.`;
   }
 
-  textoCasito += `\n\nCaso precise da 2ª via com Pix Copia-e-Cola ou de agendamento presencial com a equipe técnica, basta responder a esta mensagem!`;
+  textoGuimaraes += `\n\nCaso precise da 2ª via com Pix Copia-e-Cola ou de agendamento presencial com a equipe técnica, basta responder a esta mensagem!`;
 
   return {
     cpfCnpjCliente: consulta.cpfCnpjCliente,
@@ -85,7 +85,7 @@ export function consolidarAtendimentoPosVendaIa(
     totalOrdensServicoAtivas: ordensAtivas.length,
     faturas: faturasAcervo,
     ordensServico: ordensAcervo,
-    mensagemSintetizadaCasito: textoCasito.trim(),
+    mensagemSintetizadaGuimaraes: textoGuimaraes.trim(),
     timestamp: new Date().toISOString(),
   };
 }
@@ -135,10 +135,10 @@ export const ACERVO_DOCUMENTOS_CANONICOS: DocumentoCanonico[] = [
     ],
   },
   {
-    codigoId: "DOC-MN-PROPRIETARIO-CASANOVA",
-    titulo: "Manual do Proprietário e Garantias Casa Nova 360",
+    codigoId: "DOC-MN-PROPRIETARIO-GUIMARAES",
+    titulo: "Manual do Proprietário e Garantias Guimarães 360",
     versao: "v3.2 (Novembro/2026)",
-    orgaoOuOrigem: "Construtora e Negócios Imobiliários Casa Nova Ltda",
+    orgaoOuOrigem: "Construtora e Negócios Imobiliários Guimarães Ltda",
     totalPaginas: 46,
     hashConteudoSha256: "a1c5d98e72bb34e1019f874251230abccdf59021839210abce1098234fedcba0",
     secoes: [
@@ -147,7 +147,7 @@ export const ACERVO_DOCUMENTOS_CANONICOS: DocumentoCanonico[] = [
         pagina: 18,
         palavrasChave: ["garantia", "prazo", "solidez", "estrutural", "infiltracao", "trinca", "cdc"],
         textoIntegral:
-          "A estrutura e solidez da edificação contam com garantia qüinqüenal (5 anos) conforme Art. 618 do Código Civil. Instalações hidrossanitárias e elétricas aparentes possuem garantia legal de 90 dias (CDC Art. 26) estendida contratualmente pela Casa Nova para 1 ano.",
+          "A estrutura e solidez da edificação contam com garantia qüinqüenal (5 anos) conforme Art. 618 do Código Civil. Instalações hidrossanitárias e elétricas aparentes possuem garantia legal de 90 dias (CDC Art. 26) estendida contratualmente pela Guimarães para 1 ano.",
       },
       {
         artigoOuCapitulo: "Seção 6.1 - Manutenção Preventiva do Telhado e Calhas",
@@ -2257,7 +2257,7 @@ export function gerarRoteiroERenderVideoEstudio(dados: DadosEstudioVideo): Resul
     },
     {
       numeroCena: 4,
-      descricaoCena: "Assinatura Casa Nova Kytto, valor e chamada para o WhatsApp WAHA",
+      descricaoCena: "Assinatura Guimarães Kytto, valor e chamada para o WhatsApp WAHA",
       textoNarracaoPtBr: `Condições especiais por apenas ${dados.valorFormatado}. Clique e fale agora com nossa equipe no WhatsApp!`,
       duracaoCenaSegundos: 5,
     },

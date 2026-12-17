@@ -121,7 +121,7 @@ it("reúne a relação oficial e o catálogo de captura sem tratar a própria em
   expect(d.concorrentes.map((c) => c.nome)).toEqual(
     expect.arrayContaining(["Aí Achei Imóveis", "Grupo Moradda", "Construtora Lorenzetti", "Elevare Construtora"]),
   );
-  expect(d.concorrentes.some((c) => c.nome === "Casa Nova Imóveis")).toBe(false);
+  expect(d.concorrentes.some((c) => c.nome === "Guimarães Imóveis")).toBe(false);
   expect(d.concorrentes.find((c) => c.nome === "Aí Achei Imóveis")).toMatchObject({
     estado: "catalogado",
     naturezaReferencia: "documental",

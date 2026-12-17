@@ -68,7 +68,7 @@ export default function CamposCaptacao({
       </details>
       <details>
         <summary>Remuneração e autorização</summary>
-        {/casa nova/i.test(empresa) && (
+        {/Guimarães/i.test(empresa) && (
           <button
             type="button"
             className="plat-botao sec"
@@ -77,16 +77,16 @@ export default function CamposCaptacao({
                 ...c,
                 qualificacaoIntermediadora:
                   c.qualificacaoIntermediadora ||
-                  "RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, contato@casanovaimoveistga.com.br, rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000",
+                  "RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES CONSTRUTORA), CRECI/MT J 6949, CNPJ 07.804.150/0001-05, contato@srguimaraes.com.br, rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000",
                 textoPrivacidade:
                   c.textoPrivacidade ||
-                  "A Casa Nova Imóveis esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e suas normas determinadas no art. 6º, somos responsáveis pela forma e extensão do tratamento dos seus dados pessoais coletados e mantidos em virtude da sua relação conosco. A Lei Geral de Proteção de Dados também assegura que você possa exercer uma série de direitos, inclusive a revogação sem custo e a qualquer momento. Ao assinar o presente TERMO DE AUTORIZAÇÃO, você consente e concorda que a Casa Nova Imóveis tome decisões referentes ao tratamento de seus dados pessoais, com a finalidade do cadastro para execução dos nossos serviços imobiliários, bem como realize o tratamento destes, como a coleta, produção, recepção, utilização, reprodução, compartilhamento com parceiros e fornecedores caso necessário, processamento e arquivamento, sendo certo que o armazenamento das informações será pelo prazo de 180 dias, quando então serão eliminados.",
+                  "A Guimarães Construtora esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e suas normas determinadas no art. 6º, somos responsáveis pela forma e extensão do tratamento dos seus dados pessoais coletados e mantidos em virtude da sua relação conosco. A Lei Geral de Proteção de Dados também assegura que você possa exercer uma série de direitos, inclusive a revogação sem custo e a qualquer momento. Ao assinar o presente TERMO DE AUTORIZAÇÃO, você consente e concorda que a Guimarães Construtora tome decisões referentes ao tratamento de seus dados pessoais, com a finalidade do cadastro para execução dos nossos serviços imobiliários, bem como realize o tratamento destes, como a coleta, produção, recepção, utilização, reprodução, compartilhamento com parceiros e fornecedores caso necessário, processamento e arquivamento, sendo certo que o armazenamento das informações será pelo prazo de 180 dias, quando então serão eliminados.",
                 comissaoVendaPct: d.objetivo === "vender" ? (c.comissaoVendaPct ?? 5) : c.comissaoVendaPct,
                 autorizacaoModeloRevisado: false,
               })
             }
           >
-            Aplicar dados do modelo Casa Nova para revisão
+            Aplicar dados do modelo Guimarães Construtora para revisão
           </button>
         )}
 

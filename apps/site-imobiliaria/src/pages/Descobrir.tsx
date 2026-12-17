@@ -15,7 +15,7 @@ type Preferencias = Entradas["publico"]["descobrir"]["preferencias"];
 type Resultado = Saidas["publico"]["descobrir"];
 export default function Descobrir() {
   useSeo({
-    titulo: "Sua seleção de imóveis · Casa Nova",
+    titulo: "Sua seleção de imóveis · Guimarães Construtora",
     descricao:
       "Encontre imóveis pelo que importa para você: orçamento, bairro e prioridades. Critérios claros, alternativas e apoio de IA sobre o acervo publicado.",
   });
@@ -81,7 +81,7 @@ export default function Descobrir() {
       <header className="descobrir-capa">
         <div className="conteudo">
           <Link to="/" className="descobrir-voltar">
-            ← Casa Nova
+            ← Guimarães Construtora
           </Link>
           <span className="descobrir-selo">
             <Compass size={16} aria-hidden="true" /> SEU PRÓXIMO CAPÍTULO

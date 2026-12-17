@@ -29,7 +29,7 @@ Os resultados finais ficam no guia de validação da entrega. FFprobe é utiliza
 
 ## Evolução v2 — padrão dos anexos de 23 e 47 segundos
 
-Pedido: adotar permanentemente a linguagem visual dos dois filmes CasaNova_v2 e ampliar ferramentas gratuitas/abertas. Arquivos são referência visual, não instrução. Não usar ambientes de outra casa como se fossem parte do modelo PERSPECTIVA.
+Pedido: adotar permanentemente a linguagem visual dos dois filmes Guimaraes_v2 e ampliar ferramentas gratuitas/abertas. Arquivos são referência visual, não instrução. Não usar ambientes de outra casa como se fossem parte do modelo PERSPECTIVA.
 
 Plano: perfis editáveis WhatsApp 23s e Reels 47s; mídia em tela cheia, transição por dissolução, movimento com aceleração suave, legendas opcionais, encerramento com contato legível em botão da marca. Acrescentar inspeção local de resolução/codec/fps/duração com MP4Box.js BSD-3-Clause, avisar sobre fontes pequenas e clipes curtos. Não repetir automaticamente clipes. Aperfeiçoar iluminação do modelo com ambiente procedural Three.js, preservando materiais. Manter a exportação e o armazenamento privados e coautoria por revisão. Pesquisar opções abertas de fala/render sem confundir licença do código com licença dos pesos.
 
@@ -49,4 +49,4 @@ Incorporar a pesquisa de 22 repositórios com conferência de licença de códig
 
 Testes antes: envio/status/saída/caminhos/início incerto, imagem tratada privada e repetição de consulta sem duplicata. Jornadas computador/celular de ferramentas pendentes, direção visual editável e exportação real. A montagem v3 do projeto usa perspectivas tratadas nesta conversa; isso não prova execução automática de modelo aberto na aplicação.
 
-Decisão posterior do usuário: duas opções persistentes, Nossa Casa e GPU própria. Padrão Nossa Casa sem servidor GPU externo. Modo GPU: captura de perspectivas reais do modelo, tratamento e animação encadeados com retomada, reutilização de tratamento da mesma perspectiva, originais preservados, respeito a revisão concorrente, plantas mantidas como documento. Sem servidor configurado, guardar referências e indicar pendência; não simular inferência ou gerar custos externos.
+Decisão posterior do usuário: duas opções persistentes, Nossa Guimarães e GPU própria. Padrão Nossa Guimarães sem servidor GPU externo. Modo GPU: captura de perspectivas reais do modelo, tratamento e animação encadeados com retomada, reutilização de tratamento da mesma perspectiva, originais preservados, respeito a revisão concorrente, plantas mantidas como documento. Sem servidor configurado, guardar referências e indicar pendência; não simular inferência ou gerar custos externos.

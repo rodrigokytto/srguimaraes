@@ -4,7 +4,7 @@ import re
 css_dir = '/home/ubuntu/srguimaraes/apps/site-imobiliaria/src'
 hex_pat = re.compile(r'#([0-9a-fA-F]{3,8})\b')
 
-# Cores legadas Casa Nova / verdes / teals conhecidas:
+# Cores legadas Guimarães / verdes / teals conhecidas:
 legacy_colors = {
     '0080a9', '005f7e', '006888', '004b63', '0284c7', '0369a1',
     '0e6b57', '0a4f40', 'e3f1ec', '5cc39e', '17201b', '2a3630', '222d27', '202a25', '33403a',

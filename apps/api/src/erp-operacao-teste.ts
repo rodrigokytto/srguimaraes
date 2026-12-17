@@ -26,7 +26,7 @@ export const TENANT_ERP = "33333333-3333-4333-8333-333333333333";
 
 /** Sessões sintéticas usadas pelos testes do ERP operacional. */
 export function sessoesErp(cab?: string): Promise<Sessao | null> {
-  const s = (usuarioId: string, permissoes: string[], site = "casanova"): Sessao => ({
+  const s = (usuarioId: string, permissoes: string[], site = "guimaraes"): Sessao => ({
     tenantId: TENANT_ERP,
     usuarioId,
     permissoes,
@@ -44,7 +44,7 @@ export function sessoesErp(cab?: string): Promise<Sessao | null> {
 }
 
 export const resolverSiteErp = async (chave: string) =>
-  chave === "casanova"
+  chave === "guimaraes"
     ? { tenantId: TENANT_ERP, empresaId: "emp-a" }
     : chave === "outra"
       ? { tenantId: TENANT_ERP, empresaId: "emp-b" }

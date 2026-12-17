@@ -116,7 +116,7 @@ export function VistoriaImoveisApp() {
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
   const corPrimaria = ehGama ? "#C6A15B" : "#E0531A";
-  const nomeMarca = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA IMÓVEIS";
+  const nomeMarca = ehGama ? "GAMA PATRIMONIAL" : "GUIMARÃES CONSTRUTORA";
   const [lista, setLista] = useState<Vistoria[]>([]);
   const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);
   const [aberta, setAberta] = useState<

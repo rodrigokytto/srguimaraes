@@ -62,7 +62,7 @@ export function ComponenteStatusCriacao({
           : 0;
 
   const etapaAtualTexto = emProducaoServidor
-    ? projeto.producaoServidor?.etapa || "Processando no Servidor Casa Nova (Cloud Run)…"
+    ? projeto.producaoServidor?.etapa || "Processando no Servidor Guimarães Construtora (Cloud Run)…"
     : emProducaoGpu
       ? projeto.producaoGpu?.etapa || "Processando renderização e animação GPU…"
       : ocupado
@@ -404,7 +404,8 @@ export function ComponenteStatusCriacao({
           >
             <span>Conectado ao Cloud Run · Sincronização automática a cada 5s</span>
             <span>
-              {projeto.duracao}s Full HD · {projeto.edicao?.motor === "gpu" ? "GPU Dedicada" : "Servidor Casa Nova"}
+              {projeto.duracao}s Full HD ·{" "}
+              {projeto.edicao?.motor === "gpu" ? "GPU Dedicada" : "Servidor Guimarães Construtora"}
             </span>
           </div>
         </div>
@@ -575,7 +576,7 @@ export function ComponenteStatusCriacao({
           </span>
           <span>
             <strong style={{ color: "#cbd5e1" }}>Motor:</strong>{" "}
-            {projeto.edicao?.motor === "gpu" ? "GPU Própria" : "Casa Nova Servidor (Recomendado)"}
+            {projeto.edicao?.motor === "gpu" ? "GPU Própria" : "Guimarães Construtora Servidor (Recomendado)"}
           </span>
           <span>
             <strong style={{ color: "#cbd5e1" }}>Legendas:</strong>{" "}

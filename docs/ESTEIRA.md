@@ -62,8 +62,8 @@ echo "GCP_WIF_PROVEDOR=projects/${NUMERO}/locations/global/workloadIdentityPools
 echo "GCP_SA_DEPLOY=${SA}"
 ```
 
-O serviço `casanova-teste` e o repositório `imob-facil` do Artifact Registry já existem
-(criados por `infra/gcp/casanova-teste.sh`). O deploy só troca a imagem e mantém as variáveis do serviço.
+O serviço `guimaraes-teste` e o repositório `imob-facil` do Artifact Registry já existem
+(criados por `infra/gcp/guimaraes-teste.sh`). O deploy só troca a imagem e mantém as variáveis do serviço.
 
 ### 3. Proteger o main
 

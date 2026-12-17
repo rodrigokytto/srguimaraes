@@ -1,6 +1,6 @@
 # Situação do projeto — Imob_facil
 
-Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento registra onde estamos, o que foi decidido, o que já existe (código, protótipo, pesquisa e repositórios) e o que vem a seguir.
+Atualizado em 21/10/2026 (inclui o site da Guimarães Imóveis). Este documento registra onde estamos, o que foi decidido, o que já existe (código, protótipo, pesquisa e repositórios) e o que vem a seguir.
 
 ## 1. O cliente e o objetivo
 
@@ -42,7 +42,7 @@ Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **11
 | `packages/mod-ia` | **Cérebro e IA:** provedores por API (AI SDK, Apache-2.0), rotas por tarefa com reserva, limite de gasto, aprendizados aprovados, custo por uso; **rede de agentes** (coordenador, hierárquica ou malha, roteador que aprende, rastro de eventos); **grafo do conhecimento** (contrato + Cypher para Apache AGE). |
 | `packages/mod-imobiliaria` | Acervo de imóveis (código CA2615, URL amigável), busca com facetas, pedidos (visita, proposta, encomenda, anunciar, contato) com protocolo, casamento de encomenda com imóvel novo, simulador SAC/Price, feed VRSync para ZAP/Viva Real/OLX e importação do acervo atual, repositório em memória e Postgres (migration com RLS), ferramentas de agente para o WhatsApp. |
 | `apps/api` | Servidor que liga só os módulos habilitados, publica o catálogo de ferramentas dos agentes, serve o site, o login do painel, o sitemap e o feed dos portais. |
-| `apps/site-imobiliaria` | Site e painel da imobiliária com a marca da Casa Nova (azul #0080A9 e grafite #374850, CRECI J 6949). Ver o README da pasta. |
+| `apps/site-imobiliaria` | Site e painel da imobiliária com a marca da Guimarães (azul #0080A9 e grafite #374850, CRECI J 6949). Ver o README da pasta. |
 
 Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_KEY` + `IA_MODELO_GEMINI`, `OPENAI_API_KEY` + `IA_MODELO_GPT`, `IA_COMPATIVEL_URL` + `IA_MODELO_COMPATIVEL`).
 
@@ -50,11 +50,11 @@ Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_
 
 Em `prototipo/` e publicado no claude.ai como "Plataforma do grupo — telas". Dados fictícios; `[NOME]` são marcadores.
 
-Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e processos (12 agentes, 6 processos, base técnica por repositório) · Site e portais da Casa Nova (procura × oferta, qualidade do acervo, funil, portais) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
+Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e processos (12 agentes, 6 processos, base técnica por repositório) · Site e portais da Guimarães (procura × oferta, qualidade do acervo, funil, portais) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
 
-## 4b. Site da Casa Nova Imóveis
+## 4b. Site da Guimarães Imóveis
 
-- Primeiro negócio com front e back reais: substitui o site atual (casanovaimoveistga.com.br, da Widesys).
+- Primeiro negócio com front e back reais: substitui o site atual (guimaraesimoveistga.com.br, da Widesys).
 - Marca, contatos e domínios vêm da configuração do site, então o mesmo código serve outras imobiliárias.
 - Estrutura reaproveitada da loja da Kytto (agro-open): o carrinho virou favoritos e comparação, e o checkout virou visita, proposta e encomenda.
 - **Acervo real carregado**: 355 imóveis (346 venda, 9 locação) e 3.630 fotos coletados do site atual pelo navegador, com o logo oficial. Fotos ainda no armazenamento do fornecedor: migrar antes de desligar o site antigo.
@@ -62,18 +62,18 @@ Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e proc
 
 ## 4c. Piloto da plataforma (imobiliária)
 
-Em `casanova.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do acervo e do site.
+Em `guimaraes.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do acervo e do site.
 
 - **Hoje:** pedidos esperando resposta, sugestões dos agentes para aprovar (prioridade para quem tem cliente esperando), processos com gargalo, o que o site pode vender melhor e o que mudou em 24 h. Painéis recolhíveis, escolha guardada no navegador.
 - **Site e portais:** procura × oferta a partir das buscas reais do site (escritas e por filtro, sem dado pessoal), qualidade do acervo, preço do m² por bairro, funil, feed dos portais e mais vistos.
-- **Agentes e processos:** 5 agentes reais — atendente do site (resposta de WhatsApp pronta), redator de anúncios (Claude pela rota `redacao_anuncio` quando a chave `casanova-anthropic` está no Secret Manager; sem chave, texto pela ficha), avaliador de preço, corretor de encomendas e revisor do acervo. Liga/desliga por agente, rodada automática a cada 6 h e botão "Rodar agora". Nada muda no site sem aprovação.
+- **Agentes e processos:** 5 agentes reais — atendente do site (resposta de WhatsApp pronta), redator de anúncios (Claude pela rota `redacao_anuncio` quando a chave `guimaraes-anthropic` está no Secret Manager; sem chave, texto pela ficha), avaliador de preço, corretor de encomendas e revisor do acervo. Liga/desliga por agente, rodada automática a cada 6 h e botão "Rodar agora". Nada muda no site sem aprovação.
 - Processos montados com os pedidos reais: venda e locação pelo site, imóvel sob encomenda e captação.
 - **Grafo** (/plataforma/grafo): empresas, bairros, imóveis, clientes, pedidos, buscas, agentes e sugestões ligados (sigma + graphology).
 - **Autonomia:** modo automático por agente dentro da alçada (redator e revisor), desfazer, auditoria e rodada de hora em hora pelo Cloud Scheduler.
 - **Guardião PLD/COAF** (Res. COFECI 1.336/2014) e **Privacidade** (LGPD art. 18: consulta, exportação e eliminação com guarda legal de 5 anos).
 - **Lei do Inquilinato:** reajuste por IGP-M/IPCA do Banco Central e multa proporcional. **CNPJ alfanumérico.**
 - Banco: migrations `0002_inteligencia.sql` e `0003_auditoria.sql` com RLS, prontas para o Postgres. No piloto, Postgres 16 no Cloud SQL: o servidor aplica as migrations pendentes e, no banco vazio, carrega o acervo. Reserva sem banco: arquivo privado no Cloud Storage (`IMOB_ESTADO_GCS`). IA do redator: Gemini pela Vertex AI (conta de serviço, sem chave).
-- **Radar de leilões** (/plataforma/leiloes, módulo `mod-leiloes`, schema `leiloes` com RLS): lista oficial diária da Caixa (≈23 mil imóveis, venda direta, licitação e leilão SFI) com cada município ligado ao IBGE (região, UF, região intermediária e imediata, mesorregião e microrregião). Filtros por todos esses níveis, cidade, bairro, tipo, preço, área, quartos, desconto, modalidade, financiamento/FGTS, novos e baixou de preço. Custo total de arrematação (ITBI, registro, comissão só em leilão, reforma, débitos e desocupação editáveis), margem até a avaliação ou até o m² do acervo da imobiliária, riscos, nota de 0 a 100, checklist do edital, acompanhamento da equipe, encomendas de clientes compatíveis, mapa por estado, comparação regional, buscas salvas com alerta, exportação em CSV, envio de planilha de leiloeiro e cadastro de edital judicial. Radar diário pelo Cloud Scheduler (`casanova-leiloes`, 6h20) em `/leiloes/radar`; na primeira subida sem dados o servidor já baixa a lista.
+- **Radar de leilões** (/plataforma/leiloes, módulo `mod-leiloes`, schema `leiloes` com RLS): lista oficial diária da Caixa (≈23 mil imóveis, venda direta, licitação e leilão SFI) com cada município ligado ao IBGE (região, UF, região intermediária e imediata, mesorregião e microrregião). Filtros por todos esses níveis, cidade, bairro, tipo, preço, área, quartos, desconto, modalidade, financiamento/FGTS, novos e baixou de preço. Custo total de arrematação (ITBI, registro, comissão só em leilão, reforma, débitos e desocupação editáveis), margem até a avaliação ou até o m² do acervo da imobiliária, riscos, nota de 0 a 100, checklist do edital, acompanhamento da equipe, encomendas de clientes compatíveis, mapa por estado, comparação regional, buscas salvas com alerta, exportação em CSV, envio de planilha de leiloeiro e cadastro de edital judicial. Radar diário pelo Cloud Scheduler (`guimaraes-leiloes`, 6h20) em `/leiloes/radar`; na primeira subida sem dados o servidor já baixa a lista.
 - Ótica, construtora e crédito aparecem no menu como próxima fase.
 
 ## 5. Repositórios do GitHub
@@ -109,7 +109,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Ambiente de teste no Cloud Run (projeto gcp-projeto-casanova, serviço casanova-teste, fotos no bucket próprio); CNAME casanova → ghs.googlehosted.com no registro.br (o endereço provisório nossacasa sai depois). Depois: mostrar ao Eduardo e pedir o logo em vetor.
+0. Ambiente de teste no Cloud Run (projeto gcp-projeto-guimaraes, serviço guimaraes-teste, fotos no bucket próprio); CNAME guimaraes → ghs.googlehosted.com no registro.br (o endereço provisório nossaguimaraes sai depois). Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

@@ -24,7 +24,7 @@ export default defineConfig({
         PORT: "3168",
         NODE_ENV: "test",
         IMOB_ACERVO: "demonstracao",
-        IMOB_SITE_PADRAO: "casanova",
+        IMOB_SITE_PADRAO: "guimaraes",
         IMOB_REPOSITORIO: "memoria",
         GRUPO_REPOSITORIO: "memoria",
         IMOB_ESTADO_GCS: "",
@@ -41,7 +41,7 @@ export default defineConfig({
       url: "http://localhost:5368",
       timeout: 60000,
       reuseExistingServer: false,
-      env: { API_URL: "http://localhost:3168", VITE_SITE: "casanova" },
+      env: { API_URL: "http://localhost:3168", VITE_SITE: "guimaraes" },
     },
   ],
 });

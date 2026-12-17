@@ -67,7 +67,7 @@ export default function PainelChecklistVisita() {
   // Dados da visita
   const [clienteNome, setClienteNome] = useState("");
   const [clienteTelefone, setClienteTelefone] = useState("");
-  const [corretorNome, _setCorretorNome] = useState("Corretor Casa Nova");
+  const [corretorNome, _setCorretorNome] = useState("Corretor Guimarães Construtora");
   const [dataVisita, setDataVisita] = useState<string>(new Date().toISOString().split("T")[0] || "2026-11-19");
   const [horaVisita, setHoraVisita] = useState("10:00");
 
@@ -304,7 +304,7 @@ export default function PainelChecklistVisita() {
   };
 
   const gerarLinkWhatsApp = (visita: RegistroVisitaChecklist) => {
-    const texto = `Olá *${visita.clienteNome}*! Agradecemos muito a sua visita hoje ao imóvel *${visita.imovelCodigo}* (${visita.imovelTitulo}, no bairro ${visita.imovelBairro}).\n\nRegistramos seu parecer e suas impressões no nosso sistema oficial Casa Nova Imóveis.\n\nFicamos à disposição para darmos o próximo passo com a minuta da proposta e simulação Caixa Aqui!\n\nAtenciosamente,\n*${visita.corretorNome}* - Casa Nova Imóveis Tangará da Serra`;
+    const texto = `Olá *${visita.clienteNome}*! Agradecemos muito a sua visita hoje ao imóvel *${visita.imovelCodigo}* (${visita.imovelTitulo}, no bairro ${visita.imovelBairro}).\n\nRegistramos seu parecer e suas impressões no nosso sistema oficial Guimarães Construtora.\n\nFicamos à disposição para darmos o próximo passo com a minuta da proposta e simulação Caixa Aqui!\n\nAtenciosamente,\n*${visita.corretorNome}* - Guimarães Construtora Tangará da Serra`;
     const foneLimpo = visita.clienteTelefone.replace(/\D/g, "");
     return `https://wa.me/55${foneLimpo}?text=${encodeURIComponent(texto)}`;
   };
@@ -420,7 +420,7 @@ export default function PainelChecklistVisita() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <CheckCircle2 size={20} color="#059669" />
             <strong style={{ fontSize: "14px" }}>
-              Checklist de visita salvo com sucesso no histórico da Casa Nova!
+              Checklist de visita salvo com sucesso no histórico da Guimarães Construtora!
             </strong>
           </div>
           <span style={{ fontSize: "12px", color: "#047857" }}>Disponível para emissão de proposta e WhatsApp</span>

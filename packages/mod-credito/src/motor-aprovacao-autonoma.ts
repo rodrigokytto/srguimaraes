@@ -1,6 +1,6 @@
 /**
  * Motor de Decisão e Aprovação Autônoma de Crédito Imobiliário (Crédito Inteligente 360°)
- * Casa Nova Imóveis & Construtora · Correspondente Multibancos Soberano
+ * Guimarães Imóveis & Construtora · Correspondente Multibancos Soberano
  *
  * Mapeamento e Normativos Regulatórios:
  * - Resolução CMN nº 3.954/2011 e Resolução CMN nº 4.935/2021 (Contratação 100% Digital)
@@ -165,7 +165,7 @@ export class MotorAprovacaoAutonomaCorban {
     // Até 26/11/2026 o texto dizia "Crédito homologado pela Mesa Soberana" e a rota marcava a proposta como aprovada
     // pelo banco. É uma pré-análise interna com os dados da proposta; a decisão de crédito é do banco.
     const parecer =
-      `Pré-análise interna da Casa Nova, feita com os dados da proposta; não é aprovação do banco. Rating ${indicadores.rating}, ` +
+      `Pré-análise interna da Guimarães, feita com os dados da proposta; não é aprovação do banco. Rating ${indicadores.rating}, ` +
       `score ${indicadores.scoreGeral}/1000, DTI de ${indicadores.dtiPercentual}% e LTV de ${indicadores.ltvPercentual}%. ` +
       `A decisão de crédito é do ${bancoNome}.`;
 

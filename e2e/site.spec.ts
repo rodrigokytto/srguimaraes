@@ -38,7 +38,7 @@ test("assistente público consulta o acervo e mantém a alternativa determiníst
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir o assistente do site" }).click();
   const dialogo = page.getByRole("dialog", { name: /Assistente da/ });
-  await expect(dialogo).toContainText("Busca no catálogo publicado da Casa Nova");
+  await expect(dialogo).toContainText("Busca no catálogo publicado da Guimarães");
   await expect(dialogo).toContainText("Confirme disponibilidade e valores com a equipe.");
   await dialogo.getByLabel("Sua mensagem").fill("quero uma casa");
   await dialogo.getByRole("button", { name: "Enviar", exact: true }).click();

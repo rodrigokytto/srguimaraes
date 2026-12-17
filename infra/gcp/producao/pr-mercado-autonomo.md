@@ -1,6 +1,6 @@
 ## O que muda
 
-Mercado regional autônomo para a Casa Nova, em quatro frentes:
+Mercado regional autônomo para a Guimarães, em quatro frentes:
 - **Comparativo no grafo** (`specs/023-comparativo-mercado-grafo`): nossas unidades contra o mercado do mesmo padrão, com custos do comprador.
 - **Rotina diária** (`specs/024-mercado-autonomo`):
   - sentinela das fontes, analista e tarefas de preço com aprovação humana;

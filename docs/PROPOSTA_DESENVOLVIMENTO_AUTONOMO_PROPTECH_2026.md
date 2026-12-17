@@ -1,5 +1,5 @@
 # Plano Estratégico de Vanguarda: Autonomia Imobiliária & PropTech de Nova Geração (2026/2027)
-## Plataforma Casa Nova Imóveis (`casanova.kytto.com.br`) — Tangará da Serra / Mato Grosso
+## Plataforma Guimarães Imóveis (`guimaraes.kytto.com.br`) — Tangará da Serra / Mato Grosso
 
 ---
 
@@ -9,7 +9,7 @@ O mercado imobiliário brasileiro e regional (Mato Grosso e polo agroindustrial 
 
 Nenhum dos concorrentes regionais (Blessed, HC Negócios Imobiliários, imobiliárias locais tradicionais) ou nacionais do segmento médio possui capacidade de operação **autônoma** orientada por inteligência artificial, conformidade fiscal governamental integrada e esteiras financeiras em tempo real.
 
-| Dimensão Operacional | Concorrentes Tradicionais (Kenlo, Vista, Imobiliárias Locais) | Plataforma Casa Nova (Evolução Autônoma Proposta) |
+| Dimensão Operacional | Concorrentes Tradicionais (Kenlo, Vista, Imobiliárias Locais) | Plataforma Guimarães (Evolução Autônoma Proposta) |
 | :--- | :--- | :--- |
 | **Arquitetura de Atendimento** | Chatbots passivos baseados em árvores de decisão rígidas. O corretor precisa ler e responder manualmente cada lead. | **Agentes Autônomos Multimodais (Kytto IA)** com capacidade de triagem preditiva, simulação de capacidade financeira e agendamento direto de visitas. |
 | **Simulação de Crédito & Financiamento** | O cliente aguarda de 3 a 7 dias para que um correspondente bancário preencha propostas na Caixa ou em bancos privados. | **Esteira Autônoma de Crédito Imobiliário**: cálculo instantâneo SAC/Price, enquadramento SFH/SFI, simulação com taxas vigentes do BACEN e pré-qualificação. |
@@ -22,11 +22,11 @@ Nenhum dos concorrentes regionais (Blessed, HC Negócios Imobiliários, imobili�
 
 ### 2. Os 5 Pilares de Diferenciação Radical e Vantagem Competitiva
 
-Para posicionar a Casa Nova à frente de qualquer concorrente, propõe-se a implementação autônoma de cinco novos módulos de alto impacto comercial e operacional:
+Para posicionar a Guimarães à frente de qualquer concorrente, propõe-se a implementação autônoma de cinco novos módulos de alto impacto comercial e operacional:
 
 ```
                   ┌─────────────────────────────────────────────────────────┐
-                  │          CASA NOVA: NÚCLEO AUTÔNOMO 2026/2027           │
+                  │          GUIMARÃES: NÚCLEO AUTÔNOMO 2026/2027           │
                   └────────────────────────────┬────────────────────────────┘
                                                │
       ┌──────────────────┬─────────────────────┼─────────────────────┬──────────────────┐
@@ -46,11 +46,11 @@ Para posicionar a Casa Nova à frente de qualquer concorrente, propõe-se a impl
   - Gera cronograma completo de amortização (Tabela SAC vs. Tabela Price), identificando a primeira e última prestação e montando o **Dossiê Pré-Aprovado de Financiamento** em PDF/digital para o correspondente da Caixa.
 
 #### Pilar 2: Motor AVM (Automated Valuation Model) e Laudo de Mercado Preditivo
-- **O que resolve:** Acaba com captações supervalorizadas que não vendem e dá aos proprietários segurança técnica imediata para fechar exclusividade com a Casa Nova.
+- **O que resolve:** Acaba com captações supervalorizadas que não vendem e dá aos proprietários segurança técnica imediata para fechar exclusividade com a Guimarães.
 - **Como funciona:**
-  - Cruza o banco de dados de ofertas e transações do acervo da Casa Nova e mercado de Tangará da Serra (Jardim Europa, Tarumã, Residencial Manancial, Tangará II, Monte Líbano, etc.).
+  - Cruza o banco de dados de ofertas e transações do acervo da Guimarães e mercado de Tangará da Serra (Jardim Europa, Tarumã, Residencial Manancial, Tangará II, Monte Líbano, etc.).
   - Aplica regressão por atributos: área útil, número de quartos/suítes, vagas de garagem, idade aparente, acabamento e localização.
-  - Emite o **Laudo de Avaliação Algorítmica da Casa Nova** com intervalo de confiança (Piso, Preço Médio e Teto), tempo médio estimado de liquidez (ex: 45 dias no valor ótimo vs. 150 dias no valor teto) e taxa de rentabilidade de locação (cap rate).
+  - Emite o **Laudo de Avaliação Algorítmica da Guimarães** com intervalo de confiança (Piso, Preço Médio e Teto), tempo médio estimado de liquidez (ex: 45 dias no valor ótimo vs. 150 dias no valor teto) e taxa de rentabilidade de locação (cap rate).
 
 #### Pilar 3: Vistoria Imobiliária com Inteligência Artificial e Visão Computacional
 - **O que resolve:** Locações sofrem frequentemente litígios na entrega do imóvel quanto ao estado da pintura, pisos, esquadrias e hidráulica.
@@ -75,7 +75,7 @@ Para posicionar a Casa Nova à frente de qualquer concorrente, propõe-se a impl
 - **Como funciona:**
   - Monitora o aniversário dos contratos de locação cadastrados.
   - No mês de renovação, consulta a série oficial acumulada em 12 meses do IPCA (Série 13522) ou IGP-M (Série 189) do Banco Central já integrada ao `@plataforma/mod-fiscal`, gera o termo aditivo e notifica proprietário e locatário via WhatsApp Kytto.
-  - Emite cobrança PIX dinâmico com conciliação automática; assim que o locatário paga, o split liquida em D+0 o valor líquido na conta do locador, retém a taxa de administração da Casa Nova e os tributos da NFS-e.
+  - Emite cobrança PIX dinâmico com conciliação automática; assim que o locatário paga, o split liquida em D+0 o valor líquido na conta do locador, retém a taxa de administração da Guimarães e os tributos da NFS-e.
 
 ---
 

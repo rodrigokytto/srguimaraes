@@ -12,8 +12,8 @@ O agente só propõe. Quem aprova é a equipe, e o preço muda no cadastro do im
 ## Como roda
 
 ```
-06h20  Cloud Scheduler casanova-leiloes  → POST /leiloes/radar        (leilões da Caixa)
-06h40  Cloud Scheduler casanova-mercado  → Cloud Workflows casanova-mercado
+06h20  Cloud Scheduler guimaraes-leiloes  → POST /leiloes/radar        (leilões da Caixa)
+06h40  Cloud Scheduler guimaraes-mercado  → Cloud Workflows guimaraes-mercado
          GET  /mercado/fontes
          POST /mercado/coletar/:fonte     (uma por fonte, até 3 por vez, com nova tentativa)
          POST /mercado/rotina             (índice do dia, sentinela, analista, avisos)
@@ -25,7 +25,7 @@ KCF, OLX, Denilson) e roda a rotina. Os sites de concorrentes, mais lentos, entr
 ## Fontes de concorrentes
 
 Levantamento de 23/10/2026, conferido com coleta real no mesmo dia (8 fontes lendo). Entram só sites com listagem pública estática e robots.txt que permite leitura.
-O robô se identifica (`CasaNovaRadar/1.0`), espera entre páginas e lê no máximo 40 anúncios por site por dia.
+O robô se identifica (`GuimaraesRadar/1.0`), espera entre páginas e lê no máximo 40 anúncios por site por dia.
 
 | Fonte | Empresa | Cidade | Como o preço é lido |
 |---|---|---|---|
@@ -118,7 +118,7 @@ Como funciona:
   ser bloqueado pela Meta. Por isso, use um número dedicado; o e-mail continua como canal paralelo.
 - **Frequência:** um resumo por dia e um alerta por combinação de fontes com problema. O envio é idempotente: se a
   rotina rodar de novo no mesmo dia, nada se repete.
-- Endereços e números ficam no Secret Manager (`casanova-equipe-emails`, `casanova-equipe-whatsapp`). A resposta
+- Endereços e números ficam no Secret Manager (`guimaraes-equipe-emails`, `guimaraes-equipe-whatsapp`). A resposta
   da API e os registros guardam só a contagem.
 
 ## Configurar e ativar pela plataforma (sem Terminal)
@@ -127,8 +127,8 @@ Em **Integrações** (`/plataforma/integracoes`), seção **WhatsApp interno (WA
 `integracoes.verificar`). A tela Mercado do dia mostra o estado dos avisos e um atalho para lá.
 A tela segue quatro passos, todos visíveis:
 1. **Quem recebe:** WhatsApps e e-mails da equipe.
-2. **WhatsApp que envia:** o servidor WAHA da Casa Nova já vem configurado pelo serviço (endereço em `WAHA_URL`,
-   chave no Secret Manager `casanova-waha-chave`); a tela mostra "Servidor WAHA da empresa já configurado" e não
+2. **WhatsApp que envia:** o servidor WAHA da Guimarães já vem configurado pelo serviço (endereço em `WAHA_URL`,
+   chave no Secret Manager `guimaraes-waha-chave`); a tela mostra "Servidor WAHA da empresa já configurado" e não
    pede nada. Sem servidor no serviço, a tela pede endereço HTTPS, sessão e chave (cifrada, só "guardada" depois).
    E-mail por SMTP é opcional, no mesmo formulário.
 3. **Conectar o aparelho e testar:** "Gerar QR code" cria ou inicia a sessão e mostra o QR (renovado a cada 20 s);
@@ -137,10 +137,10 @@ A tela segue quatro passos, todos visíveis:
 4. **Ligar avisos**, com confirmação: o resumo das 6h20 e os alertas das fontes passam a sair todo dia.
    "Desligar avisos" para tudo na hora.
 
-**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS) com
-WAHA em Docker e sessão em disco persistente, numa rede própria (`casanova-waha-rede`, sem ligação com a uisa-vpc) e
-sem entrada pela internet. O endereço HTTPS é o Cloud Run `casanova-waha-proxy` (certificado do Google), que fala
-com a VM pela rede privada. A chave é gerada por `openssl` direto no Secret Manager (`casanova-waha-chave`);
+**Servidor WAHA da Guimarães** (`infra/gcp/producao/waha-guimaraes.sh`): VM `guimaraes-waha` (e2-small, COS) com
+WAHA em Docker e sessão em disco persistente, numa rede própria (`guimaraes-waha-rede`, sem ligação com a uisa-vpc) e
+sem entrada pela internet. O endereço HTTPS é o Cloud Run `guimaraes-waha-proxy` (certificado do Google), que fala
+com a VM pela rede privada. A chave é gerada por `openssl` direto no Secret Manager (`guimaraes-waha-chave`);
 ninguém a digita ou vê. É separado do WAHA do Kytto.
 
 Regras:
@@ -148,9 +148,9 @@ Regras:
 - O WAHA só aceita endereço HTTPS público. Localhost, IPs de rede interna e metadados da nuvem são recusados.
 
 **Coleta sem infraestrutura nova:**
-- A rodada horária que já existe (`casanova-agentes` → `/agentes/rodar`) coleta, a cada hora, a fonte de
+- A rodada horária que já existe (`guimaraes-agentes` → `/agentes/rodar`) coleta, a cada hora, a fonte de
   concorrente mais atrasada (sem sucesso há mais de 20 h). Os oito sites cabem numa madrugada.
-- O radar das 6h20 (`casanova-leiloes`) coleta as fontes rápidas e roda a rotina. Para os concorrentes, a
+- O radar das 6h20 (`guimaraes-leiloes`) coleta as fontes rápidas e roda a rotina. Para os concorrentes, a
   sentinela aceita a coleta de ontem.
 - O Cloud Workflows (`mercado-autonomo.sh ligar`) continua opcional.
 

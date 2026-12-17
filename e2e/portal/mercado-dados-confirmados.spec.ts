@@ -6,7 +6,7 @@ test.afterEach(async ({ page }) => {
 
 test("Mercado vazio não recorre ao catálogo alternativo nem inventa ofertas", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok(), `Login de teste: ${login.status()} ${await login.text()}`).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await login.json());

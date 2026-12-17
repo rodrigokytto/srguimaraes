@@ -3,7 +3,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 def main():
-    print("Iniciando validação Playwright na revisão casanova-teste-00458-6vx...")
+    print("Iniciando validação Playwright na revisão guimaraes-teste-00458-6vx...")
     os.makedirs("/home/ubuntu/upload", exist_ok=True)
 
     with sync_playwright() as p:
@@ -34,7 +34,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00458-6vx",
+                    "revisao": "guimaraes-teste-00458-6vx",
                     "commit": "40a85cfd",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -56,10 +56,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -68,7 +68,7 @@ def main():
 
         # 1. ACERVO COMPLETO 7.501 ITENS NO ERP SERVIÇOS & PREÇOS
         print("1. Acessando ERP - Serviços & Preços...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
         time.sleep(3)
 
         # Clicar no botão do Acervo Completo (7.501 Itens)
@@ -95,7 +95,7 @@ def main():
 
         # 2. ALMOXARIFADO - MAPA DE VIATURAS DA FROTA RESOLVE
         print("2. Acessando ERP - Almoxarifado...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
         time.sleep(3)
 
         btn_viaturas = page.locator("button:has-text('Viaturas da Frota Resolve')").first
@@ -108,7 +108,7 @@ def main():
 
         # 3. APP DO TÉCNICO MOBILE INTEGRADO NO ERP
         print("3. Acessando Central de Mobilidade do Técnico no ERP...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=os_tecnico_mobile", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=os_tecnico_mobile", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_13_erp_app_tecnico_integrado.png")
         print("Salvo: prd_evidencia_13_erp_app_tecnico_integrado.png")
@@ -117,7 +117,7 @@ def main():
         print("4. Acessando PWA Mobile do Técnico (/resolve/tecnico)...")
         page_mobile = context.new_page()
         page_mobile.set_viewport_size({"width": 420, "height": 880})
-        page_mobile.goto("https://casanova.kytto.com.br/resolve/tecnico", wait_until="domcontentloaded")
+        page_mobile.goto("https://guimaraes.kytto.com.br/resolve/tecnico", wait_until="domcontentloaded")
         time.sleep(3)
         page_mobile.screenshot(path="/home/ubuntu/upload/prd_evidencia_14_app_tecnico_mobile_pwa.png")
         print("Salvo: prd_evidencia_14_app_tecnico_mobile_pwa.png")

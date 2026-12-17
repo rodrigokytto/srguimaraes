@@ -144,7 +144,7 @@ export class ServicoGestaoFinanceiraMedicoes {
     medicao.status = "PAGO_FINANCEIRO";
     medicao.dataAprovacao = new Date().toISOString();
     medicao.aprovadorNome = aprovadorNome;
-    medicao.comprovanteLiquidacaoPix = `PIX-${Date.now()}-TGA-NOSSACASA`;
+    medicao.comprovanteLiquidacaoPix = `PIX-${Date.now()}-TGA-NOSSA_GUIMARAES`;
 
     if (barramento) {
       await barramento.publicar("construtora.medicao.paga", medicao.tenantId, {

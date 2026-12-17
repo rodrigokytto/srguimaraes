@@ -348,7 +348,7 @@ export function montarGrafo(entrada: {
     {
       id: "brecha-taruma-construir",
       rotulo: "Brecha Tarumã: Construção com R$ 1.800/m² abaixo da concorrência",
-      detalhe: "Concorrência com preço mediano inflacionado. Construção Casa Nova economiza até 25%",
+      detalhe: "Concorrência com preço mediano inflacionado. Construção Guimarães economiza até 25%",
       bairro: "jardim-taruma",
     },
     {

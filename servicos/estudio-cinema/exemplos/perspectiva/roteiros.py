@@ -9,8 +9,8 @@ marca = {
     "fonte_texto_negrito": f"{B}/fontes/PublicSans-800.ttf",
     "cores": {"primaria": "#0080A9", "primariaEscura": "#005F7E", "destaque": "#F2A93B"},
 }
-final = {"duracao": 2.5, "chamada": "Seu sonho tem endereço.", "acao": "Fale com a Casa Nova no WhatsApp",
-         "contato": "(65) 99902-5800", "rodape": "casanova.kytto.com.br  ·  CRECI J 6949"}
+final = {"duracao": 2.5, "chamada": "Seu sonho tem endereço.", "acao": "Fale com a Guimarães no WhatsApp",
+         "contato": "(65) 99902-5800", "rodape": "guimaraes.kytto.com.br  ·  CRECI J 6949"}
 AV = "Imagens ilustrativas do projeto"
 OBRA = "Simulação ilustrativa da obra"
 push = lambda a=1.0, b=1.10, x=(0, 0), y=(0, 0): {"zoom": [a, b], "x": list(x), "y": list(y)}
@@ -27,11 +27,11 @@ def obra(d):
 
 
 whatsapp = {
-    "arquivo": "CasaNova_PERSPECTIVA_WhatsApp_20s.mp4", "crf": 21, "marca": marca, "final": final, "aviso": AV,
+    "arquivo": "Guimaraes_PERSPECTIVA_WhatsApp_20s.mp4", "crf": 21, "marca": marca, "final": final, "aviso": AV,
     "trilha": f"{B}/audio/trilha_referencia.wav", "volume_trilha": 0.9,
     "planos": [
         {"imagem": "aerea_lote", "duracao": 2.3, "movimento": push(1.14, 1.22, y=(0.06, 0.07)),
-         "textos": [{"tipo": "titulo", "texto": "Casa térrea com piscina", "sub": "Projeto exclusivo · Casa Nova Imóveis",
+         "textos": [{"tipo": "titulo", "texto": "Casa térrea com piscina", "sub": "Projeto exclusivo · Guimarães Imóveis",
                      "de": 0.0, "ate": 2.2}]},
         *obra(0.8),
         {"imagem": "aerea_lote", "duracao": 1.2, "movimento": push(1.26, 1.30, y=(0.06, 0.06))},
@@ -48,11 +48,11 @@ whatsapp = {
 }
 
 reels = json.loads(json.dumps(whatsapp))
-reels.update(arquivo="CasaNova_PERSPECTIVA_Reels_30s.mp4", crf=18, volume_trilha=0.85,
+reels.update(arquivo="Guimaraes_PERSPECTIVA_Reels_30s.mp4", crf=18, volume_trilha=0.85,
              locucao=f"{B}/audio/locucao_reels.wav")
 reels["planos"] = [
     {"imagem": "aerea_lote", "duracao": 2.6, "movimento": push(1.14, 1.24, y=(0.06, 0.07)),
-     "textos": [{"tipo": "titulo", "texto": "Casa térrea com piscina", "sub": "Projeto exclusivo · Casa Nova Imóveis",
+     "textos": [{"tipo": "titulo", "texto": "Casa térrea com piscina", "sub": "Projeto exclusivo · Guimarães Imóveis",
                  "de": 0.0, "ate": 2.5}]},
     *obra(1.1),
     {"imagem": "aerea_lote", "duracao": 1.6, "movimento": push(1.26, 1.32, y=(0.06, 0.06))},
@@ -75,17 +75,17 @@ t = [0]
 for p in reels["planos"]:
     t.append(t[-1] + p["duracao"])
 reels["falas"] = [
-    {"texto": "Conheça este projeto exclusivo da Casa Nova.", "inicio": 0.2},
+    {"texto": "Conheça este projeto exclusivo da Guimarães.", "inicio": 0.2},
     {"texto": "Da fundação ao acabamento, cada etapa planejada.", "inicio": t[1] + 0.1},
     {"texto": "Na fachada, ripado de madeira e pele de vidro.", "inicio": t[6] + 0.2},
     {"texto": "Logo na entrada, um jardim.", "inicio": t[7] + 0.3},
     {"texto": "Nos fundos, portas de vidro, piscina e um quintal amplo.", "inicio": t[9] + 0.2},
-    {"texto": "Fale com a Casa Nova no WhatsApp.", "inicio": t[11] + 0.6},
+    {"texto": "Fale com a Guimarães no WhatsApp.", "inicio": t[11] + 0.6},
 ]
 reels["voz"] = {"motor": "piper", "modelo": f"{B}/voz/pt_BR-faber-medium.onnx", "ritmo": 0.95}
 
 feed = json.loads(json.dumps(whatsapp))
-feed.update(arquivo="CasaNova_PERSPECTIVA_Feed4x5_20s.mp4", altura=1350, crf=19)
+feed.update(arquivo="Guimaraes_PERSPECTIVA_Feed4x5_20s.mp4", altura=1350, crf=19)
 
 reels["atraso_locucao"] = 0  # a locução já vem posicionada no tempo pelas falas
 leg = f"{B}/audio/locucao_reels.legendas.json"  # gerado por locucao.py

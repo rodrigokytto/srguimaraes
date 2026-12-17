@@ -2,7 +2,7 @@ import type {
   AgendamentoVisitaWhatsApp,
   CampanhaPromocionalWhatsApp,
   ConversaWhatsAppOficial,
-  EmojiCasitoItem,
+  EmojiGuimaraesItem,
   MensagemWhatsAppOficial,
 } from "@plataforma/api/catalogo";
 import {
@@ -53,7 +53,7 @@ interface MascoteInfo {
   status: string;
   taxaResolucao: string | null;
   tempoMedioResposta: string | null;
-  emojis: EmojiCasitoItem[];
+  emojis: EmojiGuimaraesItem[];
   promptDiretriz: string;
 }
 
@@ -66,7 +66,7 @@ interface MetricasGerais {
 
 interface ChatMsg {
   id: string;
-  remetente: "cliente" | "casito";
+  remetente: "cliente" | "guimaraes";
   texto: string;
   horario: string;
   stickerEmoji?: string;
@@ -88,7 +88,7 @@ interface StatusWhatsAppConectado {
     latenciaMs: number;
     ultimoEvento: string;
   };
-  iaCasito: {
+  iaGuimaraes: {
     ativo: boolean;
     taxaResolucao: string | null;
     tempoMedioResposta: string | null;
@@ -123,7 +123,7 @@ export function AtendimentoIaSuperHumana() {
     qualidade: "",
     plataforma: "Servidor Kytto (WhatsApp HTTP API)",
     webhook: { url: "", status: "verificando", latenciaMs: 0, ultimoEvento: "" },
-    iaCasito: { ativo: false, taxaResolucao: null, tempoMedioResposta: null },
+    iaGuimaraes: { ativo: false, taxaResolucao: null, tempoMedioResposta: null },
   });
 
   // Fila de Conversas Oficiais do WhatsApp
@@ -239,9 +239,9 @@ export function AtendimentoIaSuperHumana() {
   const [mensagensChat, setMensagensChat] = useState<ChatMsg[]>([
     {
       id: "msg-1",
-      remetente: "casito",
+      remetente: "guimaraes",
       texto:
-        "Olá, que alegria enorme ter você por aqui! 🏡✨ Eu sou o Casito, seu consultor e amigo na Casa Nova Imóveis em Tangará da Serra/MT! Estou aqui para encontrar o seu novo lar, simular seu financiamento ou marcar um cafezinho com a gente! ☕💙 Como posso realizar seu sonho hoje?",
+        "Olá, que alegria enorme ter você por aqui! 🏡✨ Eu sou o Guimaraes, seu consultor e amigo na Guimarães Construtora em Tangará da Serra/MT! Estou aqui para encontrar o seu novo lar, simular seu financiamento ou marcar um cafezinho com a gente! ☕💙 Como posso realizar seu sonho hoje?",
       horario: "Agora",
       stickerEmoji: "🏡✨",
       stickerNome: "Lar Doce Lar",
@@ -337,7 +337,7 @@ export function AtendimentoIaSuperHumana() {
       if (data.ok) {
         if (acao === "qr") {
           try {
-            const dataUri = await QRCode.toDataURL(data.qrPayload || "WPP_WAHA_CASANOVA_KYTTO_2026", {
+            const dataUri = await QRCode.toDataURL(data.qrPayload || "WPP_WAHA_GUIMARAES_KYTTO_2026", {
               width: 240,
               margin: 1,
               color: { dark: "#0B192C", light: "#ffffff" },
@@ -416,12 +416,12 @@ export function AtendimentoIaSuperHumana() {
       });
       const data = await res.json();
       if (data.ok) {
-        setWahaSucesso("Mensagem recebida pelo Servidor Kytto e respondida pela IA Casito com sucesso!");
+        setWahaSucesso("Mensagem recebida pelo Servidor Kytto e respondida pela IA Guimaraes com sucesso!");
         setWahaLogEventos((ant) => [
           {
             hora: new Date().toLocaleTimeString("pt-BR"),
             tipo: "WEBHOOK_KYTTO",
-            detalhe: `Recebido: "${wahaMensagemTeste.slice(0, 35)}..." → Resposta Casito: "${String(data.respostaIa || "").slice(0, 35)}..."`,
+            detalhe: `Recebido: "${wahaMensagemTeste.slice(0, 35)}..." → Resposta Guimaraes: "${String(data.respostaIa || "").slice(0, 35)}..."`,
             status: "200 OK",
           },
           ...ant.slice(0, 9),
@@ -448,7 +448,7 @@ export function AtendimentoIaSuperHumana() {
     );
   });
 
-  const alternarModoAtendimento = async (novoModo: "ia_casito" | "humano") => {
+  const alternarModoAtendimento = async (novoModo: "ia_guimaraes" | "humano") => {
     if (!conversaAtiva) return;
     try {
       const res = await fetchEquipe(
@@ -486,7 +486,7 @@ export function AtendimentoIaSuperHumana() {
     try {
       const payload: Partial<MensagemWhatsAppOficial> = {
         texto: txt,
-        remetente: conversaAtiva.modoAtendimento === "humano" ? "corretor" : "casito",
+        remetente: conversaAtiva.modoAtendimento === "humano" ? "corretor" : "guimaraes",
         stickerEmoji: opcoes?.stickerEmoji,
         stickerNome: opcoes?.stickerNome,
         imovelCodigo: opcoes?.imovelCodigo,
@@ -507,7 +507,7 @@ export function AtendimentoIaSuperHumana() {
           setTextoMensagemWhats("");
           if (audioAutoAtivo && json.conversa.mensagens && json.conversa.mensagens.length > 0) {
             const ult = json.conversa.mensagens[json.conversa.mensagens.length - 1];
-            if (ult.remetente === "casito") {
+            if (ult.remetente === "guimaraes") {
               falarTexto(ult.texto);
             }
           }
@@ -565,15 +565,15 @@ export function AtendimentoIaSuperHumana() {
       });
       const data = await res.json();
       if (data.ok) {
-        const respostaCasito: ChatMsg = {
+        const respostaGuimaraes: ChatMsg = {
           id: `msg-${Date.now()}-bot`,
-          remetente: "casito",
+          remetente: "guimaraes",
           texto: data.resposta,
           horario: data.horario,
           stickerEmoji: data.sticker?.emojiPadrao,
           stickerNome: data.sticker?.nome,
         };
-        setMensagensChat((ant) => [...ant, respostaCasito]);
+        setMensagensChat((ant) => [...ant, respostaGuimaraes]);
         if (audioAutoAtivo && data.resposta) {
           falarTexto(data.resposta);
         }
@@ -792,7 +792,7 @@ export function AtendimentoIaSuperHumana() {
           }
         }
       `}</style>
-      {/* Banner Principal com o Mascote Oficial Casito em Azul e Branco */}
+      {/* Banner Principal com o Mascote Oficial Guimaraes em Azul e Branco */}
       <div
         className="atendimento-banner-hero"
         style={{
@@ -832,8 +832,8 @@ export function AtendimentoIaSuperHumana() {
             }}
           >
             <img
-              src="/mascote_casito_azul_casa_nova.png"
-              alt="Mascote Casito Oficial"
+              src="/mascote_guimaraes_azul_guimaraes.png"
+              alt="Mascote Guimaraes Oficial"
               style={{
                 width: "100%",
                 height: "100%",
@@ -847,7 +847,7 @@ export function AtendimentoIaSuperHumana() {
               }}
             />
             <span style={{ fontSize: "36px", lineHeight: 1 }}>🏡</span>
-            <span style={{ fontSize: "11px", letterSpacing: "1px", marginTop: "2px" }}>CASITO</span>
+            <span style={{ fontSize: "11px", letterSpacing: "1px", marginTop: "2px" }}>GUIMARAES</span>
           </div>
           <div>
             <div
@@ -865,12 +865,12 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                WHATSAPP DA EMPRESA · IA CASITO
+                WHATSAPP DA EMPRESA · IA GUIMARAES
               </span>
               <span style={{ fontSize: "12px", color: "#FFF7ED" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
             <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#fff" }}>
-              Casito · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
+              Guimaraes · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
             </h1>
             <p style={{ margin: "4px 0 0", color: "#FFF7ED", fontSize: "14px", maxWidth: "650px" }}>
               Atendimento pelo WhatsApp da empresa (Servidor Kytto/WAHA, com a Cloud API da Meta como alternativa quando
@@ -929,11 +929,11 @@ export function AtendimentoIaSuperHumana() {
             }}
           >
             <img
-              src="/mascote_casito_azul_casa_nova.png"
-              alt="Casito"
+              src="/mascote_guimaraes_azul_guimaraes.png"
+              alt="Guimaraes"
               style={{ width: "20px", height: "20px", objectFit: "contain", borderRadius: "4px" }}
             />{" "}
-            Fila WhatsApp (Casito)
+            Fila WhatsApp (Guimaraes)
           </a>
           <div
             className="atendimento-banner-status-card"
@@ -1012,11 +1012,11 @@ export function AtendimentoIaSuperHumana() {
           }}
         >
           <img
-            src="/mascote_casito_azul_casa_nova.png"
-            alt="Casito"
+            src="/mascote_guimaraes_azul_guimaraes.png"
+            alt="Guimaraes"
             style={{ width: "20px", height: "20px", objectFit: "contain", borderRadius: "4px" }}
           />{" "}
-          Fila WhatsApp (Casito) · Takeover Atômico
+          Fila WhatsApp (Guimaraes) · Takeover Atômico
         </button>
         <button
           type="button"
@@ -1116,7 +1116,7 @@ export function AtendimentoIaSuperHumana() {
             whiteSpace: "nowrap",
           }}
         >
-          <MessageCircle size={18} /> Simulador Conversacional Casito
+          <MessageCircle size={18} /> Simulador Conversacional Guimaraes
         </button>
         <button
           type="button"
@@ -1211,10 +1211,10 @@ export function AtendimentoIaSuperHumana() {
               <div style={{ fontSize: "12px", color: "#6b7280" }}>
                 SLA Médio:{" "}
                 <strong style={{ color: "#E0531A" }}>
-                  {statusConexao.iaCasito.tempoMedioResposta ?? "sem medição"}
+                  {statusConexao.iaGuimaraes.tempoMedioResposta ?? "sem medição"}
                 </strong>{" "}
                 · Resolução IA:{" "}
-                <strong style={{ color: "#E0531A" }}>{statusConexao.iaCasito.taxaResolucao ?? "sem medição"}</strong>
+                <strong style={{ color: "#E0531A" }}>{statusConexao.iaGuimaraes.taxaResolucao ?? "sem medição"}</strong>
               </div>
             </div>
 
@@ -1367,7 +1367,7 @@ export function AtendimentoIaSuperHumana() {
                       >
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                           <img
-                            src={conv.clienteAvatar || "/mascote_casito_azul_casa_nova.png"}
+                            src={conv.clienteAvatar || "/mascote_guimaraes_azul_guimaraes.png"}
                             alt={conv.clienteNome}
                             style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" }}
                           />
@@ -1447,15 +1447,15 @@ export function AtendimentoIaSuperHumana() {
                             padding: "2px 6px",
                             borderRadius: "10px",
                             fontWeight: 600,
-                            background: conv.modoAtendimento === "ia_casito" ? "#FFF7ED" : "#fef3c7",
-                            color: conv.modoAtendimento === "ia_casito" ? "#0369a1" : "#92400e",
+                            background: conv.modoAtendimento === "ia_guimaraes" ? "#FFF7ED" : "#fef3c7",
+                            color: conv.modoAtendimento === "ia_guimaraes" ? "#0369a1" : "#92400e",
                             display: "inline-flex",
                             alignItems: "center",
                             gap: "4px",
                           }}
                         >
-                          {conv.modoAtendimento === "ia_casito" ? <Bot size={10} /> : <UserCheck size={10} />}
-                          {conv.modoAtendimento === "ia_casito" ? "IA Casito Ativo" : "Corretor Humano"}
+                          {conv.modoAtendimento === "ia_guimaraes" ? <Bot size={10} /> : <UserCheck size={10} />}
+                          {conv.modoAtendimento === "ia_guimaraes" ? "IA Guimaraes Ativo" : "Corretor Humano"}
                         </span>
                         <span style={{ fontSize: "10px", color: "#9ca3af" }}>{conv.protocolo}</span>
                       </div>
@@ -1506,7 +1506,7 @@ export function AtendimentoIaSuperHumana() {
                       <ArrowLeft size={14} /> Voltar
                     </button>
                     <img
-                      src={conversaAtiva.clienteAvatar || "/mascote_casito_azul_casa_nova.png"}
+                      src={conversaAtiva.clienteAvatar || "/mascote_guimaraes_azul_guimaraes.png"}
                       alt={conversaAtiva.clienteNome}
                       style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }}
                     />
@@ -1527,7 +1527,7 @@ export function AtendimentoIaSuperHumana() {
                     </div>
                   </div>
 
-                  {/* Controles de Modo: IA Casito vs Corretor Humano */}
+                  {/* Controles de Modo: IA Guimaraes vs Corretor Humano */}
                   <div
                     className="atendimento-chat-header-acoes"
                     style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}
@@ -1537,10 +1537,10 @@ export function AtendimentoIaSuperHumana() {
                       onClick={() => {
                         setAudioAutoAtivo(!audioAutoAtivo);
                         if (!audioAutoAtivo) {
-                          falarTexto("Voz do Casito ativada com sucesso!");
+                          falarTexto("Voz do Guimaraes ativada com sucesso!");
                         }
                       }}
-                      title="Ativar ou desativar reprodução de voz automática do Casito"
+                      title="Ativar ou desativar reprodução de voz automática do Guimaraes"
                       style={{
                         background: audioAutoAtivo ? "#38bdf8" : "rgba(255,255,255,0.2)",
                         color: audioAutoAtivo ? "#00364d" : "#FFF7ED",
@@ -1569,10 +1569,10 @@ export function AtendimentoIaSuperHumana() {
                     >
                       <button
                         type="button"
-                        onClick={() => alternarModoAtendimento("ia_casito")}
+                        onClick={() => alternarModoAtendimento("ia_guimaraes")}
                         style={{
-                          background: conversaAtiva.modoAtendimento === "ia_casito" ? "#fff" : "transparent",
-                          color: conversaAtiva.modoAtendimento === "ia_casito" ? "#0B192C" : "#FFF7ED",
+                          background: conversaAtiva.modoAtendimento === "ia_guimaraes" ? "#fff" : "transparent",
+                          color: conversaAtiva.modoAtendimento === "ia_guimaraes" ? "#0B192C" : "#FFF7ED",
                           border: "none",
                           padding: "5px 10px",
                           borderRadius: "6px",
@@ -1584,7 +1584,7 @@ export function AtendimentoIaSuperHumana() {
                           gap: "4px",
                         }}
                       >
-                        <Bot size={13} /> IA Casito
+                        <Bot size={13} /> IA Guimaraes
                       </button>
                       <button
                         type="button"
@@ -1653,7 +1653,7 @@ export function AtendimentoIaSuperHumana() {
                         boxShadow: "0 1px 2px rgba(0,0,0,0.06)",
                       }}
                     >
-                      🔒 Mensagens protegidas de ponta a ponta via Meta Cloud API Oficial da Casa Nova
+                      🔒 Mensagens protegidas de ponta a ponta via Meta Cloud API Oficial da Guimarães Construtora
                     </span>
                   </div>
 
@@ -1686,7 +1686,7 @@ export function AtendimentoIaSuperHumana() {
                           {msg.nomeRemetente}
                         </div>
 
-                        {/* Sticker do Casito Anexado */}
+                        {/* Sticker do Guimaraes Anexado */}
                         {msg.stickerEmoji && (
                           <div
                             style={{
@@ -1764,7 +1764,7 @@ export function AtendimentoIaSuperHumana() {
                           {!eCliente && (
                             <button
                               type="button"
-                              title="Ouvir resposta (Voz do Casito · Read-Aloud)"
+                              title="Ouvir resposta (Voz do Guimaraes · Read-Aloud)"
                               onClick={() => {
                                 if ("speechSynthesis" in window) {
                                   window.speechSynthesis.cancel();
@@ -1871,7 +1871,7 @@ export function AtendimentoIaSuperHumana() {
                     onClick={() =>
                       enviarMensagemWhatsOficial({
                         texto:
-                          "Que tal um café aqui na Casa Nova Imóveis em Tangará da Serra para conversarmos pessoalmente? ☕💙",
+                          "Que tal um café aqui na Guimarães Construtora em Tangará da Serra para conversarmos pessoalmente? ☕💙",
                         stickerEmoji: "☕🏠",
                         stickerNome: "Convite para Café",
                       })
@@ -1899,7 +1899,7 @@ export function AtendimentoIaSuperHumana() {
                     onClick={() =>
                       enviarMensagemWhatsOficial({
                         texto:
-                          "Parabéns pelo novo lar! Toda a equipe da Casa Nova celebra essa grande conquista com você e sua família! 🤝🎉",
+                          "Parabéns pelo novo lar! Toda a equipe da Guimarães Construtora celebra essa grande conquista com você e sua família! 🤝🎉",
                         stickerEmoji: "🤝🎉",
                         stickerNome: "Negócio Fechado",
                       })
@@ -1941,7 +1941,7 @@ export function AtendimentoIaSuperHumana() {
                   <button
                     type="button"
                     onClick={() => iniciarGravacaoVoz("whatsapp")}
-                    title="Gravar áudio / Falar com a IA Casito"
+                    title="Gravar áudio / Falar com a IA Guimaraes"
                     style={{
                       background: ouvindoAudio ? "#ef4444" : "#0284c7",
                       color: "#fff",
@@ -2037,20 +2037,22 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/logo_emblema_mascote_azul_casanova.png"
-                alt="Emblema Oficial Casito em Azul"
+                src="/logo_emblema_mascote_azul.png"
+                alt="Emblema Oficial Guimaraes em Azul"
                 style={{ width: "140px", height: "140px", borderRadius: "50%", objectFit: "cover" }}
               />
               <div>
-                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#0B192C" }}>Emblema Oficial Casa Nova</h3>
+                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#0B192C" }}>
+                  Emblema Oficial Guimarães Construtora
+                </h3>
                 <p style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, margin: 0 }}>
                   A união da arquitetura tradicional com o acolhimento humano no azul e branco oficial. Representa
                   solidez jurídica em Tangará da Serra e parceria com a família compradora.
                 </p>
                 <div style={{ marginTop: "10px", display: "flex", gap: "8px" }}>
                   <a
-                    href="/logo_emblema_mascote_azul_casanova.png"
-                    download="Logo_Emblema_CasaNova_Azul.png"
+                    href="/logo_emblema_mascote_azul.png"
+                    download="Logo_Emblema_Guimaraes_Azul.png"
                     className="btn btn-sm btn-outline"
                     style={{ fontSize: "12px", padding: "4px 10px", borderColor: "#E0531A", color: "#E0531A" }}
                   >
@@ -2074,8 +2076,8 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/mascote_casito_azul_casa_nova.png"
-                alt="Mascote 3D Casito em Azul"
+                src="/mascote_guimaraes_azul_guimaraes.png"
+                alt="Mascote 3D Guimaraes em Azul"
                 style={{
                   width: "140px",
                   height: "140px",
@@ -2086,16 +2088,16 @@ export function AtendimentoIaSuperHumana() {
               />
               <div>
                 <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#0B192C" }}>
-                  Mascote Casito (3D Pixar Style)
+                  Mascote Guimaraes (3D Pixar Style)
                 </h3>
                 <p style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, margin: 0 }}>
-                  Chave de ouro na mão representando a conquista do imóvel, telhado e tênis no azul oficial da Casa Nova
-                  e gravata listrada. O Casito é o avatar oficial de atendimento no WhatsApp.
+                  Chave de ouro na mão representando a conquista do imóvel, telhado e tênis no azul oficial da Guimarães
+                  Construtora e gravata listrada. O Guimaraes é o avatar oficial de atendimento no WhatsApp.
                 </p>
                 <div style={{ marginTop: "10px", display: "flex", gap: "8px" }}>
                   <a
-                    href="/mascote_casito_azul_casa_nova.png"
-                    download="Mascote_Casito_Azul_3D.png"
+                    href="/mascote_guimaraes_azul_guimaraes.png"
+                    download="Mascote_Guimaraes_Azul_3D.png"
                     className="btn btn-sm btn-outline"
                     style={{ fontSize: "12px", padding: "4px 10px", borderColor: "#E0531A", color: "#E0531A" }}
                   >
@@ -2133,13 +2135,13 @@ export function AtendimentoIaSuperHumana() {
                   <Heart size={20} color="#E0531A" /> Dicionário de Emojis &amp; Stickers da IA Super-Humana
                 </h2>
                 <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
-                  A IA da Casa Nova utiliza gatilhos emocionais programados para transmitir calor humano e acolhimento
-                  em cada etapa da negociação.
+                  A IA da Guimarães Construtora utiliza gatilhos emocionais programados para transmitir calor humano e
+                  acolhimento em cada etapa da negociação.
                 </p>
               </div>
               <a
-                href="/cartela_emojis_ia_azul_casanova.png"
-                download="Cartela_Emojis_Stickers_Casito_Azul.png"
+                href="/cartela_emojis_ia_azul.png"
+                download="Cartela_Emojis_Stickers_Guimaraes_Azul.png"
                 className="btn btn-sm btn-outline"
                 style={{ fontSize: "12px", padding: "6px 12px", borderColor: "#E0531A", color: "#E0531A" }}
               >
@@ -2152,8 +2154,8 @@ export function AtendimentoIaSuperHumana() {
               style={{ marginBottom: "20px", borderRadius: "10px", overflow: "hidden", border: "1px solid #FED7AA" }}
             >
               <img
-                src="/cartela_emojis_ia_azul_casanova.png"
-                alt="Cartela de Emojis da Casa Nova em Azul"
+                src="/cartela_emojis_ia_azul.png"
+                alt="Cartela de Emojis da Guimarães Construtora em Azul"
                 style={{ width: "100%", maxHeight: "420px", objectFit: "cover" }}
               />
             </div>
@@ -2238,10 +2240,10 @@ export function AtendimentoIaSuperHumana() {
                   gap: "8px",
                 }}
               >
-                <Megaphone size={20} color="#E0531A" /> Campanhas e Promoções WhatsApp da Casa Nova
+                <Megaphone size={20} color="#E0531A" /> Campanhas e Promoções WhatsApp da Guimarães Construtora
               </h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
-                Disparos inteligentes pelo WhatsApp oficial com o tom caloroso do Casito, segmentação por perfil e
+                Disparos inteligentes pelo WhatsApp oficial com o tom caloroso do Guimaraes, segmentação por perfil e
                 métricas em tempo real.
               </p>
             </div>
@@ -2343,8 +2345,8 @@ export function AtendimentoIaSuperHumana() {
                 <Calendar size={20} color="#E0531A" /> Agenda de Visitas Capturadas pelo WhatsApp
               </h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
-                Visitas pré-agendadas pelo Casito via WhatsApp com qualificação de interesse, confirmação automática e
-                lembrete D-1.
+                Visitas pré-agendadas pelo Guimaraes via WhatsApp com qualificação de interesse, confirmação automática
+                e lembrete D-1.
               </p>
             </div>
             <button
@@ -2466,7 +2468,7 @@ export function AtendimentoIaSuperHumana() {
         </div>
       )}
 
-      {/* ABA 4: SIMULADOR CONVERSACIONAL CASITO */}
+      {/* ABA 4: SIMULADOR CONVERSACIONAL GUIMARAES */}
       {abaAtiva === "simulador" && (
         <div
           className="atendimento-simulador-grid"
@@ -2497,12 +2499,12 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/mascote_casito_azul_casa_nova.png"
-                alt="Avatar Casito"
+                src="/mascote_guimaraes_azul_guimaraes.png"
+                alt="Avatar Guimaraes"
                 style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fff", objectFit: "contain" }}
               />
               <div>
-                <div style={{ fontWeight: 700, fontSize: "15px" }}>Casito · Casa Nova Imóveis</div>
+                <div style={{ fontWeight: 700, fontSize: "15px" }}>Guimaraes · Guimarães Construtora</div>
                 <div style={{ fontSize: "11px", color: "#FFF7ED" }}>Online · Responde em segundos com carinho</div>
               </div>
             </div>
@@ -2572,7 +2574,7 @@ export function AtendimentoIaSuperHumana() {
                     color: "#E0531A",
                   }}
                 >
-                  Casito está digitando com carinho... 💙
+                  Guimaraes está digitando com carinho... 💙
                 </div>
               )}
             </div>
@@ -2595,7 +2597,7 @@ export function AtendimentoIaSuperHumana() {
               <button
                 type="button"
                 onClick={() => iniciarGravacaoVoz("chat")}
-                title="Falar por voz com o Casito"
+                title="Falar por voz com o Guimaraes"
                 style={{
                   background: ouvindoAudio ? "#ef4444" : "#0284c7",
                   color: "#fff",
@@ -2712,7 +2714,9 @@ export function AtendimentoIaSuperHumana() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => dispararMensagemSimulador("Como funciona o aluguel sem fiador na Casa Nova?")}
+                  onClick={() =>
+                    dispararMensagemSimulador("Como funciona o aluguel sem fiador na Guimarães Construtora?")
+                  }
                   style={{
                     padding: "8px 10px",
                     background: "#f0f9ff",
@@ -2734,16 +2738,16 @@ export function AtendimentoIaSuperHumana() {
                 🛡️ Conformidade &amp; Humanização
               </div>
               <p style={{ margin: 0, fontSize: "12px", color: "#0369a1", lineHeight: 1.4 }}>
-                A IA do Casito é orientada pelo manifesto de atendimento super-humano da Casa Nova: nunca soa como robô
-                frio, usa o tom azul institucional, emojis afetivos, conhece as ruas de Tangará da Serra e foca em
-                transformar visitantes em visitas presenciais.
+                A IA do Guimaraes é orientada pelo manifesto de atendimento super-humano da Guimarães Construtora: nunca
+                soa como robô frio, usa o tom azul institucional, emojis afetivos, conhece as ruas de Tangará da Serra e
+                foca em transformar visitantes em visitas presenciais.
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* ABA 5: SERVIDOR KYTTO & IA CASITO */}
+      {/* ABA 5: SERVIDOR KYTTO & IA GUIMARAES */}
       {abaAtiva === "waha" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           {/* Alertas de sucesso e erro */}
@@ -2842,9 +2846,9 @@ export function AtendimentoIaSuperHumana() {
                 Conexão com Servidor Kytto &amp; IA Autônoma (WhatsApp Corporativo)
               </h3>
               <p style={{ margin: 0, fontSize: "13px", color: "#FFF7ED", lineHeight: 1.5 }}>
-                Integração do motor <strong>Casito Brain</strong> via ponte <strong>Servidor Kytto</strong>. Compatível
-                com pareamento por <strong>QR Code</strong> e <strong>código numérico de 8 dígitos</strong>, travas
-                anti-alucinação rigorosas e despacho automático de vídeo tour e agendamentos.
+                Integração do motor <strong>Guimaraes Brain</strong> via ponte <strong>Servidor Kytto</strong>.
+                Compatível com pareamento por <strong>QR Code</strong> e <strong>código numérico de 8 dígitos</strong>,
+                travas anti-alucinação rigorosas e despacho automático de vídeo tour e agendamentos.
               </p>
             </div>
 
@@ -2934,7 +2938,7 @@ export function AtendimentoIaSuperHumana() {
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
               >
                 <span style={{ fontSize: "12px", color: "#6b7280", fontWeight: 600, textTransform: "uppercase" }}>
-                  IA Autônoma Casito
+                  IA Autônoma Guimaraes
                 </span>
                 <Bot size={18} color="#E0531A" />
               </div>
@@ -3146,7 +3150,7 @@ export function AtendimentoIaSuperHumana() {
             )}
           </div>
 
-          {/* Configurações do Servidor Kytto & IA Casito */}
+          {/* Configurações do Servidor Kytto & IA Guimaraes */}
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "16px", padding: "24px" }}>
             <h4
               style={{
@@ -3259,7 +3263,7 @@ export function AtendimentoIaSuperHumana() {
                   />
                   <div>
                     <strong style={{ fontSize: "13px", color: "#0B192C" }}>
-                      IA Casito Ativa 24/7 no Servidor Kytto
+                      IA Guimaraes Ativa 24/7 no Servidor Kytto
                     </strong>
                     <div style={{ fontSize: "11px", color: "#64748b" }}>
                       Responde mensagens de clientes imediatamente
@@ -3289,7 +3293,9 @@ export function AtendimentoIaSuperHumana() {
                     <strong style={{ fontSize: "13px", color: "#0B192C" }}>
                       Travas Anti-Alucinação &amp; Precisão Cadastral
                     </strong>
-                    <div style={{ fontSize: "11px", color: "#64748b" }}>Só cita dados reais do acervo Casa Nova</div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                      Só cita dados reais do acervo Guimarães Construtora
+                    </div>
                   </div>
                 </label>
 
@@ -3377,11 +3383,11 @@ export function AtendimentoIaSuperHumana() {
                 gap: "8px",
               }}
             >
-              <Bot size={20} /> Teste Direto de Recepção Servidor Kytto &amp; IA Casito
+              <Bot size={20} /> Teste Direto de Recepção Servidor Kytto &amp; IA Guimaraes
             </h4>
             <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#4b5563" }}>
               Simule uma mensagem de cliente entrando pelo webhook do Servidor Kytto para validar a resposta autônoma do
-              Casito com as travas de segurança ativas:
+              Guimaraes com as travas de segurança ativas:
             </p>
 
             <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
@@ -3558,7 +3564,7 @@ export function AtendimentoIaSuperHumana() {
                   rows={3}
                   value={formNovoWhats.mensagemInicial}
                   onChange={(e) => setFormNovoWhats({ ...formNovoWhats, mensagemInicial: e.target.value })}
-                  placeholder="Olá! 🏡✨ Sou o Casito da Casa Nova Imóveis. Vi seu interesse no imóvel..."
+                  placeholder="Olá! 🏡✨ Sou o Guimaraes da Guimarães Construtora. Vi seu interesse no imóvel..."
                   style={{
                     padding: "8px 12px",
                     borderRadius: "6px",
@@ -3692,13 +3698,13 @@ export function AtendimentoIaSuperHumana() {
               <label
                 style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
               >
-                Mensagem do Casito com Emojis Oficiais:
+                Mensagem do Guimaraes com Emojis Oficiais:
                 <textarea
                   rows={4}
                   required
                   value={formCampanha.mensagemTemplate}
                   onChange={(e) => setFormCampanha({ ...formCampanha, mensagemTemplate: e.target.value })}
-                  placeholder="Olá! 🏡✨ O Casito separou uma novidade no Jardim Europa... 🔑😉 Responda para saber mais!"
+                  placeholder="Olá! 🏡✨ O Guimaraes separou uma novidade no Jardim Europa... 🔑😉 Responda para saber mais!"
                   style={{
                     padding: "8px 12px",
                     borderRadius: "6px",

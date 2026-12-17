@@ -242,7 +242,7 @@ export function gerenciarOsLaboratorio(params: {
     numeroOs: params.numeroOs,
     clienteNome: params.clienteNome,
     lojaOrigemId: params.lojaOrigemId,
-    laboratorioDestino: "Casa Nova Vision Lab Tangará",
+    laboratorioDestino: "Guimarães Vision Lab Tangará",
     dataAbertura: params.dataAbertura.toISOString(),
     prazoSlaPrometidoHoras: params.prazoSlaHoras,
     dataLimiteEntrega: limite.toISOString(),

@@ -10,7 +10,7 @@ import "../plataforma/operacao/operacao.css";
 import { lerTokenCliente } from "./api";
 
 /**
- * Central de Autovistoria Digital — Casa Nova Imóveis (dados e assinaturas gravados na plataforma)
+ * Central de Autovistoria Digital — Guimarães Construtora (dados e assinaturas gravados na plataforma)
  * Compatível com Aplicativo APK (Android / Tablet Samsung) e PWA nativo para iPhone / iOS.
  */
 
@@ -114,7 +114,7 @@ const STATUS: Record<string, string> = {
 
 export const CATALOGO_PWAS_IPHONE = [
   {
-    nome: "Casa Nova Cliente · Autovistoria (PWA iPhone)",
+    nome: "Guimarães Construtora Cliente · Autovistoria (PWA iPhone)",
     subtitulo: "Portal do Cliente direto na aba de Vistorias, Comparador Antes x Depois e Assinatura na tela",
     urlRelativa: "/cliente?aba=vistorias",
     atalhoCurto: "/pwa/cliente",
@@ -122,7 +122,7 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#E0531A",
   },
   {
-    nome: "Autovistoria Direta Casa Nova (Atalho Rápido iPhone)",
+    nome: "Autovistoria Direta Guimarães Construtora (Atalho Rápido iPhone)",
     subtitulo: "Abertura imediata do checklist fotográfico, comparação Antes x Depois e laudo PDF A4",
     urlRelativa: "/cliente/vistorias",
     atalhoCurto: "/pwa/vistoria",
@@ -130,7 +130,7 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#006f8e",
   },
   {
-    nome: "Portal do Cliente Casa Nova (Boletos Pix, Contratos & Corban)",
+    nome: "Portal do Cliente Guimarães Construtora (Boletos Pix, Contratos & Corban)",
     subtitulo: "Acesso geral a 2ª via de boletos, Pix Copia e Cola, contratos e esteira de financiamento",
     urlRelativa: "/cliente",
     atalhoCurto: "/portal",
@@ -146,7 +146,7 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#0284c7",
   },
   {
-    nome: "Casa Nova Corretor & Gestor de Campo (iPhone & iPad)",
+    nome: "Guimarães Construtora Corretor & Gestor de Campo (iPhone & iPad)",
     subtitulo: "Agenda com check-in GPS, captação móvel, vistorias em campo e simulador Caixa SAC/PRICE",
     urlRelativa: "/campo/tablet",
     atalhoCurto: "/pwa/corretor",
@@ -154,7 +154,7 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#E0531A",
   },
   {
-    nome: "Resolve Casa Nova · App do Técnico de Campo (iPhone & Tablet)",
+    nome: "Resolve Guimarães · App do Técnico de Campo (iPhone & Tablet)",
     subtitulo: "Ordens de serviço, checklist técnico, fotos e assinatura digital",
     urlRelativa: "/resolve/tecnico",
     atalhoCurto: "/pwa/tecnico",
@@ -162,7 +162,7 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#0369a1",
   },
   {
-    nome: "Resolve Casa Nova · Portal do Parceiro & Loja de Serviços",
+    nome: "Resolve Guimarães · Portal do Parceiro & Loja de Serviços",
     subtitulo: "Credenciamento e login de prestadores parceiros, mural de O.S. e solicitação de reparos",
     urlRelativa: "/resolve/parceiro",
     atalhoCurto: "/pwa/parceiro",
@@ -222,7 +222,7 @@ export function PainelVistoriasCliente() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [contestar, setContestar] = useState<{ vistoriaId: string; comodoNome: string; relato: string } | null>(null);
 
-  // Etapa visual ativa do UX Casa Nova
+  // Etapa visual ativa do UX Guimarães Construtora
   const [abaInternaVistoria, setAbaInternaVistoria] = useState<
     "tudo" | "comodos" | "comparativo" | "ia" | "assinatura"
   >("tudo");
@@ -233,7 +233,7 @@ export function PainelVistoriasCliente() {
   // Guia PWA iPhone / Download APK Android
   const [mostrarGuiaApps, setMostrarGuiaApps] = useState(false);
 
-  // Modal Laudo A4 Casa Nova para impressão / PDF direto no cliente
+  // Modal Laudo A4 Guimarães Construtora para impressão / PDF direto no cliente
   const [modalLaudoA4, setModalLaudoA4] = useState<Vistoria | null>(null);
 
   // Modal de Iniciar Nova Autovistoria pelo Cliente
@@ -330,7 +330,7 @@ export function PainelVistoriasCliente() {
         ...(modalNovaAutovistoria.aguaLeituraM3 ? { aguaLeituraM3: Number(modalNovaAutovistoria.aguaLeituraM3) } : {}),
       });
       if (r.ok) {
-        setAviso(r.dados.mensagem ?? "Autovistoria Casa Nova iniciada com sucesso!");
+        setAviso(r.dados.mensagem ?? "Autovistoria Guimarães Construtora iniciada com sucesso!");
         setModalNovaAutovistoria(null);
         await carregar();
       } else {
@@ -470,7 +470,7 @@ export function PainelVistoriasCliente() {
 
   return (
     <div className="op-pagina" style={{ color: "#0B192C" }}>
-      {/* Hero Banner no Padrão Visual Casa Nova Imóveis (#E0531A / #0B192C) */}
+      {/* Hero Banner no Padrão Visual Guimarães Construtora (#E0531A / #0B192C) */}
       <div
         style={{
           background: "linear-gradient(135deg, #E0531A 0%, #0B192C 55%, #0B192C 100%)",
@@ -506,7 +506,7 @@ export function PainelVistoriasCliente() {
                 marginBottom: "10px",
               }}
             >
-              <span>🏠 Casa Nova Imóveis · CRECI J 6949 · Vistoria Digital</span>
+              <span>🏠 Guimarães Construtora · CRECI J 6949 · Vistoria Digital</span>
             </div>
             <h1 style={{ color: "#ffffff", margin: "0 0 8px 0", fontSize: "clamp(22px, 3vw, 30px)" }}>
               Autovistoria Digital & Comparativo Antes x Depois
@@ -562,8 +562,8 @@ export function PainelVistoriasCliente() {
                   🍏 {mostrarGuiaApps ? "Ocultar Links PWA iPhone" : "PWAs iPhone & APK"}
                 </button>
                 <a
-                  href="/downloads/CasaNovaCliente.apk"
-                  download="CasaNovaCliente.apk"
+                  href="/downloads/GuimaraesCliente.apk"
+                  download="GuimaraesCliente.apk"
                   className="op-botao"
                   style={{
                     background: "#0284c7",
@@ -580,7 +580,7 @@ export function PainelVistoriasCliente() {
           </div>
         </div>
 
-        {/* Barra de Navegação por Etapas do Processo Casa Nova */}
+        {/* Barra de Navegação por Etapas do Processo Guimarães Construtora */}
         <div
           style={{
             display: "flex",
@@ -633,7 +633,7 @@ export function PainelVistoriasCliente() {
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
             <h2 style={{ color: "#006f8e", margin: 0 }}>
-              📱 Central Casa Nova: Instalação de PWAs no iPhone (iOS) e APKs no Android / Tablet
+              📱 Central Guimarães Construtora: Instalação de PWAs no iPhone (iOS) e APKs no Android / Tablet
             </h2>
             <span
               className="op-selo"
@@ -673,7 +673,9 @@ export function PainelVistoriasCliente() {
                   Role a lista e toque em <strong>“Adicionar à Tela de Início”</strong> e depois em{" "}
                   <strong>Adicionar</strong>.
                 </li>
-                <li>O aplicativo Casa Nova será instalado em tela cheia com câmera, GPS e assinatura na tela.</li>
+                <li>
+                  O aplicativo Guimarães Construtora será instalado em tela cheia com câmera, GPS e assinatura na tela.
+                </li>
               </ol>
             </div>
 
@@ -689,13 +691,13 @@ export function PainelVistoriasCliente() {
                 🤖 Como instalar o APK no Celular Android ou Tablet Samsung Galaxy
               </strong>
               <p style={{ margin: "8px 0 10px", fontSize: "0.85rem", color: "#334155", lineHeight: 1.55 }}>
-                Baixe diretamente o instalador assinado <code>CasaNovaCliente.apk</code> com suporte a câmera HD,
+                Baixe diretamente o instalador assinado <code>GuimaraesCliente.apk</code> com suporte a câmera HD,
                 assinatura S-Pen/Touch e modo offline:
               </p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <a
-                  href="/downloads/CasaNovaCliente.apk"
-                  download="CasaNovaCliente.apk"
+                  href="/downloads/GuimaraesCliente.apk"
+                  download="GuimaraesCliente.apk"
                   className="op-botao"
                   style={{ background: "#E0531A", borderColor: "#E0531A", textDecoration: "none", fontSize: "0.82rem" }}
                 >
@@ -714,7 +716,7 @@ export function PainelVistoriasCliente() {
 
           <div style={{ marginTop: "14px" }}>
             <strong style={{ fontSize: "0.9rem", color: "#006f8e", display: "block", marginBottom: "8px" }}>
-              🔗 Todos os Links Diretos dos PWAs Casa Nova & Resolve para iPhone / iOS:
+              🔗 Todos os Links Diretos dos PWAs Guimarães Construtora & Resolve para iPhone / iOS:
             </strong>
             <div className="op-tabela-rolagem">
               <table className="op-tabela" style={{ background: "#ffffff" }}>
@@ -897,12 +899,12 @@ export function PainelVistoriasCliente() {
                   style={{ background: "#0B192C", borderColor: "#0B192C", fontWeight: 700 }}
                   onClick={() => setModalLaudoA4(v)}
                 >
-                  📄 Abrir Laudo de Vistoria Casa Nova (PDF A4)
+                  📄 Abrir Laudo de Vistoria Guimarães Construtora (PDF A4)
                 </button>
               </div>
             </div>
 
-            {/* Indicadores Rápidos da Vistoria Casa Nova */}
+            {/* Indicadores Rápidos da Vistoria Guimarães Construtora */}
             <div
               style={{
                 display: "grid",
@@ -1613,7 +1615,7 @@ export function PainelVistoriasCliente() {
                   if (r.ok) {
                     await carregar();
                     setContestar(null);
-                    setAviso("Ressalva / contestação protocolada na Casa Nova Imóveis.");
+                    setAviso("Ressalva / contestação protocolada na Guimarães Construtora.");
                   } else {
                     setErro(`Contestação não enviada: ${r.erro}`);
                   }
@@ -1748,7 +1750,7 @@ export function PainelVistoriasCliente() {
         );
       })}
 
-      {/* Modal de Laudo de Vistoria Casa Nova A4 (Para Impressão e Download PDF Direto no iPhone / Android) */}
+      {/* Modal de Laudo de Vistoria Guimarães Construtora A4 (Para Impressão e Download PDF Direto no iPhone / Android) */}
       {modalLaudoA4 && (
         <div
           style={{
@@ -1789,7 +1791,7 @@ export function PainelVistoriasCliente() {
             >
               <div>
                 <div style={{ fontSize: "11px", fontWeight: 800, color: "#E0531A", textTransform: "uppercase" }}>
-                  CASA NOVA IMÓVEIS LTDA · CRECI J 6949 · TANGARÁ DA SERRA - MT
+                  GUIMARÃES CONSTRUTORA LTDA · CRECI J 6949 · TANGARÁ DA SERRA - MT
                 </div>
                 <h2 style={{ margin: "4px 0 0", color: "#0B192C", fontSize: "20px" }}>
                   LAUDO DE VISTORIA IMOBILIÁRIA · {modalLaudoA4.protocolo}
@@ -1904,7 +1906,7 @@ export function PainelVistoriasCliente() {
                   <div style={{ height: "48px" }} />
                 )}
                 <div style={{ borderTop: "1px solid #334155", paddingTop: "6px" }}>
-                  <strong>Locatário / Cliente Casa Nova</strong>
+                  <strong>Locatário / Cliente Guimarães Construtora</strong>
                   <div style={{ color: "#64748b", fontSize: "11px" }}>Assinatura Digital Touch / Lei 14.063/2020</div>
                 </div>
               </div>
@@ -1913,7 +1915,7 @@ export function PainelVistoriasCliente() {
                   <span style={{ color: "#E0531A", fontWeight: 800 }}>ASSINATURA ELETRÔNICA SIMPLES · SHA-256</span>
                 </div>
                 <div style={{ borderTop: "1px solid #334155", paddingTop: "6px" }}>
-                  <strong>Casa Nova Imóveis · CRECI J 6949</strong>
+                  <strong>Guimarães Construtora · CRECI J 6949</strong>
                   <div style={{ color: "#64748b", fontSize: "11px" }}>
                     Integridade pelo SHA-256 do conteúdo; sem certificado ICP-Brasil
                   </div>
@@ -1943,7 +1945,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "520px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#E0531A" }}>Iniciar Nova Autovistoria Casa Nova</h2>
+              <h2 style={{ color: "#E0531A" }}>Iniciar Nova Autovistoria Guimarães Construtora</h2>
               <button
                 type="button"
                 onClick={() => setModalNovaAutovistoria(null)}
@@ -2147,7 +2149,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "480px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#E0531A" }}>Anexar Foto na Vistoria Casa Nova</h2>
+              <h2 style={{ color: "#E0531A" }}>Anexar Foto na Vistoria Guimarães Construtora</h2>
               <button
                 type="button"
                 onClick={() => setModalFoto(null)}
@@ -2261,7 +2263,7 @@ export function PainelVistoriasCliente() {
       {/* Modal de Assinatura Touch e Link de Anuência via WhatsApp */}
       {modalAssinatura && (
         <AssinaturaTouchModal
-          titulo="Assinatura Eletrônica da Vistoria Casa Nova"
+          titulo="Assinatura Eletrônica da Vistoria Guimarães Construtora"
           subtitulo={`Imóvel: ${modalAssinatura.imovelCodigo} · Protocolo: ${modalAssinatura.protocolo}`}
           papel="Locatário"
           protocolo={modalAssinatura.protocolo}

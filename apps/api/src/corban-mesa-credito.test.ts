@@ -18,14 +18,15 @@ async function preparar() {
     portal,
     producao: false,
     habilitado: () => true,
-    resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
+    resolverSite: async (s) =>
+      s === "guimaraes" ? { tenantId: tenant, empresaId: empresa, chave: "guimaraes" } : null,
     // Cada token é um usuário diferente da equipe financeira.
     sessaoEquipe: async (h) =>
       h?.startsWith("Bearer usuario-")
         ? {
             tenantId: tenant,
             usuarioId: h.slice("Bearer ".length),
-            site: "casanova",
+            site: "guimaraes",
             permissoes: ["portal.gerenciar", "portal.financeiro"],
             expiraEm: Date.now() + 3600000,
           }

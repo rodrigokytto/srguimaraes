@@ -1,13 +1,13 @@
 # Liberação consolidada da prospecção — 30/10/2026
 
-A revisão `casanova-teste-prospeccao-4c9a06d` foi promovida por etag e está em 100% do tráfego. Operação concluída e saúde do domínio principal confirmadas em 30/10/2026 às 18:43:41 UTC (15:43:41 de Brasília). Banco persistente e 15 módulos responderam HTTP200. A candidata autenticada foi conferida antes da promoção; a última conferência privada no domínio principal aguarda o login solicitado ao usuário, porque a aba atual exibiu o formulário de entrada.
+A revisão `guimaraes-teste-prospeccao-4c9a06d` foi promovida por etag e está em 100% do tráfego. Operação concluída e saúde do domínio principal confirmadas em 30/10/2026 às 18:43:41 UTC (15:43:41 de Brasília). Banco persistente e 15 módulos responderam HTTP200. A candidata autenticada foi conferida antes da promoção; a última conferência privada no domínio principal aguarda o login solicitado ao usuário, porque a aba atual exibiu o formulário de entrada.
 
-- Link principal: https://nossacasa.kytto.com.br/plataforma?locale=pt-BR
+- Link principal: https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR
 - Fonte da imagem: `4c9a06df125cc2018beb455020703642cd53db69`.
 - Digest: `sha256:6ffaa902a5a4565ea364d66dfd640bb13694f8391ef7d35f09c9cfe45908bd2e`.
 - Build: `dfe69428-60a2-4236-b6bb-c23fe0fd68bf`, SUCCESS; smoke, SBOM e zero HIGH/CRITICAL corrigíveis no Trivy.
-- Backup final: `1793385028544`, SUCCESSFUL, mesmo `casanova-pg`, 18:30:28–18:31:09 UTC.
-- Reversão imediata: `casanova-teste-jornada-be971d8b`. Trocar somente tráfego; não restaurar banco automaticamente.
+- Backup final: `1793385028544`, SUCCESSFUL, mesmo `guimaraes-pg`, 18:30:28–18:31:09 UTC.
+- Reversão imediata: `guimaraes-teste-jornada-be971d8b`. Trocar somente tráfego; não restaurar banco automaticamente.
 - Operação: `418c20ff-7b02-4890-8b0f-52b33c8a3a8e`. Preservadas 54 tags, sem atualização forçada.
 - PR74 permanece aberto para aprovação humana; agente não aprova nem faz merge.
 
@@ -34,17 +34,17 @@ Manifesto, CI, saúde, operação, SBOM, Trivy, saídas e capturas: entrega loca
 
 ### Liberação da prospecção de empresas — 30/10/2026
 
-Na primeira etapa, a revisão `casanova-teste-prospeccao-219c447` ficou em 100% do tráfego do serviço `casanova-teste`, no projeto `gcp-projeto-casanova`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
+Na primeira etapa, a revisão `guimaraes-teste-prospeccao-219c447` ficou em 100% do tráfego do serviço `guimaraes-teste`, no projeto `gcp-projeto-guimaraes`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
 
-- Tela: https://nossacasa.kytto.com.br/plataforma/integracoes#prospeccao
-- Central comercial: https://nossacasa.kytto.com.br/plataforma/negocios
+- Tela: https://nossaguimaraes.kytto.com.br/plataforma/integracoes#prospeccao
+- Central comercial: https://nossaguimaraes.kytto.com.br/plataforma/negocios
 - PR para aprovação humana: https://github.com/rrodrigogon-byte/Imob_facil/pull/74 — não mesclado pelo agente.
 - Commit da imagem: `219c447e1e8420198b78cc4adedbb7e776ea286f`.
-- Imagem: `us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:0b252794187c7b49dcd81120318851a020055d5b00f6692af84e1d3abeff0586`.
+- Imagem: `us-central1-docker.pkg.dev/gcp-projeto-guimaraes/imob-facil/guimaraes-producao@sha256:0b252794187c7b49dcd81120318851a020055d5b00f6692af84e1d3abeff0586`.
 - Cloud Build: `e0f41b27-ca00-4d02-986a-96a120acd144`, concluído com sucesso.
-- Backup novo do mesmo `casanova-pg`: `1793373771464`, SUCCESSFUL, de 15:22:51 a 15:23:52 UTC.
+- Backup novo do mesmo `guimaraes-pg`: `1793373771464`, SUCCESSFUL, de 15:22:51 a 15:23:52 UTC.
 - Promoção por etag: operação `2f72fe9f-8858-447a-8fae-c78b506159a9`, concluída; 100% conferido às 15:24:56 UTC.
-- Reversão imediata de tráfego: `casanova-teste-prospeccao-9c073ff`. Referência anterior à entrega: `casanova-teste-estudio-gpu-2e93857e`. Não restaurar banco automaticamente.
+- Reversão imediata de tráfego: `guimaraes-teste-prospeccao-9c073ff`. Referência anterior à entrega: `guimaraes-teste-estudio-gpu-2e93857e`. Não restaurar banco automaticamente.
 
 ## Resultado real
 

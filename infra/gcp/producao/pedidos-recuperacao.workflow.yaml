@@ -8,17 +8,17 @@ main:
     - token:
         call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
         args:
-          secret_id: casanova-agendador-token
+          secret_id: guimaraes-agendador-token
           project_id: ${projeto}
         result: token
     - recuperar:
         call: http.post
         args:
-          url: https://casanova.kytto.com.br/interno/eventos/reprocessar
+          url: https://guimaraes.kytto.com.br/interno/eventos/reprocessar
           headers:
             x-agendador-token: ${token}
           body:
-            site: casanova
+            site: guimaraes
             escopo: pedidos
             limite: 50
           timeout: 120

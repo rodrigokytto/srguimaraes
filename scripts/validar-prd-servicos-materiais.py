@@ -3,7 +3,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 def main():
-    print("Iniciando validação Playwright na PRODUÇÃO REAL (https://casanova.kytto.com.br)...")
+    print("Iniciando validação Playwright na PRODUÇÃO REAL (https://guimaraes.kytto.com.br)...")
     with sync_playwright() as p:
         browser = p.chromium.launch(
             executable_path="/usr/bin/chromium",
@@ -33,7 +33,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00451-ttp",
+                    "revisao": "guimaraes-teste-00451-ttp",
                     "commit": "def9ef37",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -55,10 +55,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -69,7 +69,7 @@ def main():
 
         # 1. Acessar Loja Pública Resolve na Produção
         print("1. Acessando Loja Pública Resolve na Produção...")
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_loja_resolve_publica_ativa.png")
         print("Screenshot 1 salvo: prd_loja_resolve_publica_ativa.png")
@@ -100,7 +100,7 @@ def main():
 
         # 2. Acessar ERP - Serviços & Preços na Produção
         print("2. Acessando ERP - Serviços & Preços na Produção...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded")
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_erp_servicos_precos_ativo.png")
         print("Screenshot 2 salvo: prd_erp_servicos_precos_ativo.png")
@@ -144,7 +144,7 @@ def main():
 
         # 5. Acessar Almoxarifado de Materiais na Produção
         print("5. Acessando ERP - Almoxarifado de Materiais na Produção...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_erp_almoxarifado_ativo.png")
         print("Screenshot 5 salvo: prd_erp_almoxarifado_ativo.png")

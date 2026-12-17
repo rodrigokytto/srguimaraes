@@ -1,16 +1,16 @@
 # Relatório Técnico: Diagnóstico e Correção da Tela de Ordens de Serviço (OS 360) · ERP Kytto
 
-**Ambiente:** Produção (PRD) — Google Cloud Run (`https://casanova.kytto.com.br`)  
+**Ambiente:** Produção (PRD) — Google Cloud Run (`https://guimaraes.kytto.com.br`)  
 **Data da Correção:** 23 de Novembro de 2026  
-**Revisão no Cloud Run:** `casanova-teste-00689-m57`  
+**Revisão no Cloud Run:** `guimaraes-teste-00689-m57`  
 **Commit Oficial:** `6fd459931fa7aaf26ea73789f5584b603d3bae01`  
-**URL Validada:** `https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia`
+**URL Validada:** `https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia`
 
 ---
 
 ## 1. Causa Raiz do Problema
 
-O usuário relatou que ao acessar a URL `https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia`, a aplicação exibia o ErrorBoundary (`TelaIndisponivel` - *"Não foi possível abrir esta tela"*) e os operadores não conseguiam utilizar a tela nem concluir o login com sucesso.
+O usuário relatou que ao acessar a URL `https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia`, a aplicação exibia o ErrorBoundary (`TelaIndisponivel` - *"Não foi possível abrir esta tela"*) e os operadores não conseguiam utilizar a tela nem concluir o login com sucesso.
 
 A investigação aprofundada revelou a causa raiz exata:
 
@@ -77,14 +77,14 @@ A investigação aprofundada revelou a causa raiz exata:
 
 ## 4. Deploy e Validação em Produção (GCP Cloud Run)
 
-- **Workflow GitHub Actions:** `Deploy Casito Producao` executado com sucesso (ID `45211062375`).
-- **Imagem no Artifact Registry:** `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:6fd459931fa7`.
-- **Revisão Ativa no Cloud Run:** `casanova-teste-00689-m57`.
+- **Workflow GitHub Actions:** `Deploy Guimaraes Producao` executado com sucesso (ID `45211062375`).
+- **Imagem no Artifact Registry:** `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:6fd459931fa7`.
+- **Revisão Ativa no Cloud Run:** `guimaraes-teste-00689-m57`.
 - **Verificação ao Vivo no Endpoint `/saude`:**
   ```json
   {
     "ok": true,
-    "revisaoCloudRun": "casanova-teste-00689-m57",
+    "revisaoCloudRun": "guimaraes-teste-00689-m57",
     "commit": "6fd459931fa7aaf26ea73789f5584b603d3bae01"
   }
   ```

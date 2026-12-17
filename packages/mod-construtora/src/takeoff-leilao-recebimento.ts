@@ -524,7 +524,7 @@ export async function gerarRequisicaoDeProjetoTakeoff(
   projeto: ProjetoTakeoffEngenharia,
 ): Promise<RequisicaoCompra> {
   const dtNecessidade = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-  const requisicao = await RepositorioRequisicoesCompra.criar(tenantId, empresaId || "empresa-casanova", {
+  const requisicao = await RepositorioRequisicoesCompra.criar(tenantId, empresaId || "empresa-guimaraes", {
     obraId: "obra-taruma-01",
     obraNome: projeto.obraDestino,
     solicitanteNome: projeto.engenheiroResponsavel,
@@ -638,7 +638,7 @@ export async function emitirPedidoVencedorLeilaoReverso(
 
   const pedido = await RepositorioPedidosCompra.salvar(tenantId, {
     tenantId,
-    empresaId: empresaId || "empresa-casanova",
+    empresaId: empresaId || "empresa-guimaraes",
     obraId: "obra-taruma-01",
     obraNome: leilao.obraDestino,
     fornecedorNome: leilao.fornecedorVencedor,
@@ -766,7 +766,7 @@ export async function executarValidacaoThreeWayMatchReal(
 
   await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
     tipo: "compras.pedido.entregue_canteiro",
-    origem: "nossacasa_construtora",
+    origem: "nossaguimaraes_construtora",
     destino: "todos",
     aggregateId: input.ordemCompraId,
     payload: {

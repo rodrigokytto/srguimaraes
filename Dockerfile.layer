@@ -1,4 +1,0 @@
-FROM us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd-real
-COPY apps/api/dist /app/dist
-COPY packages/mod-construtora/dados /app/dados
-COPY apps/site-imobiliaria/dist /app/site

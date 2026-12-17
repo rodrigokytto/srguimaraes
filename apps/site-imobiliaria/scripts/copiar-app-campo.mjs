@@ -3,7 +3,7 @@
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const origem = fileURLToPath(new URL("../../android/campo-tablet/www/", import.meta.url));
+const origem = fileURLToPath(new URL("../../app-campo-web/www/", import.meta.url));
 const destino = fileURLToPath(new URL("../public/app-campo/", import.meta.url));
 if (!existsSync(origem)) throw new Error(`App de campo não encontrado em ${origem}`);
 rmSync(destino, { recursive: true, force: true });

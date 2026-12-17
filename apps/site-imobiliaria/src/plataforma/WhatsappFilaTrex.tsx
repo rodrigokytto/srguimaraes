@@ -2,7 +2,7 @@ import { Bell, BellOff, ExternalLink, PhoneCall, Plus, RefreshCw, Send, Sparkles
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import "./whatsapp-fila.css";
-import { ModalLaboratorioCasito360 } from "./ModalLaboratorioCasito360";
+import { ModalLaboratorioGuimaraes360 } from "./ModalLaboratorioGuimaraes360";
 
 interface ConversaApi {
   id: string;
@@ -12,7 +12,7 @@ interface ConversaApi {
   naoLidas?: number;
   horarioUltimaMensagem?: string;
   ultimaMensagem?: string;
-  empresa?: "casanova" | "construtora" | "resolve" | "otica" | "erp";
+  empresa?: "guimaraes" | "construtora" | "resolve" | "otica" | "erp";
   mensagens?: Array<{
     id: string;
     remetente: string;
@@ -22,7 +22,7 @@ interface ConversaApi {
   }>;
 }
 
-export type EmpresaAtendimento = "casanova" | "construtora" | "resolve" | "otica" | "erp";
+export type EmpresaAtendimento = "guimaraes" | "construtora" | "resolve" | "otica" | "erp";
 
 export function obterTokenAutenticacao(): string {
   const token = lerTokenPainel();
@@ -32,7 +32,7 @@ export function obterTokenAutenticacao(): string {
       ? localStorage.getItem("painel-token") || localStorage.getItem("auth_token")
       : null;
   if (salvo) return salvo;
-  return "operador-plataforma-casanova-oficial";
+  return "operador-plataforma-guimaraes-oficial";
 }
 
 export interface ItemFilaTrex {
@@ -72,7 +72,7 @@ function obterEmpresaInicial(): EmpresaAtendimento {
       return salva as EmpresaAtendimento;
     }
   }
-  return "casanova";
+  return "guimaraes";
 }
 
 export interface ClienteBaseWhatsapp {
@@ -91,7 +91,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     nome: "Lucas Dias da Silva",
     telefone: "5565998773311",
     telefoneFormatado: "+55 (65) 99877-3311",
-    empresa: "casanova",
+    empresa: "guimaraes",
     perfil: "Família • Busca Casa Térrea Jardim Tarumã / Financiamento Caixa",
     origem: "Roteiro de Visitas TGA / CRM",
   },
@@ -145,9 +145,9 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     nome: "Gabriel Antunes de Oliveira",
     telefone: "5565996507788",
     telefoneFormatado: "+55 (65) 99650-7788",
-    empresa: "casanova",
+    empresa: "guimaraes",
     perfil: "Interessado • Apartamento Centro (Ed. Solar do Bosque)",
-    origem: "Portal Casa Nova / Plantão",
+    origem: "Portal Guimarães Construtora / Plantão",
   },
   {
     id: "cli-beatriz",
@@ -173,7 +173,7 @@ export const TEMPLATES_MENSAGENS = [
   {
     titulo: "📋 Pós-Visita Roteiro Tangará",
     gerar: (nome: string) =>
-      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Casa Nova Imóveis & Construtora (CRECI J 6949).\n\nFoi uma satisfação enorme apresentar os imóveis em nosso roteiro de visitas em Tangará da Serra! Ficou com alguma dúvida sobre documentação, análise de crédito na Caixa ou proposta oficial? Estamos à sua inteira disposição!`,
+      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Guimarães Construtora & Engenharia (CRECI J 6949).\n\nFoi uma satisfação enorme apresentar os imóveis em nosso roteiro de visitas em Tangará da Serra! Ficou com alguma dúvida sobre documentação, análise de crédito na Caixa ou proposta oficial? Estamos à sua inteira disposição!`,
   },
   {
     titulo: "🏗️ Obras & Lançamentos Construtora",
@@ -188,7 +188,7 @@ export const TEMPLATES_MENSAGENS = [
   {
     titulo: "🛠️ Assistência & Garantia (Resolve)",
     gerar: (nome: string) =>
-      `Olá ${nome || "Cliente"}! Aqui é da equipe Resolve Casa Nova / Assistência Técnica. Gostaria de acompanhar o status da sua solicitação de manutenção predial e vistoria. Como podemos ajudar?`,
+      `Olá ${nome || "Cliente"}! Aqui é da equipe Resolve Guimarães / Assistência Técnica. Gostaria de acompanhar o status da sua solicitação de manutenção predial e vistoria. Como podemos ajudar?`,
   },
 ];
 
@@ -287,7 +287,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     ultimaMensagemCliente: "Gostei muito da casa no Tarumã e do apartamento no Centro. Podemos simular a entrada?",
     ultimaRespostaIa:
       "Olá Lucas! Foi uma satisfação apresentar os imóveis hoje em nosso roteiro de visitas em Tangará da Serra.",
-    empresa: "casanova",
+    empresa: "guimaraes",
     mensagens: [
       {
         id: "m-l1",
@@ -316,7 +316,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     handoffLabel: "assistência pós-obra",
     ultimaInteracaoEm: new Date().toISOString(),
     ultimaMensagemCliente: "Preciso de uma vistoria técnica no registro hidráulico da cozinha.",
-    ultimaRespostaIa: "Chamado aberto pela Resolve Casa Nova com garantia técnica sem custo.",
+    ultimaRespostaIa: "Chamado aberto pela Resolve Guimarães com garantia técnica sem custo.",
     empresa: "resolve",
     mensagens: [
       {
@@ -328,7 +328,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
       {
         id: "m-r2",
         remetente: "equipe",
-        texto: "Olá Roberto! O técnico da Resolve Casa Nova está escalado para a visita técnica preventiva.",
+        texto: "Olá Roberto! O técnico da Resolve Guimarães está escalado para a visita técnica preventiva.",
         horario: "08:20",
       },
     ],
@@ -365,11 +365,11 @@ export function WhatsappFilaTrex() {
   const [buscaBaseModal, setBuscaBaseModal] = useState("");
   const [empresaDestinoModal, setEmpresaDestinoModal] = useState<EmpresaAtendimento>("construtora");
   const [notificacaoRoteiro, setNotificacaoRoteiro] = useState<string | null>(null);
-  const [modoNovoAtendimento, setModoNovoAtendimento] = useState<"ia_casito" | "humano">("ia_casito");
+  const [modoNovoAtendimento, setModoNovoAtendimento] = useState<"ia_guimaraes" | "humano">("ia_guimaraes");
   const [iniciandoConversa, setIniciandoConversa] = useState(false);
   const [erroNovaConversa, setErroNovaConversa] = useState<string | null>(null);
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
-  const [modalLaboratorioCasito, setModalLaboratorioCasito] = useState(false);
+  const [modalLaboratorioGuimaraes, setModalLaboratorioGuimaraes] = useState(false);
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => CONVERSAS_INICIAIS_PADRAO);
@@ -479,16 +479,16 @@ export function WhatsappFilaTrex() {
       if (res.ok) {
         const json = await res.json();
         if (json.ok && Array.isArray(json.conversas)) {
-          const itensCasaNova: ItemFilaTrex[] = (json.conversas as ConversaApi[]).map((c) => ({
+          const itensGuimaraes: ItemFilaTrex[] = (json.conversas as ConversaApi[]).map((c) => ({
             id: c.id,
-            nome: c.clienteNome || "Cliente Casa Nova",
+            nome: c.clienteNome || "Cliente Guimarães Construtora",
             telefone: typeof c.telefone === "string" ? c.telefone : "",
             telefoneExibicao: typeof c.telefone === "string" ? c.telefone : "",
             status: c.modoAtendimento === "humano" ? "humano" : "ia",
             assigned: c.modoAtendimento === "humano",
             isMine: c.modoAtendimento === "humano",
             precisaAtendente: c.modoAtendimento === "humano" || Number(c.naoLidas || 0) > 0,
-            handoffLabel: c.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com casito",
+            handoffLabel: c.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com guimaraes",
             handoffRequestedAt: c.horarioUltimaMensagem,
             ultimaInteracaoEm:
               (c.mensagens && c.mensagens.length > 0 && c.mensagens[c.mensagens.length - 1]?.dataHoraIso) ||
@@ -511,7 +511,7 @@ export function WhatsappFilaTrex() {
                 ? "resolve"
                 : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
                   ? "construtora"
-                  : "casanova"),
+                  : "guimaraes"),
             mensagens: c.mensagens?.map((m) => ({
               id: m.id,
               remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
@@ -521,9 +521,9 @@ export function WhatsappFilaTrex() {
           }));
 
           setItens((ant) => {
-            const idsNovos = new Set(itensCasaNova.map((i) => i.id));
+            const idsNovos = new Set(itensGuimaraes.map((i) => i.id));
             const locais = ant.filter((i) => !idsNovos.has(i.id));
-            return [...itensCasaNova, ...locais];
+            return [...itensGuimaraes, ...locais];
           });
         }
       }
@@ -549,7 +549,7 @@ export function WhatsappFilaTrex() {
       const empresaParam = params.get("empresa") as EmpresaAtendimento | null;
       const clienteParam = params.get("cliente");
       const msgParam = params.get("mensagem");
-      if (empresaParam && ["casanova", "construtora", "resolve", "otica", "erp"].includes(empresaParam)) {
+      if (empresaParam && ["guimaraes", "construtora", "resolve", "otica", "erp"].includes(empresaParam)) {
         setEmpresaSelecionada(empresaParam);
       }
       if (msgParam) {
@@ -667,7 +667,7 @@ export function WhatsappFilaTrex() {
         ),
       );
       setNotificacaoRoteiro(
-        `👤 Você assumiu o atendimento de ${item.nome}! O Casito foi pausado e está sob seu controle.`,
+        `👤 Você assumiu o atendimento de ${item.nome}! O Guimaraes foi pausado e está sob seu controle.`,
       );
       try {
         const modos = JSON.parse(localStorage.getItem("wa_modos_atendimento") || "{}");
@@ -694,7 +694,7 @@ export function WhatsappFilaTrex() {
     }
   };
 
-  const devolverAoCasito = async (item: ItemFilaTrex) => {
+  const devolverAoGuimaraes = async (item: ItemFilaTrex) => {
     try {
       setItens((ant) =>
         ant.map((i) =>
@@ -705,12 +705,12 @@ export function WhatsappFilaTrex() {
                 assigned: false,
                 isMine: false,
                 precisaAtendente: false,
-                handoffLabel: "com o casito",
+                handoffLabel: "com o guimaraes",
               }
             : i,
         ),
       );
-      setNotificacaoRoteiro(`🤖 Atendimento de ${item.nome} devolvido com sucesso para a IA Casito!`);
+      setNotificacaoRoteiro(`🤖 Atendimento de ${item.nome} devolvido com sucesso para a IA Guimaraes!`);
       try {
         const modos = JSON.parse(localStorage.getItem("wa_modos_atendimento") || "{}");
         modos[item.id] = "ia";
@@ -724,14 +724,14 @@ export function WhatsappFilaTrex() {
           authorization: `Bearer ${obterTokenAutenticacao()}`,
         },
         body: JSON.stringify({
-          modo: "ia_casito",
+          modo: "ia_guimaraes",
           telefone: item.telefone,
           clienteNome: item.nome,
           empresa: item.empresa || empresaSelecionada,
         }),
       });
     } catch (e) {
-      console.error("Erro ao devolver para o Casito", e);
+      console.error("Erro ao devolver para o Guimaraes", e);
     }
   };
 
@@ -817,8 +817,8 @@ export function WhatsappFilaTrex() {
 
   const itensEmpresa = useMemo(() => {
     return itens.filter((i) => {
-      if (empresaSelecionada === "casanova") {
-        return i.empresa === "casanova" || !i.empresa;
+      if (empresaSelecionada === "guimaraes") {
+        return i.empresa === "guimaraes" || !i.empresa;
       }
       return i.empresa === empresaSelecionada;
     });
@@ -864,14 +864,14 @@ export function WhatsappFilaTrex() {
 
   const rotuloEmpresa =
     empresaSelecionada === "construtora"
-      ? "CONSTRUTORA CASA NOVA"
+      ? "CONSTRUTORA GUIMARÃES"
       : empresaSelecionada === "resolve"
-        ? "RESOLVE CASA NOVA"
+        ? "RESOLVE GUIMARÃES"
         : empresaSelecionada === "otica"
           ? "ÓTICA KYTTO"
           : empresaSelecionada === "erp"
             ? "KYTTO ERP GESTÃO"
-            : "CASA NOVA IMÓVEIS";
+            : "GUIMARÃES CONSTRUTORA";
 
   return (
     <div className="wa-fila-pagina">
@@ -905,10 +905,10 @@ export function WhatsappFilaTrex() {
       {/* Topo Executivo com Seletor de Empresa e Identidade Visual Oficial */}
       <header className="wa-fila-topo">
         <div className="wa-fila-topo-titulo">
-          {empresaSelecionada === "casanova" ? (
+          {empresaSelecionada === "guimaraes" ? (
             <img
-              src="/marcas/casanova-imoveis-logo.svg"
-              alt="Casa Nova Imóveis"
+              src="/marcas/guimaraes/logo.svg"
+              alt="Guimarães Construtora"
               style={{ height: "52px", objectFit: "contain" }}
             />
           ) : empresaSelecionada === "construtora" ? (
@@ -920,7 +920,7 @@ export function WhatsappFilaTrex() {
           ) : empresaSelecionada === "resolve" ? (
             <img
               src="/marcas/resolve-logo.svg"
-              alt="Resolve Casa Nova"
+              alt="Resolve Guimarães"
               style={{ height: "52px", objectFit: "contain" }}
             />
           ) : empresaSelecionada === "otica" ? (
@@ -934,19 +934,19 @@ export function WhatsappFilaTrex() {
           )}
           <div>
             <h1>
-              {empresaSelecionada === "casanova"
-                ? "Fila de Atendimento WhatsApp · Casa Nova Imóveis"
+              {empresaSelecionada === "guimaraes"
+                ? "Fila de Atendimento WhatsApp · Guimarães Construtora"
                 : empresaSelecionada === "construtora"
                   ? "Fila de Atendimento WhatsApp · Guimarães Construtora & Engenharia"
                   : empresaSelecionada === "resolve"
-                    ? "Fila de Atendimento WhatsApp · Resolve Casa Nova"
+                    ? "Fila de Atendimento WhatsApp · Resolve Guimarães"
                     : empresaSelecionada === "otica"
                       ? "Fila de Atendimento WhatsApp · Ótica Kytto"
                       : "Fila de Atendimento WhatsApp · Kytto ERP"}
             </h1>
             <p>
-              {empresaSelecionada === "casanova"
-                ? "Atendimento Oficial Imobiliária · Inteligência Casito & Equipe (CRECI J 6949)"
+              {empresaSelecionada === "guimaraes"
+                ? "Atendimento Oficial Imobiliária · Inteligência Guimaraes & Equipe (CRECI J 6949)"
                 : empresaSelecionada === "construtora"
                   ? "Atendimento Oficial Engenharia · Obras, Plantas & Terreno + Construção Caixa (CREA-MT)"
                   : empresaSelecionada === "resolve"
@@ -961,16 +961,16 @@ export function WhatsappFilaTrex() {
           <div className="wa-fila-empresa-tabs" role="tablist" aria-label="Seletor de Empresa">
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "casanova" ? "active" : ""}`}
-              onClick={() => trocarEmpresa("casanova")}
+              className={`wa-fila-empresa-btn empresa-guimaraes ${empresaSelecionada === "guimaraes" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("guimaraes")}
               style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
             >
               <img
-                src="/mascote_casito_azul_casa_nova.png"
+                src="/mascote_guimaraes_azul_guimaraes.png"
                 alt=""
                 style={{ width: "20px", height: "20px", objectFit: "contain" }}
               />
-              Casa Nova Imóveis
+              Guimarães Construtora
             </button>
             <button
               type="button"
@@ -996,7 +996,7 @@ export function WhatsappFilaTrex() {
                 alt=""
                 style={{ width: "20px", height: "20px", objectFit: "contain" }}
               />
-              Resolve Casa Nova
+              Resolve Guimarães
             </button>
             <button
               type="button"
@@ -1023,16 +1023,16 @@ export function WhatsappFilaTrex() {
         <div className="wa-human-queue__head">
           <div>
             <h2 id="wa-human-queue-title">
-              {empresaSelecionada === "casanova"
-                ? "Atendimento Oficial WhatsApp · Casa Nova Imóveis"
+              {empresaSelecionada === "guimaraes"
+                ? "Atendimento Oficial WhatsApp · Guimarães Construtora"
                 : empresaSelecionada === "construtora"
                   ? "Atendimento Oficial WhatsApp · Guimarães Construtora & Engenharia"
-                  : "Atendimento Oficial WhatsApp · Resolve Casa Nova"}
+                  : "Atendimento Oficial WhatsApp · Resolve Guimarães"}
             </h2>
             <p className="wa-human-queue__intro">
-              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que
-              ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele
-              responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
+              Todas as conversas em andamento com o Guimaraes no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as
+              que ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e
+              ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
               sozinha a cada 30 segundos.
             </p>
           </div>
@@ -1093,10 +1093,10 @@ export function WhatsappFilaTrex() {
               border: "none",
               fontWeight: 700,
             }}
-            onClick={() => setModalLaboratorioCasito(true)}
-            title="Abrir o Laboratório & Simulador do Casito (Crédito Caixa, OCR e Matriz Canônica)"
+            onClick={() => setModalLaboratorioGuimaraes(true)}
+            title="Abrir o Laboratório & Simulador do Guimaraes (Crédito Caixa, OCR e Matriz Canônica)"
           >
-            🧪 Laboratório Casito 360°
+            🧪 Laboratório Guimaraes 360°
           </button>
           <button
             type="button"
@@ -1125,7 +1125,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "ia" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "ia" ? "todas" : "ia")}
           >
-            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com IA Atendente"} ({stats.ia})
+            🤖 {empresaSelecionada === "guimaraes" ? "Com Guimaraes" : "Com IA Atendente"} ({stats.ia})
           </button>
 
           <button
@@ -1133,7 +1133,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "equipe" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "equipe" ? "todas" : "equipe")}
           >
-            👤 {empresaSelecionada === "casanova" ? "Com Corretores" : "Com Atendentes"} ({stats.equipe})
+            👤 {empresaSelecionada === "guimaraes" ? "Com Corretores" : "Com Atendentes"} ({stats.equipe})
           </button>
 
           <button
@@ -1167,8 +1167,8 @@ export function WhatsappFilaTrex() {
         >
           <div className="wa-human-queue__scope" style={{ margin: 0 }}>
             Escopo:{" "}
-            {empresaSelecionada === "casanova"
-              ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
+            {empresaSelecionada === "guimaraes"
+              ? "GUIMARÃES CONSTRUTORA · Guimarães Construtora - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
               : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
           </div>
           <div
@@ -1227,7 +1227,7 @@ export function WhatsappFilaTrex() {
                     ? item.isMine
                       ? "👤 Com você"
                       : "👤 Atendente"
-                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`;
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Guimaraes (Resolve)" : empresaSelecionada === "construtora" ? "Guimaraes (Construtora)" : "Guimaraes"}`;
 
               return (
                 <article
@@ -1320,10 +1320,10 @@ export function WhatsappFilaTrex() {
                     <p className="wa-trex-card__msg wa-trex-card__msg--ia">
                       <b>
                         {empresaSelecionada === "resolve"
-                          ? "Casito (Resolve):"
+                          ? "Guimaraes (Resolve):"
                           : empresaSelecionada === "construtora"
-                            ? "Casito (Construtora):"
-                            : "Casito:"}
+                            ? "Guimaraes (Construtora):"
+                            : "Guimaraes:"}
                       </b>{" "}
                       {item.ultimaRespostaIa}
                     </p>
@@ -1392,10 +1392,10 @@ export function WhatsappFilaTrex() {
                       <button
                         type="button"
                         className="c360-btn wa-btn-devolver"
-                        onClick={() => devolverAoCasito(item)}
-                        title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
+                        onClick={() => devolverAoGuimaraes(item)}
+                        title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Guimaraes (Resolve)" : empresaSelecionada === "construtora" ? "Guimaraes (Construtora)" : "Guimaraes"}`}
                       >
-                        {"Devolver ao Casito"}
+                        {"Devolver ao Guimaraes"}
                       </button>
 
                       <button
@@ -1438,7 +1438,7 @@ export function WhatsappFilaTrex() {
                   {conversaAberta.telefoneExibicao || conversaAberta.telefone} ·{" "}
                   {conversaAberta.status === "humano"
                     ? "👤 Com Staff"
-                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Guimaraes (Resolve)" : empresaSelecionada === "construtora" ? "Guimaraes (Construtora)" : "Guimaraes"}`}
                 </div>
                 {conversaAberta.handoffLabel && (
                   <div style={{ fontSize: "11px", color: "#E0531A", marginTop: "2px", fontWeight: 600 }}>
@@ -1489,9 +1489,9 @@ export function WhatsappFilaTrex() {
                     type="button"
                     className="c360-btn wa-btn-devolver"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => devolverAoCasito(conversaAberta)}
+                    onClick={() => devolverAoGuimaraes(conversaAberta)}
                   >
-                    {"Devolver ao Casito"}
+                    {"Devolver ao Guimaraes"}
                   </button>
                 )}
                 <button
@@ -1506,10 +1506,10 @@ export function WhatsappFilaTrex() {
                     color: "#0369a1",
                     fontWeight: 700,
                   }}
-                  onClick={() => setModalLaboratorioCasito(true)}
+                  onClick={() => setModalLaboratorioGuimaraes(true)}
                   title="Simular Crédito Caixa ou Validar Docs do Cliente"
                 >
-                  🧪 Laboratório Casito
+                  🧪 Laboratório Guimaraes
                 </button>
                 <button
                   type="button"
@@ -1625,7 +1625,7 @@ export function WhatsappFilaTrex() {
                         opacity: 0.9,
                       }}
                     >
-                      Ficha Cadastral 360 · Casa Nova Imóveis
+                      Ficha Cadastral 360 · Guimarães Construtora
                     </div>
                     <span
                       style={{
@@ -1660,7 +1660,7 @@ export function WhatsappFilaTrex() {
                   </div>
                 </div>
 
-                {/* Seção O que a IA Casito Aprendeu */}
+                {/* Seção O que a IA Guimaraes Aprendeu */}
                 <div
                   style={{
                     background: "#fff",
@@ -1681,7 +1681,7 @@ export function WhatsappFilaTrex() {
                       marginBottom: "8px",
                     }}
                   >
-                    <span>🧠 Memória & Aprendizados do Casito</span>
+                    <span>🧠 Memória & Aprendizados do Guimaraes</span>
                   </div>
                   <div style={{ fontSize: "11.5px", color: "#475569", lineHeight: "1.5" }}>
                     <p style={{ margin: "3px 0" }}>
@@ -1810,7 +1810,7 @@ export function WhatsappFilaTrex() {
                   </div>
                 </div>
 
-                {/* Seção Documentos Lidos e Anexados pelo Casito */}
+                {/* Seção Documentos Lidos e Anexados pelo Guimaraes */}
                 <div
                   style={{
                     background: "#fff",
@@ -1934,7 +1934,7 @@ export function WhatsappFilaTrex() {
                         </div>
                       ) : (
                         <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                          ✓ Anexado & Autenticado pela IA Casito ({doc.dataEnvio})
+                          ✓ Anexado & Autenticado pela IA Guimaraes ({doc.dataEnvio})
                         </div>
                       )}
                     </div>
@@ -1957,7 +1957,7 @@ export function WhatsappFilaTrex() {
                     }}
                     onClick={() => {
                       alert(
-                        "Documento CNH e Comprovante de Residência sincronizados com o Dossiê Imobiliário Oficial da Casa Nova Imóveis!",
+                        "Documento CNH e Comprovante de Residência sincronizados com o Dossiê Imobiliário Oficial da Guimarães Construtora!",
                       );
                     }}
                   >
@@ -1998,10 +1998,10 @@ export function WhatsappFilaTrex() {
                           ? "Cliente"
                           : ehTrex
                             ? empresaSelecionada === "resolve"
-                              ? "🛠️ Casito (Resolve)"
+                              ? "🛠️ Guimaraes (Resolve)"
                               : empresaSelecionada === "construtora"
-                                ? "🏗️ Casito (Construtora)"
-                                : "🤖 Casito"
+                                ? "🏗️ Guimaraes (Construtora)"
+                                : "🤖 Guimaraes"
                             : "👤 Corretor / Atendente"}
                       </div>
                       <div>{msg.texto}</div>
@@ -2152,7 +2152,7 @@ export function WhatsappFilaTrex() {
                       <button
                         type="button"
                         onClick={() => {
-                          const msgTecnico = `🛠️ *RESOLVE CASA NOVA · DESPACHO DE OS*\n\nOlá, Técnico! Você foi designado para a OS #${conversaAberta.id.includes("4012") ? "4012" : "4011"}.\nCliente: ${conversaAberta.nome}\nLocal: Tangará da Serra/MT.\nFavor confirmar recebimento e rota.`;
+                          const msgTecnico = `🛠️ *RESOLVE GUIMARÃES · DESPACHO DE OS*\n\nOlá, Técnico! Você foi designado para a OS #${conversaAberta.id.includes("4012") ? "4012" : "4011"}.\nCliente: ${conversaAberta.nome}\nLocal: Tangará da Serra/MT.\nFavor confirmar recebimento e rota.`;
                           window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msgTecnico)}`, "_blank");
                         }}
                         style={{
@@ -2172,7 +2172,7 @@ export function WhatsappFilaTrex() {
                         type="button"
                         onClick={() => {
                           setTextoResposta(
-                            `Olá, ${conversaAberta.nome}! Seu chamado na Resolve Casa Nova foi despachado para o técnico credenciado. Previsão: amanhã no turno da tarde com garantia de 90 dias e peças originais! 💧🔧`,
+                            `Olá, ${conversaAberta.nome}! Seu chamado na Resolve Guimarães foi despachado para o técnico credenciado. Previsão: amanhã no turno da tarde com garantia de 90 dias e peças originais! 💧🔧`,
                           );
                           setAbaDrawer("chat");
                         }}
@@ -2300,7 +2300,7 @@ export function WhatsappFilaTrex() {
                     {/* Botões de Ação da Visita */}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                       <a
-                        href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Visita Casa Nova Imóveis - Cód CS1042 (${conversaAberta.nome})`)}&details=${encodeURIComponent(`Cliente: ${conversaAberta.nome} (${conversaAberta.telefone})\nImóvel: Casa Térrea Jardim Tarumã\nCorretor: Rodrigo Gonçalves (CRECI J 6949)`)}&location=${encodeURIComponent("Rua das Figueiras, 420, Jardim Tarumã, Tangará da Serra - MT")}`}
+                        href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Visita Guimarães Construtora - Cód CS1042 (${conversaAberta.nome})`)}&details=${encodeURIComponent(`Cliente: ${conversaAberta.nome} (${conversaAberta.telefone})\nImóvel: Casa Térrea Jardim Tarumã\nCorretor: Rodrigo Gonçalves (CRECI J 6949)`)}&location=${encodeURIComponent("Rua das Figueiras, 420, Jardim Tarumã, Tangará da Serra - MT")}`}
                         target="_blank"
                         rel="noreferrer"
                         style={{
@@ -2391,7 +2391,7 @@ export function WhatsappFilaTrex() {
                         className="wa-macro-tag"
                         onClick={() =>
                           setTextoResposta(
-                            `Olá, ${conversaAberta?.nome || "cliente"}! A Ordem de Serviço da Resolve Casa Nova já foi despachada para nosso técnico credenciado no turno da tarde com garantia de 90 dias! 💧🔧`,
+                            `Olá, ${conversaAberta?.nome || "cliente"}! A Ordem de Serviço da Resolve Guimarães já foi despachada para nosso técnico credenciado no turno da tarde com garantia de 90 dias! 💧🔧`,
                           )
                         }
                       >
@@ -2413,7 +2413,7 @@ export function WhatsappFilaTrex() {
                         className="wa-macro-tag"
                         onClick={() =>
                           setTextoResposta(
-                            `Base Operacional Resolve Casa Nova: Av. Brasil, nº 1420 - Centro, Tangará da Serra/MT. Suporte e assistência técnica predial!`,
+                            `Base Operacional Resolve Guimarães: Av. Brasil, nº 1420 - Centro, Tangará da Serra/MT. Suporte e assistência técnica predial!`,
                           )
                         }
                       >
@@ -2460,7 +2460,7 @@ export function WhatsappFilaTrex() {
                         className="wa-macro-tag"
                         onClick={() =>
                           setTextoResposta(
-                            `Olá, ${conversaAberta?.nome || "cliente"}! Segue a localização no Google Maps da Casa Nova Imóveis em Tangará da Serra: https://maps.google.com/?q=Tangara+da+Serra+MT - Av. Brasil. Estamos te esperando com café fresco!`,
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Segue a localização no Google Maps da Guimarães Construtora em Tangará da Serra: https://maps.google.com/?q=Tangara+da+Serra+MT - Av. Brasil. Estamos te esperando com café fresco!`,
                           )
                         }
                       >
@@ -2629,7 +2629,7 @@ export function WhatsappFilaTrex() {
                   <PhoneCall size={20} color="#16a34a" /> Iniciar Conversa no WhatsApp
                 </h3>
                 <span style={{ fontSize: "12px", color: "#64748b" }}>
-                  Canal Oficial • Construtora, Casa Nova Imóveis ou Resolve Já
+                  Canal Oficial • Construtora, Guimarães Construtora ou Resolve Já
                 </span>
               </div>
               <button
@@ -2896,21 +2896,21 @@ export function WhatsappFilaTrex() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEmpresaDestinoModal("casanova")}
+                    onClick={() => setEmpresaDestinoModal("guimaraes")}
                     style={{
                       flex: 1,
                       minWidth: "110px",
                       padding: "8px",
                       borderRadius: "6px",
-                      border: empresaDestinoModal === "casanova" ? "2px solid #0284c7" : "1px solid #cbd5e1",
-                      background: empresaDestinoModal === "casanova" ? "#f0f9ff" : "#ffffff",
+                      border: empresaDestinoModal === "guimaraes" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "guimaraes" ? "#f0f9ff" : "#ffffff",
                       fontWeight: 700,
                       fontSize: "12px",
-                      color: empresaDestinoModal === "casanova" ? "#0369a1" : "#475569",
+                      color: empresaDestinoModal === "guimaraes" ? "#0369a1" : "#475569",
                       cursor: "pointer",
                     }}
                   >
-                    🏡 Casa Nova Imóveis
+                    🏡 Guimarães Construtora
                   </button>
                   <button
                     type="button"
@@ -3025,20 +3025,20 @@ export function WhatsappFilaTrex() {
                   <button
                     type="button"
                     disabled={iniciandoConversa}
-                    onClick={() => setModoNovoAtendimento("ia_casito")}
+                    onClick={() => setModoNovoAtendimento("ia_guimaraes")}
                     style={{
                       padding: "8px 10px",
                       borderRadius: "8px",
-                      border: modoNovoAtendimento === "ia_casito" ? "2px solid #0284c7" : "1px solid #d1d5db",
-                      background: modoNovoAtendimento === "ia_casito" ? "#f0f9ff" : "#fff",
-                      color: modoNovoAtendimento === "ia_casito" ? "#0369a1" : "#4b5563",
-                      fontWeight: modoNovoAtendimento === "ia_casito" ? 700 : 500,
+                      border: modoNovoAtendimento === "ia_guimaraes" ? "2px solid #0284c7" : "1px solid #d1d5db",
+                      background: modoNovoAtendimento === "ia_guimaraes" ? "#f0f9ff" : "#fff",
+                      color: modoNovoAtendimento === "ia_guimaraes" ? "#0369a1" : "#4b5563",
+                      fontWeight: modoNovoAtendimento === "ia_guimaraes" ? 700 : 500,
                       fontSize: "12px",
                       cursor: "pointer",
                       textAlign: "center",
                     }}
                   >
-                    🤖 Casito (IA Casa Nova)
+                    🤖 Guimaraes (IA Guimarães Construtora)
                   </button>
                   <button
                     type="button"
@@ -3064,7 +3064,7 @@ export function WhatsappFilaTrex() {
                   id="wa-nova-msg"
                   value={novoContatoMensagem}
                   onChange={(e) => setNovoContatoMensagem(e.target.value)}
-                  placeholder="Olá! Sou da equipe Casa Nova Imóveis & Construtora..."
+                  placeholder="Olá! Sou da equipe Guimarães Construtora & Engenharia..."
                   style={{
                     width: "100%",
                     height: "90px",
@@ -3163,7 +3163,7 @@ export function WhatsappFilaTrex() {
                         const convRetorno = json.conversa;
                         const novoItem: ItemFilaTrex = {
                           id: convRetorno.id,
-                          nome: convRetorno.clienteNome || novoContatoNome.trim() || "Cliente Casa Nova",
+                          nome: convRetorno.clienteNome || novoContatoNome.trim() || "Cliente Guimarães Construtora",
                           telefone: convRetorno.telefone || telLimpo,
                           telefoneExibicao:
                             convRetorno.telefone || `+55 (${telLimpo.slice(0, 2)}) ${telLimpo.slice(2)}`,
@@ -3172,7 +3172,9 @@ export function WhatsappFilaTrex() {
                           isMine: convRetorno.modoAtendimento === "humano",
                           precisaAtendente: convRetorno.modoAtendimento === "humano",
                           handoffLabel:
-                            convRetorno.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com casito",
+                            convRetorno.modoAtendimento === "humano"
+                              ? "atendente assumiu"
+                              : "em conversa com guimaraes",
                           handoffRequestedAt: convRetorno.horarioUltimaMensagem,
                           ultimaInteracaoEm: new Date().toISOString(),
                           ultimaMensagemCliente: "",
@@ -3281,7 +3283,7 @@ export function WhatsappFilaTrex() {
                   📜 Minuta de Contrato de Locação Residencial (Lei nº 8.245/1991)
                 </div>
                 <div style={{ fontSize: "11px", color: "#94a3b8" }}>
-                  Casa Nova Imóveis & Construtora Ltda · CRECI J 6949 · Dossiê 100% Homologado
+                  Guimarães Construtora & Engenharia Ltda · CRECI J 6949 · Dossiê 100% Homologado
                 </div>
               </div>
               <button
@@ -3318,13 +3320,13 @@ CONTRATO DE LOCAÇÃO RESIDENCIAL COM GARANTIA DIGITAL (MINUTA OFICIAL HOMOLOGAD
 ================================================================================
 Instrumento Particular elaborado sob a égide da Lei Federal nº 8.245/1991, do Código Civil
 Brasileiro e provimentos do COFECI/CRECI-MT.
-Intermediação Oficial: Casa Nova Imóveis & Construtora Ltda · CRECI J 6949
+Intermediação Oficial: Guimarães Construtora & Engenharia Ltda · CRECI J 6949
 Dossiê Cadastral: 100% Homologado (6 de 6 Requisitos Validados) · Score CredPago: 840
 --------------------------------------------------------------------------------
 
 DAS PARTES CONTRATANTES:
 
-1. LOCADORA: CASA NOVA PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no
+1. LOCADORA: GUIMARÃES PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no
 CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste ato representada
 por seu Responsável Técnico Rodrigo Gonçalves (CRECI J 6949).
 
@@ -3371,7 +3373,7 @@ Foro da Comarca de Tangará da Serra, Estado de Mato Grosso.`}
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText("CONTRATO DE LOCAÇÃO RESIDENCIAL - CASA NOVA IMÓVEIS...");
+                  navigator.clipboard.writeText("CONTRATO DE LOCAÇÃO RESIDENCIAL - GUIMARÃES CONSTRUTORA...");
                   setCopiadoMinuta(true);
                   setTimeout(() => setCopiadoMinuta(false), 3000);
                 }}
@@ -3408,10 +3410,10 @@ Foro da Comarca de Tangará da Serra, Estado de Mato Grosso.`}
           </div>
         </div>
       )}
-      {/* Modal Laboratório & Simulador Casito 360 */}
-      <ModalLaboratorioCasito360
-        aberto={modalLaboratorioCasito}
-        aoFechar={() => setModalLaboratorioCasito(false)}
+      {/* Modal Laboratório & Simulador Guimaraes 360 */}
+      <ModalLaboratorioGuimaraes360
+        aberto={modalLaboratorioGuimaraes}
+        aoFechar={() => setModalLaboratorioGuimaraes(false)}
         clienteInicial={
           conversaAberta
             ? {

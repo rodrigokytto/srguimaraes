@@ -7,11 +7,11 @@ test("diretório de fontes reais mostra pendências e filtros sem disparar colet
 }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   const sessao = await r.json();
-  const entrada = encodeURIComponent(JSON.stringify({ site: "casanova" }));
+  const entrada = encodeURIComponent(JSON.stringify({ site: "guimaraes" }));
   const respostaAgentes = await request.get(`/trpc/integracoes.coletas.listar?input=${entrada}`, {
     headers: { authorization: `Bearer ${sessao.token}` },
   });

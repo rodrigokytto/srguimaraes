@@ -233,7 +233,7 @@ describe("permissões e entrada", () => {
   });
 
   it("módulo desligado na instalação esconde as telas dele", () => {
-    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] }, "casanova");
+    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] }, "guimaraes");
     expect(menu.modulos.map((m) => m.label)).toEqual(["Imobiliária", "Relacionamento", "Administração e TI"]);
   });
 
@@ -290,9 +290,9 @@ describe("permissões e entrada", () => {
     const dominios = menuGuimaraes.modulos.flatMap((m) => m.dominios.map((d) => d.label));
     expect(dominios).toContain("Operação & Pós-venda");
     expect(dominios).not.toContain("Operação e locação");
-    // O restante do grupo continua com a operação de locação intacta.
-    const dominiosCasaNova = montarMenu(ADMIN, "casanova").modulos.flatMap((m) => m.dominios.map((d) => d.label));
-    expect(dominiosCasaNova).toContain("Operação e locação");
+    // Os outros sites do grupo (Resolve, Domus, Gama) continuam com a operação de locação intacta.
+    const dominiosResolve = montarMenu(ADMIN, "resolve").modulos.flatMap((m) => m.dominios.map((d) => d.label));
+    expect(dominiosResolve).toContain("Operação e locação");
   });
 
   it("a empresa Resolve continua vendo o módulo Resolve", () => {
@@ -333,14 +333,12 @@ describe("permissões e entrada", () => {
     const menu = montarMenu(acesso("fiscal.ler"));
     const m = menu.modulos.find((x) => x.label === "Crédito e financeiro");
     expect(m && telaInicial(m)).toBe("/plataforma/fiscal");
-    const admin = montarMenu(ADMIN, "casanova").modulos.map((x) => telaInicial(x));
+    const admin = montarMenu(ADMIN, "guimaraes").modulos.map((x) => telaInicial(x));
     expect(admin).toEqual([
       "/plataforma/pedidos",
       "/plataforma/cliente-360",
       "/plataforma/credito",
       "/plataforma/construtora",
-      "/plataforma/otica",
-      "/plataforma/erp?area=resolve_servicos&tab=operacao_dia",
       "/plataforma/erp",
       "/plataforma/integracoes",
     ]);

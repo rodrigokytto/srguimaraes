@@ -211,7 +211,7 @@ export default function ModalPortalParceiroPrestador({
         <div class="kpi">
           <div class="kpi-card"><div class="label">Total a Pagar (Peças)</div><div class="total" style="color:#9a3412">${reais(financeiro.totalPagarPecas)}</div></div>
           <div class="kpi-card"><div class="label">Itens Retirados</div><div class="total">${financeiro.totalPecasRetiradas} itens</div></div>
-          <div class="kpi-card"><div class="label">Modalidade de Custo</div><div class="total" style="color:#0284c7">Preço de Custo Casa Nova</div></div>
+          <div class="kpi-card"><div class="label">Modalidade de Custo</div><div class="total" style="color:#0284c7">Preço de Custo Guimarães Construtora</div></div>
         </div>
         <table>
           <thead>
@@ -236,7 +236,7 @@ export default function ModalPortalParceiroPrestador({
               .join("")}
           </tbody>
         </table>
-        <p class="nota">Insumos fornecidos a preço de custo pela Casa Nova Tangará da Serra. Peças não utilizadas podem ser devolvidas com estorno imediato.</p>
+        <p class="nota">Insumos fornecidos a preço de custo pela Guimarães Construtora Tangará da Serra. Peças não utilizadas podem ser devolvidas com estorno imediato.</p>
       `;
     } else {
       titulo = "DEMONSTRATIVO DE CONCILIAÇÃO E SALDO LÍQUIDO SEMANAL VIA PIX";
@@ -476,7 +476,7 @@ export default function ModalPortalParceiroPrestador({
             protocolo: atualizada.numeroOs,
             clienteNome: atualizada.clienteNome,
             telefone: telDigits.startsWith("55") ? telDigits : `55${telDigits}`,
-            mensagem: `🛠️ *ATUALIZAÇÃO DE CHAMADO RESOLVE CASA NOVA*\n\nOlá, *${atualizada.clienteNome}*!\nO técnico parceiro *${parceiroAtivo?.nomeCompleto || atualizada.tecnicoNome || "Resolve Casa Nova"}* atualizou sua Ordem de Serviço *${atualizada.numeroOs}*:\n📌 *Status:* ${msgSucesso}\n📍 *Local:* ${atualizada.endereco} (${atualizada.bairro})\n🔍 *Acompanhe em tempo real:* https://guimaraes.kytto.com.br/loja-resolve?rastreio=${atualizada.numeroOs}`,
+            mensagem: `🛠️ *ATUALIZAÇÃO DE CHAMADO RESOLVE GUIMARÃES*\n\nOlá, *${atualizada.clienteNome}*!\nO técnico parceiro *${parceiroAtivo?.nomeCompleto || atualizada.tecnicoNome || "Resolve Guimarães"}* atualizou sua Ordem de Serviço *${atualizada.numeroOs}*:\n📌 *Status:* ${msgSucesso}\n📍 *Local:* ${atualizada.endereco} (${atualizada.bairro})\n🔍 *Acompanhe em tempo real:* https://guimaraes.kytto.com.br/loja-resolve?rastreio=${atualizada.numeroOs}`,
           }),
         }).catch(() => {});
       }
@@ -518,7 +518,7 @@ export default function ModalPortalParceiroPrestador({
       unidade: pecaUnidade,
       valorUnitario: pecaValorUnitario,
       valorTotal: valorTot,
-      almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+      almoxarifado: "Almoxarifado Central Guimarães Tangará",
     });
 
     recarregar();
@@ -629,7 +629,7 @@ export default function ModalPortalParceiroPrestador({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <h2 style={{ fontSize: "18px", fontWeight: 900, margin: 0, color: "#ffffff" }}>
-                  Portal do Prestador Parceiro · Resolve Casa Nova
+                  Portal do Prestador Parceiro · Resolve Guimarães
                 </h2>
                 <span
                   style={{
@@ -1204,7 +1204,7 @@ export default function ModalPortalParceiroPrestador({
                             </div>
                             <a
                               href={`https://wa.me/55${item.tecnicoCelular}?text=${encodeURIComponent(
-                                `Olá ${item.tecnicoDesignado}! Coordenação Casa Nova falando sobre o chamado ${item.numeroOs} agendado para ${item.horario}.`,
+                                `Olá ${item.tecnicoDesignado}! Coordenação Guimarães Construtora falando sobre o chamado ${item.numeroOs} agendado para ${item.horario}.`,
                               )}`}
                               target="_blank"
                               rel="noreferrer"
@@ -1341,7 +1341,7 @@ export default function ModalPortalParceiroPrestador({
                   style={{ background: "#ffffff", padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0" }}
                 >
                   <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#9a3412", margin: "0 0 12px" }}>
-                    Saída Geral de Peças & Insumos no Almoxarifado Casa Nova Tangará
+                    Saída Geral de Peças & Insumos no Almoxarifado Guimarães Tangará
                   </h4>
                   <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 16px" }}>
                     Todas as peças fornecidas para as ordens de serviço executadas pela rede de prestadores
@@ -1606,7 +1606,7 @@ export default function ModalPortalParceiroPrestador({
                     {reais(financeiro.totalPagarPecas)}
                   </div>
                   <div style={{ fontSize: "11px", color: "#c2410c" }}>
-                    Insumos retirados na Casa Nova ({financeiro.totalPecasRetiradas} itens)
+                    Insumos retirados na Guimarães Construtora ({financeiro.totalPecasRetiradas} itens)
                   </div>
                   <div
                     style={{
@@ -2133,7 +2133,7 @@ export default function ModalPortalParceiroPrestador({
                             <strong>Serviço:</strong> {os.descricaoServico}
                           </div>
 
-                          {/* PEÇAS RETIRADAS NA CASA NOVA */}
+                          {/* PEÇAS RETIRADAS NA GUIMARÃES */}
                           <div
                             style={{
                               background: "#fff7ed",
@@ -2161,8 +2161,8 @@ export default function ModalPortalParceiroPrestador({
                                   gap: "6px",
                                 }}
                               >
-                                <Boxes size={14} color="#ea580c" /> Peças Retiradas no Almoxarifado Casa Nova (Débito do
-                                Prestador):
+                                <Boxes size={14} color="#ea580c" /> Peças Retiradas no Almoxarifado Guimarães
+                                Construtora (Débito do Prestador):
                               </span>
                               <span style={{ fontSize: "12px", fontWeight: 800, color: "#c2410c" }}>
                                 Total Peças: {reais(totalPecasOs)}
@@ -2251,7 +2251,7 @@ export default function ModalPortalParceiroPrestador({
                                     handleAtualizarStatusOs(
                                       os.id,
                                       "em_andamento",
-                                      "Início da execução técnica registrado no ERP Casa Nova.",
+                                      "Início da execução técnica registrado no ERP Guimarães Construtora.",
                                     )
                                   }
                                   style={{
@@ -2316,7 +2316,7 @@ export default function ModalPortalParceiroPrestador({
 
                               <a
                                 href={`https://wa.me/55${os.clienteTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                                  `Olá ${os.clienteNome}! Aqui é o ${parceiroAtivo.nomeCompleto}, técnico parceiro da Casa Nova Resolve em Tangará da Serra. Referente à sua OS ${os.numeroOs} de ${os.categoria} no bairro ${os.bairro}: tudo pronto para seu atendimento!`,
+                                  `Olá ${os.clienteNome}! Aqui é o ${parceiroAtivo.nomeCompleto}, técnico parceiro da Guimarães Construtora Resolve em Tangará da Serra. Referente à sua OS ${os.numeroOs} de ${os.categoria} no bairro ${os.bairro}: tudo pronto para seu atendimento!`,
                                 )}`}
                                 target="_blank"
                                 rel="noreferrer"
@@ -2921,7 +2921,7 @@ export default function ModalPortalParceiroPrestador({
                     >
                       <div>
                         <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#9a3412", margin: 0 }}>
-                          Peças & Insumos Retirados no Almoxarifado Casa Nova Tangará
+                          Peças & Insumos Retirados no Almoxarifado Guimarães Tangará
                         </h4>
                         <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
                           Valores a preço de custo retirados na nossa loja, debitados automaticamente no repasse
@@ -3005,7 +3005,7 @@ export default function ModalPortalParceiroPrestador({
                     Regras de Comissão e Conciliação Semanal
                   </h4>
                   <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
-                    Seu percentual homologado na Casa Nova Resolve é de{" "}
+                    Seu percentual homologado na Guimarães Construtora Resolve é de{" "}
                     <strong>{parceiroAtivo.percentualComissaoPrestador ?? 85}% da mão de obra bruta</strong>.
                   </p>
 
@@ -3706,7 +3706,7 @@ export default function ModalPortalParceiroPrestador({
         )}
 
         {/* ======================================================== */}
-        {/* SUBMODAL: REQUISITAR PEÇAS NO ALMOXARIFADO CASA NOVA */}
+        {/* SUBMODAL: REQUISITAR PEÇAS NO ALMOXARIFADO GUIMARÃES */}
         {/* ======================================================== */}
         {modalRequisitarPeca && (
           <div
@@ -3734,7 +3734,7 @@ export default function ModalPortalParceiroPrestador({
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}
               >
                 <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  Retirar Peças no Almoxarifado Casa Nova
+                  Retirar Peças no Almoxarifado Guimarães Construtora
                 </h3>
                 <button
                   type="button"
@@ -3996,7 +3996,7 @@ export default function ModalPortalParceiroPrestador({
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <h3 style={{ fontSize: "18px", fontWeight: 900, margin: 0, letterSpacing: "1px" }}>
-                    CASA NOVA RESOLVE & OBRAS · DEMONSTRATIVO DE REPASSE
+                    GUIMARÃES RESOLVE & OBRAS · DEMONSTRATIVO DE REPASSE
                   </h3>
                   <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
                     RECIBO Nº: <strong>{reciboParaVisualizar.reciboNumero}</strong> · Emissão:{" "}
@@ -4061,7 +4061,7 @@ export default function ModalPortalParceiroPrestador({
                   <strong>{reais(reciboParaVisualizar.comissaoLiquida)}</strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", color: "#ea580c" }}>
-                  <span>(-) Débito de Peças e Insumos Almoxarifado Casa Nova</span>
+                  <span>(-) Débito de Peças e Insumos Almoxarifado Guimarães Construtora</span>
                   <strong>-{reais(reciboParaVisualizar.pecasAlmoxarifado)}</strong>
                 </div>
                 {reciboParaVisualizar.valesAdiantamentos > 0 && (
@@ -4091,7 +4091,7 @@ export default function ModalPortalParceiroPrestador({
               <div style={{ fontSize: "11px", color: "#64748b", textAlign: "center", lineHeight: 1.5 }}>
                 Declaro para os devidos fins que recebi a quantia líquida acima discriminada via Pix, dando plena e rasa
                 quitação de todos os serviços técnicos prestados na competência {reciboParaVisualizar.mesAnoLabel} para
-                a Resolve Casa Nova Imóveis.
+                a Resolve Guimarães Construtora.
               </div>
 
               <div style={{ marginTop: "24px", display: "flex", justifyContent: "center", gap: "12px" }}>
@@ -4340,12 +4340,12 @@ export default function ModalPortalParceiroPrestador({
                     <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 900 }}>
                       {modalDrilldownFinanceiro === "receber" && "Detalhamento: Faturamento a Receber (Mão de Obra)"}
                       {modalDrilldownFinanceiro === "pagar" &&
-                        "Detalhamento: Débito de Peças do Almoxarifado Casa Nova"}
+                        "Detalhamento: Débito de Peças do Almoxarifado Guimarães Construtora"}
                       {modalDrilldownFinanceiro === "saldo" &&
                         "Detalhamento: Conciliação Semanal e Saldo Líquido via Pix"}
                     </h3>
                     <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
-                      {parceiroAtivo?.nomeCompleto} · Tangará da Serra (MT) · Homologado Casa Nova Resolve
+                      {parceiroAtivo?.nomeCompleto} · Tangará da Serra (MT) · Homologado Guimarães Construtora Resolve
                     </p>
                   </div>
                 </div>
@@ -4588,7 +4588,7 @@ export default function ModalPortalParceiroPrestador({
                     </div>
 
                     <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a", margin: "0 0 10px" }}>
-                      Extrato de Itens Retirados no Almoxarifado Casa Nova:
+                      Extrato de Itens Retirados no Almoxarifado Guimarães Construtora:
                     </h4>
 
                     <div

@@ -47,10 +47,10 @@ describe("Loja Resolve — alternativa moderna (resolve2)", () => {
     const html = renderizar({ moderna: true });
     expect(html).toContain('data-testid="loja-resolve-moderna"');
     expect(html).toContain("Cuidar da sua casa nunca foi tão simples.");
-    expect(html).toContain("Resolve Casa Nova Tangará");
+    expect(html).toContain("Resolve Guimarães Tangará");
     expect(html).toContain("Versão 2 · Moderna");
     expect(html).toContain("Bairro em Tangará");
-    expect(html).toContain("Como funciona a Resolve Casa Nova?");
+    expect(html).toContain("Como funciona a Resolve Guimarães?");
     expect(html).not.toContain("URGÊNCIA 24H TGA");
     expect(html).not.toContain("Olá! Eu sou o Bob");
   });

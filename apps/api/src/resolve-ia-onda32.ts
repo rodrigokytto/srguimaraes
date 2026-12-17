@@ -167,7 +167,7 @@ export function triarMensagemClienteIa(mensagemCliente: string, clienteNome = "C
   // 3. Atendimento Normal / Preventivo
   return {
     alertaRiscoCritico: false,
-    respostaBotWhatsApp: `Olá, ${clienteNome}! Tudo bem? Sou o assistente de triagem inteligente da *Resolve Casa Nova* 🛠️.\n\nCompreendi perfeitamente sua necessidade. Para gerarmos seu orçamento sem compromisso e alocarmos o técnico ideal em Tangará da Serra, você poderia nos informar:\n1. O seu bairro;\n2. Se possível, uma foto ou descrição rápida da avaria;\n3. Qual período você prefere para a visita (Manhã ou Tarde)?`,
+    respostaBotWhatsApp: `Olá, ${clienteNome}! Tudo bem? Sou o assistente de triagem inteligente da *Resolve Guimarães* 🛠️.\n\nCompreendi perfeitamente sua necessidade. Para gerarmos seu orçamento sem compromisso e alocarmos o técnico ideal em Tangará da Serra, você poderia nos informar:\n1. O seu bairro;\n2. Se possível, uma foto ou descrição rápida da avaria;\n3. Qual período você prefere para a visita (Manhã ou Tarde)?`,
     categoriaSugerida: m.includes("ar") ? "climatizacao" : m.includes("pint") ? "alvenaria_pintura" : "hidraulica",
     urgenciaClassificada: "normal",
     sugestaoAgendamento: "Visita Técnica Programada",

@@ -105,12 +105,12 @@ interface ImovelCatalogo {
   coordenadas?: CoordenadaTGA;
 }
 
-const SEDE_CASA_NOVA_PADRAO: CoordenadaTGA = {
+const SEDE_GUIMARAES_PADRAO: CoordenadaTGA = {
   lat: -14.6208,
   lng: -57.4905,
 };
 
-// Conversão do acervo de 355 imóveis reais da Casa Nova em Tangará da Serra
+// Conversão do acervo de 355 imóveis reais da Guimarães Construtora em Tangará da Serra
 const CATALOGO_PADRAO_355: ImovelCatalogo[] = (IMOVEIS_NOSSOS_TGA as Array<Record<string, unknown>>).map((im) => ({
   codigo: String(im.codigo || ""),
   titulo: String(im.titulo || `Imóvel ${im.codigo} em ${im.bairro}`),
@@ -126,10 +126,10 @@ const CATALOGO_PADRAO_355: ImovelCatalogo[] = (IMOVEIS_NOSSOS_TGA as Array<Recor
   coordenadas:
     typeof im.latitude === "number" && typeof im.longitude === "number"
       ? { lat: im.latitude, lng: im.longitude }
-      : SEDE_CASA_NOVA_PADRAO,
+      : SEDE_GUIMARAES_PADRAO,
 }));
 
-// Clientes Reais do CRM Casa Nova para Simulação Forense com imóveis autênticos
+// Clientes Reais do CRM Guimarães Construtora para Simulação Forense com imóveis autênticos
 const CLIENTES_CRM = [
   {
     id: "cli-lucas",
@@ -193,7 +193,7 @@ function construirRoteiroLocal(
   codigos: string[],
   catalogoFonte: ImovelCatalogo[] = CATALOGO_PADRAO_355,
 ): Roteiro {
-  const pontoPartidaCoord = SEDE_CASA_NOVA_PADRAO;
+  const pontoPartidaCoord = SEDE_GUIMARAES_PADRAO;
   let atualCoord = pontoPartidaCoord;
   let minutosDoDia = 9 * 60; // 09:00
   let totalKm = 0;
@@ -257,7 +257,7 @@ function construirRoteiroLocal(
     };
   });
 
-  // Retorno à Sede Casa Nova para fechar a logística
+  // Retorno à Sede Guimarães Construtora para fechar a logística
   const retorno = estimarDistanciaTrecho(atualCoord, pontoPartidaCoord);
   totalKm += retorno.km;
   totalMin += retorno.minutos;
@@ -267,7 +267,7 @@ function construirRoteiroLocal(
     clienteNome: cliente.nome,
     clienteTelefone: cliente.telefone,
     dataVisita: new Date().toISOString().split("T")[0]!,
-    pontoPartida: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+    pontoPartida: "Sede Guimarães Construtora (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
     pontoPartidaCoordenadas: pontoPartidaCoord,
     imoveisOrdemOtimizada: trechos,
     distanciaTotalKm: Math.round(totalKm * 10) / 10,
@@ -289,7 +289,7 @@ export function RoteiroVisitasOtimizado() {
   >("mapa_roteiro");
   const [modoTransporte, setModoTransporte] = useState<ModoTransporteTga>("carro");
   const [preferenciaRota, setPreferenciaRota] = useState<PreferenciaRotaTga>("mais_rapida");
-  const [temaPaleta, setTemaPaleta] = useState<TemaPaletaEmpresa>("casanova");
+  const [temaPaleta, setTemaPaleta] = useState<TemaPaletaEmpresa>("guimaraes");
 
   // Cliente Ativo
   const [clienteSelecionadoId, setClienteSelecionadoId] = useState<string>("cli-lucas");
@@ -322,7 +322,7 @@ export function RoteiroVisitasOtimizado() {
   const [gravandoAudio, setGravandoAudio] = useState(false);
   const [audioGravado, setAudioGravado] = useState(false);
 
-  // Catálogo completo com todos os 355 imóveis da Casa Nova
+  // Catálogo completo com todos os 355 imóveis da Guimarães Construtora
   const [catalogo, setCatalogo] = useState<ImovelCatalogo[]>(CATALOGO_PADRAO_355);
   const [modalAdicionarAberto, setModalAdicionarAberto] = useState(false);
   const [buscaCatalogo, setBuscaCatalogo] = useState("");
@@ -350,7 +350,7 @@ export function RoteiroVisitasOtimizado() {
         }
       }
     } catch (err) {
-      console.warn("Usando catálogo local de 355 imóveis da Casa Nova:", err);
+      console.warn("Usando catálogo local de 355 imóveis da Guimarães Construtora:", err);
     }
   }, [obterCabecalhos]);
 
@@ -378,7 +378,7 @@ export function RoteiroVisitasOtimizado() {
       // 2. Otimização viária real: calcula a ordem de menor tempo pelas ruas da cidade via OSRM TSP
       try {
         const resTSP = await otimizarOrdemViariaMaisRapida(
-          SEDE_CASA_NOVA_PADRAO,
+          SEDE_GUIMARAES_PADRAO,
           roteiroCalculado.imoveisOrdemOtimizada,
           { modoTransporte: modoUso, preferenciaRota: prefUso },
         );
@@ -422,9 +422,9 @@ export function RoteiroVisitasOtimizado() {
             clienteTelefone: clienteAlvo.telefone,
             dataVisita: new Date().toISOString().split("T")[0],
             pontoPartida: {
-              descricao: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
-              latitude: SEDE_CASA_NOVA_PADRAO.lat,
-              longitude: SEDE_CASA_NOVA_PADRAO.lng,
+              descricao: "Sede Guimarães Construtora (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+              latitude: SEDE_GUIMARAES_PADRAO.lat,
+              longitude: SEDE_GUIMARAES_PADRAO.lng,
             },
             imoveisCodigos: codigosFinais,
           }),
@@ -533,7 +533,7 @@ export function RoteiroVisitasOtimizado() {
       },
     }));
     setRoteiro({ ...roteiro, imoveisOrdemOtimizada: novos });
-    setMensagem("✓ Todas as chaves foram conferidas e retiradas no claviculário da Casa Nova!");
+    setMensagem("✓ Todas as chaves foram conferidas e retiradas no claviculário da Guimarães Construtora!");
   };
 
   const alterarStatusTrecho = (sequencia: number, status: TrechoRoteiro["statusTrecho"]) => {
@@ -648,14 +648,14 @@ export function RoteiroVisitasOtimizado() {
   };
 
   const gerarTextoWhatsApp = () => {
-    return `Olá ${roteiro.clienteNome}! Tudo bem? Aqui é o Rodrigo Gonçalves da *Casa Nova Imóveis & Construtora* (CRECI J 6949).\n\nFoi uma satisfação enorme apresentar os imóveis hoje em nosso roteiro de visitas em *Tangará da Serra*:\n${roteiro.imoveisOrdemOtimizada
+    return `Olá ${roteiro.clienteNome}! Tudo bem? Aqui é o Rodrigo Gonçalves da *Guimarães Construtora & Engenharia* (CRECI J 6949).\n\nFoi uma satisfação enorme apresentar os imóveis hoje em nosso roteiro de visitas em *Tangará da Serra*:\n${roteiro.imoveisOrdemOtimizada
       .map(
         (t) =>
           `• *${t.sequencia}ª Parada: ${t.titulo}* (${t.bairro})\n  Endereço: ${t.endereco}\n  Investimento: R$ ${t.valorVenda ? t.valorVenda.toLocaleString("pt-BR") : "Consulte"},00`,
       )
       .join(
         "\n\n",
-      )}\n\nFicou com alguma dúvida sobre documentação, análise de crédito na *Caixa Econômica Federal* ou gostaria de formalizar uma *proposta oficial* de compra? Estou à sua inteira disposição!\n\n_Casa Nova Imóveis - Realizando Sonhos em Tangará da Serra/MT_`;
+      )}\n\nFicou com alguma dúvida sobre documentação, análise de crédito na *Caixa Econômica Federal* ou gostaria de formalizar uma *proposta oficial* de compra? Estou à sua inteira disposição!\n\n_Guimarães Construtora - Realizando Sonhos em Tangará da Serra/MT_`;
   };
 
   const enviarWhatsApp = () => {
@@ -804,7 +804,7 @@ export function RoteiroVisitasOtimizado() {
         </div>
       </div>
 
-      {/* SELETOR DE CLIENTES DO CRM KYTTO / CASA NOVA */}
+      {/* SELETOR DE CLIENTES DO CRM KYTTO / GUIMARÃES */}
       <div
         style={{
           background: "#f8fafc",
@@ -1088,7 +1088,7 @@ export function RoteiroVisitasOtimizado() {
                     alignItems: "center",
                     gap: "6px",
                   }}
-                  title="Abrir atendimento oficial na Central WhatsApp da Construtora Casa Nova"
+                  title="Abrir atendimento oficial na Central WhatsApp da Construtora Guimarães Construtora"
                 >
                   <Send size={14} /> WhatsApp Construtora
                 </button>
@@ -1350,7 +1350,7 @@ export function RoteiroVisitasOtimizado() {
                           fontWeight: 700,
                         }}
                       >
-                        <Key size={14} /> {trecho.gavetaClaviculario || "Claviculário Casa Nova"}
+                        <Key size={14} /> {trecho.gavetaClaviculario || "Claviculário Guimarães Construtora"}
                       </div>
                       <div style={{ color: "#64748b", marginTop: "2px" }}>
                         {trecho.quartos} quartos ({trecho.suites} suítes) • {trecho.vagas} vagas de garagem
@@ -1505,7 +1505,7 @@ export function RoteiroVisitasOtimizado() {
                         type="button"
                         onClick={() => {
                           const foneLimpo = roteiro.clienteTelefone.replace(/\D/g, "");
-                          const msgImovel = `Olá ${roteiro.clienteNome}! Segue a ficha do imóvel ${trecho.imovelCodigo} (${trecho.titulo} no bairro ${trecho.bairro}) apresentado hoje em nosso roteiro de visitas da Casa Nova em Tangará da Serra.\n\nInvestimento: R$ ${trecho.valorVenda ? trecho.valorVenda.toLocaleString("pt-BR") : "Consulte"},00\nEndereço: ${trecho.endereco}\n\nGostaria de simular as condições de financiamento na Caixa Econômica Federal ou formalizar uma proposta?`;
+                          const msgImovel = `Olá ${roteiro.clienteNome}! Segue a ficha do imóvel ${trecho.imovelCodigo} (${trecho.titulo} no bairro ${trecho.bairro}) apresentado hoje em nosso roteiro de visitas da Guimarães Construtora em Tangará da Serra.\n\nInvestimento: R$ ${trecho.valorVenda ? trecho.valorVenda.toLocaleString("pt-BR") : "Consulte"},00\nEndereço: ${trecho.endereco}\n\nGostaria de simular as condições de financiamento na Caixa Econômica Federal ou formalizar uma proposta?`;
                           window.location.href = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(msgImovel)}&iniciar=1`;
                         }}
                         style={{
@@ -1574,7 +1574,7 @@ export function RoteiroVisitasOtimizado() {
                   <strong>Corretor Responsável:</strong> Rodrigo Gonçalves (CRECI J 6949 / MT)
                 </p>
                 <p style={{ margin: "0 0 6px 0" }}>
-                  <strong>Ponto de Encontro:</strong> Sede Casa Nova (Av. Brasil, Tangará da Serra)
+                  <strong>Ponto de Encontro:</strong> Sede Guimarães Construtora (Av. Brasil, Tangará da Serra)
                 </p>
                 <p style={{ margin: 0 }}>
                   <strong>Total de Paradas:</strong> {roteiro.imoveisOrdemOtimizada.length} imóveis selecionados
@@ -1641,7 +1641,7 @@ export function RoteiroVisitasOtimizado() {
               </div>
               <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "10px 0" }} />
               <h3 style={{ fontSize: "13px", fontWeight: 800, margin: "0 0 10px 0", color: "#0f172a" }}>
-                🔑 Claviculário Físico da Casa Nova
+                🔑 Claviculário Físico da Guimarães Construtora
               </h3>
               <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "8px" }}>
                 Armário Principal A • Rastreamento por Chip RFID / Argola de Segurança
@@ -2042,7 +2042,7 @@ export function RoteiroVisitasOtimizado() {
           >
             <div>
               <h2 style={{ fontSize: "18px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                CASA NOVA IMÓVEIS & CONSTRUTORA LTDA
+                GUIMARÃES CONSTRUTORA & ENGENHARIA LTDA
               </h2>
               <div style={{ fontSize: "12px", color: "#64748b" }}>
                 CRECI J 6949 • CNPJ 31.442.890/0001-92 • Tangará da Serra/MT
@@ -2140,7 +2140,7 @@ export function RoteiroVisitasOtimizado() {
             }}
           >
             O(A) visitante acima qualificado(a) declara que foi acompanhado(a) pelo corretor de imóveis credenciado pela
-            CASA NOVA IMÓVEIS nos imóveis acima descritos, comprometendo-se, em caso de compra, locação ou permuta
+            GUIMARÃES CONSTRUTORA nos imóveis acima descritos, comprometendo-se, em caso de compra, locação ou permuta
             direta ou indireta com os proprietários dos mesmos, no prazo de até 180 (cento e oitenta) dias a contar
             desta data, ao pagamento integral dos honorários de corretagem devidos, conforme estabelecido nos Artigos
             727 e 728 do Código Civil Brasileiro.
@@ -2213,7 +2213,7 @@ export function RoteiroVisitasOtimizado() {
               margin: "0 auto",
             }}
           >
-            <Send size={18} /> Iniciar Conversa na Central WhatsApp (Construtora Casa Nova)
+            <Send size={18} /> Iniciar Conversa na Central WhatsApp (Construtora Guimarães Construtora)
           </button>
         </div>
       )}
@@ -2485,7 +2485,7 @@ export function RoteiroVisitasOtimizado() {
                   Adicionar Imóvel de Tangará da Serra à Rota
                 </h3>
                 <span style={{ fontSize: "12px", color: "#64748b" }}>
-                  Catálogo oficial Casa Nova Imóveis • {catalogo.length} imóveis reais disponíveis para visitação
+                  Catálogo oficial Guimarães Construtora • {catalogo.length} imóveis reais disponíveis para visitação
                 </span>
               </div>
               <button

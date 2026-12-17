@@ -8,7 +8,7 @@
     "id": "559b898b-35ff-4fa9-ba56-f007919188df",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:1a041db765ab32568b3bba0c1f592eea976014b61845c3d445b1ca4745816f3c",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:1a041db765ab32568b3bba0c1f592eea976014b61845c3d445b1ca4745816f3c",
   "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/559b898b-35ff-4fa9-ba56-f007919188df/",
   "hashesRelatorios": {
     "trivy.json": "58ae3f61e09518ecd064a32941c4d1884cd4270bebf392142b8faee3b41e6e2a",
@@ -42,44 +42,44 @@
   "trafegoAlterado": true,
   "pendencias": [],
   "destinoAtualObservado": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-prd87b5f99",
-    "dominios": ["nossacasa.kytto.com.br", "casanova.kytto.com.br"],
+    "servico": "guimaraes-teste",
+    "revisao": "guimaraes-teste-prd87b5f99",
+    "dominios": ["nossaguimaraes.kytto.com.br", "guimaraes.kytto.com.br"],
     "aviso": "Estado observado durante a preparação; conferir novamente antes da promoção."
   },
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "backup": {
-    "instancia": "casanova-pg",
+    "instancia": "guimaraes-pg",
     "id": "1792691697326",
     "status": "SUCCESSFUL",
     "restauracaoEnsaiada": false
   },
   "migracoes": {
-    "execucao": "casanova-auditoria-migrar-qdgvq",
+    "execucao": "guimaraes-auditoria-migrar-qdgvq",
     "aplicadas": 2,
     "modulos": ["c360", "ia"],
     "historicoVerificado": true
   },
   "enderecoPublico": {
-    "execucao": "casanova-auditoria-url-gkjjp",
-    "urlPublica": "https://nossacasa.kytto.com.br",
+    "execucao": "guimaraes-auditoria-url-gkjjp",
+    "urlPublica": "https://nossaguimaraes.kytto.com.br",
     "confirmadoViaApiPublica": true,
     "confirmadoNoFeedDaGestao": true,
     "demaisConfiguracoesPreservadas": true
   },
   "permissoes": {
-    "autorizacao": "Usuário autorizou explicitamente acesso interno de leitura e gravação para casanova_runtime nos módulos, incluindo IA/C360, sem DDL e preservando RLS.",
-    "execucao": "casanova-auditoria-permissoes-b9c9x",
+    "autorizacao": "Usuário autorizou explicitamente acesso interno de leitura e gravação para guimaraes_runtime nos módulos, incluindo IA/C360, sem DDL e preservando RLS.",
+    "execucao": "guimaraes-auditoria-permissoes-b9c9x",
     "ok": true,
     "runtimeSemDDL": true
   },
   "publicacao": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-prd87b5f99",
+    "servico": "guimaraes-teste",
+    "revisao": "guimaraes-teste-prd87b5f99",
     "trafegoPercentual": 100,
-    "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
-    "base": "casanova-pg",
-    "baseSegredoRuntimePreservado": "casanova-runtime-mesa-url:1",
+    "dominioPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
+    "base": "guimaraes-pg",
+    "baseSegredoRuntimePreservado": "guimaraes-runtime-mesa-url:1",
     "candidataValidadaSemTrafego": true,
     "prontidaoPersistente": true,
     "modulosAtivos": 15,
@@ -87,6 +87,6 @@
     "imoveisVisiveis": 355,
     "gravacoesFicticiasProducao": false,
     "agendamentoNovoHabilitado": false,
-    "revisaoReversao": "casanova-teste-mesa-20261022"
+    "revisaoReversao": "guimaraes-teste-mesa-20261022"
   }
 }

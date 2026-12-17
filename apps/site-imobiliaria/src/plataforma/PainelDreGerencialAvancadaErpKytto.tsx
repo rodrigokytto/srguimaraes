@@ -8,7 +8,7 @@ interface PainelDreGerencialAvancadaProps {
 }
 
 export const PainelDreGerencialAvancadaErpKytto: React.FC<PainelDreGerencialAvancadaProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [competencia, setCompetencia] = useState("2026-11");

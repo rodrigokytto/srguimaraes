@@ -1,6 +1,6 @@
 # Relatório Técnico de Implantação e Fechamento: Pacotes 3 e 4 (Resolve, Razão do ERP, Inteligência Comercial Imobiliária e Sinal Pix Oficial)
 
-**Plataforma:** NossaCasa / Casanova Imóveis (`https://casanova.kytto.com.br`)  
+**Plataforma:** NossaGuimaraes / Guimaraes Imóveis (`https://guimaraes.kytto.com.br`)  
 **Repositório Oficial:** `/home/ubuntu/repos/Imob_facil`  
 **Branch:** `feat/resolve-erp-imobiliaria-inteligencia`  
 **Commits Integrados:**
@@ -166,10 +166,10 @@ Para colocar em produção, basta realizar o push da branch para o repositório 
 
 ### 8.1. Status da Publicação
 - **Pull Request:** [#263](https://github.com/rrodrigogon-byte/Imob_facil/pull/263) (integrado na `main`)
-- **Workflow GitHub Actions:** `deploy-casanova-auto.yml` (Run ID: `44965029452`)
+- **Workflow GitHub Actions:** `deploy-guimaraes-auto.yml` (Run ID: `44965029452`)
 - **Commit em Produção:** `541ed84724e2e3ed87f6de48a912baf16d8546eb`
-- **Revisão Cloud Run:** `casanova-teste-00679-869`
-- **URL Pública:** `https://casanova.kytto.com.br`
+- **Revisão Cloud Run:** `guimaraes-teste-00679-869`
+- **URL Pública:** `https://guimaraes.kytto.com.br`
 
 ### 8.2. Resultados dos Endpoints de Negócio ao Vivo
 - **`/saude`:** HTTP 200 OK (17 módulos ativos, 33 ferramentas de IA, revisão `00679-869`)

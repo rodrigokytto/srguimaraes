@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
-import { siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { siteGuimaraes } from "@plataforma/mod-imobiliaria";
 import { expect, it, vi } from "vitest";
 import { type Projeto, projetoSchema } from "./estudio-modelo.ts";
 import { criarFilaEstudioServidor } from "./estudio-servidor.ts";
 
 it("persiste antes de disparar, não duplica e impede substituir revisão alterada", async () => {
-  const site = siteCasaNova(),
+  const site = siteGuimaraes(),
     registros = new RegistrosMemoria();
   const p: Projeto = {
     ...projetoSchema.parse({
@@ -54,7 +54,7 @@ it("persiste antes de disparar, não duplica e impede substituir revisão altera
 });
 
 it("conclui as duas variantes uma vez e preserva o vídeo anterior até a conclusão", async () => {
-  const site = siteCasaNova(),
+  const site = siteGuimaraes(),
     registros = new RegistrosMemoria(),
     objetos = new Map<string, Buffer>();
   const arquivos = {
@@ -125,7 +125,7 @@ it("conclui as duas variantes uma vez e preserva o vídeo anterior até a conclu
 it("executor exige identidade Google específica, confere expiração e restringe ativos ao trabalho", async () => {
   const { default: Fastify } = await import("fastify"),
     { registrarExecutorEstudio } = await import("./estudio-servidor-rotas.ts");
-  const site = siteCasaNova(),
+  const site = siteGuimaraes(),
     registros = new RegistrosMemoria(),
     arquivos = { salvar: async () => {}, ler: async () => Buffer.alloc(0) },
     fila = criarFilaEstudioServidor({ registros, arquivos, disparar: async () => {} }),

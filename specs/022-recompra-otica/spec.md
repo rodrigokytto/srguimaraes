@@ -1,6 +1,6 @@
 # Recompra da ótica
 
-Estado: implementado e publicado em casanova-teste-00076-mil, código 132ed662, com conferência em computador e celular. A configuração/homologação das integrações externas continua pendente conforme decisão do responsável.
+Estado: implementado e publicado em guimaraes-teste-00076-mil, código 132ed662, com conferência em computador e celular. A configuração/homologação das integrações externas continua pendente conforme decisão do responsável.
 
 ## Comportamento
 

@@ -25,7 +25,7 @@ if (arquivos.some((f) => /(^|\/)\.env($|\.)|\.(p12|pfx|key|pem|pyc)$/i.test(f)))
 const plano = {
   projeto,
   commit,
-  imagem: `us-central1-docker.pkg.dev/${projeto}/imob-facil/casanova-microsoft:ms-${commit.slice(0, 12)}`,
+  imagem: `us-central1-docker.pkg.dev/${projeto}/imob-facil/guimaraes-microsoft:ms-${commit.slice(0, 12)}`,
   inclui: caminhos,
   arquivos: arquivos.length,
   auditoriaAprovada: conforme,
@@ -39,7 +39,7 @@ else {
   if (!conforme) throw new Error("Auditoria final de licenças ainda não aprovada. Build bloqueado.");
   if (git(["status", "--porcelain"]).trim())
     throw new Error("Use uma cópia limpa do commit revisado antes de exportar.");
-  const pasta = mkdtempSync(join(tmpdir(), "nossacasa-microsoft-"));
+  const pasta = mkdtempSync(join(tmpdir(), "nossaguimaraes-microsoft-"));
   try {
     const arquivo = join(pasta, "fonte.tar"),
       fonte = join(pasta, "fonte");

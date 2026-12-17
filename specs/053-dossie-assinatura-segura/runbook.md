@@ -13,15 +13,15 @@ este roteiro registra o pedido apresentado pelo responsável e as correções ve
 
 1. Conferir novamente o tráfego e confirmar que continua existindo um único publicador.
 2. Registrar revisão anterior e digest. A referência inicial é
-   `casanova-teste-estudio-f4ff3f4`; não presumir que continua atual sem consultar.
+   `guimaraes-teste-estudio-f4ff3f4`; não presumir que continua atual sem consultar.
 3. Executar `pnpm verificar`, `pnpm test:prd`, CI remoto, jornadas autenticadas e dispositivos.
-4. Criar e conferir backup novo da mesma instância `casanova-pg`. Não alterar migrations aplicadas.
+4. Criar e conferir backup novo da mesma instância `guimaraes-pg`. Não alterar migrations aplicadas.
 5. Criar segredos independentes para assinatura e certificado, aleatórios, com 32 bytes ou mais.
    Nenhuma senha, chave ou arquivo privado deve entrar em Git, terminal com eco ou relatórios.
 6. Vincular referências versionadas aos nomes `ASSINATURA_PIMENTA`, `ASSINATURA_CHAVE_ID`,
    `CERTIFICADO_SEGREDO` e `CERTIFICADO_CHAVE_ID`, preservando a leitura do legado.
    O segredo do painel continua servindo apenas para verificar dados antigos, não para novas gravações.
-7. Não vincular `casanova-cert-p12` e `casanova-cert-senha`: foram relatados como vazio/exemplo.
+7. Não vincular `guimaraes-cert-p12` e `guimaraes-cert-senha`: foram relatados como vazio/exemplo.
    Antes de desativar qualquer versão, conferir suas referências e registrar a ação.
 8. Criar imagem imutável e candidata sem tráfego. Não promover a antiga b2100057:
    ela antecede as correções de segurança desta branch.
@@ -69,9 +69,9 @@ homologação com hardware e publicação final dependem de evidência própria.
 ## Atualização de coordenação e evidências
 
 Em 29/10/2026 às 14h31 foi criada, por outra frente, a candidata sem tráfego
-`casanova-teste-estudio-auto-60197d33`, digest `sha256:4016b44c17a1cfaf0b4810c3f7c95695239fa3f4b56b6d3a8cd5089015758e29`.
+`guimaraes-teste-estudio-auto-60197d33`, digest `sha256:4016b44c17a1cfaf0b4810c3f7c95695239fa3f4b56b6d3a8cd5089015758e29`.
 Seu commit 60197d33708f589fba910ea17758051793ed64c0 foi unido nesta branch, sem alterar a cópia de origem.
-O tráfego continuava 100% em `casanova-teste-estudio-f4ff3f4`. Reconfirmar o único publicador
+O tráfego continuava 100% em `guimaraes-teste-estudio-f4ff3f4`. Reconfirmar o único publicador
 antes de criar/promover outra revisão. Não ativar contas ou publicações comerciais nesta homologação.
 
 A imagem agora instala OpenSSL e preserva sua licença. Node-forge, signer-p12 e seus tipos saíram do lockfile.

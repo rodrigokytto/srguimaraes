@@ -20,7 +20,7 @@ export default defineConfig({
     timeout: 180000,
     reuseExistingServer: false,
     env: {
-      VITE_SITE: "casanova",
+      VITE_SITE: "guimaraes",
       PORT: "4194",
       SITE_DIR: resolve("apps/site-imobiliaria/dist"),
       NODE_ENV: "test",

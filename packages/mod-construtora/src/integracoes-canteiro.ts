@@ -973,7 +973,7 @@ export class ServicoIntegracoesConstrutora {
     // Despachar evento interno prioritário para Construtora, Nossa Gente e Ultra
     await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "construtora.qualidade.laudo_rompimento_emitido",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "todos",
       aggregateId: laudo.id,
       payload: {
@@ -1294,7 +1294,7 @@ export class ServicoIntegracoesConstrutora {
     // Registra a verificação no barramento interno de eventos
     await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "construtora.sincronizacao.evento_processado",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "todos",
       aggregateId: integracaoId,
       payload: {

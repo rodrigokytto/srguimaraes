@@ -31,7 +31,7 @@
   },
   "/robots.txt": {
     "status": 200,
-    "conteudo": "User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: https://nossacasa.kytto.com.br/sitemap.xml\n"
+    "conteudo": "User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: https://nossaguimaraes.kytto.com.br/sitemap.xml\n"
   },
   "/sitemap.xml": {
     "status": 200,

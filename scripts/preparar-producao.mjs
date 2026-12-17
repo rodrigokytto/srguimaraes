@@ -11,7 +11,7 @@ export function planejar(c) {
   exigir(/^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(c.projeto ?? ""), "projeto");
   exigir(/^[a-z]+-[a-z]+\d$/.test(c.regiao ?? ""), "regiao");
   exigir(
-    /^[a-z][a-z0-9-]{2,40}$/.test(c.servico ?? "") && c.servico !== "casanova-teste",
+    /^[a-z][a-z0-9-]{2,40}$/.test(c.servico ?? "") && c.servico !== "guimaraes-teste",
     "servico distinto do piloto",
   );
   exigir(

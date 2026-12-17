@@ -182,15 +182,15 @@ describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", 
       ufDestino: "MT",
     });
 
-    await salvarProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projetoOriginal);
+    await salvarProjetoDetalhamentoAsync("tenant-guimaraes", "empresa-construtora", projetoOriginal);
 
-    const obtido = await obterProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projetoOriginal.id);
+    const obtido = await obterProjetoDetalhamentoAsync("tenant-guimaraes", "empresa-construtora", projetoOriginal.id);
     expect(obtido).not.toBeNull();
     expect(obtido?.id).toBe(projetoOriginal.id);
     expect(obtido?.nomeProjeto).toBe("Casa Tarumã Lote 14");
     expect(obtido?.resumoFinanceiro.totalGeralCentavos).toBe(projetoOriginal.resumoFinanceiro.totalGeralCentavos);
 
-    const lista = await listarProjetosDetalhamentoAsync("tenant-casanova", "empresa-construtora");
+    const lista = await listarProjetosDetalhamentoAsync("tenant-guimaraes", "empresa-construtora");
     expect(lista.length).toBeGreaterThanOrEqual(1);
     expect(lista.some((p) => p.id === projetoOriginal.id)).toBe(true);
   });
@@ -202,9 +202,9 @@ describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", 
       cidadeDestino: "Tangará da Serra",
     });
 
-    await salvarProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projeto);
+    await salvarProjetoDetalhamentoAsync("tenant-guimaraes", "empresa-construtora", projeto);
 
-    const res = await gerarRequisicoesComprasDeProjetoKyttoIa("tenant-casanova", "empresa-construtora", projeto.id);
+    const res = await gerarRequisicoesComprasDeProjetoKyttoIa("tenant-guimaraes", "empresa-construtora", projeto.id);
     expect(res.totalRequisicoesCriadas).toBe(projeto.itens.length);
     expect(res.requisicoes.length).toBe(projeto.itens.length);
 

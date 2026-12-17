@@ -1,6 +1,6 @@
 import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
 import { calcularLiquidez, MINIMO_EVENTOS_MODELO, TEXTO_PRELIMINAR } from "./liquidez.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
@@ -127,12 +127,12 @@ describe("score de liquidez", () => {
 
 function montar() {
   const outraEmpresa = {
-    ...siteCasaNova(),
+    ...siteGuimaraes(),
     chave: "outra",
     hosts: ["outra.exemplo.test"],
     empresaId: "00000000-0000-4000-8000-0000000000e2",
   };
-  const repo = new RepositorioMemoria({ sites: [siteCasaNova(), outraEmpresa], imoveis: acervo() });
+  const repo = new RepositorioMemoria({ sites: [siteGuimaraes(), outraEmpresa], imoveis: acervo() });
   let n = 0;
   const imob = criarModuloImobiliaria({
     repositorio: repo,
@@ -160,10 +160,10 @@ describe("procedimentos de liquidez", () => {
   it("leitor do acervo vê o imóvel e a lista dos menos líquidos", async () => {
     const { leitor } = montar();
     const alvo = acervo()[3]!;
-    const r = await leitor.admin.imoveis.liquidez({ site: "casanova", id: alvo.id });
+    const r = await leitor.admin.imoveis.liquidez({ site: "guimaraes", id: alvo.id });
     expect(r.item.codigo).toBe(alvo.codigo);
     expect(r.metodo.metodo).toBe("estimativa_preliminar");
-    const lista = await leitor.admin.imoveis.menosLiquidos({ site: "casanova", limite: 5 });
+    const lista = await leitor.admin.imoveis.menosLiquidos({ site: "guimaraes", limite: 5 });
     expect(lista.itens).toHaveLength(5);
     expect(lista.itens[0]!.score).toBeLessThanOrEqual(lista.itens[4]!.score);
   });
@@ -171,9 +171,9 @@ describe("procedimentos de liquidez", () => {
   it("recusa sem sessão, sem permissão e de outro cliente", async () => {
     const { visitante, semPermissao, outroCliente } = montar();
     const alvo = acervo()[0]!;
-    await expect(visitante.admin.imoveis.liquidez({ site: "casanova", id: alvo.id })).rejects.toThrow(/sessão|Tenant/);
-    await expect(semPermissao.admin.imoveis.menosLiquidos({ site: "casanova" })).rejects.toThrow(/Permissão/);
-    await expect(outroCliente.admin.imoveis.menosLiquidos({ site: "casanova" })).rejects.toThrow(/outro cliente/);
+    await expect(visitante.admin.imoveis.liquidez({ site: "guimaraes", id: alvo.id })).rejects.toThrow(/sessão|Tenant/);
+    await expect(semPermissao.admin.imoveis.menosLiquidos({ site: "guimaraes" })).rejects.toThrow(/Permissão/);
+    await expect(outroCliente.admin.imoveis.menosLiquidos({ site: "guimaraes" })).rejects.toThrow(/outro cliente/);
   });
 
   it("isola por empresa: o imóvel de uma empresa não aparece pela outra", async () => {

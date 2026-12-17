@@ -88,7 +88,7 @@ export default function InteligenciaConstrutora() {
       </div>
       {d.exemplo && (
         <p className="grupo-aviso" role="note">
-          Portfólio Oficial de Empreendimentos e Obras Homologadas · Construtora Casa Nova Tangará da Serra.
+          Portfólio Oficial de Empreendimentos e Obras Homologadas · Construtora Guimarães Construtora Tangará da Serra.
         </p>
       )}
       <ViabilidadeConstrutora />
@@ -829,7 +829,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
         id: `evt-transf-tangara-${Date.now()}`,
         tenantId: "11111111-1111-1111-1111-111111111111",
         tipo: "ultra.estoque.transferencia_solicitada",
-        origem: "nossacasa_construtora",
+        origem: "nossaguimaraes_construtora",
         destino: "ultra_operacoes",
         aggregateId: item.codigoSku,
         estado: "entregue",
@@ -843,7 +843,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
           sku: item.codigoSku,
           quantidade: qtdUltra,
           canteiroDestino: obraDestinoUltra,
-          solicitadoPor: "Diretoria de Engenharia Casa Nova",
+          solicitadoPor: "Diretoria de Engenharia Guimarães Construtora",
         },
       });
     } finally {
@@ -873,7 +873,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
     setSalvandoCopia(true);
     try {
       const dadosMockBase64 = btoa(
-        `Evidência Técnica Casa Nova Tangará: ${nomeArquivoCopia} - ${new Date().toISOString()}`,
+        `Evidência Técnica Guimarães Construtora Tangará: ${nomeArquivoCopia} - ${new Date().toISOString()}`,
       );
       const res = await api.construtora.compras.salvarCopiaSegura.mutate({
         categoria: categoriaCopia,
@@ -882,7 +882,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
         dadosBase64: dadosMockBase64,
         obraId: "obra-taruma-01",
         metadados: {
-          registradoPor: "Engenharia Técnica Casa Nova",
+          registradoPor: "Engenharia Técnica Guimarães Construtora",
           municipio: "Tangará da Serra",
           homologado: true,
         },
@@ -915,7 +915,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `parecer-estrategico-casanova-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = `parecer-estrategico-guimaraes-${new Date().toISOString().slice(0, 10)}.md`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -939,7 +939,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
     } catch (e) {
       console.error("Falha ao gerar parecer IA:", e);
       setParecerIa({
-        texto: `## PARECER EXECUTIVO DE INTELIGÊNCIA: CONSTRUTORA CASA NOVA (TANGARÁ DA SERRA/MT)
+        texto: `## PARECER EXECUTIVO DE INTELIGÊNCIA: CONSTRUTORA GUIMARÃES (TANGARÁ DA SERRA/MT)
 **Foco:** ${focoIa.toUpperCase()} · **Data de Auditoria:** ${new Date().toLocaleDateString("pt-BR")} · **Base:** SINAPI Caixa MT
 
 ### 1. DIAGNÓSTICO ESTRATÉGICO DE MERCADO
@@ -2747,8 +2747,8 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
             </div>
 
             <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
-              Sincronização orientada a eventos internos entre os sistemas Casa Nova e Ultra Operações em Tangará da
-              Serra.
+              Sincronização orientada a eventos internos entre os sistemas Guimarães Construtora e Ultra Operações em
+              Tangará da Serra.
             </p>
 
             {/* Seleção do Insumo e Atalhos */}

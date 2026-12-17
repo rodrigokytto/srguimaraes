@@ -487,7 +487,7 @@ async function lerTexto(
   saltos = 0,
 ): Promise<string> {
   const r = await requisitarPublico(requisitar, url, {
-    headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://guimaraes.kytto.com.br)" },
+    headers: { accept: "text/html,text/plain", "user-agent": "GuimaraesRadar/1.0 (+https://guimaraes.kytto.com.br)" },
     redirect: "manual",
     signal: AbortSignal.timeout(10_000),
   });

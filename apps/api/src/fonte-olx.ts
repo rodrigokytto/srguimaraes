@@ -89,7 +89,7 @@ export function lerPaginaOlx(html: string, operacao: "venda" | "locacao", agora:
 export function fonteOlx(requisitar: typeof fetch = fetch): FonteMercado {
   const ler = async (caminho: string) => {
     const r = await requisitarPublico(requisitar, `${ORIGEM}${caminho}`, {
-      headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0" },
+      headers: { accept: "text/html,text/plain", "user-agent": "GuimaraesRadar/1.0" },
       redirect: "error",
       signal: AbortSignal.timeout(7000),
     });

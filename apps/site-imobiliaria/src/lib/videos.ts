@@ -1,44 +1,7 @@
 export type MidiaVideo = { url: string; titulo: string; descricao?: string; categoria?: string; ordem: number };
 
-export const VIDEOS_DESTAQUES_CATALOGO: Record<string, { url: string; titulo: string; descricao: string }> = {
-  AP2670: {
-    url: "/videos/tour_ap2670_jardim_europa.mp4",
-    titulo: "Tour Virtual com IA · Apartamento no Jardim Europa",
-    descricao: "Apresentação completa com 3 quartos, sala integrada, cozinha e área de lazer com piscina.",
-  },
-  CA2660: {
-    url: "/videos/tour_ca2660_reserva_do_parque.mp4",
-    titulo: "Tour Virtual com IA · Casa na Reserva do Parque",
-    descricao: "Tour cinematográfico em alta definição com narração imobiliária e detalhes da suíte com closet.",
-  },
-  CA2648: {
-    url: "/videos/tour_ca2648_jardim_italia.mp4",
-    titulo: "Tour Virtual com IA · Casa de Alto Padrão no Jardim Itália",
-    descricao: "Apresentação cinematográfica com piscina, pergolado climatizado e 250 m² de área construída.",
-  },
-  CA2644: {
-    url: "/videos/tour_ca2644_jardim_tanaka.mp4",
-    titulo: "Tour Virtual com IA · Casa Nova no Jardim Tanaka",
-    descricao: "Living integrado com pé-direito de 4,5m, suíte master e acabamentos premium a 3 minutos do centro.",
-  },
-  CA2623: {
-    url: "/videos/tour_ca2623_parque_do_bosque.mp4",
-    titulo: "Tour Virtual com IA · Casa no Parque do Bosque",
-    descricao: "Apresentação em vídeo com 3 quartos, suíte master com closet, espaço gourmet e área de lazer.",
-  },
-  CA2235: {
-    url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    titulo: "Tour Virtual com IA · Casa com 3 quartos no Parque do Bosque",
-    descricao:
-      "Apresentação cinematográfica com inteligência artificial, narração humanizada e detalhes de engenharia.",
-  },
-  "565b5ada-cee2-4e21-a4b0-912b07e24810": {
-    url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    titulo: "Tour Virtual com IA · Casa com 3 quartos no Parque do Bosque",
-    descricao:
-      "Apresentação cinematográfica com inteligência artificial, narração humanizada e detalhes de engenharia.",
-  },
-};
+/** Catálogo de tours em vídeo de destaque (preenchido quando a empresa publica tours no Estúdio). */
+export const VIDEOS_DESTAQUES_CATALOGO: Record<string, { url: string; titulo: string; descricao: string }> = {};
 
 export function videosDoImovel(i: {
   videos?: MidiaVideo[];
@@ -73,12 +36,12 @@ export function videosDoImovel(i: {
   // Se houver vídeo publicado no estúdio armazenado localmente
   if (typeof window !== "undefined") {
     try {
-      const publicados = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
+      const publicados = JSON.parse(localStorage.getItem("guimaraes-videos-publicados") || "{}");
       const pub = i.id ? publicados[i.id] : i.codigo ? publicados[i.codigo] : null;
       if (pub?.url && !lista.some((v) => v.url === pub.url)) {
         lista.unshift({
           url: pub.url,
-          titulo: pub.titulo || "Tour Virtual com IA · Casa Nova Imóveis",
+          titulo: pub.titulo || "Tour Virtual com IA · Guimarães Construtora",
           descricao: "Apresentação em vídeo aprovada e publicada no anúncio e no QR Code.",
           categoria: "visita_completa",
           ordem: 0,

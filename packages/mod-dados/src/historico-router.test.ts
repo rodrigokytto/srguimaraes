@@ -48,16 +48,16 @@ it("grafo não revela comprador nem valor contratual sem permissões próprias",
       eventos: new BarramentoMemoria(),
       servicos: new RegistroServicos(),
     });
-  const g = await caller(["dados.ler"]).historicoImobiliario({ site: "casanova", termo: "" });
+  const g = await caller(["dados.ler"]).historicoImobiliario({ site: "guimaraes", termo: "" });
   expect(g.podeVerComprador).toBe(false);
   expect(g.imoveis[0]?.contratos[0]?.valorNegocioCentavos).toBeNull();
   expect(JSON.stringify(g)).not.toContain("Comprador inteiramente fictício");
   await expect(
-    caller(["dados.ler", "portal.financeiro"]).compradorContrato({ site: "casanova", contratoId }),
+    caller(["dados.ler", "portal.financeiro"]).compradorContrato({ site: "guimaraes", contratoId }),
   ).rejects.toThrow();
-  await expect(caller(["*"], randomUUID()).compradorContrato({ site: "casanova", contratoId })).rejects.toThrow();
+  await expect(caller(["*"], randomUUID()).compradorContrato({ site: "guimaraes", contratoId })).rejects.toThrow();
   expect(comprador).not.toHaveBeenCalled();
-  const p = await caller(["*"]).compradorContrato({ site: "casanova", contratoId });
+  const p = await caller(["*"]).compradorContrato({ site: "guimaraes", contratoId });
   expect(p.nome).toBe("Comprador inteiramente fictício");
   expect(comprador).toHaveBeenCalledWith(tenant, empresa, contratoId, "teste");
 });

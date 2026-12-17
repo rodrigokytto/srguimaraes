@@ -4,7 +4,7 @@ import ssl
 import sys
 
 ctx = ssl.create_default_context()
-BASE = "https://casanova.kytto.com.br"
+BASE = "https://guimaraes.kytto.com.br"
 
 def test_url(name, url, method="GET", data=None, headers=None, expected_status=None):
     if headers is None:
@@ -24,7 +24,7 @@ def test_url(name, url, method="GET", data=None, headers=None, expected_status=N
         print(f"[{name}] ERRO: {e}")
         return None, str(e)
 
-print("=== INICIANDO VALIDACAO E2E DO AMBIENTE DE PRODUCAO CASANOVA KYTTO ===")
+print("=== INICIANDO VALIDACAO E2E DO AMBIENTE DE PRODUCAO GUIMARAES KYTTO ===")
 
 # 1. Healthcheck
 s1, b1 = test_url("1. Healthcheck", f"{BASE}/health", expected_status=200)

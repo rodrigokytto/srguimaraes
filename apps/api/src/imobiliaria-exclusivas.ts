@@ -353,7 +353,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
           bairro: r.imovel.bairro,
           cidade: r.imovel.cidade,
           servicos: r.linhas.map((l) => ({ codigo: l.codigo, descricao: l.nome, quantidade: l.quantidade })),
-          observacao: `Valorização antes de anunciar do imóvel ${r.imovel.codigo} (Casa Nova).`,
+          observacao: `Valorização antes de anunciar do imóvel ${r.imovel.codigo} (Guimarães).`,
           consentimento: true,
         },
         "equipe",
@@ -700,7 +700,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     tratar(reply, async () => {
       const { n, lado } = await porToken(
         String((req.params as { token: string }).token),
-        String((req.query as { site?: string }).site ?? "casanova"),
+        String((req.query as { site?: string }).site ?? "guimaraes"),
       );
       return { ok: true, negociacao: visaoPublica(n, lado) };
     }),
@@ -709,7 +709,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     tratar(reply, async () => {
       const { n, lado, tenant, empresa } = await porToken(
         String((req.params as { token: string }).token),
-        String((req.query as { site?: string }).site ?? "casanova"),
+        String((req.query as { site?: string }).site ?? "guimaraes"),
       );
       const r = z
         .discriminatedUnion("acao", [
@@ -739,7 +739,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
   /** O comprador pede a cobrança do sinal já combinado (não escolhe o valor). */
   app.post("/api/publico/negociacao/:token/gerar-sinal", (req, reply) =>
     tratar(reply, async () => {
-      const chaveSite = String((req.query as { site?: string }).site ?? "casanova");
+      const chaveSite = String((req.query as { site?: string }).site ?? "guimaraes");
       const { n, lado, tenant, empresa } = await porToken(String((req.params as { token: string }).token), chaveSite);
       if (!deps.cobranca) throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
       if (lado !== "comprador") throw new ErroHttp(403, "Só o comprador pede a cobrança do sinal.");
@@ -759,7 +759,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     tratar(reply, async () => {
       await porToken(
         String((req.params as { token: string }).token),
-        String((req.query as { site?: string }).site ?? "casanova"),
+        String((req.query as { site?: string }).site ?? "guimaraes"),
       );
       throw new ErroHttp(
         410,

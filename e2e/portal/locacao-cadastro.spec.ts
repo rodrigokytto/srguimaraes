@@ -56,7 +56,7 @@ test("alterações nas partes da locação exigem confirmação antes de descart
 test("pesquisa e páginas tornam rascunhos antigos acessíveis", async ({ page, request, baseURL }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -70,7 +70,7 @@ test("pesquisa e páginas tornam rascunhos antigos acessíveis", async ({ page, 
     const r = await request.post("/trpc/portal.locacao.salvar", {
       headers: { authorization: `Bearer ${sessao.token}` },
       data: {
-        site: "casanova",
+        site: "guimaraes",
         id: randomUUID(),
         revisao: 0,
         dados: { referencia: i === 0 ? antiga : `${prefixo} ${i}` },

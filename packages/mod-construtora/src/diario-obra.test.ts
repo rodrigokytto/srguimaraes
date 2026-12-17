@@ -5,7 +5,7 @@ import { ServicoDiarioObra } from "./diario-obra.ts";
 
 describe("Boletim Diário de Obra (BDO) Assinado - Onda 1 Construtora", () => {
   const tenantId = "a0000000-0000-0000-0000-000000000001";
-  const empresaId = "emp-casanova-construtora-01";
+  const empresaId = "emp-guimaraes-construtora-01";
   let repo: RegistrosMemoria;
   let barramento: BarramentoMemoria;
 

@@ -3,7 +3,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 def main():
-    print("Iniciando bateria de validação Playwright em PRODUÇÃO (https://casanova.kytto.com.br)...")
+    print("Iniciando bateria de validação Playwright em PRODUÇÃO (https://guimaraes.kytto.com.br)...")
     os.makedirs("/home/ubuntu/upload", exist_ok=True)
 
     with sync_playwright() as p:
@@ -35,7 +35,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00452-dw4",
+                    "revisao": "guimaraes-teste-00452-dw4",
                     "commit": "b3382d50",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -57,10 +57,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -71,7 +71,7 @@ def main():
         # TESTE 1: LOJA PÚBLICA & AGENDAMENTO AUTÔNOMO
         # -------------------------------------------------------------
         print("1. Acessando Loja Pública Resolve...")
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="commit", timeout=20000)
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="commit", timeout=20000)
         page.wait_for_load_state("domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_1_loja_vitrine.png")
@@ -100,7 +100,7 @@ def main():
         # TESTE 2: ERP SERVIÇOS & PREÇOS (DECOMPOSIÇÃO E HISTÓRICO)
         # -------------------------------------------------------------
         print("2. Acessando ERP - Serviços & Preços...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="commit", timeout=20000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="commit", timeout=20000)
         page.wait_for_load_state("domcontentloaded")
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_4_erp_servicos_tabela.png")
@@ -134,7 +134,7 @@ def main():
         # TESTE 3: ERP ALMOXARIFADO DE MATERIAIS & ALOCAÇÃO DE VIATURAS
         # -------------------------------------------------------------
         print("3. Acessando ERP - Almoxarifado de Materiais...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="commit", timeout=20000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="commit", timeout=20000)
         page.wait_for_load_state("domcontentloaded")
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_7_erp_almoxarifado_34_itens.png")

@@ -5,7 +5,7 @@ import { confirmarLocalColeta, permitirColetaFicticia } from "../fixtures/coleta
 test("captação móvel: câmera, OCR real de imagem e ficha completa no Cliente 360", async ({ page, request }, info) => {
   test.setTimeout(120000);
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   const sessao = await r.json();
@@ -124,7 +124,7 @@ function pdfEscaneado(jpeg: Buffer) {
 test("captação móvel: documento preenche cadastro e PDF escaneado passa por OCR", async ({ page, request }, info) => {
   test.setTimeout(120000);
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   await page.addInitScript(
@@ -206,7 +206,7 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
 
 test("captação busca clientes somente pelo termo digitado e limpa os resultados antigos", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -276,7 +276,7 @@ test("captação busca clientes somente pelo termo digitado e limpa os resultado
 
 test("captação móvel: corretor operacional cadastra ficha sem acesso bancário", async ({ page, request }) => {
   const adm = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(adm.ok()).toBeTruthy();
   const admin = await adm.json(),
@@ -287,7 +287,7 @@ test("captação móvel: corretor operacional cadastra ficha sem acesso bancári
   });
   expect(usuario.ok()).toBeTruthy();
   const auth = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: login, senha: "Senha-corretor-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: login, senha: "Senha-corretor-ficticia-E2E" },
   });
   expect(auth.ok()).toBeTruthy();
   await page.addInitScript(

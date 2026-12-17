@@ -25,7 +25,7 @@ def main():
         page.route("**/painel/ambiente", lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body='{"revisao":"casanova-teste-00433-6bb","commit":"7b9b156c","usuarioId":"admin","armazenamento":{"imobiliaria":"postgres","grupo":"postgres"},"modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","leiloes","integracoes","automacao","portal","otica","construtora","canais","documentos","credito"],"permissoes":["*"],"agendamentoSolicitado":false}'
+            body='{"revisao":"guimaraes-teste-00433-6bb","commit":"7b9b156c","usuarioId":"admin","armazenamento":{"imobiliaria":"postgres","grupo":"postgres"},"modulos":["core","pessoas","crm","ia","imobiliaria","dados","financeiro","fiscal","leiloes","integracoes","automacao","portal","otica","construtora","canais","documentos","credito"],"permissoes":["*"],"agendamentoSolicitado":false}'
         ))
 
         page.add_init_script("""
@@ -41,7 +41,7 @@ def main():
         os.makedirs("/home/ubuntu/upload", exist_ok=True)
 
         print("1. Acessando Ordens de Serviço (OS 360)...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia")
         page.wait_for_selector("text=Gestão de Ordens de Serviço (OS 360)", timeout=20000)
         time.sleep(1)
         page.screenshot(path="/home/ubuntu/upload/prd_os360_workspace.png")
@@ -61,7 +61,7 @@ def main():
                 time.sleep(0.5)
 
         print("3. Acessando Almoxarifado para Edição de Material...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo")
         page.wait_for_selector("text=Almoxarifado & Materiais de Reparo", timeout=20000)
         time.sleep(1)
 

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createCanvas } from "@napi-rs/canvas";
 import { RegistrosMemoria } from "@plataforma/db";
-import { type Imovel, imoveisDemonstracao, RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { type Imovel, imoveisDemonstracao, RepositorioMemoria, siteGuimaraes } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
@@ -19,7 +19,7 @@ import { registrarEstudio } from "./estudio-rotas.ts";
 import { criarFilaEstudioServidor } from "./estudio-servidor.ts";
 import * as httpsPublico from "./https-publico.ts";
 
-const site = siteCasaNova();
+const site = siteGuimaraes();
 const inicial = {
   titulo: "Projeto de teste",
   objetivo: "projeto",

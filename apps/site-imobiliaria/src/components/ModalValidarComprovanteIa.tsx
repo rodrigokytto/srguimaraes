@@ -460,7 +460,7 @@ export const ModalValidarComprovanteIa: React.FC<ModalValidarComprovanteIaProps>
                 {chavePix}
               </div>
               <div style={{ fontSize: "11px", color: "#64748b", marginTop: "6px" }}>
-                Favorecido: <strong>Resolve Casa Nova Negócios Imobiliários Ltda</strong> · Banco Sicredi Tangará da
+                Favorecido: <strong>Resolve Guimarães Negócios Imobiliários Ltda</strong> · Banco Sicredi Tangará da
                 Serra.
               </div>
             </div>
@@ -492,7 +492,7 @@ export const ModalValidarComprovanteIa: React.FC<ModalValidarComprovanteIaProps>
                 <br />
                 Conta Corrente: 29810-4
                 <br />
-                Favorecido: Resolve Casa Nova
+                Favorecido: Resolve Guimarães
               </div>
             </div>
           )}

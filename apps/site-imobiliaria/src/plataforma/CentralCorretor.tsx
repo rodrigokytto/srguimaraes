@@ -221,7 +221,7 @@ function DadosCentral({
                                   style: "currency",
                                   currency: "BRL",
                                 });
-                                const msg = `Olá, ${cliente}! Separei uma excelente oportunidade no bairro ${o.bairro} (${o.codigo}) no valor de ${val} que combina com os seus critérios na Casa Nova. Vamos agendar uma visita?`;
+                                const msg = `Olá, ${cliente}! Separei uma excelente oportunidade no bairro ${o.bairro} (${o.codigo}) no valor de ${val} que combina com os seus critérios na Guimarães Construtora. Vamos agendar uma visita?`;
                                 navigator.clipboard.writeText(msg);
                                 alert("Pitch copiado com sucesso para o WhatsApp!");
                               }}

@@ -14,7 +14,7 @@ async function montar() {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-resolve" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
@@ -33,7 +33,7 @@ async function montar() {
   });
   registrarLocacaoResolve(app, {
     servico,
-    siteResolve: "casanova",
+    siteResolve: "guimaraes",
     site,
     sessao: async (cab) =>
       cab === "Bearer locacao"
@@ -41,13 +41,13 @@ async function montar() {
             tenantId: TENANT,
             usuarioId: "u-loc",
             permissoes: ["imobiliaria.lead.gravar"],
-            site: "casanova",
+            site: "guimaraes",
             expiraEm: 0,
           }
         : cab === "Bearer outra"
           ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
           : cab === "Bearer leitor"
-            ? { tenantId: TENANT, usuarioId: "u-l", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 }
+            ? { tenantId: TENANT, usuarioId: "u-l", permissoes: ["imoveis.ver"], site: "guimaraes", expiraEm: 0 }
             : null,
   });
   return { app, servico, identificar, rastrear, publicar };

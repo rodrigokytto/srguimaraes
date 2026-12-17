@@ -70,7 +70,7 @@ export function CoberturaMercado({ cidade }: { cidade: string }) {
       )}
       <p>
         Uma lista pública da Câmara identificou 20 imobiliárias em Tangará da Serra em novembro de 2025, incluindo a
-        Casa Nova. Ela é uma referência de pesquisa, não um censo atualizado de todo o mercado.
+        Guimarães Construtora. Ela é uma referência de pesquisa, não um censo atualizado de todo o mercado.
       </p>
       <details>
         <summary>Empresas identificadas para ampliar a cobertura</summary>

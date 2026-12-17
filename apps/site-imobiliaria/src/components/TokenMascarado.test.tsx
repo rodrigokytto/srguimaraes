@@ -7,8 +7,8 @@ describe("Token mascarado", () => {
   const token = ["AbCd", "1234567890", "efghijklmnopqr", "WXyz"].join("");
   it("mostra só o começo e o fim do token, também dentro de um link", () => {
     expect(mascararToken(token)).toBe(`AbCd${"•".repeat(16)}WXyz`);
-    expect(mascararToken(`https://guimaraes.kytto.com.br/parcerias/aceitar/${token}?site=casanova`)).toBe(
-      `https://guimaraes.kytto.com.br/parcerias/aceitar/AbCd${"•".repeat(16)}WXyz?site=casanova`,
+    expect(mascararToken(`https://guimaraes.kytto.com.br/parcerias/aceitar/${token}?site=guimaraes`)).toBe(
+      `https://guimaraes.kytto.com.br/parcerias/aceitar/AbCd${"•".repeat(16)}WXyz?site=guimaraes`,
     );
     expect(mascararToken("curto")).toBe("•••••");
   });

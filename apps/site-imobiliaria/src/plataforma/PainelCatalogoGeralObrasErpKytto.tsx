@@ -552,7 +552,7 @@ export default function PainelCatalogoGeralObrasErpKytto({
                             gap: 5,
                             boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
                           }}
-                          title="Adicionar ao Catálogo Ativo da Resolve Casa Nova"
+                          title="Adicionar ao Catálogo Ativo da Resolve Guimarães"
                         >
                           <Plus size={13} />
                           Ativar no ERP

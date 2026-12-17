@@ -146,7 +146,7 @@
       "class_type": "SaveVideo",
       "inputs": {
         "video": ["16", 0],
-        "filename_prefix": "casanova/clipe",
+        "filename_prefix": "guimaraes/clipe",
         "format": "mp4"
       }
     },

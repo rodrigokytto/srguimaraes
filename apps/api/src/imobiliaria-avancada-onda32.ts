@@ -1,7 +1,7 @@
 /**
  * Módulo Avançado da Imobiliária - Onda v32 (100% de Cobertura e Liderança Tecnológica)
  *
- * Implementa funcionalidades completas e reais para o ecossistema imobiliário da Casa Nova:
+ * Implementa funcionalidades completas e reais para o ecossistema imobiliário da Guimarães:
  * 1. Cadastro de imóvel por texto: o preço de referência é a mediana do m² por bairro do acervo gravado pela própria empresa (com n); sem amostra, "sem referência";
  * 2. Busca Semântica por Embeddings de Alta Fidelidade (128 dimensões) com similaridade de cosseno ponderada e justificativa explicável;
  * 3. Esteira habitacional MCMV/SBPE: SAC e PRICE só com as taxas cadastradas pela equipe (fonte e vigência), sem protocolo gerado;
@@ -953,7 +953,7 @@ export function gerarRoteiroVideoImovelIa(dados: {
           segundoInicio: 0,
           segundoFim: 5,
           takeVisual: "Drone em plano aéreo descendo rápido na fachada moderna com iluminação de LED acesa",
-          locucaoTexto: `Olha só o que acaba de entrar no acervo da Casa Nova aqui no ${dados.bairro}!`,
+          locucaoTexto: `Olha só o que acaba de entrar no acervo da Guimarães aqui no ${dados.bairro}!`,
           efeitoSonoroOuTrilha: "Whoosh dinâmico + batida lo-fi elegante",
         },
         {
@@ -976,7 +976,7 @@ export function gerarRoteiroVideoImovelIa(dados: {
           numero: 4,
           segundoInicio: 20,
           segundoFim: 30,
-          takeVisual: "Corretor na área externa mostrando a chave na mão e logo Casa Nova na tela",
+          takeVisual: "Corretor na área externa mostrando a chave na mão e logo Guimarães na tela",
           locucaoTexto: `Tudo isso disponível ${precoFmt}. Comente 'EU QUERO' ou clique no link da bio para agendar sua visita exclusiva!`,
           efeitoSonoroOuTrilha: "Swoosh final com assinatura de marca",
         },
@@ -985,7 +985,7 @@ export function gerarRoteiroVideoImovelIa(dados: {
       hashtagsSugeridas: [
         "#ImoveisTangara",
         "#TangaraDaSerra",
-        "#CasaNovaTangara",
+        "#GuimaraesTangara",
         "#ImobiliariaMT",
         "#CasaDeAltoPadrao",
         "#MatoGrossoImoveis",
@@ -1039,7 +1039,7 @@ export function gerarRoteiroVideoImovelIa(dados: {
         segundoInicio: 50,
         segundoFim: 60,
         takeVisual: "Fachada noturna com luzes de jardim e lettering de encerramento",
-        locucaoTexto: `Gostou? Essa raridade pode ser sua ${precoFmt}. Envie agora uma mensagem para a Casa Nova e garanta seu horário!`,
+        locucaoTexto: `Gostou? Essa raridade pode ser sua ${precoFmt}. Envie agora uma mensagem para a Guimarães e garanta seu horário!`,
         efeitoSonoroOuTrilha: "Sino suave de conclusão",
       },
     ],
@@ -1047,7 +1047,7 @@ export function gerarRoteiroVideoImovelIa(dados: {
     hashtagsSugeridas: [
       "#ImoveisTangara",
       "#TangaraDaSerraMT",
-      "#CasaNovaImobiliaria",
+      "#GuimaraesImobiliaria",
       "#ImovelDosSonhos",
       "#InvestimentoImobiliarioMT",
     ],

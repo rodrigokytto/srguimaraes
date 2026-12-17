@@ -34,7 +34,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00452-dw4",
+                    "revisao": "guimaraes-teste-00452-dw4",
                     "commit": "b3382d50",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -56,10 +56,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -68,7 +68,7 @@ def main():
 
         # 1. ERP SERVIÇOS & PREÇOS
         print("1. Acessando ERP - Serviços & Preços...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded", timeout=30000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded", timeout=30000)
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_4_erp_servicos_tabela.png")
         print("Salvo: prd_evidencia_4_erp_servicos_tabela.png")
@@ -104,7 +104,7 @@ def main():
 
         # 4. ERP ALMOXARIFADO DE MATERIAIS
         print("4. Acessando ERP - Almoxarifado de Materiais...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded", timeout=30000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded", timeout=30000)
         time.sleep(4)
         page.screenshot(path="/home/ubuntu/upload/prd_evidencia_7_erp_almoxarifado_34_itens.png")
         print("Salvo: prd_evidencia_7_erp_almoxarifado_34_itens.png")

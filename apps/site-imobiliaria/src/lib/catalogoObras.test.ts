@@ -8,7 +8,7 @@ import {
   stemTermo,
 } from "./catalogoObras";
 
-describe("Motor de Catálogo & Busca Inteligente Resolve Casa Nova", () => {
+describe("Motor de Catálogo & Busca Inteligente Resolve Guimarães", () => {
   it("deve normalizar texto removendo acentos e pontuação", () => {
     expect(normalizarTexto("Troca de Lâmpadas Elétricas & Iluminação!")).toBe("troca de lampadas eletricas iluminacao");
     expect(normalizarTexto("Pressurização de Água SAMAE (42°C)")).toBe("pressurizacao de agua samae 42 c");

@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 // abrem com a sessão da equipe, percorrem as abas sem erro de console e sem rolagem horizontal.
 async function entrar(page: Page, request: import("@playwright/test").APIRequestContext) {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   await page.addInitScript(

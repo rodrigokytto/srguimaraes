@@ -191,7 +191,7 @@ export function TourQrCode() {
       motorAudioRef.current?.iniciar();
       if (imovel && !narracaoInicialFeita.current) {
         narracaoInicialFeita.current = true;
-        const textoIntro = `Casa Nova Imóveis apresenta o Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()}. ${imovel.titulo}. Localizado no bairro ${imovel.bairro}. Conheça cada detalhe a seguir.`;
+        const textoIntro = `Guimarães Construtora apresenta o Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()}. ${imovel.titulo}. Localizado no bairro ${imovel.bairro}. Conheça cada detalhe a seguir.`;
         falarLocucao(textoIntro);
       }
     }
@@ -249,7 +249,7 @@ export function TourQrCode() {
       motorAudioRef.current?.iniciar();
       if (imovel && !narracaoInicialFeita.current) {
         narracaoInicialFeita.current = true;
-        const textoIntro = `Casa Nova Imóveis apresenta: ${imovel.titulo}, no bairro ${imovel.bairro}. Acompanhe o vídeo tour por todos os cômodos.`;
+        const textoIntro = `Guimarães Construtora apresenta: ${imovel.titulo}, no bairro ${imovel.bairro}. Acompanhe o vídeo tour por todos os cômodos.`;
         falarLocucao(textoIntro);
       }
     }
@@ -382,7 +382,7 @@ export function TourQrCode() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Vídeo Tour com Áudio · ${imovel?.titulo || "Imóvel Casa Nova"}`,
+          title: `Vídeo Tour com Áudio · ${imovel?.titulo || "Imóvel Guimarães Construtora"}`,
           text: `Confira o vídeo tour completo com som e narração do imóvel ${imovel?.codigo?.toUpperCase()} (${imovel?.bairro}) em Tangará da Serra:`,
           url: urlComSom,
         });
@@ -570,15 +570,15 @@ export function TourQrCode() {
           }}
         >
           <img
-            src="/marcas/casanova/logo.png"
-            alt="Casa Nova Imóveis"
+            src="/marcas/guimaraes/logo.png"
+            alt="Guimarães Construtora"
             style={{ height: "26px", width: "auto" }}
             onError={(e) => {
               (e.currentTarget as HTMLElement).style.display = "none";
             }}
           />
           <span style={{ fontSize: "14px", fontWeight: 800, letterSpacing: "-0.3px", color: "#062b19" }}>
-            CASA NOVA
+            GUIMARÃES
           </span>
         </Link>
 
@@ -1399,7 +1399,7 @@ export function TourQrCode() {
                 fontWeight: 600,
               }}
             >
-              ✓ Solicitação enviada! Abrindo WhatsApp com nosso corretor de plantão da Casa Nova.
+              ✓ Solicitação enviada! Abrindo WhatsApp com nosso corretor de plantão da Guimarães Construtora.
             </div>
           ) : (
             <form onSubmit={enviarLeadFotos} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -1455,7 +1455,7 @@ export function TourQrCode() {
                   style={{ accentColor: "#059669", marginTop: "2px" }}
                 />
                 <span>
-                  Autorizo a Casa Nova Imóveis a me enviar fotos e informações deste imóvel via WhatsApp conforme a
+                  Autorizo a Guimarães Construtora a me enviar fotos e informações deste imóvel via WhatsApp conforme a
                   LGPD.
                 </span>
               </label>
@@ -1486,10 +1486,10 @@ export function TourQrCode() {
           )}
         </div>
 
-        {/* RODAPÉ INSTITUCIONAL CASA NOVA */}
+        {/* RODAPÉ INSTITUCIONAL GUIMARÃES */}
         <div style={{ textAlign: "center", marginTop: "8px" }}>
           <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 4px 0", fontWeight: 600 }}>
-            Casa Nova Imóveis · CRECI J 6949
+            Guimarães Construtora · CRECI J 6949
           </p>
           <p style={{ fontSize: "11px", color: "#94a3b8", margin: 0 }}>
             R. Antônio Hortolani, 663-W, Sala 01, Centro, Tangará da Serra-MT

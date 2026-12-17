@@ -3,10 +3,10 @@ import { z } from "zod";
 export const diasLembrete = [3, 1, 0, -1] as const;
 export type DiaLembrete = (typeof diasLembrete)[number];
 const modelos: Record<DiaLembrete, string> = {
-  3: "casanova_aluguel_tres_dias",
-  1: "casanova_aluguel_amanha",
-  0: "casanova_aluguel_pix_hoje",
-  [-1]: "casanova_aluguel_segunda_via",
+  3: "guimaraes_aluguel_tres_dias",
+  1: "guimaraes_aluguel_amanha",
+  0: "guimaraes_aluguel_pix_hoje",
+  [-1]: "guimaraes_aluguel_segunda_via",
 };
 
 export function canalLembretesAluguel() {
@@ -15,7 +15,7 @@ export function canalLembretesAluguel() {
   const versao = process.env.PORTAL_WHATSAPP_META_GRAPH_VERSION;
   const wahaUrl = (process.env.WAHA_URL ?? "").replace(/\/$/, "");
   const wahaChave = process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "";
-  const wahaSessao = process.env.WAHA_SESSAO || "casanova";
+  const wahaSessao = process.env.WAHA_SESSAO || "guimaraes";
   const temWaha = Boolean(wahaUrl && wahaChave);
   const temMeta = Boolean(token && numero && /^\d+$/.test(numero) && versao && /^v\d+\.\d+$/.test(versao));
   // Sem canal configurado não há lembrete: quem chama não agenda nada.
@@ -25,12 +25,12 @@ export function canalLembretesAluguel() {
     const destNum = telefone.replace(/\D/g, "");
     const chatId = destNum.includes("@") ? destNum : `${destNum.startsWith("55") ? destNum : `55${destNum}`}@c.us`;
 
-    // 1. Roteamento prioritário via WAHA Cloud Run (Canal Oficial 17/11 - Sessão casanova WORKING sem 401 de Meta)
+    // 1. Roteamento prioritário via WAHA Cloud Run (Canal Oficial 17/11 - Sessão guimaraes WORKING sem 401 de Meta)
     const textos: Record<DiaLembrete, string> = {
-      3: `🏠 *Lembrete de Aluguel - Casa Nova Imóveis*\nOlá! Seu aluguel vence em 3 dias. Segue a chave Pix:\n${parametros[0] || ""}`,
-      1: `🏠 *Vencimento Amanhã - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o seu aluguel vence amanhã. Chave Pix:\n${parametros[0] || ""}`,
-      0: `🚨 *Vencimento Hoje - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o vencimento do seu aluguel é hoje. Chave Pix:\n${parametros[0] || ""}`,
-      [-1]: `📄 *Segunda Via de Aluguel / Boleto Pix - Casa Nova*\nOlá! Segue a 2ª via atualizada para quitação:\n${parametros[0] || ""}`,
+      3: `🏠 *Lembrete de Aluguel - Guimarães Imóveis*\nOlá! Seu aluguel vence em 3 dias. Segue a chave Pix:\n${parametros[0] || ""}`,
+      1: `🏠 *Vencimento Amanhã - Aluguel Guimarães Imóveis*\nOlá! Lembramos que o seu aluguel vence amanhã. Chave Pix:\n${parametros[0] || ""}`,
+      0: `🚨 *Vencimento Hoje - Aluguel Guimarães Imóveis*\nOlá! Lembramos que o vencimento do seu aluguel é hoje. Chave Pix:\n${parametros[0] || ""}`,
+      [-1]: `📄 *Segunda Via de Aluguel / Boleto Pix - Guimarães*\nOlá! Segue a 2ª via atualizada para quitação:\n${parametros[0] || ""}`,
     };
 
     if (temWaha)
@@ -41,7 +41,7 @@ export function canalLembretesAluguel() {
           body: JSON.stringify({
             session: wahaSessao,
             chatId,
-            text: textos[dia] || `Lembrete de Aluguel Casa Nova: ${parametros.join(" - ")}`,
+            text: textos[dia] || `Lembrete de Aluguel Guimarães: ${parametros.join(" - ")}`,
           }),
           signal: AbortSignal.timeout(10000),
         });

@@ -190,7 +190,7 @@ export default function AgendaGoogleGrupo({
             telefone: "(65) 99877-3321",
             tipo: "paciente",
           },
-          local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",
+          local: "Ótica Guimarães Construtora - Matriz Tangará (Av. Brasil, 820)",
           status: "confirmado",
           corTag: "#2E7D32",
         },
@@ -210,7 +210,7 @@ export default function AgendaGoogleGrupo({
             cor: "#6A1B9A",
           },
           clienteOuFornecedor: {
-            nome: "Marketing Casa Nova",
+            nome: "Marketing Guimarães Construtora",
             tipo: "cliente",
           },
           local: "Jardim São Paulo - Lote 08, Tangará da Serra",
@@ -326,7 +326,7 @@ export default function AgendaGoogleGrupo({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `casanova-agenda-${diaAtivoStr}.ics`;
+      a.download = `guimaraes-agenda-${diaAtivoStr}.ics`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       avisar("Arquivo .ics gerado! Pronto para importar no Google Agenda ou Apple Calendar.");
@@ -665,7 +665,7 @@ export default function AgendaGoogleGrupo({
             <div className="gag-equipe-header gag-equipe-header--imob">
               <Building2 size={16} />
               <h4>Corretores & Vendas</h4>
-              <span>Casanova Imóveis</span>
+              <span>Guimarães Imóveis</span>
             </div>
             <div className="gag-equipe-lista">
               {compromissosDoDia
@@ -692,7 +692,7 @@ export default function AgendaGoogleGrupo({
             <div className="gag-equipe-header gag-equipe-header--const">
               <HardHat size={16} />
               <h4>Engenharia & Obras</h4>
-              <span>Casa Nova Construtora</span>
+              <span>Guimarães Construtora</span>
             </div>
             <div className="gag-equipe-lista">
               {compromissosDoDia
@@ -719,7 +719,7 @@ export default function AgendaGoogleGrupo({
             <div className="gag-equipe-header gag-equipe-header--otica">
               <Glasses size={16} />
               <h4>Optometria & Atendimento</h4>
-              <span>Ótica Casa Nova</span>
+              <span>Ótica Guimarães Construtora</span>
             </div>
             <div className="gag-equipe-lista">
               {compromissosDoDia
@@ -880,9 +880,9 @@ export default function AgendaGoogleGrupo({
                   <label className="gag-form-label">
                     Negócio
                     <select value={novoBusiness} onChange={(e) => setNovoBusiness(e.target.value as any)}>
-                      <option value="imobiliaria">🏢 Imobiliária (Casanova)</option>
-                      <option value="construtora">🏗️ Construtora (Casa Nova)</option>
-                      <option value="otica">👓 Ótica (Casa Nova)</option>
+                      <option value="imobiliaria">🏢 Imobiliária (Guimarães)</option>
+                      <option value="construtora">🏗️ Construtora (Guimarães Construtora)</option>
+                      <option value="otica">👓 Ótica (Guimarães Construtora)</option>
                       <option value="tv">📺 TV & Audiovisual</option>
                     </select>
                   </label>

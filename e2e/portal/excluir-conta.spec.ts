@@ -6,10 +6,10 @@ test("cliente exclui a própria conta em Meu acesso e não consegue mais entrar"
   const login = `exclusao-${randomUUID().slice(0, 8)}`;
   const senha = "Senha-cliente-ficticia-E2E";
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const equipe = (await resposta.json()).token;
-  const convite = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const convite = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers: { authorization: `Bearer ${equipe}`, "x-portal-request": "1" },
     data: { nome: "Cliente fictício exclusão", login, papel: "locatario" },
   });

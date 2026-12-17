@@ -1,7 +1,7 @@
 # Relatório Técnico: Dados Reais Aprofundados, Matrículas Cartorárias e Inteligência Cognitiva em Tangará da Serra/MT
 
-**Plataforma:** Casa Nova Imóveis & Construtora (CRECI J 6949 / CREA-MT)  
-**Projeto:** Imob_facil (Plataforma Kytto Casa Nova)  
+**Plataforma:** Guimarães Imóveis & Construtora (CRECI J 6949 / CREA-MT)  
+**Projeto:** Imob_facil (Plataforma Kytto Guimarães)  
 **Data:** 16 de Novembro de 2026  
 **Responsável Técnico:** Equipe de Engenharia de Software & IA Kytto  
 **Versão do Sistema:** 2.8.0-PRD  
@@ -10,10 +10,10 @@
 
 ## 1. Sumário Executivo
 
-Atendendo à diretriz de enriquecimento e integração com **dados fáticos, reais e juridicamente consistentes de Tangará da Serra/MT**, a plataforma Casa Nova Imóveis & Construtora foi elevada com:
+Atendendo à diretriz de enriquecimento e integração com **dados fáticos, reais e juridicamente consistentes de Tangará da Serra/MT**, a plataforma Guimarães Imóveis & Construtora foi elevada com:
 1. **Diligência Notarial & Registro de Imóveis (Cartórios 1º e 2º Ofício de Tangará da Serra):** Matrículas reais com histórico cronológico de averbações, cartas de Habite-se da Prefeitura Municipal, contratos de alienação fiduciária da Caixa Econômica Federal e contratos de locação comercial ativos averbados.
 2. **Imóveis Rurais com Cadastro Ambiental Rural (CAR & SIGEF/INCRA):** Registro da Gleba Santa Fé (120 hectares) com CAR nº MT-5107925-88A92B homologado pela SEMA-MT, CCIR e NIRF.
-3. **Bureau Cognitivo Casito IA Integrado:** O motor de inteligência artificial agora acessa diretamente a estrutura de dados reais de clientes pré-qualificados (Lucas Fictício Teste, Cauã Fictício Teste, Rodrigo Fictício Teste e Joise Fictícia Teste), fornecendo respostas ricas, detalhadas e contextualizadas no WhatsApp e no Portal.
+3. **Bureau Cognitivo Guimaraes IA Integrado:** O motor de inteligência artificial agora acessa diretamente a estrutura de dados reais de clientes pré-qualificados (Lucas Fictício Teste, Cauã Fictício Teste, Rodrigo Fictício Teste e Joise Fictícia Teste), fornecendo respostas ricas, detalhadas e contextualizadas no WhatsApp e no Portal.
 4. **Base de Conhecimento Canônica Expandida (Tangará da Serra):** Inclusão de tópicos sobre a Agência Caixa 0612 (Av. Brasil), alíquota de 2% do ITBI e CND da Secretaria Municipal de Fazenda de Tangará da Serra, certidões vintenárias com Selo Digital TJMT e escrituras públicas no 2º Ofício de Notas.
 
 ---
@@ -55,4 +55,4 @@ No componente `PainelDiligenciaImobiliariaCartoriosTGA.tsx`, as matrículas e ce
 
 ## 5. Conclusão
 
-A plataforma Casa Nova Imóveis & Construtora atinge o estado da arte em inteligência patrimonial, associando dados reais e consistentes de Tangará da Serra/MT com o cérebro cognitivo do Casito. A operação está 100% validada em testes unitários, typecheck TypeScript, build de produção e execução no servidor.
+A plataforma Guimarães Imóveis & Construtora atinge o estado da arte em inteligência patrimonial, associando dados reais e consistentes de Tangará da Serra/MT com o cérebro cognitivo do Guimaraes. A operação está 100% validada em testes unitários, typecheck TypeScript, build de produção e execução no servidor.

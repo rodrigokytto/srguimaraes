@@ -9,7 +9,7 @@
   "novas": [
     "Migration aplicada: core/0003_consentimento_empresa.sql",
     "Migration aplicada: leiloes/0005_mercado_regional.sql",
-    "Migration aplicada: leiloes/0006_mercado_casanova_rls.sql"
+    "Migration aplicada: leiloes/0006_mercado_guimaraes_rls.sql"
   ],
   "checksumsHistoricosPreservados": true,
   "mercadoCopiadoSemApagarOrigem": true,

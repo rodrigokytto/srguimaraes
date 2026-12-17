@@ -1,6 +1,6 @@
 {
   "data": "2026-10-23",
-  "candidata": "casanova-teste-00087-mig",
+  "candidata": "guimaraes-teste-00087-mig",
   "codigoCandidata": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
   "autenticada": true,
   "computador": {
@@ -32,7 +32,7 @@
   "microsoftSaudeLocal": "23/10/2026 16:20:19",
   "errosConsole": [],
   "agendamento0640Existe": false,
-  "agendamentoAtual": "casanova-leiloes 06:20, casanova-agentes de hora em hora (Cuiabá)",
+  "agendamentoAtual": "guimaraes-leiloes 06:20, guimaraes-agentes de hora em hora (Cuiabá)",
   "correcoesNaBranch": [
     "Sem promessa de agenda ativa/horário fixo",
     "Rótulo distingue referências externas do acervo",

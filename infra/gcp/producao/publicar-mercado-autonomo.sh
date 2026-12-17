@@ -19,10 +19,10 @@
 set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
-SERVICO=casanova-teste
+SERVICO=guimaraes-teste
 BRANCH=${BRANCH:-mercado-autonomo}
 REPO=imob-facil
-IMAGEM_BASE=us-central1-docker.pkg.dev/${PROJETO}/${REPO}/casanova-producao
+IMAGEM_BASE=us-central1-docker.pkg.dev/${PROJETO}/${REPO}/guimaraes-producao
 G=(--project="$PROJETO" --region="$REGIAO")
 RAIZ="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$RAIZ"
@@ -144,7 +144,7 @@ candidata() {
     jq -r '.status.traffic[] | select(.tag == "mercado") | .url')
   CANDIDATA=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
     jq -r '.status.traffic[] | select(.tag == "mercado") | .revisionName')
-  token=$(gcloud secrets versions access latest --secret=casanova-agendador-token --project="$PROJETO")
+  token=$(gcloud secrets versions access latest --secret=guimaraes-agendador-token --project="$PROJETO")
   passo "Testes na candidata ($CANDIDATA)"
   local falhas=0
   teste() { # nome comando...
@@ -174,14 +174,14 @@ promover() {
   alvo=$(git rev-parse "${referencia}^{commit}")
   git merge-base --is-ancestor origin/main "$alvo" || { echo "A imagem candidata não contém a main completa. Reconstrua após a integração." >&2; exit 3; }
   descricao="pre-mercado-${rev}-$(date -u +%Y%m%dT%H%M%SZ)"
-  passo "Backup novo de casanova-pg antes da promoção"
-  gcloud sql backups create --instance=casanova-pg --project="$PROJETO" --description="$descricao" --quiet
-  backup=$(gcloud sql backups list --instance=casanova-pg --project="$PROJETO" --filter="description=$descricao" --format=json)
+  passo "Backup novo de guimaraes-pg antes da promoção"
+  gcloud sql backups create --instance=guimaraes-pg --project="$PROJETO" --description="$descricao" --quiet
+  backup=$(gcloud sql backups list --instance=guimaraes-pg --project="$PROJETO" --filter="description=$descricao" --format=json)
   echo "$backup" | jq -e 'length == 1 and .[0].status == "SUCCESSFUL"' >/dev/null || { echo "Backup não confirmado; nada promovido." >&2; exit 3; }
   echo "$backup" | jq '[.[] | {id, status, startTime, endTime, description}]'
   passo "Promover $rev (anterior: $ANTERIOR)"
   REVISAO_ANTERIOR="$ANTERIOR" bash "$RAIZ/infra/gcp/producao/trocar-para-unificada.sh" promover "$rev"
-  curl -fsS https://casanova.kytto.com.br/saude/pronto && echo
+  curl -fsS https://guimaraes.kytto.com.br/saude/pronto && echo
   echo "Para voltar: bash $0 voltar $ANTERIOR"
 }
 
@@ -218,7 +218,7 @@ case "${1:-}" in
     confirmar "Candidata $CANDIDATA testada. Promover para 100% do tráfego (anterior $ANTERIOR)?" PROMOVER
     promover "$CANDIDATA"
     passo "Publicação concluída; canais não ativados por esta etapa"
-    echo "No ar: https://casanova.kytto.com.br/plataforma/mercado · voltar: bash $0 voltar $ANTERIOR"
+    echo "No ar: https://guimaraes.kytto.com.br/plataforma/mercado · voltar: bash $0 voltar $ANTERIOR"
     echo "Nada foi enviado e nenhum canal foi ligado. Quando a equipe decidir, rode a etapa: bash $0 ligar"
     ;;
   *) sed -n '2,18p' "$0"; exit 2 ;;

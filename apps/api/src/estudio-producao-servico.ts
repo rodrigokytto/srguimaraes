@@ -114,7 +114,7 @@ export function criarServicoProducaoGpu(c: {
       if (cinema && (p.cenas.length === 0 || tempos.some((t) => t.duracao < 1 || t.duracao > 8)))
         throw Error("Para cinema, organize cenas de 1 a 8 segundos. Inclua mais referências ou ajuste o ritmo.");
       if (cinema && p.cenas.some((c) => !p.ativos.some((a) => a.id === c.ativoId && a.tipo === "imagem")))
-        throw Error("A produção GPU de cinema usa imagens. Monte os clipes importados no modo Casa Nova.");
+        throw Error("A produção GPU de cinema usa imagens. Monte os clipes importados no modo Guimarães.");
       const cenas = cinema
         ? p.cenas
         : p.cenas

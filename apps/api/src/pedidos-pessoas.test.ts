@@ -5,14 +5,14 @@ import {
   criarModuloImobiliaria,
   imoveisDemonstracao,
   RepositorioMemoria,
-  siteCasaNova,
+  siteGuimaraes,
 } from "@plataforma/mod-imobiliaria";
 import { ArmazemPessoasMemoria, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { BarramentoOutbox, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { expect, it } from "vitest";
 
 it("pedido público chega ao Cliente 360 e recupera falha na notificação sem duplicar atendimento", async () => {
-  const site = siteCasaNova();
+  const site = siteGuimaraes();
   const repo = new RepositorioMemoria({ sites: [site], imoveis: imoveisDemonstracao() });
   const imob = criarModuloImobiliaria({ repositorio: repo });
   const pessoas = criarModuloPessoas({ armazem: new ArmazemPessoasMemoria() });

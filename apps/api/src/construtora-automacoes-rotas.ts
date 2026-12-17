@@ -95,7 +95,7 @@ export async function rodarCicloAutomacoes(
 }
 
 /**
- * Regra de ouro Guimarães × Casa Nova: as automações da Construtora só ligam no site Guimarães.
+ * Regra de ouro Guimarães × Guimarães: as automações da Construtora só ligam no site Guimarães.
  * `CONSTRUTORA_AUTOMACOES_SITES` (lista separada por vírgula) permite exceção explícita; padrão "guimaraes".
  */
 export function automacoesConstrutoraHabilitadas(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -144,7 +144,7 @@ export function iniciarAgendadorAutomacoes(
 export async function registrarConstrutoraAutomacoesRotas(app: FastifyInstance, deps: DepsAutomacoesConstrutora) {
   const motorDesligado = deps.motor ?? criarMotorAutomacoes(deps.repositorio, deps.agora);
   if (deps.habilitado === false) {
-    // Site fora da lista (ex.: Casa Nova): nenhuma rota, nenhum MCP e nenhum dado tocado.
+    // Site fora da lista (ex.: Guimarães): nenhuma rota, nenhum MCP e nenhum dado tocado.
     for (const u of ["/api/construtora/automacoes", "/api/construtora/automacoes/*", "/api/construtora/mcp"]) {
       app.all(u, async (_req, reply) => reply.code(404).send({ erro: "recurso inexistente neste site" }));
     }

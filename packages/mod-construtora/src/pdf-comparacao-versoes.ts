@@ -29,7 +29,7 @@ export function gerarPdfComparacaoVersoes(dados: Dados, originais: Original[]): 
           ? moeda.format(v / 100)
           : `${v}${unidade === "dias" ? " dias" : ""}`;
 
-    doc.font("Helvetica-Bold").fontSize(11).fillColor("#105d54").text("CASA NOVA · COMPRADOR INTELIGENTE");
+    doc.font("Helvetica-Bold").fontSize(11).fillColor("#105d54").text("GUIMARÃES · COMPRADOR INTELIGENTE");
     doc.moveDown(0.5).fontSize(21).fillColor("#1e3039").text(titulo);
     doc.moveDown().font("Helvetica").fontSize(10).text(`Comparação: ${dados.id}`);
     doc.text(`Assinatura dos registros (SHA-256): ${dados.assinatura}`);

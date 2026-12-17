@@ -198,7 +198,7 @@ export function extrairRequisicaoPorVozOuTextoIa(entrada: {
 /**
  * Dados consolidados de Obras com Curva S / EVM.
  */
-export function obterCurvaSObrasCasaNova(): ObraCurvaSResumo[] {
+export function obterCurvaSObrasGuimaraes(): ObraCurvaSResumo[] {
   // Curva S real vem dos indicadores de cada obra (construtora.indicadores, EVM do motor); nada fixo aqui.
   return [];
 }
@@ -286,7 +286,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   <div class="header">
     <div>
       <h1 class="title">DOSSIÊ EXECUTIVO DE COMPRAS & TCO</h1>
-      <div class="subtitle">Casa Nova Imóveis · Guimarães Construtora & Engenharia · Tangará da Serra / MT</div>
+      <div class="subtitle">Guimarães Imóveis · Guimarães Construtora & Engenharia · Tangará da Serra / MT</div>
     </div>
     <div style="text-align: right; font-size: 12px; color: #64748b;">
       <div>Período: <strong>${dados.periodo}</strong></div>
@@ -356,7 +356,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   </table>
 
   <div class="chancela">
-    <div>Plataforma Casa Nova · Dossiê de Compras</div>
+    <div>Plataforma Guimarães · Dossiê de Compras</div>
   </div>
 </body>
 </html>
@@ -368,7 +368,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
  */
 export function gerarMensagemWhatsAppDossie(dados: DadosDossieExecutivo): string {
   return `
-🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA*
+🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSA_GUIMARAES*
 📅 *Período:* ${dados.periodo} | *Emissão:* ${dados.dataGeracao}
 📍 *Tangará da Serra / MT*
 
@@ -384,6 +384,6 @@ ${dados.obras.map((o) => `• *${o.obraNome}:* Físico ${o.avancoFisicoPct.toFix
 📦 *RASTREAMENTO LOGÍSTICO RECENTE:*
 ${dados.pedidosRecentes.map((p) => `• *${p.numeroPedido} (${p.fornecedorNome}):* ${p.statusLogistico} (Prazo: ${p.prazoEntregaDias}d úteis)`).join("\n")}
 
-🔗 *Acesse o painel completo:* https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente
+🔗 *Acesse o painel completo:* https://nossaguimaraes.kytto.com.br/plataforma/construtora/comprador-inteligente
   `.trim();
 }

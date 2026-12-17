@@ -19,7 +19,7 @@ export default defineConfig({
         PORT: "3116",
         NODE_ENV: "test",
         IMOB_ACERVO: "demonstracao",
-        IMOB_SITE_PADRAO: "casanova",
+        IMOB_SITE_PADRAO: "guimaraes",
         IMOB_REPOSITORIO: "memoria",
         IMOB_ESTADO_GCS: "",
         GRUPO_REPOSITORIO: process.env.TESTES_FISCAL_POSTGRES_URL ? "postgres" : "memoria",
@@ -43,7 +43,7 @@ export default defineConfig({
       url: "http://localhost:5196",
       timeout: 60000,
       reuseExistingServer: false,
-      env: { API_URL: "http://localhost:3116", VITE_SITE: "casanova" },
+      env: { API_URL: "http://localhost:3116", VITE_SITE: "guimaraes" },
     },
   ],
 });

@@ -564,7 +564,7 @@ export default function EstudioVideos() {
         selosInfo: true,
         gerarAoImportar: true,
         narracaoAutomatica: false,
-        motor: "nossacasa",
+        motor: "nossaguimaraes",
         simularConstrucao: true,
       },
     });
@@ -715,7 +715,7 @@ export default function EstudioVideos() {
     }
     if (!gpuPronta)
       throw Error(
-        "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Casa Nova está disponível agora.",
+        "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Guimarães Construtora está disponível agora.",
       );
     const necessarias = Math.ceil((atual.duracao - 4) / 6);
     if (
@@ -971,7 +971,7 @@ export default function EstudioVideos() {
         if (atual.edicao?.motor === "gpu" && !gpuPronta) {
           atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
             ...atual,
-            edicao: { ...atual.edicao, motor: "nossacasa" },
+            edicao: { ...atual.edicao, motor: "nossaguimaraes" },
           });
           setP(atual);
         }
@@ -1018,7 +1018,7 @@ export default function EstudioVideos() {
                 padrao: atual.edicao?.padrao ?? "livre",
                 legendas: atual.edicao?.legendas ?? false,
                 acabamento: "referencia",
-                motor: "nossacasa",
+                motor: "nossaguimaraes",
               },
             });
             setP(atual);
@@ -1572,10 +1572,10 @@ export default function EstudioVideos() {
                   <QrCode size={18} /> QR Code do Tour
                 </button>
                 <a
-                  href="/pacotes_estudo/CasaNova_176m2_Pacote_Completo_3D.zip"
+                  href="/pacotes_estudo/Guimaraes_176m2_Pacote_Completo_3D.zip"
                   download={
-                    marca.chave === "casanova"
-                      ? "CasaNova_176m2_Pacote_Completo_3D.zip"
+                    marca.chave === "guimaraes"
+                      ? "Guimaraes_176m2_Pacote_Completo_3D.zip"
                       : "Guimaraes_Pacote_Completo_3D.zip"
                   }
                   style={{
@@ -1610,7 +1610,7 @@ export default function EstudioVideos() {
                     <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Construcao_Modulacao_Azul_16x9.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1628,7 +1628,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Construcao_Modulacao_Azul_9x16.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1646,7 +1646,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Filme_Realista_Encantar_16x9.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1662,7 +1662,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Filme_Realista_Encantar_9x16.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1678,7 +1678,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Master_Ultra_Detalhado_92s.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1694,7 +1694,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_16x9.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Efeitos_Azuis_16x9.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1709,7 +1709,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_Reels_9x16.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Efeitos_Azuis_Reels_9x16.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1724,7 +1724,7 @@ export default function EstudioVideos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_Feed_1x1.mp4")}
+                      onClick={() => setVideoOficial("/videos/Guimaraes_176m2_Efeitos_Azuis_Feed_1x1.mp4")}
                       style={{
                         padding: "4px 8px",
                         fontSize: "0.75rem",
@@ -1782,7 +1782,7 @@ export default function EstudioVideos() {
                       { rotulo: "🛋️ 3. Living (0:10)", seg: 9.8 },
                       { rotulo: "🏊 4. Gourmet & Piscina (0:14)", seg: 14.0 },
                       { rotulo: "🌅 5. Golden Hour Noite (0:18)", seg: 18.2 },
-                      { rotulo: "📲 6. Card Casa Nova (0:21)", seg: 21.0 },
+                      { rotulo: "📲 6. Card Guimarães Construtora (0:21)", seg: 21.0 },
                     ].map((c) => (
                       <button
                         key={c.rotulo}
@@ -1808,7 +1808,7 @@ export default function EstudioVideos() {
                       </button>
                     ))}
                   </div>
-                  {/* CONTROLE DE EFEITOS ESPECIAIS CASA NOVA (ON / OFF + 5 EFEITOS EXCLUSIVOS) */}
+                  {/* CONTROLE DE EFEITOS ESPECIAIS GUIMARÃES (ON / OFF + 5 EFEITOS EXCLUSIVOS) */}
                   <div
                     style={{
                       display: "flex",
@@ -2126,24 +2126,24 @@ export default function EstudioVideos() {
                   </span>
                 </div>
                 <div className="ev-padrao">
-                  <strong>Padrão Casa Nova · referências v2</strong>
+                  <strong>Padrão Guimarães Construtora · referências v2</strong>
                   <p>Imagens em destaque, movimentos suaves e encerramento com a nossa marca.</p>
                   <label>
                     Modo de produção
                     <select
-                      value={p.edicao?.motor ?? "nossacasa"}
+                      value={p.edicao?.motor ?? "nossaguimaraes"}
                       onChange={(e) =>
                         editar({
                           edicao: {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? false,
-                            motor: e.target.value as "nossacasa" | "gpu",
+                            motor: e.target.value as "nossaguimaraes" | "gpu",
                           },
                         })
                       }
                     >
-                      <option value="nossacasa">Casa Nova · servidor (Recomendado)</option>
+                      <option value="nossaguimaraes">Guimarães Construtora · servidor (Recomendado)</option>
                       <option value="gpu">GPU própria · tratamento e animação</option>
                     </select>
                   </label>
@@ -2153,10 +2153,10 @@ export default function EstudioVideos() {
                         ? caps?.producaoGpu
                           ? "O servidor trata as referências, anima as cenas e monta o filme completo com marca e áudio. Você pode fechar a página durante a produção."
                           : "A GPU configurada tratará as perspectivas e animará as cenas. Mantenha a aba aberta durante a montagem."
-                        : "GPU aguardando configuração. Suas referências ficam salvas; o modo Casa Nova permite gerar agora."
+                        : "GPU aguardando configuração. Suas referências ficam salvas; o modo Guimarães Construtora permite gerar agora."
                       : caps?.producaoServidor
                         ? "Renderização e montagem no servidor. Após confirmar o envio, você pode fechar a aba e voltar para buscar os vídeos. O acabamento depende das referências e dos materiais enviados."
-                        : "Renderização do modelo, edição e montagem no próprio Casa Nova. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
+                        : "Renderização do modelo, edição e montagem no próprio Guimarães Construtora. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
                   </p>
                   {p.edicao?.motor === "gpu" && caps?.producaoGpu && (
                     <label className="ev-check">
@@ -2968,8 +2968,8 @@ export default function EstudioVideos() {
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
                       {(p.trilha === "marca" || (p.imovelId && p.edicao?.tourCinema)) && (
                         <option value="marca">
-                          {marca.chave === "casanova"
-                            ? "Trilha instrumental Casa Nova"
+                          {marca.chave === "guimaraes"
+                            ? "Trilha instrumental Guimarães Construtora"
                             : "Trilha instrumental Guimarães"}
                         </option>
                       )}
@@ -3503,12 +3503,11 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const registro =
-                              marca.marca.registro || (marca.chave === "casanova" ? "CRECI J 6949" : "CREA-MT / CAU");
+                            const registro = "CREA-MT / CAU";
                             const hashtagMarca =
-                              marca.chave === "casanova" ? "#CasaNovaImoveis" : "#GuimaraesConstrutora";
+                              marca.chave === "guimaraes" ? "#GuimaraesImoveis" : "#GuimaraesConstrutora";
                             const chamadaPadrao =
-                              marca.chave === "casanova"
+                              marca.chave === "guimaraes"
                                 ? "Seu sonho tem endereço."
                                 : "Solidez que constrói. Confiança que realiza.";
                             const legenda = `✨ ${p.titulo}\n${p.chamada || chamadaPadrao}\n\n📍 Tangará da Serra - MT${linhaContatoRedes}\n${registro}\n\n${hashtagMarca} #EngenhariaCivil #TangaraDaSerra #ConstrucaoCivil #Arquitetura #Obras`;

@@ -3,7 +3,7 @@ steps:
   - id: compilar
     name: gcr.io/cloud-builders/docker
     env: [DOCKER_BUILDKIT=1]
-    args: [build, --build-arg, "REVISAO=${_COMMIT}", --build-arg, VITE_SITE=casanova, -t, "${_IMAGEM}", .]
+    args: [build, --build-arg, "REVISAO=${_COMMIT}", --build-arg, VITE_SITE=guimaraes, -t, "${_IMAGEM}", .]
   - id: validar-imagem
     name: gcr.io/cloud-builders/docker
     entrypoint: bash

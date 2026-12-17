@@ -1,5 +1,5 @@
 steps:
-  - name: us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-estudio-gpu@sha256:c20d9aa39d5442f63623097a26f4db4f77aebae515c47a654f6901e4f8ca4626
+  - name: us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-estudio-gpu@sha256:c20d9aa39d5442f63623097a26f4db4f77aebae515c47a654f6901e4f8ca4626
     entrypoint: python
     args: [/workspace/testar_protocolo.py]
 timeout: 600s

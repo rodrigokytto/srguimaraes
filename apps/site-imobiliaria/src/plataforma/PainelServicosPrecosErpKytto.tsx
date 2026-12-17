@@ -106,11 +106,11 @@ export default function PainelServicosPrecosErpKytto({
     const handleAtualizacao = () => {
       setServicos(carregarServicosCatalogo());
     };
-    window.addEventListener("casanova_servicos_alterados", handleAtualizacao);
+    window.addEventListener("guimaraes_servicos_alterados", handleAtualizacao);
     window.addEventListener("resolve_servicos_update", handleAtualizacao);
     window.addEventListener("storage", handleAtualizacao);
     return () => {
-      window.removeEventListener("casanova_servicos_alterados", handleAtualizacao);
+      window.removeEventListener("guimaraes_servicos_alterados", handleAtualizacao);
       window.removeEventListener("resolve_servicos_update", handleAtualizacao);
       window.removeEventListener("storage", handleAtualizacao);
     };
@@ -252,7 +252,7 @@ export default function PainelServicosPrecosErpKytto({
       titulo: formTitulo.trim(),
       categoria: formCategoria,
       categoriaNome: formCategoriaNome,
-      descricao: formDescricao.trim() || "Serviço executado por técnicos certificados do Resolve Casa Nova.",
+      descricao: formDescricao.trim() || "Serviço executado por técnicos certificados do Resolve Guimarães.",
       preco: Number(formPreco),
       tipoPreco: formTipoPreco,
       tempoEstimado: formTempoEstimado.trim() || "1h",
@@ -370,7 +370,7 @@ export default function PainelServicosPrecosErpKytto({
               }}
             >
               <Wrench size={13} />
-              RESOLVE CASA NOVA · ERP
+              RESOLVE GUIMARÃES · ERP
             </span>
             <span
               style={{

@@ -23,7 +23,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       PORT: "4199",
-      VITE_SITE: "casanova",
+      VITE_SITE: "guimaraes",
       SITE_DIR: resolve("apps/site-imobiliaria/dist"),
       NODE_ENV: "test",
       IMOB_REPOSITORIO: "memoria",

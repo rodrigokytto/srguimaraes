@@ -46,7 +46,7 @@ export function fonteDenilson(requisitar: typeof fetch = fetch): FonteMercado {
   const ler = async (caminho: string) => {
     const r = await requisitar(`${ORIGEM}${caminho}`, {
       redirect: "error",
-      headers: { "user-agent": "CasaNovaRadar/1.0", accept: "text/html,text/plain" },
+      headers: { "user-agent": "GuimaraesRadar/1.0", accept: "text/html,text/plain" },
       signal: AbortSignal.timeout(7000),
     });
     if (!r.ok || !r.body) throw Error("Fonte indisponível.");

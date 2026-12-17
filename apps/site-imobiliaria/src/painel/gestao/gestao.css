@@ -936,10 +936,10 @@
 }
 
 /* ==========================================================================
-   ESTILOS DO MOTOR AUTÔNOMO E CASITO AI SUPER-HUMANO
+   ESTILOS DO MOTOR AUTÔNOMO E GUIMARAES AI SUPER-HUMANO
    ========================================================================== */
 
-.barra-autonomia-casito {
+.barra-autonomia-guimaraes {
   background: linear-gradient(135deg, #0f2e35 0%, #174852 100%);
   border-radius: 12px;
   padding: 14px 18px;
@@ -1040,7 +1040,7 @@
   border-color: #fed7aa;
 }
 
-.btn-acionar-casito {
+.btn-acionar-guimaraes {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1056,14 +1056,14 @@
   transition: all 0.15s ease;
 }
 
-.btn-acionar-casito:hover {
+.btn-acionar-guimaraes:hover {
   background: #e0531a;
   color: #ffffff;
   border-color: #e0531a;
 }
 
-/* CHAT DE CONVERSA DO CASITO NO DRAWER */
-.chat-casito-container {
+/* CHAT DE CONVERSA DO GUIMARAES NO DRAWER */
+.chat-guimaraes-container {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1084,7 +1084,7 @@
   line-height: 1.35;
 }
 
-.balao-conversa.casito {
+.balao-conversa.guimaraes {
   background: #e0f5ea;
   color: #0f4c32;
   align-self: flex-start;
@@ -1117,8 +1117,8 @@
   opacity: 0.85;
 }
 
-/* MODAL DE DISPARO CASITO */
-.modal-casito-backdrop {
+/* MODAL DE DISPARO GUIMARAES */
+.modal-guimaraes-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(10, 28, 32, 0.6);
@@ -1130,7 +1130,7 @@
   backdrop-filter: blur(2px);
 }
 
-.modal-casito-conteudo {
+.modal-guimaraes-conteudo {
   background: #ffffff;
   border-radius: 14px;
   max-width: 500px;
@@ -1143,7 +1143,7 @@
   animation: fadeInDrawer 0.2s ease;
 }
 
-.opcao-casito-card {
+.opcao-guimaraes-card {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -1158,7 +1158,7 @@
   margin-bottom: 8px;
 }
 
-.opcao-casito-card:hover {
+.opcao-guimaraes-card:hover {
   border-color: #e0531a;
   background: #f4fafb;
 }

@@ -2,7 +2,7 @@
   "origem": "https://files.pythonhosted.org/packages/e4/d8/dc0afab4b6d1eaca85608171cec84de79f9ed5273a0d069ccd463cd6478c/graphrag-3.3.0-py3-none-any.whl",
   "sha256Origem": "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
   "versaoOriginal": "3.3.0",
-  "versaoDerivada": "3.3.0+nossacasa.1",
+  "versaoDerivada": "3.3.0+nossaguimaraes.1",
   "nltkOriginal": "nltk~=3.9.0",
   "nltkCorrigido": "nltk>=3.10.4,<3.11",
   "licenca": "MIT",

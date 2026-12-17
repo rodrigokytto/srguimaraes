@@ -20,7 +20,7 @@ describe("Análise de Viabilidade do Nascimento da Demanda com IA no GCP", () =>
         prazoObraMeses: 8,
         modeloIa: "gemini-2.5-flash",
       },
-      { id: "empresa-1", nome: "Construtora Nossa Casa" },
+      { id: "empresa-1", nome: "Construtora Nossa Guimarães" },
     );
 
     expect(res.sucesso).toBe(true);

@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 import WhatsappFilaTrex from "./WhatsappFilaTrex";
 
 describe("WhatsappFilaTrex - Fila Oficial do WhatsApp", () => {
-  it("renderiza a interface oficial da Casa Nova sem erros", () => {
+  it("renderiza a interface oficial da Guimarães Construtora sem erros", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/plataforma/whatsapp-fila?empresa=casanova"]}>
+      <MemoryRouter initialEntries={["/plataforma/whatsapp-fila?empresa=guimaraes"]}>
         <WhatsappFilaTrex />
       </MemoryRouter>,
     );
 
-    expect(html).toContain("Casa Nova Imóveis");
+    expect(html).toContain("Guimarães Construtora");
     expect(html).toContain("+ Nova Conversa");
-    expect(html).toContain("Com Casito");
+    expect(html).toContain("Com Guimaraes");
   });
 });

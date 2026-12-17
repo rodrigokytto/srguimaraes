@@ -439,7 +439,7 @@ export async function registrarExclusivasImobiliaria3(app: FastifyInstance, deps
   );
 
   // Público: o site mostra o tour de imóvel visível; o arquivo sai pela API (o bucket continua privado).
-  const chaveSite = (req: FastifyRequest) => String((req.query as { site?: string }).site ?? "casanova");
+  const chaveSite = (req: FastifyRequest) => String((req.query as { site?: string }).site ?? "guimaraes");
   app.get("/api/publico/tour360/:codigo", (req, reply) =>
     tratar(reply, async () => {
       const { site, i } = await imovelPublico(chaveSite(req), param(req, "codigo"));

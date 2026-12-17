@@ -6,5 +6,5 @@ it("respeita grupos, curingas, precedência e caminho com query sem confundir bo
   expect(permiteRobo("User-agent: *\nDisallow: /privado\nAllow: /privado/publico", "/privado/x")).toBe(false);
   expect(permiteRobo("User-agent: *\nDisallow: /*?*token=*", "/imoveis?token=x")).toBe(false);
   expect(permiteRobo("User-agent: *\nDisallow: /*?*token=*", "/imoveis?o=2")).toBe(true);
-  expect(permiteRobo("User-agent: CasaNovaRadar\nDisallow: /\nUser-agent: *\nAllow: /", "/imoveis")).toBe(false);
+  expect(permiteRobo("User-agent: GuimaraesRadar\nDisallow: /\nUser-agent: *\nAllow: /", "/imoveis")).toBe(false);
 });

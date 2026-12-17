@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { type ImovelSeo, injetarMeta, metaDaPagina, type SiteSeo } from "./seo-publico.ts";
 
 const site: SiteSeo = {
-  nome: "Casa Nova Imóveis",
+  nome: "Guimarães Imóveis",
   creci: "CRECI J 0000",
   cidade: "Tangará da Serra",
   uf: "MT",
   telefone: "(65) 3000-0000",
   endereco: "Rua Fictícia, 100, Centro",
-  logoUrl: "/marcas/casanova/logo.png",
+  logoUrl: "/marcas/guimaraes/logo.png",
 };
 const origem = "https://exemplo.kytto.com.br";
 const imovel: ImovelSeo = {
@@ -28,7 +28,7 @@ const imovel: ImovelSeo = {
   areaConstruida: 140,
   fotos: [{ url: "https://storage.exemplo/foto1.jpg" }],
 };
-const INDEX = `<!doctype html><html lang="pt-BR"><head><title>Casa Nova</title>
+const INDEX = `<!doctype html><html lang="pt-BR"><head><title>Guimarães</title>
 <meta name="description" content="genérica" /></head><body><div id="raiz"></div></body></html>`;
 
 describe("metadados das páginas públicas", () => {
@@ -55,7 +55,7 @@ describe("metadados das páginas públicas", () => {
 
   it("usa a finalidade na lista e a página inicial em rota desconhecida", () => {
     expect(metaDaPagina("/imoveis?finalidade=aluguel", site, origem).titulo).toBe(
-      "Imóveis para alugar em Tangará da Serra · Casa Nova Imóveis",
+      "Imóveis para alugar em Tangará da Serra · Guimarães Imóveis",
     );
     expect(metaDaPagina("/imoveis?finalidade=aluguel", site, origem).canonica).toBe(
       `${origem}/imoveis?finalidade=aluguel`,

@@ -29,10 +29,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -40,12 +40,12 @@ def main():
         """)
 
         # Primeiro navegar para /loja-resolve para pré-carregar o bundle Vite
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="domcontentloaded", timeout=20000)
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="domcontentloaded", timeout=20000)
         time.sleep(2)
 
         # Agora navegar para a aba de Serviços & Preços
         print("Navegando para ERP - Serviços & Preços...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded", timeout=30000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=catalogo_servicos", wait_until="domcontentloaded", timeout=30000)
         
         # Esperar a tabela aparecer
         print("Aguardando tabela de serviços...")
@@ -95,7 +95,7 @@ def main():
 
         # 3. Navegar para Almoxarifado de Materiais
         print("Navegando para Almoxarifado de Materiais...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded", timeout=30000)
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded", timeout=30000)
         try:
             page.wait_for_selector("table tbody tr", timeout=15000)
             print("Tabela almoxarifado encontrada!")

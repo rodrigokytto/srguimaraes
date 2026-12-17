@@ -7,7 +7,7 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
 }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();
@@ -30,7 +30,7 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   };
   const novo = await request.post("/trpc/imobiliaria.admin.imoveis.salvar", {
     headers: { authorization: `Bearer ${sessao.token}` },
-    data: { site: "casanova", dados },
+    data: { site: "guimaraes", dados },
   });
   expect(novo.ok()).toBeTruthy();
   const imovel = (await novo.json()).result.data.imovel;

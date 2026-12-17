@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { registrarErp } from "./erp-rotas.js";
 
-describe("Gestão Integrada de Ordens de Serviço do Módulo Resolve Casa Nova", () => {
+describe("Gestão Integrada de Ordens de Serviço do Módulo Resolve Guimarães", () => {
   it("deve responder GET /api/erp/resolve/ordens-servico com a lista de ordens", async () => {
     const app = Fastify();
     await registrarErp(app);

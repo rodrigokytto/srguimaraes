@@ -6,7 +6,7 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
   request,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json(),
     headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
@@ -15,7 +15,7 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
   const imovel = await request.post("/trpc/imobiliaria.admin.imoveis.salvar", {
     headers,
     data: {
-      site: "casanova",
+      site: "guimaraes",
       dados: {
         tipo: "casa",
         finalidades: ["venda"],
@@ -30,7 +30,7 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
   });
   expect(imovel.ok(), await imovel.text()).toBe(true);
   const i = (await imovel.json()).result.data.imovel;
-  const cliente = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const cliente = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome, login: `grafo-${marca}`, papel: "comprador" },
   });
@@ -44,10 +44,10 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
     texto: "Condições inteiramente fictícias da homologação local.",
     negocioImobiliario: { imovelId: randomUUID(), valorNegocioCentavos: 28000000 },
   };
-  expect((await request.post("/api/gestao-portal/contratos?site=casanova", { headers, data: dados })).status()).toBe(
+  expect((await request.post("/api/gestao-portal/contratos?site=guimaraes", { headers, data: dados })).status()).toBe(
     400,
   );
-  const contrato = await request.post("/api/gestao-portal/contratos?site=casanova", {
+  const contrato = await request.post("/api/gestao-portal/contratos?site=guimaraes", {
     headers,
     data: { ...dados, negocioImobiliario: { ...dados.negocioImobiliario, imovelId: i.id } },
   });
@@ -56,7 +56,7 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
   const consulta = async () => {
     const r = await request.post("/trpc/dados.historicoImobiliario", {
       headers,
-      data: { site: "casanova", termo: marca },
+      data: { site: "guimaraes", termo: marca },
     });
     expect(r.ok()).toBe(true);
     return (await r.json()).result.data;
@@ -64,7 +64,7 @@ test("grafo imobiliário exige contrato confirmado e consulta comprador separada
   expect((await consulta()).imoveis[0].contratos).toEqual([]);
   expect(
     (
-      await request.post(`/api/gestao-portal/contratos/${ct.id}/confirmar?site=casanova`, {
+      await request.post(`/api/gestao-portal/contratos/${ct.id}/confirmar?site=guimaraes`, {
         headers,
         data: { data: "2026-10-01", evidencia: "Confirmação fictícia em teste local, sem cliente real." },
       })

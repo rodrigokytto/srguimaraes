@@ -59,7 +59,7 @@ export class EmissoesCobranca {
         id: d.cobrancaId,
         empresa: e.empresa,
         assinatura,
-        referencia: `nossacasa-${createHash("sha256").update(`${e.tenant}:${e.empresa}:${d.cobrancaId}`).digest("hex")}`,
+        referencia: `nossaguimaraes-${createHash("sha256").update(`${e.tenant}:${e.empresa}:${d.cobrancaId}`).digest("hex")}`,
         situacao: "reservada",
         atualizadaEm: new Date().toISOString(),
       };

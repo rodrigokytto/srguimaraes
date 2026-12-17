@@ -5,7 +5,7 @@ async function registros(page: Page) {
   return page.evaluate(
     () =>
       new Promise<{ id: string; revisao: number; cifra: string }[]>((resolve, reject) => {
-        const r = indexedDB.open("casanova-cofre", 2);
+        const r = indexedDB.open("guimaraes-cofre", 2);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("rascunhos", "readonly"),
@@ -27,7 +27,7 @@ async function entrar(page: Page) {
 }
 test.beforeEach(async ({ page, request }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await r.json());
@@ -117,7 +117,7 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
   await expect.poll(async () => (await registros(page)).length).toBe(1);
   await page.evaluate(async (senha) => {
     const db = await new Promise<IDBDatabase>((resolve) => {
-      const r = indexedDB.open("casanova-cofre", 2);
+      const r = indexedDB.open("guimaraes-cofre", 2);
       r.onsuccess = () => resolve(r.result);
     });
     const registros = await new Promise<{ contexto: string }[]>((resolve) => {
@@ -146,7 +146,7 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
     );
     const b64 = (a: Uint8Array) => btoa(String.fromCharCode(...a));
     localStorage.setItem(
-      `casanova-rascunho-v1:${contexto}`,
+      `guimaraes-rascunho-v1:${contexto}`,
       JSON.stringify({
         v: 1,
         contexto,
@@ -168,7 +168,7 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
   await c.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
   await c.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
   await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Fictício Legado");
-  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("casanova-rascunho-v1:")))).toBe(
+  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("guimaraes-rascunho-v1:")))).toBe(
     false,
   );
 });

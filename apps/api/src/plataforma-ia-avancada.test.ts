@@ -18,7 +18,7 @@ import {
   verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.js";
 
-describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
+describe("Módulo Plataforma & IA Avançada - Guimarães Kytto", () => {
   // 1. Teste de Pós-Venda Unificado por IA
   it("1. Consolida atendimento de pós-venda integrando faturas e ordens de serviço reais", () => {
     const relatorio = consolidarAtendimentoPosVendaIa(
@@ -47,8 +47,8 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
     expect(relatorio.totalFaturasEmAberto).toBe(1);
     expect(relatorio.totalFaturasVencidas).toBe(1);
     expect(relatorio.totalOrdensServicoAtivas).toBe(1);
-    expect(relatorio.mensagemSintetizadaCasito).toContain("IMOBILIARIA_LOCACAO");
-    expect(relatorio.mensagemSintetizadaCasito).toContain("RES-2026-0812");
+    expect(relatorio.mensagemSintetizadaGuimaraes).toContain("IMOBILIARIA_LOCACAO");
+    expect(relatorio.mensagemSintetizadaGuimaraes).toContain("RES-2026-0812");
   });
 
   // 2. Teste da Base Canônica com Citação Exata
@@ -281,7 +281,7 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
       {
         leadgenId: "LEADGEN-META-998811",
         formId: "FORM-TARUMA-01",
-        pageId: "PAGE-CASANOVA-MT",
+        pageId: "PAGE-GUIMARAES-MT",
         createdTimeIso: "2026-11-21T18:00:00Z",
         nomeCompleto: "Mariana Alcantara",
         telefoneWhatsapp: "65998123456",
@@ -321,7 +321,7 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
       canal: "INSTAGRAM_REELS",
       videoUrl: video.urlVideoCompilado,
       legendaPost: "Conheça este paraíso no Jardim Buritis em Tangará da Serra MT!",
-      hashtags: ["#tangarádaserra", "#casanovaimoveis", "#imoveisdeluxo"],
+      hashtags: ["#tangarádaserra", "#guimaraesimoveis", "#imoveisdeluxo"],
       dataHoraPublicacaoIso: "2026-11-22T19:00:00Z",
     });
 

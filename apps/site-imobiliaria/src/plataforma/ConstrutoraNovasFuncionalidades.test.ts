@@ -76,7 +76,7 @@ describe("Módulo Construtora - Funcionalidades Nível Brasil", () => {
     const eventoExemplo = {
       id: "evt-test-001",
       tipo: "construtora.compras.requisicao_aprovada",
-      origem: "nossacasa_construtora",
+      origem: "nossaguimaraes_construtora",
       destino: "ultra_operacoes",
       aggregateId: "PC-2026-TGA-12",
       payload: {

@@ -188,7 +188,7 @@ export function PedidosCentral() {
                 marginBottom: 6,
               }}
             >
-              <Package size={14} /> CENTRAL OPERACIONAL DE PEDIDOS · CASA NOVA
+              <Package size={14} /> CENTRAL OPERACIONAL DE PEDIDOS · GUIMARÃES
             </span>
             <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: "#ffffff" }}>
               Pedidos Unificados Cross-Business
@@ -382,7 +382,7 @@ export function PedidosCentral() {
             gap: 6,
           }}
         >
-          <Glasses size={14} /> Ótica Casa Nova
+          <Glasses size={14} /> Ótica Guimarães Construtora
         </button>
         <button
           type="button"
@@ -750,7 +750,7 @@ export function PedidosCentral() {
                   >
                     <option value="imobiliaria">Imobiliária</option>
                     <option value="construtora">Construtora & Obras</option>
-                    <option value="otica">Ótica Casa Nova</option>
+                    <option value="otica">Ótica Guimarães Construtora</option>
                     <option value="barbearia">Barbearia Dino</option>
                     <option value="loja">Loja & Varejo</option>
                   </select>

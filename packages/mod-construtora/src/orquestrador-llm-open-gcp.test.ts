@@ -79,7 +79,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
   it("deve retornar o status detalhado dos 7 pilares da infraestrutura Google Cloud Platform (GCP)", () => {
     const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
 
-    expect(status.projetoId).toBe("gcp-projeto-casanova");
+    expect(status.projetoId).toBe("gcp-projeto-guimaraes");
     expect(status.tempoAtividadePercentual).toBeNull();
     expect(status.latenciaMediaRedeMs).toBeNull();
     expect(status.pilares.filter((p) => p.status === "NÃO VERIFICADO")).toHaveLength(6);
@@ -129,7 +129,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
 
     expect(log.timestamp).toBeTruthy();
     expect(log.severidade).toBe("INFO");
-    expect(log.traceIdGcp).toContain("projects/gcp-projeto-casanova/traces/");
+    expect(log.traceIdGcp).toContain("projects/gcp-projeto-guimaraes/traces/");
     expect(log.detalhes.score).toBe(100);
   });
 });

@@ -18,14 +18,14 @@ async function montar(o: { canal?: CanalWhatsappResolve; ia?: boolean; agora?: (
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-a" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
         : null;
   const sessao = async (cab?: string) =>
     cab === "Bearer a"
-      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
       : cab === "Bearer b"
         ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
         : null;

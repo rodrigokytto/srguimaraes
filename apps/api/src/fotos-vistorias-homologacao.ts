@@ -1,5 +1,5 @@
 /**
- * Módulo de fotos periciais fictícias homologadas para testes completos no App Casa Nova Cliente.
+ * Módulo de fotos periciais fictícias homologadas para testes completos no App Guimarães Cliente.
  * Imagens JPEG válidas, padronizadas com selo de laudo, coordenadas e carimbo de tempo.
  */
 

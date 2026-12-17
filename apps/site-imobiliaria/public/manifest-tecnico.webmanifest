@@ -1,8 +1,8 @@
 {
   "id": "/resolve/tecnico",
-  "name": "Resolve Casa Nova · App do Técnico & Tablet de Campo",
+  "name": "Resolve Guimarães Construtora · App do Técnico & Tablet de Campo",
   "short_name": "Resolve Técnico",
-  "description": "Aplicativo PWA Mobile e Tablet de Campo para Técnicos e Parceiros da Resolve Casa Nova em Tangará da Serra - MT. Gestão de OS, GPS, Checklist ABNT, Laudo Fotográfico, Assinatura Digital e Repasse Pix.",
+  "description": "Aplicativo PWA Mobile e Tablet de Campo para Técnicos e Parceiros da Resolve Guimarães Construtora em Tangará da Serra - MT. Gestão de OS, GPS, Checklist ABNT, Laudo Fotográfico, Assinatura Digital e Repasse Pix.",
   "lang": "pt-BR",
   "start_url": "/resolve/tecnico",
   "scope": "/",
@@ -29,7 +29,7 @@
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Loja Resolve Casa Nova",
+      "name": "Loja Resolve Guimarães Construtora",
       "short_name": "Loja Resolve",
       "description": "Catálogo público de serviços, agendamento online e rastreamento de OS",
       "url": "/loja-resolve",

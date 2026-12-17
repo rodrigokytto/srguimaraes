@@ -370,7 +370,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     const momento = agora();
     const lead: Lead = {
       id: manual?.id ?? gerarId(),
-      // Iniciais da marca (Casa Nova → CN), para não confundir com o prefixo dos códigos de imóvel.
+      // Iniciais da marca (Guimarães → CN), para não confundir com o prefixo dos códigos de imóvel.
       protocolo: gerarProtocolo(
         s.marca.nomeCurto
           .split(/\s+/)

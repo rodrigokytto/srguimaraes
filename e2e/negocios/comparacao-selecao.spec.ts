@@ -8,7 +8,7 @@ test("comparação privada: áreas e custos, recusa com motivo e retorno ao aten
 }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Ensaio mutável somente local.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json(),
@@ -21,7 +21,7 @@ test("comparação privada: áreas e custos, recusa com motivo e retorno ao aten
   const imoveis = [];
   for (const [indice, custos] of [{ valorCondominio: 0, iptuAnual: 1200 }, {}].entries()) {
     const { imovel } = await post("imobiliaria.admin.imoveis.salvar", {
-      site: "casanova",
+      site: "guimaraes",
       dados: {
         tipo: "terreno",
         finalidades: ["venda"],
@@ -37,11 +37,11 @@ test("comparação privada: áreas e custos, recusa com motivo e retorno ao aten
         ...custos,
       },
     });
-    await post("imobiliaria.admin.imoveis.alterarStatus", { site: "casanova", id: imovel.id, status: "publicado" });
+    await post("imobiliaria.admin.imoveis.alterarStatus", { site: "guimaraes", id: imovel.id, status: "publicado" });
     imoveis.push(imovel);
   }
   const pedido = await post("imobiliaria.publico.enviarPedido", {
-    site: "casanova",
+    site: "guimaraes",
     tipo: "contato",
     nome: "Pessoa fictícia comparação",
     telefone: "(65) 99999-0029",
@@ -49,14 +49,14 @@ test("comparação privada: áreas e custos, recusa com motivo e retorno ao aten
     consentimentoContato: true,
   });
   const r = await request.get(
-    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
+    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes" }))}`,
     { headers },
   );
   const registro = (await r.json()).result.data.find((p: { protocolo: string }) => p.protocolo === pedido.protocolo);
   const id = crypto.randomUUID(),
     segredo = "e".repeat(64);
   await post("crm.selecoes.criar", {
-    site: "casanova",
+    site: "guimaraes",
     id,
     segredo,
     pedidoId: registro.id,

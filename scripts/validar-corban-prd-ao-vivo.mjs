@@ -37,8 +37,8 @@ async function main() {
     window.sessionStorage.setItem("painel-token", payload);
   });
 
-  console.log("1. Acessando https://casanova.kytto.com.br/plataforma/corban ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/corban", { waitUntil: "networkidle" });
+  console.log("1. Acessando https://guimaraes.kytto.com.br/plataforma/corban ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/corban", { waitUntil: "networkidle" });
   await page.waitForTimeout(3000);
 
   // Recolher painel de bancos se visível

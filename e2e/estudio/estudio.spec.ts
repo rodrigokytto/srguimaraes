@@ -48,7 +48,7 @@ async function criarManual(page: Page) {
 test.beforeEach(async ({ page, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Teste somente local.");
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   await page.addInitScript((sessao) => sessionStorage.setItem("painel-token", JSON.stringify(sessao)), await r.json());
@@ -152,7 +152,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByRole("option", { name: /Motor próprio.*tratamento arquitetônico/ })).toBeAttached();
   await page.getByLabel("Ferramenta de geração").selectOption("comfyui_archviz");
   await expect(page.getByRole("button", { name: "Tratar perspectiva com IA" })).toBeDisabled();
-  await page.getByRole("button", { name: "Usar direção visual Casa Nova" }).click();
+  await page.getByRole("button", { name: "Usar direção visual Guimarães" }).click();
   await expect(page.getByLabel("Direção da câmera e fidelidade")).toHaveValue(/Fotografia arquitetônica editorial/);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
@@ -184,7 +184,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
   await page.getByRole("button", { name: "Novo filme", exact: true }).click();
-  await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Guimarães/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await expect(page.locator("video.ev-reference")).toHaveCount(0);
   await expect(page.locator(".ev-cinema-theater video")).toHaveCount(0);
@@ -226,7 +226,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   expect(v.avg_frame_rate).toBe("30/1");
   expect(a.codec_name).toBe("aac");
   const id = new URL(page.url()).searchParams.get("projeto")!;
-  expect((await request.get(`/api/estudio/projetos/${id}?site=casanova`)).status()).toBe(401);
+  expect((await request.get(`/api/estudio/projetos/${id}?site=guimaraes`)).status()).toBe(401);
   await page.screenshot({ path: info.outputPath("estudio-filme-pronto.png"), fullPage: true });
   expect(erros).toEqual([]);
 });
@@ -326,7 +326,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
     "Exemplo usa arquivo local fornecido explicitamente.",
   );
   await criarManual(page);
-  await page.getByLabel("Nome do projeto").fill("Casa Nova · estudo da fachada");
+  await page.getByLabel("Nome do projeto").fill("Guimarães · estudo da fachada");
   await page.getByLabel("Duração total").selectOption("20");
   await page.getByText("Encerramento e detalhes do projeto", { exact: true }).click();
   await page.getByLabel("Chamada de encerramento").fill("Seu sonho tem endereço.");
@@ -351,7 +351,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   });
   const baixar = page.waitForEvent("download");
   await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4", exact: true }).click();
-  await (await baixar).saveAs(info.outputPath("CasaNova-documento-3D-20s.mp4"));
+  await (await baixar).saveAs(info.outputPath("Guimaraes-documento-3D-20s.mp4"));
   await page.screenshot({ path: info.outputPath("sketchup-estudio.png"), fullPage: true });
 });
 
@@ -383,7 +383,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
     });
     const download = page.waitForEvent("download");
     await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4", exact: true }).click();
-    const destino = info.outputPath(`casanova-v2-${perfil}-${duracao}s.mp4`);
+    const destino = info.outputPath(`guimaraes-v2-${perfil}-${duracao}s.mp4`);
     await (await download).saveAs(destino);
     const meta = JSON.parse(
       execFileSync("ffprobe", ["-v", "quiet", "-show_format", "-show_streams", "-of", "json", destino], {
@@ -438,13 +438,13 @@ test("conexão social é explícita e não expõe os segredos do aplicativo", as
   await expect(painel.getByLabel("Segredo do aplicativo")).toHaveValue("");
   await expect(painel.getByRole("button", { name: "Conectar Instagram e Facebook" })).toBeEnabled();
   const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     }),
     sessao = await login.json();
   const cabecalhos = { authorization: `Bearer ${sessao.token}`, "x-estudio-request": "1" };
-  const estado = await request.get("/api/estudio/redes?site=casanova", { headers: cabecalhos });
+  const estado = await request.get("/api/estudio/redes?site=guimaraes", { headers: cabecalhos });
   expect(await estado.text()).not.toContain("segredo-app-ficticio-para-teste");
-  const conectar = await request.post("/api/estudio/redes/conectar/meta?site=casanova", {
+  const conectar = await request.post("/api/estudio/redes/conectar/meta?site=guimaraes", {
     headers: cabecalhos,
     data: {},
   });
@@ -452,13 +452,13 @@ test("conexão social é explícita e não expõe os segredos do aplicativo", as
   const link = new URL((await conectar.json()).url);
   expect(link.hostname).toBe("www.facebook.com");
   expect(link.searchParams.has("client_secret")).toBe(false);
-  expect((await request.get("/api/estudio/redes?site=casanova")).status()).toBe(401);
+  expect((await request.get("/api/estudio/redes?site=guimaraes")).status()).toBe(401);
   await page.screenshot({ path: info.outputPath("publicacao-redes.png"), fullPage: true });
 });
 
 test("dois modos preservam a opção GPU futura sem impedir a criação local", async ({ page }) => {
   await criarManual(page);
-  await expect(page.getByLabel("Modo de produção")).toHaveValue("nossacasa");
+  await expect(page.getByLabel("Modo de produção")).toHaveValue("nossaguimaraes");
   await page.getByLabel("Modo de produção").selectOption("gpu");
   await expect(page.getByText("GPU aguardando configuração.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Gerar com GPU", exact: true })).toBeDisabled();
@@ -466,7 +466,7 @@ test("dois modos preservam a opção GPU futura sem impedir a criação local", 
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Modo de produção")).toHaveValue("gpu");
-  await page.getByLabel("Modo de produção").selectOption("nossacasa");
+  await page.getByLabel("Modo de produção").selectOption("nossaguimaraes");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
   await page.locator('input[accept^=".jpg"]').setInputFiles({
@@ -610,7 +610,7 @@ test("exporta um SketchUp original sem cenas no servidor e recupera o acompanham
   await page.close();
   const nova = await context.newPage();
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   await nova.addInitScript(
     (sessao) => sessionStorage.setItem("painel-token", JSON.stringify(sessao)),

@@ -87,7 +87,7 @@ export const FONTES_SEGURAS_HOMOLOGADAS: {
   {
     tipo: "DILIGENCIA_NOTARIAL_DPO",
     nome: "Auditoria Forense de Diligência e Compliance Notarial",
-    orgaoResponsavel: "Departamento Jurídico e DPO Casa Nova",
+    orgaoResponsavel: "Departamento Jurídico e DPO Guimarães",
     descricao:
       "Conferência presencial ou remota dos documentos originais apresentados pelo titular com termo de declaração formal.",
     baseLegal: "Art. 7º, V da Lei Geral de Proteção de Dados (LGPD - Lei 13.709/2018)",

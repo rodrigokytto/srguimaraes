@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 PAGES = [
     ("01_roteiro_visitas_novo.png", "http://localhost:4173/plataforma/roteiro-visitas"),
     ("02_whatsapp_fila_construtora_nova.png", "http://localhost:4173/plataforma/whatsapp-fila?empresa=construtora"),
-    ("03_whatsapp_fila_casanova_nova.png", "http://localhost:4173/plataforma/whatsapp-fila?empresa=casanova"),
+    ("03_whatsapp_fila_guimaraes_nova.png", "http://localhost:4173/plataforma/whatsapp-fila?empresa=guimaraes"),
     ("04_whatsapp_fila_resolve_nova.png", "http://localhost:4173/plataforma/whatsapp-fila?empresa=resolve"),
     ("05_consulta_cpf_nova.png", "http://localhost:4173/plataforma/consulta-cpf"),
 ]

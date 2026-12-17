@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { assinaturaImovel } from "./assinatura-imovel.ts";
-import { imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { diagnosticarEstoque, medirPedidos, reconciliarEstoque } from "./operacao-confiavel.ts";
 import type { Lead } from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
 
 const agora = new Date("2026-10-27T12:00:00Z"),
-  site = siteCasaNova();
+  site = siteGuimaraes();
 const imovel = { ...imoveisDemonstracao(agora)[0]!, status: "publicado" as const };
 const prova = (dias = 0): RegistroAuditoria => ({
   id: "prova",

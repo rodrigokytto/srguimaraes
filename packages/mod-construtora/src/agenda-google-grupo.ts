@@ -1,5 +1,5 @@
 /**
- * Nova Agenda Profissional do Grupo Casa Nova & Casanova (Estilo Google Agenda & Barbearia Dino).
+ * Nova Agenda Profissional do Grupo Guimarães & Guimaraes (Estilo Google Agenda & Barbearia Dino).
  * Visões por Dia (grid horária), Semana, Mês e Por Equipe (Corretores, Engenheiros, Especialistas).
  * Cobertura multi-negócios: Imobiliária, Construtora, Ótica e TV/Mídia.
  * Fuso horário: Tangará da Serra / Cuiabá (UTC-4).
@@ -149,7 +149,7 @@ export class AgendaGoogleGrupoService {
           telefone: "(65) 99877-3321",
           tipo: "paciente",
         },
-        local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",
+        local: "Ótica Guimarães - Matriz Tangará (Av. Brasil, 820)",
         status: "confirmado",
         observacoes: "Prescrição de lentes multifocais digitais antirreflexo.",
         corTag: "#2E7D32",
@@ -170,7 +170,7 @@ export class AgendaGoogleGrupoService {
           cor: "#6A1B9A",
         },
         clienteOuFornecedor: {
-          nome: "Equipe de Marketing Casa Nova",
+          nome: "Equipe de Marketing Guimarães",
           tipo: "cliente",
         },
         local: "Canteiro Jardim São Paulo - Lote 08, Tangará da Serra",
@@ -223,7 +223,7 @@ export class AgendaGoogleGrupoService {
           telefone: "(65) 99912-7890",
           tipo: "cliente",
         },
-        local: "Sala de Negócios Casanova Imóveis, Centro Tangará",
+        local: "Sala de Negócios Guimaraes Imóveis, Centro Tangará",
         status: "confirmado",
         observacoes: "Assinatura digital da minuta gerada na Central de Contratos.",
         corTag: "#0080A9",
@@ -248,7 +248,7 @@ export class AgendaGoogleGrupoService {
           telefone: "(65) 99881-4433",
           tipo: "paciente",
         },
-        local: "Ótica Casa Nova",
+        local: "Ótica Guimarães",
         status: "agendado",
         corTag: "#2E7D32",
       },
@@ -340,10 +340,10 @@ export class AgendaGoogleGrupoService {
     const linhas: string[] = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Casa Nova e Casanova//Agenda Multi-Business//PT-BR",
+      "PRODID:-//Guimarães e Guimaraes//Agenda Multi-Business//PT-BR",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      "X-WR-CALNAME:Agenda Casa Nova & Casanova",
+      "X-WR-CALNAME:Agenda Guimarães & Guimaraes",
       "X-WR-TIMEZONE:America/Cuiaba",
     ];
 
@@ -353,7 +353,7 @@ export class AgendaGoogleGrupoService {
 
       linhas.push(
         "BEGIN:VEVENT",
-        `UID:${c.id}@nossacasa.kytto.com.br`,
+        `UID:${c.id}@nossaguimaraes.kytto.com.br`,
         `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,

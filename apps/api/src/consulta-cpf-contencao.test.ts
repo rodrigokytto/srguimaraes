@@ -66,12 +66,12 @@ describe("contenção no portal da equipe", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async (s: string) =>
-        s === "casanova" ? { tenantId: tenant, empresaId: "00000000-0000-4000-8000-000000000011", chave: s } : null,
+        s === "guimaraes" ? { tenantId: tenant, empresaId: "00000000-0000-4000-8000-000000000011", chave: s } : null,
       sessaoEquipe: async (h?: string) =>
         h === "Bearer equipe"
           ? {
               tenantId: tenant,
-              site: "casanova",
+              site: "guimaraes",
               usuarioId: "equipe-ficticia",
               permissoes: ["portal.financeiro"],
               expiraEm: Date.now() + 10000,
@@ -116,7 +116,7 @@ describe("contenção no portal da equipe", () => {
     expect(semLogin.statusCode).toBe(401);
     const logado = await app.inject({
       method: "GET",
-      url: `/api/gestao-portal/restricoes/consultar?cpf=${CPF_TESTE}&site=casanova`,
+      url: `/api/gestao-portal/restricoes/consultar?cpf=${CPF_TESTE}&site=guimaraes`,
       headers: cabecalhos,
     });
     expect(logado.statusCode).toBe(410);

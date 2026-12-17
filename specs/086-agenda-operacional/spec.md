@@ -1,4 +1,4 @@
-# Agenda operacional Casa Nova
+# Agenda operacional Guimarães
 
 Substituir a demonstração da rota agenda por compromissos persistidos, sem registros de exemplo ou fallback inventado. Preservar visitas do CRM existentes. Criar, editar, cancelar com motivo, concluir e reabrir compromissos, com versão e histórico. Vincular cliente e responsável reais da empresa. Validar intervalo e conflitos do responsável; isolamento por tenant, empresa e escopo individual/equipe. Datas exibidas em America/Cuiaba. Pagamento ocorre pelo módulo financeiro existente, com suas permissões e confirmação, nunca por status da agenda.
 

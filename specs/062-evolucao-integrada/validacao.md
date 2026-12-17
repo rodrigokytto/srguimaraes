@@ -24,11 +24,11 @@ A matriz `cobertura.md` mantém explícitas dependências físicas, externas e f
 
 ## Consolidação da publicação paralela de 31/10/2026
 
-A conferência final bloqueou a promoção ao detectar `casanova-teste-confiabilidade-5256eaf` no lugar da origem esperada. Nenhum tráfego foi sobrescrito. O histórico completo `5256eafed489fcf5e642c2ca837bf5dae70f6fc1` foi recuperado de bundle verificado e unido à evolução `a3312e0`, preservando ambos os pais.
+A conferência final bloqueou a promoção ao detectar `guimaraes-teste-confiabilidade-5256eaf` no lugar da origem esperada. Nenhum tráfego foi sobrescrito. O histórico completo `5256eafed489fcf5e642c2ca837bf5dae70f6fc1` foi recuperado de bundle verificado e unido à evolução `a3312e0`, preservando ambos os pais.
 
 A união incorpora a conciliação de estoque em Hoje/Site, períodos explícitos, distinção de preço pedido e venda concluída, base de área e tratamento de ausências. Nenhuma migração ou dependência nova. Exige nova imagem, backup, candidata, CI e conferência no domínio principal; as evidências anteriores permanecem em `entregas/liberacao-evolucao-20261031`, com a promoção registrada como bloqueada. O recibo consolidado fica em `entregas/liberacao-evolucao-consolidada-20261031`.
 
-Uma segunda publicação paralela foi identificada como `casanova-teste-dados-bbad7be`, fonte `bbad7be8abdaf8d81cb357086d85fd4be68da665`. Seu bundle completo também foi verificado e o histórico unido sem conflitos à consolidação. Preservam-se as referências SINAPI MT e o histórico comercial observado/contextualizado; não representam preço efetivo de compra nem confirmação automática de oportunidade. A coordenação da terceira frente é necessária antes de qualquer promoção. Evidências finais em `entregas/liberacao-final-20261031`; as rodadas anteriores continuam preservadas.
+Uma segunda publicação paralela foi identificada como `guimaraes-teste-dados-bbad7be`, fonte `bbad7be8abdaf8d81cb357086d85fd4be68da665`. Seu bundle completo também foi verificado e o histórico unido sem conflitos à consolidação. Preservam-se as referências SINAPI MT e o histórico comercial observado/contextualizado; não representam preço efetivo de compra nem confirmação automática de oportunidade. A coordenação da terceira frente é necessária antes de qualquer promoção. Evidências finais em `entregas/liberacao-final-20261031`; as rodadas anteriores continuam preservadas.
 
 ## Estabilidade sob abertura paralela de consultas
 

@@ -83,7 +83,9 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Award size={20} color="#065f46" />
-            <span style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>{titulo} · Casa Nova</span>
+            <span style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>
+              {titulo} · Guimarães Construtora
+            </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
@@ -154,7 +156,7 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                 <Landmark size={24} color="#065f46" />
                 <span style={{ fontSize: "18px", fontWeight: 800, color: "#065f46", letterSpacing: "-0.02em" }}>
-                  CASA NOVA IMÓVEIS & CONSTRUTORA
+                  GUIMARÃES CONSTRUTORA & ENGENHARIA
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: "12px", color: "#475569" }}>
@@ -403,7 +405,7 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
             </div>
             <div style={{ textAlign: "right" }}>
               <span style={{ display: "block", fontWeight: 700, color: "#0f172a" }}>
-                CASA NOVA IMÓVEIS & CONSTRUTORA
+                GUIMARÃES CONSTRUTORA & ENGENHARIA
               </span>
               <span>Tangará da Serra - MT · Sistema Integrado Corban</span>
             </div>

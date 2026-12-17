@@ -293,14 +293,14 @@ export class BaseConhecimento {
     const docs = [
       {
         chave: "11111111-1111-4111-8111-111111111101",
-        titulo: "POP-LOC-2026/01: Procedimento Operacional Padrão de Locação e Cobrança Casa Nova",
-        origem: "Casa Nova Imóveis - Manual da Operação de Aluguéis e Garantias Locatícias (Tangará da Serra/MT)",
+        titulo: "POP-LOC-2026/01: Procedimento Operacional Padrão de Locação e Cobrança Guimarães",
+        origem: "Guimarães Imóveis - Manual da Operação de Aluguéis e Garantias Locatícias (Tangará da Serra/MT)",
         visibilidade: "equipe" as const,
         paginas: [
           {
             numero: 1,
             texto:
-              "Página 1 - Objeto e Vistoria Prévia: Todas as locações administradas pela Casa Nova Imóveis em Tangará da Serra/MT passam obrigatoriamente por vistoria de entrada e saída com laudo digital georreferenciado, fotos de alta resolução, testes de continuidade elétrica, teste de pressão da rede hidráulica e leitura dos medidores de água (Samae) e energia (Energisa). A posse e entrega das chaves dependem da assinatura das partes e confirmação da garantia locatícia.",
+              "Página 1 - Objeto e Vistoria Prévia: Todas as locações administradas pela Guimarães Imóveis em Tangará da Serra/MT passam obrigatoriamente por vistoria de entrada e saída com laudo digital georreferenciado, fotos de alta resolução, testes de continuidade elétrica, teste de pressão da rede hidráulica e leitura dos medidores de água (Samae) e energia (Energisa). A posse e entrega das chaves dependem da assinatura das partes e confirmação da garantia locatícia.",
           },
           {
             numero: 2,
@@ -317,7 +317,7 @@ export class BaseConhecimento {
       {
         chave: "22222222-2222-4222-8222-222222222202",
         titulo: "MFH-CORBAN-2026/02: Manual de Crédito Habitacional e Esteira de Correspondente Bancário Caixa",
-        origem: "Correspondente Bancário Casa Nova / Caixa Econômica Federal e Sistema Financeiro de Habitação (SFH)",
+        origem: "Correspondente Bancário Guimarães / Caixa Econômica Federal e Sistema Financeiro de Habitação (SFH)",
         visibilidade: "equipe" as const,
         paginas: [
           {
@@ -351,7 +351,7 @@ export class BaseConhecimento {
           {
             numero: 2,
             texto:
-              "Página 2 - Fluxo de Atendimento e Prazos do Pós-Venda: Solicitações de assistência técnica são abertas via WhatsApp oficial ou portal do cliente. O atendente inteligente Casito gera número de protocolo único e encaminha ao setor de engenharia residente. Chamados emergenciais (infiltrações com risco estrutural ou falhas elétricas com risco de incêndio) possuem SLA de vistoria in loco em até 24 a 48 horas úteis. Manutenções corretivas rotineiras possuem vistoria agendada em até 5 dias úteis e execução de reparo em até 15 dias úteis.",
+              "Página 2 - Fluxo de Atendimento e Prazos do Pós-Venda: Solicitações de assistência técnica são abertas via WhatsApp oficial ou portal do cliente. O atendente inteligente Guimaraes gera número de protocolo único e encaminha ao setor de engenharia residente. Chamados emergenciais (infiltrações com risco estrutural ou falhas elétricas com risco de incêndio) possuem SLA de vistoria in loco em até 24 a 48 horas úteis. Manutenções corretivas rotineiras possuem vistoria agendada em até 5 dias úteis e execução de reparo em até 15 dias úteis.",
           },
         ],
       },
@@ -376,7 +376,7 @@ export class BaseConhecimento {
       {
         chave: "55555555-5555-4555-8555-555555555505",
         titulo: "POL-LGPD-2026/05: Política de Proteção de Dados, Governança LGPD e Resposta a Incidentes (Art. 48)",
-        origem: "Comitê de Privacidade e DPO Casa Nova Imóveis & Construtora Ultra",
+        origem: "Comitê de Privacidade e DPO Guimarães Imóveis & Construtora Ultra",
         visibilidade: "equipe" as const,
         paginas: [
           {

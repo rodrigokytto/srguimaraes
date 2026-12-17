@@ -1,5 +1,5 @@
 /**
- * Catálogo Unificado de Materiais, Peças e Posição de Estoque - Resolve Casa Nova Tangará
+ * Catálogo Unificado de Materiais, Peças e Posição de Estoque - Resolve Guimarães Tangará
  *
  * Suporta consulta via WhatsApp por Texto, Código SKU ou Foto do Produto (IA Vision),
  * com integração ao Almoxarifado Central e Viaturas de Plantão em Tangará da Serra - MT.
@@ -579,7 +579,7 @@ export function formatarMensagemWhatsappEstoque(
   const tagIa = confiancaIa ? `\n🤖 *IA Vision:* Identificado com *${confiancaIa}% de precisão* pela foto.` : "";
 
   return (
-    `📦 *POSIÇÃO DE ESTOQUE EM TEMPO REAL - RESOLVE CASA NOVA*\n` +
+    `📦 *POSIÇÃO DE ESTOQUE EM TEMPO REAL - RESOLVE GUIMARÃES*\n` +
     `📍 *Almoxarifado Tangará da Serra - MT*\n` +
     `───────────────────────────────\n` +
     `${sauda}${tagIa}\n\n` +

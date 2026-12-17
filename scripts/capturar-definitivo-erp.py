@@ -29,10 +29,10 @@ def main():
             localStorage.setItem("plataforma-menu", "aberto");
             localStorage.setItem("plataforma:sessao", JSON.stringify({
                 token: "token_producao_admin_valido",
-                tenantId: "casanova",
+                tenantId: "guimaraes",
                 usuarioId: "admin",
                 permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "crm.comercial.ler", "portal.gerenciar", "fiscal.ler", "fiscal.configurar", "acesso.gerenciar"],
-                site: "casanova",
+                site: "guimaraes",
                 versaoUsuario: 1,
                 usuario: "Administrador Geral Kytto",
                 perfil: "administrador"
@@ -41,7 +41,7 @@ def main():
 
         # 1. Carregar a Loja Resolve
         print("1. Abrindo Loja Resolve...")
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=45000)
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="networkidle", timeout=45000)
         time.sleep(1)
 
         # 2. Navegar via evaluate SPA para não reiniciar contexto

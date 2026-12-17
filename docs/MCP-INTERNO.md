@@ -40,7 +40,7 @@ endpoint MCP, para a equipe usar no Claude Desktop ou no Claude Code com o próp
    ```bash
    curl -s https://<endereço-da-api>/painel/entrar \
      -H 'content-type: application/json' \
-     -d '{"site":"casanova","usuario":"<seu-usuario>","senha":"<sua-senha>","codigo":"<código-2FA-se-tiver>"}' \
+     -d '{"site":"guimaraes","usuario":"<seu-usuario>","senha":"<sua-senha>","codigo":"<código-2FA-se-tiver>"}' \
      | jq -r .token
    ```
 

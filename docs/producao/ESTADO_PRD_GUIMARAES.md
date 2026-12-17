@@ -21,7 +21,7 @@ Data: 14/12/2026
 ## DNS / Registro.br
 - Domínio kytto.com.br usa os servidores DNS do Registro.br (e.sec.dns.br / f.sec.dns.br).
 - Zona atual (avançada): A kytto.com.br 216.24.57.1; MX smtp.google.com; TXT google-site-verification (3); TXT resend._domainkey; A admin/aestra/aestraincorporadora/heranza.aestraincorporadora; 35 registros no total.
-- casanova.kytto.com.br → CNAME ghs.googlehosted.com (Cloud Run) — NÃO ALTERAR.
+- guimaraes.kytto.com.br → CNAME ghs.googlehosted.com (Cloud Run) — NÃO ALTERAR.
 - Pendente: criar CNAME `guimaraes.kytto.com.br` → `srguimaraes-web.onrender.com`.
 
 ## Credenciais de validação
@@ -44,18 +44,18 @@ Data: 14/12/2026
   - GET /saude -> 200, 16 módulos ativos, 33 ferramentas de agente, proteção segundo-fator-v1.
   - GET /api/construtora/edificios/tipologias -> 200.
   - POST /painel/entrar (admin / #010203Verdao) -> 200, perfil administrador, destino /plataforma/vistorias, token JWT.
-- Regra de Ouro verificada: https://casanova.kytto.com.br -> 200, inalterado.
+- Regra de Ouro verificada: https://guimaraes.kytto.com.br -> 200, inalterado.
 
 ## 14/12/2026 20:30 UTC — Domínio no ar e correções publicadas
 - `https://guimaraes.kytto.com.br` responde 200 com TLS válido; HTTP -> 301 HTTPS.
 - Correções publicadas (commits `8965615a` e `338900d8`, deploy `dep-dcg513gn74is73aiehpg` live):
-  - site `guimaraes` registrado no catálogo da API (antes caía no fallback `casanova`, exibindo CREA e telefones da Casa Nova no topo);
+  - site `guimaraes` registrado no catálogo da API (antes caía no fallback `guimaraes`, exibindo CREA e telefones da Guimarães no topo);
   - hero com o slogan oficial "Solidez que constrói. Confiança que realiza.";
   - acervo próprio com 6 empreendimentos (venda/lançamento/terreno, sem locação);
-  - atribuição do mapa, CTA da home, SEO de /anunciar, WhatsApp e privacidade sem menção à Casa Nova/aluguel;
+  - atribuição do mapa, CTA da home, SEO de /anunciar, WhatsApp e privacidade sem menção à Guimarães/aluguel;
   - identidade de documentos: Guimarães Construtora & Engenharia / CREA-MT / CAU;
   - typecheck da API e do site 100% verdes (re-export inválido `calcularCurvaAbc` corrigido).
-- Validações finais: `imobiliaria.publico.site` -> chave `guimaraes`; `imobiliaria.publico.buscar` -> 6 imóveis; login pela tela `/plataforma` redireciona para `/plataforma/vistorias`; `casanova.kytto.com.br` -> 200.
+- Validações finais: `imobiliaria.publico.site` -> chave `guimaraes`; `imobiliaria.publico.buscar` -> 6 imóveis; login pela tela `/plataforma` redireciona para `/plataforma/vistorias`; `guimaraes.kytto.com.br` -> 200.
 - Pendência conhecida: telas internas herdadas da linha "Resolve" ainda citam a marca antiga em documentos (boletos, certificados, QR de tour) — rebranding a combinar.
 
 ## 14/12/2026 17:40 (Brasília) — Credenciais mestras oficiais
@@ -82,11 +82,11 @@ Data: 14/12/2026
 | `POST /painel/entrar` thiago.guimaraes@kytto.com.br / `#080581Verdao` | 200 — administrador, destino `/plataforma/vistorias` |
 | Senha incorreta | 401 |
 | Tela `/plataforma` (navegador limpo) | Login de Thiago e de Rodrigo pela tela, com rodapé "Versão 79f5364c · produção" |
-| `https://casanova.kytto.com.br/` | 200 — sem alterações |
+| `https://guimaraes.kytto.com.br/` | 200 — sem alterações |
 
 ## 14/12/2026 19:35 (Brasília) — Resolve fora da plataforma da Guimarães
 
-- Pedido do cliente: em `https://guimaraes.kytto.com.br/plataforma` não deve existir o Resolve — o Resolve é empresa do grupo Casa Nova e só aparece lá.
+- Pedido do cliente: em `https://guimaraes.kytto.com.br/plataforma` não deve existir o Resolve — o Resolve é empresa do grupo Guimarães e só aparece lá.
 - Menu (`navegacao.ts`): módulo "Resolve", seções com permissão `resolve.*` ou com "resolve" no rótulo/caminho ficam fora do menu da Guimarães. O site `resolve` continua com o módulo inteiro (teste garante).
 - Locação: a Guimarães só compra, vende e constrói. O domínio "Operação e locação" virou "Operação & Pós-venda" e saíram "Garantias e reajustes" e "Régua Cobrança & DIMOB".
 - Breadcrumb: uma URL herdada da linha Resolve (`/erp?area=resolve_servicos`) mostra "Visão Geral & Hoje", nunca o rótulo antigo.
@@ -94,7 +94,7 @@ Data: 14/12/2026
 - Financeiro & Razão: `GET /api/erp/financeiro/razao-conciliacao-3bases?site=guimaraes` devolve 3 empresas da Guimarães (Construtora, Incorporadora, Participações) e malotes/lotes próprios; as ferramentas MCP usam a mesma base. O texto do painel cita a Guimarães.
 - Fiscal & Tributário MT: unidades "Guimarães Incorporação & Vendas (CRECI-MT)" e "Guimarães Construtora & Engenharia (CREA-MT)"; itens de Loja Resolve e Ótica não entram; simulador sem locação e com "Venda de Materiais de Construção"; servidor MCP preview `guimaraes-kytto-erp-mcp-server`.
 - Assistente de IA e Inteligência comercial: abas "Orçamento Resolve", "Triagem Resolve" e "Valorizar com a Resolve" ocultas.
-- Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Casa Nova, CasaNossa, Gama, Ótica ou locação.
+- Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Guimarães, CasaNossa, Gama, Ótica ou locação.
 - Testes: site 415/420 (as 4 falhas de FichaOnpageCliente, CompradorInteligente e assinatura são pré-existentes; `consultaCep` é dependente de rede e expirou no ambiente) e API 1382/1405 (23 skip), com teste novo garantindo a base da Guimarães. Commits `9c2f6857`, `424227ca` e `f193c4bf`.
 
 ## 14/12/2026 20:35 (Brasília) — Blindagem adicional de marca

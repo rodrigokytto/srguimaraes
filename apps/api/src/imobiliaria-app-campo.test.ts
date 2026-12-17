@@ -16,7 +16,7 @@ const sessao = (usuarioId: string, permissoes: string[]): Sessao => ({
   tenantId: TENANT,
   usuarioId,
   permissoes,
-  site: "casanova",
+  site: "guimaraes",
   expiraEm: 0,
 });
 const sessoes: Record<string, Sessao> = {

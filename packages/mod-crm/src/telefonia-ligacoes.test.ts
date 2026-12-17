@@ -22,7 +22,7 @@ describe("Telefonia e Registro de Ligações no CRM - Onda 2 CRM", () => {
       telefoneDestino: "(65) 99999-8877",
       status: "atendida",
       duracaoSegundos: 185,
-      gravacaoUrl: "https://storage.casanova.com.br/gravacoes/lig-001.mp3",
+      gravacaoUrl: "https://storage.guimaraes.com.br/gravacoes/lig-001.mp3",
       resumoTranscricao: "Cliente confirmou interesse no Edifício Tarumã e solicitou simulação bancária.",
       sentimento: "positivo",
       responsavelNome: "Corretor Atendimento",

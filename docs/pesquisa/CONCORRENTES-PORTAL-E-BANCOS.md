@@ -6,7 +6,7 @@ Consulta em 21/10/2026. Amostra ampla de 20 soluções/produtos e uma referênci
 
 | Referência | Evidência pública e aprendizado para a plataforma |
 | --- | --- |
-| [Widesys](https://www.widesys.com.br/) | CRM, locação, boletos, repasses, área do inquilino, vistorias e atendimento. Referência importante por ser o fornecedor mencionado no histórico da Casa Nova. |
+| [Widesys](https://www.widesys.com.br/) | CRM, locação, boletos, repasses, área do inquilino, vistorias e atendimento. Referência importante por ser o fornecedor mencionado no histórico da Guimarães. |
 | [Kenlo Locação](https://www.kenlo.com.br/produtos/locacao) | Gestão contratual, cobrança e repasses; [material do novo produto](https://plataforma.kenlo.com.br/eu-quero-a-kenlo) descreve app/área de cliente, documentos e manutenção. |
 | [Superlógica Imobi / Owli](https://imobiliarias.superlogica.com/hc/pt-br/articles/32803837307671-Como-acessar-a-%C3%A1rea-do-locat%C3%A1rio-e-gerar-a-segunda-via-do-boleto) | Consulta de cobranças, extratos e segunda via individual. [Gestão de inadimplência](https://recorrencia.superlogica.com/gestao-inadimplencia-imobiliaria) acrescenta acordos e conciliação. |
 | [Imoview / Universal](https://play.google.com/store/apps/details?id=com.imoviewareacliente&hl=pt-BR) | Publicação do fornecedor descreve pagamentos, extratos, demonstrativo de IR, contratos e suporte. Não confundir o portal financeiro da assinatura do software com a área do cliente da imobiliária. |

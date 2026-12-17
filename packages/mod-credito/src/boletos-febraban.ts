@@ -1,6 +1,6 @@
 /**
  * Módulo Soberano de Emissão de Boletos Bancários e Bolecode Febraban
- * Casa Nova Imóveis & Construtora · Correspondente Bancário
+ * Guimarães Imóveis & Construtora · Correspondente Bancário
  *
  * Normas atendidas:
  * - Padrão Febraban 44 posições (Código de Barras) e 47 posições (Linha Digitável)
@@ -377,7 +377,7 @@ export function gerarBolecodePix(
   const nome = nomeRecebedor.slice(0, 25).trim();
   const cid = cidade.slice(0, 15).trim().toUpperCase();
   const valorStr = (valorCentavos / 100).toFixed(2);
-  const txidLimpo = txid.replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "COBCASANOVA";
+  const txidLimpo = txid.replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "COBGUIMARAES";
 
   function emv(id: string, valor: string): string {
     const tam = String(valor.length).padStart(2, "0");
@@ -425,7 +425,7 @@ export function emitirBoletoBancario(dados: DadosEmissaoBoleto): BoletoProcessad
   const febraban = calcularFebrabanBoleto(dados);
   const svgCodigoBarras = gerarSvgCodigoBarrasI25(febraban.codigoBarras);
 
-  const chavePix = dados.chavePixBeneficiario || "financeiro@casanovaimoveis.com.br";
+  const chavePix = dados.chavePixBeneficiario || "financeiro@guimaraesimoveis.com.br";
   const pixCopiaECola = gerarBolecodePix(
     chavePix,
     dados.beneficiario.nome,
@@ -448,10 +448,10 @@ export function emitirBoletoBancario(dados: DadosEmissaoBoleto): BoletoProcessad
           "PAGÁVEL EM QUALQUER BANCO OU CORRESPONDENTE BANCÁRIO ATÉ O VENCIMENTO.",
           "APÓS O VENCIMENTO, COBRAR MULTA DE 2,00% E JUROS DE MORA DE 1,00% AO MÊS.",
           "BOLETO HÍBRIDO (BOLECODE): PAGUE INSTANTANEAMENTE ESCANEANDO O QR CODE PIX ACIMA.",
-          "NÃO RECEBER APÓS 30 DIAS DO VENCIMENTO SEM AUTORIZAÇÃO DA CASA NOVA IMÓVEIS.",
+          "NÃO RECEBER APÓS 30 DIAS DO VENCIMENTO SEM AUTORIZAÇÃO DA GUIMARÃES IMÓVEIS.",
         ];
 
-  const mensagemWhatsApp = `Olá, ${dados.pagador.nome}! Segue o boleto emitido pela Casa Nova Imóveis & Construtora.\n\n📄 *Documento:* ${dados.numeroDocumento}\n💰 *Valor:* ${valorFormatadoReais}\n📅 *Vencimento:* ${dados.dataVencimento.split("-").reverse().join("/")}\n\n🔢 *Linha Digitável:*\n${febraban.linhaDigitavelFormatada}\n\n⚡ *Pix Copia e Cola (Liquidação Imediata):*\n${pixCopiaECola}\n\nObrigado por confiar na Casa Nova!`;
+  const mensagemWhatsApp = `Olá, ${dados.pagador.nome}! Segue o boleto emitido pela Guimarães Imóveis & Construtora.\n\n📄 *Documento:* ${dados.numeroDocumento}\n💰 *Valor:* ${valorFormatadoReais}\n📅 *Vencimento:* ${dados.dataVencimento.split("-").reverse().join("/")}\n\n🔢 *Linha Digitável:*\n${febraban.linhaDigitavelFormatada}\n\n⚡ *Pix Copia e Cola (Liquidação Imediata):*\n${pixCopiaECola}\n\nObrigado por confiar na Guimarães!`;
 
   const linkWhatsApp = dados.pagador.telefoneWhatsApp
     ? `https://wa.me/55${dados.pagador.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(mensagemWhatsApp)}`
@@ -560,7 +560,7 @@ export function gerarArquivoRemessaCnab240(boletos: BoletoProcessado[], sequenci
     "0" +
     "0" +
     nomeBeneficiario +
-    padStr("REMESSA CASA NOVA CORBAN", 40) +
+    padStr("REMESSA GUIMARÃES CORBAN", 40) +
     padNum(sequencialArquivo, 8) +
     ddmmaaaa +
     padNum(0, 8) +

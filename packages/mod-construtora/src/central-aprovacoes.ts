@@ -190,7 +190,7 @@ export class CentralAprovacoesService {
         solicitante: {
           nome: "Mariana Lemos",
           cargo: "Corretora Sênior",
-          departamento: "Vendas Casanova",
+          departamento: "Vendas Guimaraes",
           contato: "(65) 99654-1122",
         },
         valor: 485000.0,
@@ -242,7 +242,7 @@ export class CentralAprovacoesService {
         solicitante: {
           nome: "Amanda Peixoto",
           cargo: "Gerente de Loja & Optometria",
-          departamento: "Ótica Casa Nova",
+          departamento: "Ótica Guimarães",
         },
         valor: 6890.0,
         urgencia: "media",

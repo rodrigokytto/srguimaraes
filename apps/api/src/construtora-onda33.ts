@@ -456,7 +456,7 @@ export async function registrarConstrutoraOnda33(app: FastifyInstance) {
       OBRAS_CONSTRUTORA_TANGARA.find((o) => o.id === empreendimentoId) ??
       (OBRAS_CONSTRUTORA_TANGARA[0] as ObraSinapiDetalhada);
 
-    const respostaTexto = `Olá ${clienteNome}! Sou o Casito, consultor virtual da Casa Nova Construtora em Tangará da Serra. 
+    const respostaTexto = `Olá ${clienteNome}! Sou o Guimaraes, consultor virtual da Guimarães Construtora em Tangará da Serra. 
 Sobre o *${obra.nome}* no bairro *${obra.localizacao.bairro}*:
 🏡 *Tipologia*: Casas individuais de 3 quartos (1 suíte) com 72m² privativos e terreno de 200m².
 🏗️ *Estágio da Obra*: ${obra.avancoFisicoGlobalPercentual}% executado com entrega garantida para ${obra.previsaoEntrega.split("-").reverse().join("/")}.
@@ -467,8 +467,8 @@ Posso agendar uma visita guiada para você conhecer o modelo decorado?`;
     return reply.status(200).send({
       ok: true,
       canal: "WAHA (WhatsApp Cloud Run)",
-      sessao: "casanova",
-      atendenteIa: "Casito Construtora",
+      sessao: "guimaraes",
+      atendenteIa: "Guimaraes Construtora",
       leadQualificado: {
         clienteNome,
         clienteTelefone: clienteTelefone || "Não informado",
@@ -517,7 +517,7 @@ Posso agendar uma visita guiada para você conhecer o modelo decorado?`;
             duracao: 15,
             visual: "Corte para a estrutura e alvenaria executada (79% de avanço físico real medido pelo CREA-MT)",
             locucaoPtBr:
-              "Com fundações concluídas e alvenarias em fase final, cada detalhe segue rigorosamente o padrão de engenharia e sustentabilidade da Casa Nova.",
+              "Com fundações concluídas e alvenarias em fase final, cada detalhe segue rigorosamente o padrão de engenharia e sustentabilidade da Guimarães.",
           },
           {
             cena: 3,
@@ -529,13 +529,13 @@ Posso agendar uma visita guiada para você conhecer o modelo decorado?`;
           {
             cena: 4,
             duracao: 10,
-            visual: "Cartela final com logotipo Casa Nova Construtora, selo Caixa MCMV 2026 e botão WhatsApp",
+            visual: "Cartela final com logotipo Guimarães Construtora, selo Caixa MCMV 2026 e botão WhatsApp",
             locucaoPtBr: "Últimas unidades com subsídio MCMV 2026. Clique no link e fale agora com nosso time!",
           },
         ],
         tagsPromocionais: [
           "#TangaráDaSerra",
-          "#CasaNovaConstrutora",
+          "#GuimaraesConstrutora",
           "#MinhaCasaMinhaVida2026",
           "#ObraEmAndamento",
           "#JardimEuropaTGA",

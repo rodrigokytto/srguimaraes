@@ -46,7 +46,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
     };
   }, [aoSelecionarBairro]);
 
-  // Contagem de imóveis Casa Nova por bairro
+  // Contagem de imóveis Guimarães Construtora por bairro
   const contagemNossaPorBairro = useMemo(() => {
     const mapa = new Map<string, number>();
     for (const i of imoveis) {
@@ -177,7 +177,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Casa Nova Imóveis',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Guimarães Construtora',
     }).addTo(map);
 
     camadaMarcadores.current = L.layerGroup().addTo(map);
@@ -244,7 +244,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
 
           <div style="margin-top:8px; font-size:11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; line-height:1.6;">
             <div style="display:flex; justify-content:space-between;">
-              <span>Casa Nova (Nossos):</span>
+              <span>Guimarães Construtora (Nossos):</span>
               <strong style="color:#059669;">${totaisRaio.nosso} imóveis</strong>
             </div>
             <div style="display:flex; justify-content:space-between;">
@@ -317,7 +317,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:11px; line-height:1.6; margin-bottom:8px;">
               <div style="display:flex; justify-content:space-between;">
-                <span>Casa Nova (Nossos):</span>
+                <span>Guimarães Construtora (Nossos):</span>
                 <strong style="color:#059669;">${b.totalNosso} imóveis</strong>
               </div>
               <div style="display:flex; justify-content:space-between;">
@@ -587,7 +587,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
                   display: "inline-block",
                 }}
               />
-              Casa Nova (Forte participação ≥ 25%)
+              Guimarães Construtora (Forte participação ≥ 25%)
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <i

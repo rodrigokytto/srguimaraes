@@ -1,13 +1,13 @@
 {
-  "revisao": "casanova-teste-00085-gux",
+  "revisao": "guimaraes-teste-00085-gux",
   "ambienteIgual": true,
   "contaIgual": true,
   "cloudSqlIgual": true,
   "recursosIguais": true,
   "trafegoCandidata": 0,
-  "ativo": ["casanova-teste-msa243356"],
+  "ativo": ["guimaraes-teste-msa243356"],
   "tags": 15,
-  "digest": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
+  "digest": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
   "saude": {
     "ok": true,
     "modulos": [

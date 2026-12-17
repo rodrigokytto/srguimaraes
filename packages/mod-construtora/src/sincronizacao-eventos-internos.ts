@@ -6,7 +6,7 @@ import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 /**
  * Eventos de domínio para sincronização orientada a eventos internos entre
- * Construtora (Casa Nova), Gestão de Pessoas (Diretório Interno) e Operações/Logística (Ultra).
+ * Construtora (Guimarães), Gestão de Pessoas (Diretório Interno) e Operações/Logística (Ultra).
  */
 export const EVENTOS_SINCRONIZACAO_INTERNA = [
   "nossagente.colaborador.identificado",
@@ -59,8 +59,8 @@ export const registroEventoSchema = z.object({
   id: z.string().uuid(),
   tenantId: z.string().uuid(),
   tipo: z.string(),
-  origem: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes"]),
-  destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
+  origem: z.enum(["nossaguimaraes_construtora", "nossagente_rh", "ultra_operacoes"]),
+  destino: z.enum(["nossaguimaraes_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
   aggregateId: z.string().optional(),
   payload: z.record(z.string(), z.unknown()),
   estado: z.enum([
@@ -120,8 +120,8 @@ export class ServicoSincronizacaoEventosInternos {
     tenantId: string,
     entrada: {
       tipo: string;
-      origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-      destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
+      origem: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes";
+      destino: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
       aggregateId?: string;
       payload: Record<string, unknown>;
     },
@@ -300,7 +300,7 @@ export class ServicoSincronizacaoEventosInternos {
         tenantId,
         tipo: "nossagente.gestor.aprovacao_concluida",
         origem: "nossagente_rh",
-        destino: "nossacasa_construtora",
+        destino: "nossaguimaraes_construtora",
         aggregateId: "PC-2026-0101",
         payload: {
           pedidoId: "ped-01",
@@ -323,7 +323,7 @@ export class ServicoSincronizacaoEventosInternos {
         tenantId,
         tipo: "ultra.logistica.recebimento_agendado",
         origem: "ultra_operacoes",
-        destino: "nossacasa_construtora",
+        destino: "nossaguimaraes_construtora",
         aggregateId: "PC-2026-0102",
         payload: {
           pedidoId: "ped-02",
@@ -355,7 +355,7 @@ export class ServicoSincronizacaoEventosInternos {
         tenantId,
         tipo: "nossagente.colaborador.identificado",
         origem: "nossagente_rh",
-        destino: "nossacasa_construtora",
+        destino: "nossaguimaraes_construtora",
         aggregateId: "REQ-2026-0034",
         payload: {
           requisicaoId: "REQ-2026-0001",

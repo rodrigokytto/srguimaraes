@@ -53,12 +53,12 @@ export async function registrarPlataformaCompletaOnda34(app: FastifyInstance) {
         tempoRespostaRealSegundos: 1.2,
         dadosTratadosLocalizados: [
           {
-            origem: "Casa Nova CRM & Cadastros de Clientes",
+            origem: "Guimarães CRM & Cadastros de Clientes",
             finalidade: "Execução de contrato de compra/venda/locação (Art. 7, V)",
             retencaoLegalAnos: 5,
           },
           {
-            origem: "Ótica Casa Nova (Laboratório e Prescrições de Saúde)",
+            origem: "Ótica Guimarães (Laboratório e Prescrições de Saúde)",
             finalidade: "Tutela da saúde e dados sensíveis (Art. 11, II, f)",
             retencaoLegalAnos: 20,
           },

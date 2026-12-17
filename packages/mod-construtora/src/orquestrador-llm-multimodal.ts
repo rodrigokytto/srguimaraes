@@ -389,7 +389,7 @@ export class OrquestradorLlmMultimodal {
 
     // 3. Execução para DeepSeek-R1 Open Reasoning (com cadeia <think> real ao vivo)
     if (modeloId === "deepseek-r1-open") {
-      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Guimarães Construtora & Engenharia & Casanova Imóveis (Tangará da Serra - MT).
+      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Guimarães Construtora & Engenharia & Guimaraes Imóveis (Tangará da Serra - MT).
 Você deve raciocinar detalhadamente antes de responder.
 OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu pensamento passo a passo (analisando logística MT-358, fornecedores de Tangará da Serra/Cuiabá, alíquotas SEFAZ-MT, DIFAL 10%, prazos de canteiro e mitigação de riscos), feche com </think> e em seguida forneça o parecer executivo claro e fundamentado.`;
 
@@ -682,7 +682,7 @@ Cidade: Tangará da Serra - MT.`;
       },
       {
         numeroCena: 4,
-        tituloCena: "Encerramento Institucional Casa Nova",
+        tituloCena: "Encerramento Institucional Guimarães",
         duracaoSegundos: 4,
         direcaoCamera: "Zoom out elegante revelando o horizonte de Tangará da Serra com logo e selo de qualidade",
         promptVisualIa: `Wide aerial shot of modern finished residential building, sunset background, elegant graphic typography Guimarães Construtora & Engenharia.`,
@@ -709,7 +709,7 @@ Cidade: Tangará da Serra - MT.`;
   private static gerarRespostaFallback(entrada: EntradaPromptLlm): string {
     const promptBaixo = entrada.prompt.toLowerCase();
     if (promptBaixo.includes("roteiro") || promptBaixo.includes("video")) {
-      return "Roteiro cinematográfico estruturado em 4 atos: Abertura imersiva do canteiro, aplicação rigorosa dos insumos técnicos, depoimento de fiscalização e encerramento com a marca Casa Nova.";
+      return "Roteiro cinematográfico estruturado em 4 atos: Abertura imersiva do canteiro, aplicação rigorosa dos insumos técnicos, depoimento de fiscalização e encerramento com a marca Guimarães.";
     }
     if (promptBaixo.includes("contrato") || promptBaixo.includes("minuta")) {
       return "Parecer jurídico preventivo: As cláusulas de fornecimento e prazos de entrega estão em total conformidade com os artigos 481 a 504 do Código Civil e súmulas imobiliárias.";

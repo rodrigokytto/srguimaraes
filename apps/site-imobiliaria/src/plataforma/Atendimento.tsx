@@ -22,7 +22,7 @@ import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./atendimento.css";
-import PainelCerebroAprendizadoCasito from "./PainelCerebroAprendizadoCasito";
+import PainelCerebroAprendizadoGuimaraes from "./PainelCerebroAprendizadoGuimaraes";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelServidorWaha from "./PainelServidorWaha";
 
@@ -31,7 +31,7 @@ type ItemConversa = Awaited<ReturnType<typeof api.canais.conversas.listar.query>
 type Aberta = Awaited<ReturnType<typeof api.canais.conversas.abrir.mutate>>;
 type Envio = Awaited<ReturnType<typeof api.canais.envios.listar.query>>[number];
 type Estado = Resumo["estados"][number];
-type Aba = "caixa" | "ia_casito" | "cerebro_aprendizado" | "waha" | "falhos" | "configuracao";
+type Aba = "caixa" | "ia_guimaraes" | "cerebro_aprendizado" | "waha" | "falhos" | "configuracao";
 
 const ESTADO: Record<Estado, string> = {
   bot: "Com o bot",
@@ -233,7 +233,7 @@ function ModalNovoAtendimento({
                 Novo Atendimento WhatsApp
               </h3>
               <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
-                Disparo oficial via Meta Cloud API da Casa Nova
+                Disparo oficial via Meta Cloud API da Guimarães Construtora
               </p>
             </div>
           </div>
@@ -253,7 +253,7 @@ function ModalNovoAtendimento({
             <span
               style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
             >
-              Canal de Envio (Número Oficial Casa Nova)
+              Canal de Envio (Número Oficial Guimarães Construtora)
             </span>
             <select
               value={canalId}
@@ -373,7 +373,7 @@ function ModalNovoAtendimento({
               </span>
               <textarea
                 rows={3}
-                placeholder="Olá! Sou da Casa Nova em Tangará da Serra. Como posso te auxiliar hoje?"
+                placeholder="Olá! Sou da Guimarães Construtora em Tangará da Serra. Como posso te auxiliar hoje?"
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 style={{
@@ -472,7 +472,7 @@ export default function Atendimento() {
   const resumo = r.dados;
   const abas: [Aba, string][] = [
     ["caixa", "Caixa de entrada"],
-    ["ia_casito", "🤖 Inteligência IA (Casito Super-Humano)"],
+    ["ia_guimaraes", "🤖 Inteligência IA (Guimaraes Super-Humano)"],
     ["cerebro_aprendizado", "🧠 Cérebro & Aprendizado Autônomo"],
     ["waha", "📡 Servidor Kytto WAHA & Pareamento (GCP)"],
     ["falhos", "Envios com falha"],
@@ -493,7 +493,7 @@ export default function Atendimento() {
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">WhatsApp Oficial & Inteligência Artificial Imobiliária</span>
-          <h1>Atendimento Integrado & IA Casito</h1>
+          <h1>Atendimento Integrado & IA Guimaraes</h1>
           <p>Gestão unificada de conversas, fila de atendimento e assistente de IA para qualificação e vendas.</p>
         </div>
       </header>
@@ -534,17 +534,17 @@ export default function Atendimento() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               {/* Até 26/11/2026: selos fixos "Conexão operacional", "Tier 1" e "IA super-humana 94,8%", que não vinham
                   de medição nenhuma. A situação real dos números aparece logo abaixo e na aba do servidor. */}
-              <strong style={{ fontSize: 16 }}>WhatsApp e IA Casito</strong>
+              <strong style={{ fontSize: 16 }}>WhatsApp e IA Guimaraes</strong>
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, opacity: 0.9 }}>
-              Canal oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949.
+              Canal oficial Guimarães Construtora: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949.
             </p>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <button
             type="button"
-            onClick={() => setAba("ia_casito")}
+            onClick={() => setAba("ia_guimaraes")}
             style={{
               background: "#34d399",
               color: "#064e3b",
@@ -603,15 +603,15 @@ export default function Atendimento() {
       </div>
       <section role="tabpanel" id={`painel-atd-${aba}`} aria-labelledby={`aba-atd-${aba}`} className="atd-painel">
         {aba === "caixa" && <Caixa resumo={resumo} _aoTrocarAba={setAba} />}
-        {aba === "ia_casito" && (
-          <PainelIaCasito
+        {aba === "ia_guimaraes" && (
+          <PainelIaGuimaraes
             resumo={resumo}
             aoIrParaConversa={(_id) => {
               setAba("caixa");
             }}
           />
         )}
-        {aba === "cerebro_aprendizado" && <PainelCerebroAprendizadoCasito />}
+        {aba === "cerebro_aprendizado" && <PainelCerebroAprendizadoGuimaraes />}
         {aba === "waha" && <PainelServidorWaha />}
         {aba === "falhos" && <Falhos resumo={resumo} />}
         {aba === "configuracao" && <Configuracao resumo={resumo} aoSalvar={r.recarregar} />}
@@ -666,7 +666,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
   const empresas = empresasDe(resumo);
   const empresaNome = (id: string) => empresas.find((e) => e.id === id)?.nome ?? "—";
 
-  // Efeito para acolher leads vindos do Funil ou outros módulos da Casa Nova
+  // Efeito para acolher leads vindos do Funil ou outros módulos da Guimarães Construtora
   useEffect(() => {
     if (!lista.dados || processouParamRef.current) return;
     if (telParam) {
@@ -750,7 +750,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       if (!canal) return;
       const nomes = ["Marcos Vinícius", "Juliana Silveira", "Eng. Carlos Eduardo", "Patrícia Lima"];
       const msgs = [
-        "Olá, boa tarde! Gostaria de saber mais sobre as casas de 3 quartos no Jardim Tarumã que vi anunciadas pela Casa Nova.",
+        "Olá, boa tarde! Gostaria de saber mais sobre as casas de 3 quartos no Jardim Tarumã que vi anunciadas pela Guimarães Construtora.",
         "Bom dia! Tenho interesse em visitar a obra no Jardim Tarumã no próximo sábado pela manhã. Como faço para agendar?",
         "Olá! Sou fornecedor de brita e areia lavada para entrega rápida em Tangará. Com quem falo de suprimentos da construtora?",
         "Boa tarde! Vocês aceitam financiamento pela Caixa Econômica Federal naquelas casas do Tarumã? Qual a entrada mínima?",
@@ -760,7 +760,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
         telefone: tel,
-        nomePerfil: nomes[idx] ?? "Lead Casa Nova",
+        nomePerfil: nomes[idx] ?? "Lead Guimarães Construtora",
         texto: msgs[idx] ?? "Olá, gostaria de saber mais sobre as casas no Jardim Tarumã.",
       });
       await lista.recarregar();
@@ -959,7 +959,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
             <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#1e293b" }}>Nenhum atendimento na fila</h4>
             <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
               Dispare um atendimento agora com o número autorizado <strong>(65) 9938-2801</strong> (número autorizado
-              pelo responsável) para testar a IA Casito ao vivo.
+              pelo responsável) para testar a IA Guimaraes ao vivo.
             </p>
             <button
               type="button"
@@ -1044,7 +1044,9 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
       const token = lerTokenPainel();
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      fetch(`/api/gestao-portal/casito/cerebro/prontuario/${encodeURIComponent(dados.conversa.telefone)}`, { headers })
+      fetch(`/api/gestao-portal/guimaraes/cerebro/prontuario/${encodeURIComponent(dados.conversa.telefone)}`, {
+        headers,
+      })
         .then((r) => r.json())
         .then((d) => {
           if (d.ok && d.prontuario) setProntuario(d.prontuario);
@@ -1172,7 +1174,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
             fontSize: 12,
           }}
         >
-          <Brain size={13} color={mostrarProntuario ? "#ffffff" : "#059669"} /> Prontuário Cognitivo (IA Casito)
+          <Brain size={13} color={mostrarProntuario ? "#ffffff" : "#059669"} /> Prontuário Cognitivo (IA Guimaraes)
         </button>
       </div>
 
@@ -1373,7 +1375,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <Sparkles size={16} color="#15803d" />
                 <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
-                  Diálogo Bidirecional & Teste de IA Casito ({c.telefone})
+                  Diálogo Bidirecional & Teste de IA Guimaraes ({c.telefone})
                 </span>
               </div>
               <span style={{ fontSize: 11, color: "#15803d", fontWeight: 600 }}>
@@ -1385,7 +1387,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
                 "Quero agendar uma visita amanhã às 15h no Jardim Tarumã.",
                 "Qual o valor da parcela pelo SAC da Caixa para uma casa de R$ 380 mil?",
                 "Tem terrenos disponíveis no Buritis II e qual a entrada?",
-                "Qual a fundação e padrão FCK 25 das obras da Casa Nova?",
+                "Qual a fundação e padrão FCK 25 das obras da Guimarães Construtora?",
               ].map((msg) => (
                 <button
                   key={msg}
@@ -1563,8 +1565,8 @@ function Resposta(props: {
                   onClick={() =>
                     setTexto((prev) =>
                       prev
-                        ? `${prev}\n\n🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Casa Nova, financiando terreno + construção pela Caixa!`
-                        : "🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Casa Nova, financiando terreno + construção pela Caixa!",
+                        ? `${prev}\n\n🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Guimarães Construtora, financiando terreno + construção pela Caixa!`
+                        : "🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Guimarães Construtora, financiando terreno + construção pela Caixa!",
                     )
                   }
                 >
@@ -1696,7 +1698,7 @@ function Resposta(props: {
               },
               {
                 rotulo: "🏗️ Padrão FCK 25",
-                txt: "Todas as casas da Casa Nova contam com fundação técnica homologada em concreto FCK 25, laudo estrutural e garantia decenal.",
+                txt: "Todas as casas da Guimarães Construtora contam com fundação técnica homologada em concreto FCK 25, laudo estrutural e garantia decenal.",
               },
               {
                 rotulo: "🏦 Financiamento Caixa",
@@ -1747,9 +1749,9 @@ function Resposta(props: {
               alignItems: "center",
               gap: 6,
             }}
-            title="Gera e despacha a resposta inteligente do Casito Super-Humano automaticamente"
+            title="Gera e despacha a resposta inteligente do Guimaraes Super-Humano automaticamente"
           >
-            <Sparkles size={15} /> {ocupadoIa ? "Processando IA..." : "⚡ Responder com IA Casito"}
+            <Sparkles size={15} /> {ocupadoIa ? "Processando IA..." : "⚡ Responder com IA Guimaraes"}
           </button>
           {props.telefone &&
             (() => {
@@ -1758,7 +1760,8 @@ function Resposta(props: {
               return (
                 <a
                   href={`https://wa.me/${numFinal}?text=${encodeURIComponent(
-                    texto || "Olá! Entramos em contato a partir do seu atendimento na Imobiliária Casa Nova.",
+                    texto ||
+                      "Olá! Entramos em contato a partir do seu atendimento na Imobiliária Guimarães Construtora.",
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -2276,15 +2279,15 @@ function Configuracao({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => vo
   );
 }
 
-// ---------- Painel de Inteligência IA (Casito Super-Humano) ----------
+// ---------- Painel de Inteligência IA (Guimaraes Super-Humano) ----------
 
-function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrParaConversa: (id?: string) => void }) {
+function PainelIaGuimaraes({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrParaConversa: (id?: string) => void }) {
   const [mensagemInput, setMensagemInput] = useState(
     "Olá! Gostaria de saber mais sobre as casas no Jardim Tarumã e os terrenos no Buritis II.",
   );
   const [ocupado, setOcupado] = useState(false);
   const [respostaIa, setRespostaIa] = useState<string | null>(
-    "Olá, Rodrigo! Que alegria ter você aqui na Casa Nova! 🏡✨ Eu sou o Casito, seu consultor imobiliário inteligente. Sim! Temos opções prontas no Jardim Tarumã de 3 quartos (132m²) e terrenos de 250m² no Buritis II a partir de R$ 125.000 com financiamento Caixa SBPE/SAC aprovado! Gostaria de agendar uma visita presencial para conhecer o local? 🔑😉",
+    "Olá, Rodrigo! Que alegria ter você aqui na Guimarães Construtora! 🏡✨ Eu sou o Guimaraes, seu consultor imobiliário inteligente. Sim! Temos opções prontas no Jardim Tarumã de 3 quartos (132m²) e terrenos de 250m² no Buritis II a partir de R$ 125.000 com financiamento Caixa SBPE/SAC aprovado! Gostaria de agendar uma visita presencial para conhecer o local? 🔑😉",
   );
   const [ultimaAcao, setUltimaAcao] = useState<string>("Simulação Inicial de Boas-Vindas");
 
@@ -2322,7 +2325,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
         nomePerfil: "Rodrigo Ribeiro Gonçalves",
         texto,
       });
-      setUltimaAcao(`Processado via Casito Brain (${new Date().toLocaleTimeString("pt-BR")})`);
+      setUltimaAcao(`Processado via Guimaraes Brain (${new Date().toLocaleTimeString("pt-BR")})`);
       // Buscar última mensagem da conversa gerada
       if (res?.conversa?.id) {
         const aberta = await api.canais.conversas.abrir.mutate({ id: res.conversa.id });
@@ -2341,7 +2344,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* CARD DE IDENTIDADE DO MASCOTE CASITO */}
+      {/* CARD DE IDENTIDADE DO MASCOTE GUIMARAES */}
       <div
         style={{
           background: "linear-gradient(135deg, #064e3b 0%, #065f46 100%)",
@@ -2374,7 +2377,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Casito · Consultor IA Super-Humano</h2>
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Guimaraes · Consultor IA Super-Humano</h2>
               <span
                 style={{
                   background: "#10b981",
@@ -2401,7 +2404,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
               </span>
             </div>
             <p style={{ margin: "6px 0 0 0", fontSize: 14, opacity: 0.9 }}>
-              Agente Oficial da Casa Nova Imóveis em Tangará da Serra/MT · Canal Meta WhatsApp:{" "}
+              Agente Oficial da Guimarães Construtora em Tangará da Serra/MT · Canal Meta WhatsApp:{" "}
               <strong>+55 (65) 99660-4681</strong>
             </p>
           </div>
@@ -2527,13 +2530,13 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
           </button>
         </div>
 
-        {/* RESPOSTA EM TEMPO REAL DO CASITO */}
+        {/* RESPOSTA EM TEMPO REAL DO GUIMARAES */}
         {respostaIa && (
           <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 12, padding: 18 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 18 }}>🤖</span>
-                <strong style={{ fontSize: 14, color: "#166534" }}>Resposta Instantânea do Casito IA:</strong>
+                <strong style={{ fontSize: 14, color: "#166534" }}>Resposta Instantânea do Guimaraes IA:</strong>
                 <span
                   style={{
                     fontSize: 11,
@@ -2571,7 +2574,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
       {/* CATÁLOGO DE EXPRESSÕES & GATILHOS EMOCIONAIS */}
       <div style={{ background: "#ffffff", borderRadius: 14, border: "1px solid #e2e8f0", padding: 22 }}>
         <h3 style={{ margin: "0 0 14px", fontSize: 15, color: "#0f172a" }}>
-          Expressões & Gatilhos Emocionais Homologados (Casito)
+          Expressões & Gatilhos Emocionais Homologados (Guimaraes)
         </h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
           <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12, background: "#f8fafc" }}>

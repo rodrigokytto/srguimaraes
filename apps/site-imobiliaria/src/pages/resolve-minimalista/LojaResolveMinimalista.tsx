@@ -73,8 +73,8 @@ export default function LojaResolveMinimalista({
   return (
     <div className="resolve-minimalista" data-testid="loja-resolve-minimalista">
       <header className="resolve-minimalista__header">
-        <a className="resolve-minimalista__marca" href="/loja-resolve1" aria-label="Resolve Casa Nova">
-          <img src="/assets/logo-resolve.png" alt="Resolve Casa Nova" />
+        <a className="resolve-minimalista__marca" href="/loja-resolve1" aria-label="Resolve Guimarães">
+          <img src="/assets/logo-resolve.png" alt="Resolve Guimarães" />
         </a>
         <nav className="resolve-minimalista__nav" aria-label="Navegação principal">
           <a href="#catalogo">Serviços</a>
@@ -97,7 +97,7 @@ export default function LojaResolveMinimalista({
       <main>
         <section className="resolve-minimalista__hero" aria-labelledby="resolve-minimalista-titulo">
           <div className="resolve-minimalista__hero-copy">
-            <p className="resolve-minimalista__eyebrow">Resolve Casa Nova · Tangará da Serra</p>
+            <p className="resolve-minimalista__eyebrow">Resolve Guimarães · Tangará da Serra</p>
             <h1 id="resolve-minimalista-titulo">Sua casa em boas mãos.</h1>
             <p className="resolve-minimalista__intro">
               Serviços de manutenção e pequenos reparos para sua casa ou negócio, com orçamento claro desde o início.
@@ -256,7 +256,7 @@ export default function LojaResolveMinimalista({
         </section>
 
         <footer className="resolve-minimalista__footer">
-          <span>Resolve Casa Nova · Tangará da Serra</span>
+          <span>Resolve Guimarães · Tangará da Serra</span>
           <Link to="/loja-resolve">Ver versão original</Link>
         </footer>
       </main>

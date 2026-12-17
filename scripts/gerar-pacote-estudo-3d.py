@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gera o pacote ZIP completo com todos os entregáveis do Estudo Arquitetônico 3D Casa Nova 176,90m².
+Gera o pacote ZIP completo com todos os entregáveis do Estudo Arquitetônico 3D Guimarães 176,90m².
 Pode ser executado isoladamente ou no pipeline de build.
 """
 import os
@@ -11,7 +11,7 @@ def gerar_pacote():
     site_pub = os.path.join(raiz, "apps", "site-imobiliaria", "public")
     dest_dir = os.path.join(site_pub, "pacotes_estudo")
     os.makedirs(dest_dir, exist_ok=True)
-    zip_path = os.path.join(dest_dir, "CasaNova_176m2_Pacote_Completo_3D.zip")
+    zip_path = os.path.join(dest_dir, "Guimaraes_176m2_Pacote_Completo_3D.zip")
     
     print(f"Empacotando projeto 3D em: {zip_path}")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -39,40 +39,40 @@ def gerar_pacote():
                     z.write(os.path.join(renders_dir, f), f"Renders_3D_4K/{f}")
 
         # 4. Cards Comerciais para Redes Sociais e WhatsApp
-        cards_dir = "/home/ubuntu/projeto_3d_casanova_176m2/cards_comerciais"
+        cards_dir = "/home/ubuntu/projeto_3d_guimaraes_176m2/cards_comerciais"
         if os.path.exists(cards_dir):
             for f in sorted(os.listdir(cards_dir)):
                 if f.endswith(".png"):
                     z.write(os.path.join(cards_dir, f), f"Cards_Comerciais_WhatsApp/{f}")
 
         # 5. Modelo 3D Interativo GLB
-        glb = os.path.join(site_pub, "modelos3d", "casanova_176m2.glb")
+        glb = os.path.join(site_pub, "modelos3d", "guimaraes_176m2.glb")
         if os.path.exists(glb):
-            z.write(glb, "Modelo_3D_Interativo/casanova_176m2.glb")
+            z.write(glb, "Modelo_3D_Interativo/guimaraes_176m2.glb")
 
         # 6. Audio da Narração e Trilha Sonora
         audio_candidatos = [
-            "/home/ubuntu/projeto_3d_casanova_176m2/audio/audio_master_completo_92s.m4a",
-            "/home/ubuntu/projeto_3d_casanova_176m2/audio/audio_completo_mixado_57s.m4a",
-            os.path.join(site_pub, "videos", "narracao_casanova_176m2.wav")
+            "/home/ubuntu/projeto_3d_guimaraes_176m2/audio/audio_master_completo_92s.m4a",
+            "/home/ubuntu/projeto_3d_guimaraes_176m2/audio/audio_completo_mixado_57s.m4a",
+            os.path.join(site_pub, "videos", "narracao_guimaraes_176m2.wav")
         ]
         for a in audio_candidatos:
             if os.path.exists(a):
                 z.write(a, f"Audio_Narracao/{os.path.basename(a)}")
 
         # 7. Video Master Ultra-Detalhado (92s)
-        video_master = os.path.join(site_pub, "videos", "CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")
+        video_master = os.path.join(site_pub, "videos", "Guimaraes_176m2_Master_Ultra_Detalhado_92s.mp4")
         if os.path.exists(video_master):
-            z.write(video_master, "Video_Master_92s/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")
+            z.write(video_master, "Video_Master_92s/Guimaraes_176m2_Master_Ultra_Detalhado_92s.mp4")
 
         # 8. Filmes Realistas com Movimento de Câmera IA e Efeitos Especiais
         filmes_encantar = [
-            os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4"),
-            os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4"),
-            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4"),
-            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4"),
-            "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_fachada_176m2.mp4",
-            "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_living_176m2.mp4",
+            os.path.join(site_pub, "videos", "Guimaraes_176m2_Filme_Realista_Encantar_16x9.mp4"),
+            os.path.join(site_pub, "videos", "Guimaraes_176m2_Filme_Realista_Encantar_9x16.mp4"),
+            os.path.join(site_pub, "videos", "Guimaraes_176m2_Construcao_Modulacao_Azul_16x9.mp4"),
+            os.path.join(site_pub, "videos", "Guimaraes_176m2_Construcao_Modulacao_Azul_9x16.mp4"),
+            "/home/ubuntu/projeto_3d_guimaraes_176m2/videos/clip_ia_fachada_176m2.mp4",
+            "/home/ubuntu/projeto_3d_guimaraes_176m2/videos/clip_ia_living_176m2.mp4",
         ]
         for f in filmes_encantar:
             if os.path.exists(f):

@@ -12,7 +12,7 @@ import {
   simularVendaNaPlanta,
 } from "./construtora-avancada.js";
 
-describe("Módulo Construtora Avançada - Casa Nova Kytto (Engenharia, Controladoria e Jurídico)", () => {
+describe("Módulo Construtora Avançada - Guimarães Kytto (Engenharia, Controladoria e Jurídico)", () => {
   // 1. Teste de Apropriação Contábil POC (CPC 17) e RET 4%
   it("1. Apura POC contábil e provisão de RET 4% (Patrimônio de Afetação)", () => {
     const resultado = apurarPocContabilERet({

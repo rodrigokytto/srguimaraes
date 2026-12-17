@@ -1,10 +1,10 @@
 import { chromium } from "@playwright/test";
 
-const BASE_URL = "https://casanova.kytto.com.br";
+const BASE_URL = "https://guimaraes.kytto.com.br";
 const loginRes = await fetch(`${BASE_URL}/painel/entrar`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
+  body: JSON.stringify({ site: "guimaraes", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
 });
 const { token, expiraEm } = await loginRes.json();
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
@@ -19,7 +19,7 @@ await page.addInitScript(
       JSON.stringify({
         token,
         tenantId: "casanossa",
-        empresaId: "emp-casanova",
+        empresaId: "emp-guimaraes",
         usuarioId: "gestor",
         permissoes: [
           "imobiliaria.ler",
@@ -29,9 +29,9 @@ await page.addInitScript(
           "dados.importar",
           "automacao.administrar",
         ],
-        site: "casanova",
+        site: "guimaraes",
         versaoUsuario: 1,
-        usuario: "Gestor Geral Casanova",
+        usuario: "Gestor Geral Guimaraes",
         perfil: "gestor",
       }),
     );

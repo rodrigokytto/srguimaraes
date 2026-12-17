@@ -43,7 +43,7 @@ describe("FinTech Mensageria Bancária & Hub Multi-Bancos", () => {
     expect(resultado.bancos.length).toBeGreaterThanOrEqual(7);
 
     // Caixa deve ter a menor taxa nominal ou Finaya leilão
-    expect(["caixa", "finaya", "casanova_corban"]).toContain(resultado.melhorOpcaoTaxa);
+    expect(["caixa", "finaya", "guimaraes_corban"]).toContain(resultado.melhorOpcaoTaxa);
 
     for (const item of resultado.bancos) {
       expect(item.primeiraParcela).toBeGreaterThan(item.ultimaParcela); // SAC parcela cai
@@ -125,7 +125,7 @@ describe("FinTech Mensageria Bancária & Hub Multi-Bancos", () => {
       protocolo: "CEF-TGA-2026-9A8B7C",
       estadoBanco: "aprovado_banco",
       valorFinanciadoFormatado: "R$ 440.000,00",
-      marcaImobiliaria: "Casa Nova Imóveis",
+      marcaImobiliaria: "Guimarães Imóveis",
     });
 
     expect(notif.titulo).toBe("Crédito Imobiliário Pré-Aprovado!");

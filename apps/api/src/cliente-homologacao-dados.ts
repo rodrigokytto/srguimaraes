@@ -73,7 +73,7 @@ export interface ParametrosHomologacaoRodrigo {
 
 /**
  * Garante que o cliente Rodrigo Gonçalves possua a suíte completa de dados
- * para homologação detalhada de todas as abas do Aplicativo Casa Nova Cliente:
+ * para homologação detalhada de todas as abas do Aplicativo Guimarães Cliente:
  * - Contratos ativos e termo aditivo pendente de assinatura
  * - Boletos pendentes (em aberto e vencido para negociação/acordo)
  * - Histórico de cobranças quitadas com comprovantes de liquidação
@@ -108,7 +108,7 @@ export async function provisionarDadosCompletosRodrigo(
   const textoContratoLocacao = `INSTRUMENTO PARTICULAR DE LOCAÇÃO RESIDENCIAL DE IMÓVEL URBANO
 CONTRATO N° CTR-2026-TARUMA-01
 
-LOCADORA: CASA NOVA IMÓVEIS LTDA (ADMINISTRADORA EXCLUSIVA)
+LOCADORA: GUIMARÃES IMÓVEIS LTDA (ADMINISTRADORA EXCLUSIVA)
 LOCATÁRIO: ${nomeCliente.toUpperCase()} - LOGIN: ${loginCliente}
 IMÓVEL: Residencial Tarumã · Casa 3 Suítes (TARUMA-CS44) · Cuiabá - MT
 
@@ -134,7 +134,7 @@ Assinado digitalmente pelas partes com certificação eletrônica.`;
 PENDENTE DE ASSINATURA ELETRÔNICA PELO LOCATÁRIO
 
 As partes ajustam a autorização expressa para instalação de sistema de energia solar fotovoltaica e ar condicionado inverter na suíte master e sala.
-O locatário assinará eletronicamente este termo na tela do aplicativo Casa Nova Cliente para validação perante a administradora.
+O locatário assinará eletronicamente este termo na tela do aplicativo Guimarães Cliente para validação perante a administradora.
 
 Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
 
@@ -162,7 +162,7 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
       },
       {
         papel: "locador",
-        nome: "Casa Nova Imóveis Ltda",
+        nome: "Guimarães Imóveis Ltda",
         documento: "00.000.000/0001-91",
         email: "contato@guimaraes.kytto.com.br",
         situacao: "assinado",
@@ -197,7 +197,7 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
       },
       {
         papel: "locador",
-        nome: "Casa Nova Imóveis Ltda",
+        nome: "Guimarães Imóveis Ltda",
         documento: "00.000.000/0001-91",
         email: "contato@guimaraes.kytto.com.br",
         situacao: "assinado",
@@ -354,9 +354,9 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
     tipo: "entrada",
     dataHora: momentoIso,
     vistoriadorId: "sistema:homologacao",
-    vistoriadorNome: "Vistoriador Pericial Casa Nova Imóveis",
+    vistoriadorNome: "Vistoriador Pericial Guimarães Imóveis",
     locatarioNome: nomeCliente,
-    locadorNome: "Casa Nova Imóveis Ltda (Administradora)",
+    locadorNome: "Guimarães Imóveis Ltda (Administradora)",
     medidores: {
       energiaUc: "UC-489120-MT",
       energiaLeituraKwh: 1420,
@@ -442,7 +442,7 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
     vistoriadorId: "sistema:homologacao",
     vistoriadorNome: "Autovistoria Periódica (Aplicativo Cliente)",
     locatarioNome: nomeCliente,
-    locadorNome: "Casa Nova Imóveis Ltda (Administradora)",
+    locadorNome: "Guimarães Imóveis Ltda (Administradora)",
     medidores: {
       energiaUc: "UC-489120-MT",
       energiaLeituraKwh: 1680,
@@ -466,9 +466,9 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
       id: uuidDeterminista(`${clienteId}:doc-contrato-locacao`),
       nome: "Contrato_Locacao_Residencial_Taruma.pdf",
       titulo: "CONTRATO DE LOCACAO RESIDENCIAL",
-      subtitulo: "Casa Nova Imoveis Ltda - Contrato CTR-2026-TARUMA-01",
+      subtitulo: "Guimarães Imoveis Ltda - Contrato CTR-2026-TARUMA-01",
       linhas: [
-        "Locatario: " + nomeCliente,
+        `Locatario: ${nomeCliente}`,
         "Imovel: Residencial Taruma - Casa 3 Suites",
         "Vigencia: 01/01/2026 a 31/12/2028",
         "Valor Mensal: R$ 2.450,00 + Encargos R$ 400,00",
@@ -483,8 +483,8 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
       subtitulo: "Protocolo VIST-2026-00001 - Pericia Fotografica",
       linhas: [
         "Imovel: TARUMA-CS44 - Residencial Taruma",
-        "Vistoriador: Equipe Pericial Casa Nova Imoveis",
-        "Data do Laudo: " + momentoIso.slice(0, 10),
+        "Vistoriador: Equipe Pericial Guimarães Imoveis",
+        `Data do Laudo: ${momentoIso.slice(0, 10)}`,
         "Comodos inspecionados: Fachada, Sala, Cozinha, Suite, Gourmet",
         "Status: Concluido sem avarias impeditivas",
         "Fotos com carimbo de tempo SHA-256 e geolocalizacao.",
@@ -496,8 +496,8 @@ Status: AGUARDANDO ASSINATURA DIGITAL DO CLIENTE.`;
       titulo: "APOLICE DE SEGURO FIANCA LOCATICIA",
       subtitulo: "Tokio Marine Seguradora - Apolice 0842-99120-MT",
       linhas: [
-        "Segurado: Casa Nova Imoveis Ltda",
-        "Garantido: " + nomeCliente,
+        "Segurado: Guimarães Imoveis Ltda",
+        `Garantido: ${nomeCliente}`,
         "Cobertura: Aluguel, Condominio, IPTU e Danos ao Imovel",
         "Vigencia da Apolice: 2026 a 2028",
       ],

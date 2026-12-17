@@ -155,7 +155,7 @@ export async function registrarRotasPendenciasImobiliaria(
     const body = (req.body || {}) as { telefone?: string; mensagemTexto?: string };
     const tel = (body.telefone ?? "").replace(/\D/g, "");
     if (tel.length < 10) return reply.code(400).send({ ok: false, erro: "Informe o telefone de destino." });
-    const msg = body.mensagemTexto || "Ficha do Imóvel Casa Nova";
+    const msg = body.mensagemTexto || "Ficha do Imóvel Guimarães";
     // Com 10 ou 11 dígitos é DDD + número (o DDD 55 existe, no RS): sempre recebe o 55 do país.
     const telInternacional = tel.length >= 12 && tel.startsWith("55") ? tel : `55${tel}`;
     const linkWaMe = `https://wa.me/${telInternacional}?text=${encodeURIComponent(msg)}`;
@@ -165,7 +165,7 @@ export async function registrarRotasPendenciasImobiliaria(
       // Só gera o link wa.me: quem envia é o corretor no WhatsApp dele. Não é entrega confirmada.
       statusEntrega: "link_gerado",
       linkWaMe,
-      rotaAtendimentoSistema: `/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(tel)}`,
+      rotaAtendimentoSistema: `/plataforma/whatsapp-fila?empresa=guimaraes&telefone=${encodeURIComponent(tel)}`,
       enviadoEm: new Date().toISOString(),
       mensagem: "Link do WhatsApp pronto: abra para enviar a ficha ao cliente.",
     });

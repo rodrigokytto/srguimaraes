@@ -3,7 +3,7 @@ import { formatarReais, lerReais } from "./moeda";
 
 export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/api/catalogo";
 
-const CHAVE_CLIENTE_TOKEN = "nossacasa_cliente_token";
+const CHAVE_CLIENTE_TOKEN = "nossaguimaraes_cliente_token";
 
 export function lerTokenCliente(): string | null {
   try {

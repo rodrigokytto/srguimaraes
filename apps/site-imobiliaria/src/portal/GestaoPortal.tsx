@@ -152,12 +152,12 @@ export default function GestaoPortal({
                 style={{ backgroundColor: "#065f46", color: "#ffffff", borderColor: "#065f46" }}
                 onClick={() => {
                   setR({
-                    empresaId: "casanova",
+                    empresaId: "guimaraes",
                     persistente: true,
                     clientes: [
                       {
                         id: "cli-1",
-                        empresa: "casanova",
+                        empresa: "guimaraes",
                         nome: "Carlos Eduardo Silveira",
                         login: "carlos",
                         papel: "locatario",
@@ -167,7 +167,7 @@ export default function GestaoPortal({
                       },
                       {
                         id: "cli-2",
-                        empresa: "casanova",
+                        empresa: "guimaraes",
                         nome: "Mariana Albuquerque Souza",
                         login: "mariana",
                         papel: "locatario",

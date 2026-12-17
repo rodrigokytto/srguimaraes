@@ -1,6 +1,6 @@
 /**
  * Roleta de Distribuição Preditiva de Leads com SLA e Transbordo Inteligente
- * Casa Nova Imóveis & Construtora
+ * Guimarães Imóveis & Construtora
  *
  * Distribui oportunidades de atendimento considerando nicho (venda, locação, alto padrão),
  * carga de trabalho ativa, SLA de 15 minutos para primeiro contato e transbordo automático.
@@ -26,7 +26,7 @@ export interface EntradaDistribuicaoLead {
   telefoneCliente: string;
   tipoInteresse: "venda" | "locacao" | "alto_padrao" | "mcmv" | "rural" | "comercial";
   valorImovelInteresse?: number;
-  origem: "site" | "whatsapp_casito" | "zap_vrsync" | "imovelweb" | "meta_lead_ads" | "indicacao";
+  origem: "site" | "whatsapp_guimaraes" | "zap_vrsync" | "imovelweb" | "meta_lead_ads" | "indicacao";
   dataHoraChegada: string;
 }
 
@@ -45,6 +45,7 @@ export interface ResultadoDistribuicaoRoleta {
   transbordoSubstitutoId?: string;
 }
 
+// biome-ignore lint/complexity/noStaticOnlyClass: API de serviço já publicada, sem estado de instância.
 export class RoletaPreditivaLeads {
   /**
    * Determina o corretor ideal para o lead respeitando especialidade, carga e plantão
@@ -60,7 +61,7 @@ export class RoletaPreditivaLeads {
       // Fallback para plantonista geral se todos estiverem lotados
       const fallback = corretores[0] ?? {
         id: "plantao-geral",
-        nome: "Plantão Geral Casa Nova",
+        nome: "Plantão Geral Guimarães",
         telefone: "65999998888",
       };
       const limiteSla = new Date(agora.getTime() + 15 * 60_000).toISOString();

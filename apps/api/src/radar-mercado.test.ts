@@ -15,7 +15,7 @@ const T = "00000000-0000-4000-8000-000000000001",
   E = "00000000-0000-4000-8000-000000000011";
 describe("Coletores e grafo do mercado", () => {
   it("acervo publicado não expõe endereço privado nem proprietário e separa operações", () => {
-    const lista = anunciosAcervo(imoveisDemonstracao(), "https://nossacasa.kytto.com.br", new Date());
+    const lista = anunciosAcervo(imoveisDemonstracao(), "https://nossaguimaraes.kytto.com.br", new Date());
     expect(lista.length).toBeGreaterThan(0);
     expect(JSON.stringify(lista)).not.toContain("enderecoPrivado");
     expect(new Set(lista.map((i) => i.referencia)).size).toBe(lista.length);
@@ -35,7 +35,7 @@ describe("Coletores e grafo do mercado", () => {
   });
   it("projeta análise, preço e ligação ao anúncio com identidade idempotente", async () => {
     const c = new CerebroDados(new RegistrosMemoria());
-    const anuncio = anunciosAcervo(imoveisDemonstracao(), "https://nossacasa.kytto.com.br", new Date())[0]!;
+    const anuncio = anunciosAcervo(imoveisDemonstracao(), "https://nossaguimaraes.kytto.com.br", new Date())[0]!;
     const analises = analisarAnuncios([anuncio], new Date());
     await projetarMercado(c, T, E, analises);
     await projetarMercado(c, T, E, analises);

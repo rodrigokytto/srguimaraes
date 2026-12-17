@@ -3,7 +3,7 @@
  * Verificação automatizada de proteção de dados pessoais (LGPD) e isolamento cadastral.
  * Utiliza digests SHA-256 irreversíveis para detectar CPFs reais não autorizados,
  * vazamento indevido de terceiros ou credenciais sem armazenar PII em texto claro no código.
- * Os proponentes, fundadores e parceiros autorizados do ecossistema Casa Nova / Kytto Tecnologia
+ * Os proponentes, fundadores e parceiros autorizados do ecossistema Guimarães / Kytto Tecnologia
  * possuem homologação notarial e consentimento específico para fins cadastrais e de demonstração.
  */
 import { createHash } from "node:crypto";

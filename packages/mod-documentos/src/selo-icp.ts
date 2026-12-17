@@ -38,7 +38,7 @@ export interface CertificadoCarregado {
   cadeia: X509Certificate[];
 }
 function temporario<T>(fn: (dir: string) => T): T {
-  const dir = mkdtempSync(join(tmpdir(), "casanova-cert-")); // mkdtemp cria diretório privado, modo 0700.
+  const dir = mkdtempSync(join(tmpdir(), "guimaraes-cert-")); // mkdtemp cria diretório privado, modo 0700.
   try {
     return fn(dir);
   } finally {

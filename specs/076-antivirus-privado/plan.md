@@ -6,7 +6,7 @@ A imagem Linux AMD64 parte de ClamAV 1.4.6 LTS por digest. O wrapper usa a bibli
 
 A janela de 48 horas segue a proposta apresentada. A conferência usa a data da base carregada no clamd. O scanner trata arquivos cifrados e limites de análise como erro quando o motor reporta as heurísticas correspondentes. A conferência de conteúdo detectado é separada da validação cadastral.
 
-O projeto proposto é avd-uisa-sistema-vision. A identidade dedicada casanova-antivirus-runtime roda o scanner. O papel Cloud Run Invoker fica limitado ao novo serviço para 108835006988-compute@developer.gserviceaccount.com. O scanner não precisa de banco, cofre, GPU ou bucket de documentos.
+O projeto proposto é avd-uisa-sistema-vision. A identidade dedicada guimaraes-antivirus-runtime roda o scanner. O papel Cloud Run Invoker fica limitado ao novo serviço para 108835006988-compute@developer.gserviceaccount.com. O scanner não precisa de banco, cofre, GPU ou bucket de documentos.
 
 Estimativa de computação com uma instância contínua de 730 horas por mês, 1 vCPU e 4 GiB em us-central1, é US$ 68,33 antes de descontos e cobranças adicionais. A estimativa usa a tabela oficial do Cloud Run.
 

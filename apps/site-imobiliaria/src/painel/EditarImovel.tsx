@@ -319,7 +319,7 @@ export function EditarImovel() {
                 gap: "6px",
               }}
               href={`https://wa.me/?text=${encodeURIComponent(
-                `Olá! Sou da Casa Nova Imóveis. O seu imóvel ${dados.titulo || ""} (cód. ${estado?.codigo || ""}) completou mais de 6 meses na nossa carteira. Gostaríamos de apresentar uma nova análise comparativa do mercado no ${dados.bairro || ""} para ajustarmos a estratégia e acelerarmos o fechamento.`,
+                `Olá! Sou da Guimarães Construtora. O seu imóvel ${dados.titulo || ""} (cód. ${estado?.codigo || ""}) completou mais de 6 meses na nossa carteira. Gostaríamos de apresentar uma nova análise comparativa do mercado no ${dados.bairro || ""} para ajustarmos a estratégia e acelerarmos o fechamento.`,
               )}`}
               target="_blank"
               rel="noreferrer"

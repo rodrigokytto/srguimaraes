@@ -203,7 +203,7 @@ export async function dispararEventoInternoUltra(payload: {
       },
       body: JSON.stringify({
         tipo: payload.topico,
-        origem: "casanova_imoveis",
+        origem: "guimaraes_construtora",
         destino: "ultra_construtora",
         ...(payload.fonteId ? { aggregateId: payload.fonteId } : {}),
         payload: semDadosPessoais,

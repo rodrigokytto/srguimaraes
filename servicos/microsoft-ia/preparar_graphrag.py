@@ -41,8 +41,8 @@ def derivar(original, receita):
     if b"Tag: py3-none-any" not in arquivos[wheel]:
         raise ValueError("Somente distribuição Python pura foi auditada.")
     linhas = arquivos[wheel].decode().splitlines()
-    arquivos[wheel] = ("\n".join("Generator: nossacasa-correcao-metadata-1" if l.startswith("Generator:") else l for l in linhas)+"\n").encode()
-    arquivos[novo+"NOTICE-NOSSACASA"] = (f"Derivação da distribuição MIT Microsoft GraphRAG {receita['versaoOriginal']}.\nVersão: {receita['versaoDerivada']}.\nOrigem: {receita['origem']}\nSHA256 original: {receita['sha256Origem']}\nAlteração de dependência: {receita['nltkOriginal']} -> {receita['nltkCorrigido']}.\n{receita['motivo']}\nTodos os módulos Python e avisos upstream foram preservados sem alterações.\n").encode()
+    arquivos[wheel] = ("\n".join("Generator: nossaguimaraes-correcao-metadata-1" if l.startswith("Generator:") else l for l in linhas)+"\n").encode()
+    arquivos[novo+"NOTICE-NOSSA_GUIMARAES"] = (f"Derivação da distribuição MIT Microsoft GraphRAG {receita['versaoOriginal']}.\nVersão: {receita['versaoDerivada']}.\nOrigem: {receita['origem']}\nSHA256 original: {receita['sha256Origem']}\nAlteração de dependência: {receita['nltkOriginal']} -> {receita['nltkCorrigido']}.\n{receita['motivo']}\nTodos os módulos Python e avisos upstream foram preservados sem alterações.\n").encode()
     registro = io.StringIO(); escritor = csv.writer(registro, lineterminator="\n")
     for nome, b in sorted(arquivos.items()):
         escritor.writerow([nome, "sha256="+base64.urlsafe_b64encode(hashlib.sha256(b).digest()).decode().rstrip("="), len(b)])

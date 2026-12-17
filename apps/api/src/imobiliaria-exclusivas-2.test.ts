@@ -946,7 +946,7 @@ describe("pós-chave: consentimento pelo Core", () => {
 
 describe("canal WhatsApp do pós-chave (WAHA com Meta como alternativa)", () => {
   const dono = async () => ({ tenantId: TENANT, empresaId: EMPRESA });
-  const waha = { url: "https://waha.exemplo.test", chave: "chave-sintetica", sessao: "casanova" };
+  const waha = { url: "https://waha.exemplo.test", chave: "chave-sintetica", sessao: "guimaraes" };
   const meta = { token: "token-sintetico", numeroId: "123", versao: "v21.0", modelo: "pos_chave_lembrete" };
   const resposta = (status: number, corpo: unknown) =>
     new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
@@ -975,7 +975,7 @@ describe("canal WhatsApp do pós-chave (WAHA com Meta como alternativa)", () => 
     });
     expect(pedidos[0]).toEqual({
       url: "https://waha.exemplo.test/api/sendText",
-      corpo: { session: "casanova", chatId: "5565999990000@c.us", text: "Lembrete" },
+      corpo: { session: "guimaraes", chatId: "5565999990000@c.us", text: "Lembrete" },
     });
     await expect(canal?.enviar(TENANT, EMPRESA_B, l, "Lembrete")).rejects.toThrow(/não configurado/);
   });

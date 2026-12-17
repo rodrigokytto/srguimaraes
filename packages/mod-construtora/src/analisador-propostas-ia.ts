@@ -120,7 +120,7 @@ export class AnalisadorPropostasIa {
       tx.listar<PropostaFornecedor>("compras_proposta"),
     );
     if (!lista.length && process.env.NODE_ENV === "test" && AnalisadorPropostasIa.repo.modo === "memoria") {
-      lista = await AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+      lista = await AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-guimaraes-01");
       await AnalisadorPropostasIa.repo.transacao(tUuid, async (tx) => {
         for (const item of lista) {
           await tx.salvar("compras_proposta", item.id, item.empresaId, item);

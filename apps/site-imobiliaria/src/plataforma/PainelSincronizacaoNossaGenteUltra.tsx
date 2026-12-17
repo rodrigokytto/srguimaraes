@@ -93,11 +93,11 @@ export default function PainelSincronizacaoNossaGenteUltra() {
 
   // Formulário de Disparo Manual de Evento Interno
   const [tipoEvento, setTipoEvento] = useState<string>("ultra.estoque.transferencia_solicitada");
-  const [origemEvento, setOrigemEvento] = useState<"nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes">(
-    "nossacasa_construtora",
+  const [origemEvento, setOrigemEvento] = useState<"nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes">(
+    "nossaguimaraes_construtora",
   );
   const [destinoEvento, setDestinoEvento] = useState<
-    "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos"
+    "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos"
   >("ultra_operacoes");
   const [aggregateId, setAggregateId] = useState<string>("MAT-CIM-TGA-01");
   const [disparando, setDisparando] = useState(false);
@@ -175,8 +175,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
 
   async function despacharEventoInterno(custom?: {
     tipo: string;
-    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
+    origem: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes";
+    destino: "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
     aggregateId: string;
     payload: Record<string, unknown>;
   }) {
@@ -574,7 +574,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 onClick={() =>
                   despacharEventoInterno({
                     tipo: "ultra.estoque.transferencia_solicitada",
-                    origem: "nossacasa_construtora",
+                    origem: "nossaguimaraes_construtora",
                     destino: "ultra_operacoes",
                     aggregateId: "SKU-CIM-CP2-50",
                     payload: {
@@ -609,7 +609,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 onClick={() =>
                   despacharEventoInterno({
                     tipo: "ultra.estoque.transferencia_solicitada",
-                    origem: "nossacasa_construtora",
+                    origem: "nossaguimaraes_construtora",
                     destino: "ultra_operacoes",
                     aggregateId: "SKU-ACO-CA50-10",
                     payload: {
@@ -645,7 +645,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   despacharEventoInterno({
                     tipo: "rh.gestor.aprovacao_concluida",
                     origem: "nossagente_rh",
-                    destino: "nossacasa_construtora",
+                    destino: "nossaguimaraes_construtora",
                     aggregateId: "PC-2026-0101",
                     payload: {
                       pedidoId: "PC-2026-0101",
@@ -677,7 +677,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   despacharEventoInterno({
                     tipo: "rh.colaborador.alocacao_canteiro",
                     origem: "nossagente_rh",
-                    destino: "nossacasa_construtora",
+                    destino: "nossaguimaraes_construtora",
                     aggregateId: "EQUIPE-TARUMA-01",
                     payload: {
                       equipeId: "EQ-CIVIL-04",
@@ -742,7 +742,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 onClick={() =>
                   despacharEventoInterno({
                     tipo: "construtora.bdo.diario_obra_registrado",
-                    origem: "nossacasa_construtora",
+                    origem: "nossaguimaraes_construtora",
                     destino: "todos",
                     aggregateId: "BDO-TARUMA-20261113",
                     payload: {
@@ -776,7 +776,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 onClick={() =>
                   despacharEventoInterno({
                     tipo: "construtora.qualidade.laudo_rompimento_emitido",
-                    origem: "nossacasa_construtora",
+                    origem: "nossaguimaraes_construtora",
                     destino: "todos",
                     aggregateId: "LAUDO-FCK25-0849",
                     payload: {
@@ -887,7 +887,9 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 <select
                   value={origemEvento}
                   onChange={(e) =>
-                    setOrigemEvento(e.target.value as "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes")
+                    setOrigemEvento(
+                      e.target.value as "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes",
+                    )
                   }
                   style={{
                     width: "100%",
@@ -898,7 +900,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     fontSize: "12px",
                   }}
                 >
-                  <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
+                  <option value="nossaguimaraes_construtora">Guimarães Construtora & Engenharia</option>
                   <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
                   <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
                 </select>
@@ -920,7 +922,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   value={destinoEvento}
                   onChange={(e) =>
                     setDestinoEvento(
-                      e.target.value as "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos",
+                      e.target.value as "nossaguimaraes_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos",
                     )
                   }
                   style={{
@@ -934,7 +936,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 >
                   <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
                   <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
-                  <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
+                  <option value="nossaguimaraes_construtora">Guimarães Construtora & Engenharia</option>
                   <option value="todos">Todos os Sistemas do Grupo</option>
                 </select>
               </div>
@@ -1068,7 +1070,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   }}
                 >
                   <option value="todas">Todas as Origens</option>
-                  <option value="nossacasa_construtora">Guimarães Construtora</option>
+                  <option value="nossaguimaraes_construtora">Guimarães Construtora</option>
                   <option value="nossagente_rh">RH & Pessoas</option>
                   <option value="ultra_operacoes">Operações & Obras</option>
                 </select>
@@ -1368,7 +1370,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               </div>
             </div>
 
-            {/* Sistema 3: Casa Nova Construtora */}
+            {/* Sistema 3: Guimarães Construtora */}
             <div
               style={{
                 background: "#eff6ff",
@@ -1409,7 +1411,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               </div>
             </div>
 
-            {/* Sistema 4: Casa Nova Imobiliária */}
+            {/* Sistema 4: Guimarães Construtora Imobiliária */}
             <div
               style={{
                 background: "#f0fdf4",
@@ -1424,7 +1426,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <Layers size={16} color="#15803d" />
-                  <strong style={{ fontSize: "14px", color: "#14532d" }}>Casa Nova Imobiliária</strong>
+                  <strong style={{ fontSize: "14px", color: "#14532d" }}>Guimarães Construtora Imobiliária</strong>
                 </div>
                 <span
                   style={{
@@ -1494,7 +1496,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         onClick={() =>
                           despacharEventoInterno({
                             tipo: "ultra.estoque.transferencia_solicitada",
-                            origem: "nossacasa_construtora",
+                            origem: "nossaguimaraes_construtora",
                             destino: "ultra_operacoes",
                             aggregateId: "MAT-CIM-VOTORAN",
                             payload: { insumo: "Cimento Votoran", volume: "100 sacos" },
@@ -1531,7 +1533,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                           despacharEventoInterno({
                             tipo: "rh.colaborador.alocacao_canteiro",
                             origem: "nossagente_rh",
-                            destino: "nossacasa_construtora",
+                            destino: "nossaguimaraes_construtora",
                             aggregateId: "ALOC-TARUMA-CIVIL",
                             payload: { obra: "Residencial Tarumã", equipe: "Alvenaria" },
                           })
@@ -1567,7 +1569,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                           despacharEventoInterno({
                             tipo: "rh.gestor.aprovacao_concluida",
                             origem: "nossagente_rh",
-                            destino: "nossacasa_construtora",
+                            destino: "nossaguimaraes_construtora",
                             aggregateId: "APROV-PC-2026",
                             payload: { parecer: "Aprovado", gestor: "Diretoria" },
                           })
@@ -1638,7 +1640,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         onClick={() =>
                           despacharEventoInterno({
                             tipo: "construtora.bdo.diario_obra_registrado",
-                            origem: "nossacasa_construtora",
+                            origem: "nossaguimaraes_construtora",
                             destino: "todos",
                             aggregateId: "BDO-20261113",
                             payload: { obra: "Tarumã Casa 12", etapa: "Concretagem" },
@@ -1674,7 +1676,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         onClick={() =>
                           despacharEventoInterno({
                             tipo: "construtora.qualidade.laudo_rompimento_emitido",
-                            origem: "nossacasa_construtora",
+                            origem: "nossaguimaraes_construtora",
                             destino: "todos",
                             aggregateId: "LAUDO-NBR5739",
                             payload: { fck: "25 MPa", resultado: "Aprovado" },

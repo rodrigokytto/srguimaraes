@@ -13,7 +13,7 @@ import {
   processarLeadPortalImobiliario,
 } from "./imobiliaria-avancada.js";
 
-describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser e Parcerias)", () => {
+describe("Módulo Imobiliária Avançada - Guimarães Kytto (Similaridade, Parser e Parcerias)", () => {
   // 1. Testes de Geometria e Similaridade Matemática
   it("1. Calcula distância Haversine com precisão entre bairros de Tangará da Serra MT", () => {
     // Centro (-14.6231, -57.4912) até Jardim Tarumã (-14.6150, -57.4820)
@@ -120,11 +120,11 @@ describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser
       imovelCodigo: "CA-101",
       valorTransacaoCentavos: 50000000, // R$ 500.000,00
       comissaoTotalPct: 6.0, // 6% = R$ 30.000,00 (3.000.000 centavos)
-      taxaPlataformaCasanovaPct: 1.0, // 1% retido = R$ 300,00
+      taxaPlataformaGuimaraesPct: 1.0, // 1% retido = R$ 300,00
       corretorCaptador: {
         nome: "Ana Paula Corretora",
         creci: "CRECI-MT 12345",
-        imobiliariaOuParceiro: "Casa Nova Imóveis",
+        imobiliariaOuParceiro: "Guimarães Imóveis",
         percentualSplitPct: 50,
       },
       corretorVendedor: {

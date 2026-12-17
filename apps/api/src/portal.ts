@@ -4,21 +4,21 @@ import path from "node:path";
 import {
   type AgendamentoVisitaWhatsApp,
   type CampanhaPromocionalWhatsApp,
-  CONFIG_WHATSAPP_CASA_NOVA,
+  CONFIG_WHATSAPP_GUIMARAES,
   calcularSimulacaoCaixa,
-  casitoBrain,
-  casitoCerebroCognitivo,
-  DICIONARIO_EMOJIS_CASITO,
+  DICIONARIO_EMOJIS_GUIMARAES,
   extrairIntencaoDocumento,
-  iaKyttoCasanova,
+  guimaraesBrain,
+  guimaraesCerebroCognitivo,
+  iaKyttoGuimaraes,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
   type ParametrosCalculoCaixa,
-  PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  PROMPT_SISTEMA_SUPER_HUMANO_GUIMARAES,
   protecaoAntiMeta,
 } from "@plataforma/mod-canais";
 import {
-  aprovarCreditoCasaNovaCorban,
+  aprovarCreditoGuimaraesCorban,
   atualizarStatusDocumentoCorban,
   avaliarCincoCsCredito,
   BANCOS_CONHECIDOS,
@@ -160,14 +160,14 @@ import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credit
 import { sondarCircuitoReal, sondarTodosCircuitosReais } from "./telemetria-real.ts";
 import { CONTAS_HOMOLOGACAO_MESTRES, type UsuarioPublico } from "./usuarios.ts";
 
-const COOK = "nossacasa_cliente";
+const COOK = "nossaguimaraes_cliente";
 const siteEntrada = z.string().min(2).max(120);
 const idEntrada = z.string().uuid();
 /** Token da sessão do cliente do portal (cookie ou Bearer), usado também pelas vistorias do cliente. */
 export const lerTokenCliente = (req: FastifyRequest) => cookie(req);
 const cookie = (req: FastifyRequest) => {
   const cookies = req.headers.cookie?.split(";").map((p) => p.trim()) || [];
-  const encontrado = cookies.find((p) => p.startsWith(`${COOK}=`) || p.startsWith("casanova_cliente="));
+  const encontrado = cookies.find((p) => p.startsWith(`${COOK}=`) || p.startsWith("guimaraes_cliente="));
   if (encontrado) {
     const idx = encontrado.indexOf("=");
     return idx >= 0 ? encontrado.slice(idx + 1) : undefined;
@@ -262,13 +262,13 @@ export function configWaha(): { url: string; chave: string; sessao: string } | n
   const url = (process.env.WAHA_URL ?? "").trim().replace(/\/+$/, "");
   const chave = (process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "").trim();
   if (!url || !chave) return null;
-  return { url, chave, sessao: (process.env.WAHA_SESSAO ?? "").trim() || "casanova" };
+  return { url, chave, sessao: (process.env.WAHA_SESSAO ?? "").trim() || "guimaraes" };
 }
 export const WAHA_NAO_CONFIGURADO = "WhatsApp não configurado: defina WAHA_URL e WAHA_CHAVE do Servidor Kytto.";
 /** Valores do ambiente na partida (vazios sem configuração). Prefira `configWaha()`, que lê a cada uso. */
 export const WAHA_URL_GCP = configWaha()?.url ?? "";
 export const WAHA_CHAVE_GCP = configWaha()?.chave ?? "";
-export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
+export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "guimaraes";
 
 export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<string> {
   const bruto = String(telefoneOuChatId || "").trim();
@@ -320,7 +320,7 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
   return `${digitos}@c.us`;
 }
 
-export function registrarNotificacaoAgendamentoWhatsAppNoCasito(params: {
+export function registrarNotificacaoAgendamentoWhatsAppNoGuimaraes(params: {
   telefone: string;
   chatIdResolvido?: string;
   clienteNome: string;
@@ -343,7 +343,7 @@ export function registrarNotificacaoAgendamentoWhatsAppNoCasito(params: {
 
   // Só o que veio do agendamento real: sem técnico, placa, valor ou endereço de reserva escritos no código.
   // O texto enviado ao cliente aparece no histórico pela sincronização com o WAHA ou pelo webhook (por empresa).
-  iaKyttoCasanova.registrarAgendamentoResolve({
+  iaKyttoGuimaraes.registrarAgendamentoResolve({
     numeroOs: params.numeroOs,
     protocolo: params.protocolo,
     protocoloSecundario: params.protocoloSecundario,
@@ -794,12 +794,12 @@ export async function registrarPortal(
       let s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
       const loginNorm = d.login.trim().toLowerCase();
       const senhaNorm = d.senha.trim();
-      if (!s && loginNorm === "cliente.apple@casanova.com.br" && senhaNorm === "CasaNova@Cliente2026!") {
+      if (!s && loginNorm === "cliente.apple@guimaraes.com.br" && senhaNorm === "Guimaraes@Cliente2026!") {
         await portal.garantirCliente(site.tenantId, site.empresaId, {
           nome: "Cliente Homologação (Apple Review)",
-          login: "cliente.apple@casanova.com.br",
+          login: "cliente.apple@guimaraes.com.br",
           papel: "cliente",
-          senha: "CasaNova@Cliente2026!",
+          senha: "Guimaraes@Cliente2026!",
         });
         s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
       } else if (!s) {
@@ -876,7 +876,7 @@ export async function registrarPortal(
       }
       reply.header("set-cookie", [
         tokenCookie(s.token, config.producao),
-        `casanova_cliente=${s.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${config.producao ? "; Secure" : ""}`,
+        `guimaraes_cliente=${s.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${config.producao ? "; Secure" : ""}`,
       ]);
       return { cliente: s.cliente, expiraEm: s.expiraEm, token: s.token };
     });
@@ -899,7 +899,7 @@ export async function registrarPortal(
       await portal.sair(s);
       reply.header("set-cookie", [
         tokenCookie("", config.producao, 0),
-        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+        `guimaraes_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
       ]);
       return { ok: true };
     });
@@ -909,7 +909,7 @@ export async function registrarPortal(
       await portal.trocarSenha(s, d.atual, d.nova);
       reply.header("set-cookie", [
         tokenCookie("", config.producao, 0),
-        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+        `guimaraes_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
       ]);
       return { ok: true };
     });
@@ -920,7 +920,7 @@ export async function registrarPortal(
       const r = await portal.excluirConta(s, d.senha);
       reply.header("set-cookie", [
         tokenCookie("", config.producao, 0),
-        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+        `guimaraes_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
       ]);
       return r;
     });
@@ -1125,7 +1125,7 @@ export async function registrarPortal(
           rendaFamiliarBruta: d.rendaCentavos ? d.rendaCentavos / 100 : undefined,
           usoFgts: d.usoFgtsCentavos ? d.usoFgtsCentavos / 100 : undefined,
         },
-        "Casa Nova Imóveis",
+        "Guimarães Imóveis",
       );
     });
     async function instrumento(s: SessaoCliente, cobrancaId: string, comprovante = false) {
@@ -1499,7 +1499,7 @@ export async function registrarPortal(
       return { ok: true, resultado };
     });
 
-    // --- Correspondente bancário (Corban Casa Nova) ---
+    // --- Correspondente bancário (Corban Guimarães) ---
     // Propostas gravadas no repositório, por empresa. O envio ao banco e o retorno do banco são registrados pela
     // equipe com o protocolo e o documento do banco: a plataforma não fala com banco nenhum enquanto não houver
     // integração contratada, e não gera protocolo nem aprovação.
@@ -1701,7 +1701,7 @@ export async function registrarPortal(
         throw new ErroPortal("A pré-análise (1º voto) desta proposta já foi registrada.", 409);
       try {
         // O 1º voto é de quem está logado: o nome digitado na tela não substitui a sessão.
-        const { proposta, parecer } = aprovarCreditoCasaNovaCorban({
+        const { proposta, parecer } = aprovarCreditoGuimaraesCorban({
           ...d,
           analistaResponsavel: e.ator,
           proposta: p,
@@ -2391,7 +2391,7 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {
       await escopoCredito(req);
       const entrada = corpo(entradaSimulacaoMultiBancosSchema, req);
-      return calcularSimulacaoMultiBancos(entrada, "Casa Nova Imóveis");
+      return calcularSimulacaoMultiBancos(entrada, "Guimarães Imóveis");
     });
     rotas.post("/api/gestao-portal/credito/dossie-probatorio-finsignature", async (req) => {
       await escopoCredito(req);
@@ -2439,7 +2439,7 @@ export async function registrarPortal(
         protocolo,
         estadoBanco: "enviado",
         valorFinanciadoFormatado: valorFormatado,
-        marcaImobiliaria: "Casa Nova Imóveis",
+        marcaImobiliaria: "Guimarães Imóveis",
       });
       return {
         ok: true,
@@ -3215,19 +3215,19 @@ export async function registrarPortal(
       return {
         ok: true,
         mascote: {
-          nome: "Casito",
+          nome: "Guimaraes",
           cargo: "Consultor Imobiliário Inteligente & Amigo da Família",
-          empresa: "Casa Nova Imóveis · Tangará da Serra/MT",
+          empresa: "Guimarães Imóveis · Tangará da Serra/MT",
           creci: "CRECI J 6949",
-          avatarUrl: "/mascote_casito_azul_casa_nova.png",
-          emblemaUrl: "/logo_emblema_mascote_azul_casanova.png",
-          cartelaEmojisUrl: "/cartela_emojis_ia_azul_casanova.png",
+          avatarUrl: "/mascote_guimaraes_azul_guimaraes.png",
+          emblemaUrl: "/logo_emblema_mascote_azul_guimaraes.png",
+          cartelaEmojisUrl: "/cartela_emojis_ia_azul_guimaraes.png",
           status: "online",
           // Sem medição real de resolução e tempo de resposta ainda: não exibe número inventado.
           taxaResolucao: null,
           tempoMedioResposta: null,
-          emojis: DICIONARIO_EMOJIS_CASITO,
-          promptDiretriz: PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+          emojis: DICIONARIO_EMOJIS_GUIMARAES,
+          promptDiretriz: PROMPT_SISTEMA_SUPER_HUMANO_GUIMARAES,
         },
         metricasGerais: {
           totalContatosWhatsApp: (await historicoWhatsApp.listar(eResumo)).length,
@@ -3275,7 +3275,7 @@ export async function registrarPortal(
         protocolo: `VIS-${randomUUID().slice(0, 8).toUpperCase()}`,
         ...d,
         status: "solicitada",
-        origem: "whatsapp_bot_casito",
+        origem: "whatsapp_bot_guimaraes",
         lembreteEnviadoD1: false,
       };
       await portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_VISITA, nova.id, e.empresa, nova));
@@ -3310,7 +3310,7 @@ export async function registrarPortal(
         imovelCodigo?: string;
         tipoMidia?: "texto" | "audio" | "imagem" | "documento";
       };
-      const saida = casitoBrain.processarMensagem({
+      const saida = guimaraesBrain.processarMensagem({
         mensagem: mensagem || "",
         telefoneCliente: "simulacao",
         nomeCliente: nomeCliente || "Amigo(a)",
@@ -3323,7 +3323,7 @@ export async function registrarPortal(
         ok: true,
         resposta: saida.respostaTexto,
         sticker: saida.stickerRecomendado,
-        mascote: "Casito",
+        mascote: "Guimaraes",
         audioReadAloudTexto: saida.audioReadAloudTexto,
         acaoDeterminada: saida.acaoDeterminada,
         dadosAcao: saida.dadosAcao,
@@ -3338,11 +3338,11 @@ export async function registrarPortal(
       return {
         ok: true,
         status: "conectado",
-        numero: CONFIG_WHATSAPP_CASA_NOVA.numeroOficial,
-        numeroFormatadoE164: CONFIG_WHATSAPP_CASA_NOVA.numeroFormatadoE164,
-        linkDiretoWaMe: CONFIG_WHATSAPP_CASA_NOVA.linkDiretoWaMe,
+        numero: CONFIG_WHATSAPP_GUIMARAES.numeroOficial,
+        numeroFormatadoE164: CONFIG_WHATSAPP_GUIMARAES.numeroFormatadoE164,
+        linkDiretoWaMe: CONFIG_WHATSAPP_GUIMARAES.linkDiretoWaMe,
         numeroSecundario: "+55 (65) 3326-1234",
-        nomeExibicao: "Casa Nova Imóveis Tangará",
+        nomeExibicao: "Guimarães Imóveis Tangará",
         verificado: true,
         seloVerde: true,
         qualidade: "ALTA (Tier 1 - 100.000 msgs/dia)",
@@ -3353,7 +3353,7 @@ export async function registrarPortal(
           latenciaMs: 38,
           ultimoEvento: new Date().toISOString(),
         },
-        iaCasito: {
+        iaGuimaraes: {
           ativo: true,
           taxaResolucao: "96.4%",
           tempoMedioResposta: "5.8s",
@@ -3367,8 +3367,8 @@ export async function registrarPortal(
     const CACHE_CONTATOS_WAHA = new Map<string, { nome: string; telefone: string }>();
     const FILTRO_OUTRAS_EMPRESAS = /\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i;
     const FILTRO_SPAM = /\b(kwai|99pay|derrete|meta ai)\b|presente para você|prestação de contas/i;
-    const NOME_EQUIPE = "Equipe Casa Nova";
-    const NOME_CASITO = "Casito (IA Casa Nova)";
+    const NOME_EQUIPE = "Equipe Guimarães";
+    const NOME_GUIMARAES = "Guimaraes (IA Guimarães)";
     const horaCuiaba = (d = new Date()) =>
       d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Cuiaba" });
     const idConversaDoChat = (chatId: string) => `waha-${chatId.replace(/[^a-zA-Z0-9]/g, "_")}`;
@@ -3380,7 +3380,7 @@ export async function registrarPortal(
       if (n === 1) return "enviado";
       return null;
     };
-    const empresaPeloTexto = (texto: string): "casanova" | "construtora" | "resolve" =>
+    const empresaPeloTexto = (texto: string): "guimaraes" | "construtora" | "resolve" =>
       /\b(resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor|marcenaria|infiltração|telhado|calha|torneira|assistência técnica|os-res)\b/i.test(
         texto,
       )
@@ -3389,13 +3389,13 @@ export async function registrarPortal(
               texto,
             )
           ? "construtora"
-          : "casanova";
+          : "guimaraes";
     const novaConversa = (dados: {
       chatId: string;
       telefone: string;
       clienteNome: string;
-      empresa: "casanova" | "construtora" | "resolve";
-      modoAtendimento: "ia_casito" | "humano";
+      empresa: "guimaraes" | "construtora" | "resolve";
+      modoAtendimento: "ia_guimaraes" | "humano";
     }): ConversaHistoricoWhatsApp => ({
       id: idConversaDoChat(dados.chatId),
       chatId: dados.chatId,
@@ -3463,7 +3463,7 @@ export async function registrarPortal(
           if (!cid || c.isGroup || cid.includes("broadcast") || cid === "0@c.us") continue;
           const ultima = c.lastMessage?._data || {};
           const textoIdentificacao = `${c.name || c.pushname || ""} ${cid} ${ultima.body || ""}`;
-          // T-Rex e Dino Barbearia são empresas separadas: nunca entram na fila da Casa Nova.
+          // T-Rex e Dino Barbearia são empresas separadas: nunca entram na fila da Guimarães.
           if (FILTRO_OUTRAS_EMPRESAS.test(textoIdentificacao) || FILTRO_SPAM.test(textoIdentificacao)) continue;
 
           let nome = c.name || "";
@@ -3501,7 +3501,7 @@ export async function registrarPortal(
               telefone: telefoneFormatado,
               clienteNome: nomeFinal,
               empresa: empresaPeloTexto(`${nomeFinal} ${corpo}`),
-              modoAtendimento: "ia_casito",
+              modoAtendimento: "ia_guimaraes",
             });
           conv.chatId = cid;
           conv.clienteNome = nomeFinal;
@@ -3539,7 +3539,7 @@ export async function registrarPortal(
           if (FILTRO_OUTRAS_EMPRESAS.test(textoGeral) || FILTRO_SPAM.test(textoGeral)) return false;
           if (empresaFiltro === "resolve") return c.empresa === "resolve";
           if (empresaFiltro === "construtora") return c.empresa === "construtora";
-          if (empresaFiltro === "casanova") return c.empresa === "casanova" || !c.empresa;
+          if (empresaFiltro === "guimaraes") return c.empresa === "guimaraes" || !c.empresa;
           return true;
         })
         .sort((a, b) => String(b.atualizadaEm ?? "").localeCompare(String(a.atualizadaEm ?? "")));
@@ -3626,7 +3626,7 @@ export async function registrarPortal(
           chatId,
           telefone: formatarTelefoneBR(tel),
           clienteNome: String(body.clienteNome || body.nome || "").trim() || formatarTelefoneBR(tel),
-          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova",
+          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "guimaraes",
           modoAtendimento: "humano",
         });
       }
@@ -3635,12 +3635,12 @@ export async function registrarPortal(
       if (!envio.idMensagem) throw new ErroPortal(envio.erro || "Falha no envio pelo WhatsApp.", 502);
 
       const agora = new Date();
-      const remetente = body.remetente === "casito" ? "casito" : "corretor";
+      const remetente = body.remetente === "guimaraes" ? "guimaraes" : "corretor";
       const novaMsg: MensagemHistoricoWhatsApp = {
         id: envio.idMensagem,
         idMensagem: envio.idMensagem,
         remetente,
-        nomeRemetente: remetente === "casito" ? NOME_CASITO : conv.corretorResponsavel || NOME_EQUIPE,
+        nomeRemetente: remetente === "guimaraes" ? NOME_GUIMARAES : conv.corretorResponsavel || NOME_EQUIPE,
         texto,
         horario: horaCuiaba(agora),
         dataHoraIso: agora.toISOString(),
@@ -3656,9 +3656,9 @@ export async function registrarPortal(
       conv.horarioUltimaMensagem = novaMsg.horario;
       conv.naoLidas = 0;
       // Mensagem manual da equipe assume o atendimento, para a IA não responder por cima.
-      if (remetente !== "casito") {
+      if (remetente !== "guimaraes") {
         conv.modoAtendimento = "humano";
-        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
+        iaKyttoGuimaraes.registrarAtendimentoHumano(conv.telefone, 120);
       }
       await historicoWhatsApp.salvar(e, conv);
       return { ok: true, mensagem: novaMsg, conversa: conv, wamid: envio.idMensagem, enviadoWaha: true };
@@ -3668,7 +3668,7 @@ export async function registrarPortal(
       const e = await escopoAtendimento(req);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
-        modo?: "ia_casito" | "humano";
+        modo?: "ia_guimaraes" | "humano";
         telefone?: string;
         clienteNome?: string;
         empresa?: string;
@@ -3681,13 +3681,13 @@ export async function registrarPortal(
           chatId: `${tel}@c.us`,
           telefone: formatarTelefoneBR(tel),
           clienteNome: String(body.clienteNome || "").trim() || formatarTelefoneBR(tel),
-          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova",
-          modoAtendimento: "ia_casito",
+          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "guimaraes",
+          modoAtendimento: "ia_guimaraes",
         });
       }
-      conv.modoAtendimento = body.modo === "humano" ? "humano" : "ia_casito";
-      if (conv.modoAtendimento === "humano") iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
-      else iaKyttoCasanova.despausarIa(conv.telefone);
+      conv.modoAtendimento = body.modo === "humano" ? "humano" : "ia_guimaraes";
+      if (conv.modoAtendimento === "humano") iaKyttoGuimaraes.registrarAtendimentoHumano(conv.telefone, 120);
+      else iaKyttoGuimaraes.despausarIa(conv.telefone);
       await historicoWhatsApp.salvar(e, conv);
       return { ok: true, modo: conv.modoAtendimento, conversa: conv };
     });
@@ -3714,8 +3714,8 @@ export async function registrarPortal(
         telefone: string;
         clienteNome: string;
         mensagemInicial?: string;
-        modoAtendimento?: "humano" | "ia_casito";
-        empresa?: "casanova" | "construtora" | "resolve";
+        modoAtendimento?: "humano" | "ia_guimaraes";
+        empresa?: "guimaraes" | "construtora" | "resolve";
       };
       const telRaw = String(body.telefone || "").trim();
       const telLimpo = telRaw.replace(/\D/g, "");
@@ -3725,13 +3725,13 @@ export async function registrarPortal(
       const destChatId = await resolverChatIdWaha(telRaw);
       const telFormatado = formatarTelefoneBR(destChatId.split("@")[0] || telLimpo);
       const nome = String(body.clienteNome || "").trim() || telFormatado;
-      const empresaAlvo = body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova";
-      const modo: "ia_casito" | "humano" = body.modoAtendimento === "humano" ? "humano" : "ia_casito";
+      const empresaAlvo = body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "guimaraes";
+      const modo: "ia_guimaraes" | "humano" = body.modoAtendimento === "humano" ? "humano" : "ia_guimaraes";
       const textoInicial =
         (body.mensagemInicial || "").trim() ||
         (modo === "humano"
-          ? `Olá, ${nome}! Sou da equipe Casa Nova Imóveis. Como posso ajudar você hoje?`
-          : `Olá, ${nome}! Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você hoje?`);
+          ? `Olá, ${nome}! Sou da equipe Guimarães Imóveis. Como posso ajudar você hoje?`
+          : `Olá, ${nome}! Eu sou o Guimaraes da Guimarães Imóveis. Como posso ajudar você hoje?`);
 
       const envio = await enviarTextoWaha(destChatId, textoInicial);
       if (!envio.idMensagem) throw new ErroPortal(envio.erro || "Falha no envio pelo WhatsApp.", 502);
@@ -3753,8 +3753,8 @@ export async function registrarPortal(
       const primeiraMsg: MensagemHistoricoWhatsApp = {
         id: envio.idMensagem,
         idMensagem: envio.idMensagem,
-        remetente: modo === "humano" ? "corretor" : "casito",
-        nomeRemetente: modo === "humano" ? NOME_EQUIPE : NOME_CASITO,
+        remetente: modo === "humano" ? "corretor" : "guimaraes",
+        nomeRemetente: modo === "humano" ? NOME_EQUIPE : NOME_GUIMARAES,
         texto: textoInicial,
         horario: horaCuiaba(agora),
         dataHoraIso: agora.toISOString(),
@@ -3771,8 +3771,8 @@ export async function registrarPortal(
       conv.mensagens = [...conv.mensagens, primeiraMsg];
       await historicoWhatsApp.salvar(e, conv);
 
-      if (modo === "humano") iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
-      else iaKyttoCasanova.despausarIa(conv.telefone);
+      if (modo === "humano") iaKyttoGuimaraes.registrarAtendimentoHumano(conv.telefone, 120);
+      else iaKyttoGuimaraes.despausarIa(conv.telefone);
       return {
         ok: true,
         conversa: conv,
@@ -3798,7 +3798,7 @@ export async function registrarPortal(
       travaAntiAlucinacao: true,
       agendamentoAutomatico: true,
       envioVideoTourAutomatico: true,
-      modeloIa: "Casito Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
+      modeloIa: "Guimaraes Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
       latenciaBridgeMs: null as number | null,
       // Contadores reais de eventos do webhook desde a partida do servidor.
       totalMensagensWaha: 0,
@@ -3820,7 +3820,7 @@ export async function registrarPortal(
         try {
           const wahaUrl = waha.url;
           const wahaChave = waha.chave;
-          const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
+          const wahaSessao = waha.sessao === "default" ? "guimaraes" : waha.sessao;
 
           const res = await fetch(`${wahaUrl}/api/sessions/${wahaSessao}`, {
             headers: { "X-Api-Key": wahaChave },
@@ -3902,7 +3902,7 @@ export async function registrarPortal(
       if (!waha) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
       const wahaUrl = waha.url;
       const wahaChave = waha.chave;
-      const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
+      const wahaSessao = waha.sessao === "default" ? "guimaraes" : waha.sessao;
 
       // 1. Status em tempo real diretamente do WAHA no GCP
       if (acao === "status") {
@@ -3923,7 +3923,7 @@ export async function registrarPortal(
 
             const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
             const telFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
-            const pushName = data.me?.pushName || (st === "WORKING" ? "Casa Nova Imóveis - Atendimento Oficial" : null);
+            const pushName = data.me?.pushName || (st === "WORKING" ? "Guimarães Imóveis - Atendimento Oficial" : null);
 
             if (st === "WORKING") {
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
@@ -4190,10 +4190,10 @@ export async function registrarPortal(
               icone: "camera",
             },
             {
-              id: "ia_casito",
-              titulo: "IA Casito Super-Humana",
+              id: "ia_guimaraes",
+              titulo: "IA Guimaraes Super-Humana",
               categoria: "Inteligência Artificial",
-              url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+              url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_guimaraes",
               descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
               icone: "bot",
             },
@@ -4243,7 +4243,7 @@ export async function registrarPortal(
               id: "waha_gcp",
               nome: "Servidor Kytto (Nuvem Kytto)",
               status: "operacional",
-              detalhe: "Sessão 'casanova' isolada sem impacto em outras soluções.",
+              detalhe: "Sessão 'guimaraes' isolada sem impacto em outras soluções.",
             },
             {
               id: "meta_cloud_api",
@@ -4265,7 +4265,7 @@ export async function registrarPortal(
             },
           ],
           solucoesIsoladas: [
-            { nome: "Casa Nova Imóveis", sessaoWaha: "casanova", canal: "Ativo" },
+            { nome: "Guimarães Imóveis", sessaoWaha: "guimaraes", canal: "Ativo" },
             { nome: "Comercial Tangará", sessaoWaha: "comercial-gestao", canal: "Preservado / Intocado" },
             { nome: "Agro Open", sessaoWaha: "agro-open", canal: "Preservado / Intocado" },
           ],
@@ -4317,7 +4317,7 @@ export async function registrarPortal(
         let numDest = (numero || "065900000001").replace(/\D/g, "");
         if (numDest.startsWith("0")) numDest = numDest.substring(1);
         if (!numDest.startsWith("55")) numDest = `55${numDest}`;
-        const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via Servidor Kytto.";
+        const textoBruto = texto || "Mensagem de teste da Guimarães Imóveis via Servidor Kytto.";
 
         // Processamento pela Proteção Anti-Meta (anti-spam, jitter humano e opt-out)
         const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Equipe", true);
@@ -4415,7 +4415,7 @@ export async function registrarPortal(
         ).trim();
         const dataVisita = String(ag.data || "18/11/2026").trim();
         const horarioVisita = String(ag.horario || "10:00").trim();
-        const corretorNome = String(ag.corretorNome || "Equipe Casa Nova").trim();
+        const corretorNome = String(ag.corretorNome || "Equipe Guimarães").trim();
         const enderecoImovel = String(
           ag.endereco || "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT",
         ).trim();
@@ -4426,7 +4426,7 @@ export async function registrarPortal(
         const primeiroNome = clienteNome.split(" ")[0] || "Cliente";
 
         const textoMensagem =
-          `*CASA NOVA IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA* 🏡✨\n\n` +
+          `*GUIMARÃES IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA* 🏡✨\n\n` +
           `Olá, *${primeiroNome}*! Tudo bem com você? Confirmamos com muito carinho a sua visita presencial ao imóvel com nossa equipe oficial!\n\n` +
           `📋 *Detalhes do Agendamento:*\n` +
           `• *Imóvel:* ${imovelTitulo}\n` +
@@ -4440,7 +4440,7 @@ export async function registrarPortal(
           `Nosso especialista já estará no local com as chaves, ficha técnica detalhada, certidão de matrícula e planta para tirar todas as suas dúvidas sobre acabamento, vizinhança e condições de negociação!\n\n` +
           `💡 *Precisa reagendar ou tirar dúvidas?*\n` +
           `Basta responder a esta mensagem oficial ou falar com nossa central pelo telefone (65) 3326-0000. Estamos à sua inteira disposição!\n\n` +
-          `_Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT_`;
+          `_Guimarães Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT_`;
 
         const textoProcessado = protecaoAntiMeta.variarTextoAntiSpam(textoMensagem, primeiroNome);
         const delayHumano = protecaoAntiMeta.calcularDelayHumano(textoProcessado);
@@ -4496,16 +4496,16 @@ export async function registrarPortal(
         }
       }
 
-      // 4.1 Testar Inteligência Artificial Casito Multidomínio (Toda a Plataforma)
+      // 4.1 Testar Inteligência Artificial Guimaraes Multidomínio (Toda a Plataforma)
       if (acao === "testar-ia") {
         const pergunta = String(texto || "Quais casas temos no Tarumã e Buritis?").trim();
-        const respKytto = await iaKyttoCasanova.processarMensagem({
+        const respKytto = await iaKyttoGuimaraes.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
           nomeCliente: "Cliente Demonstração",
           imovelCodigoContexto: "TARUMA-01",
         });
-        const respIa = casitoBrain.processarMensagem({
+        const respIa = guimaraesBrain.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
           nomeCliente: "Cliente Demonstração",
@@ -4522,15 +4522,15 @@ export async function registrarPortal(
           servidorRecomendadoId: respIa.servidorRecomendadoId,
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
-          statusIa: iaKyttoCasanova.obterStatusIa(),
+          statusIa: iaKyttoGuimaraes.obterStatusIa(),
         };
       }
 
-      // 4.1b Status da IA Kytto Casa Nova
+      // 4.1b Status da IA Kytto Guimarães
       if (acao === "status-ia") {
         return {
           ok: true,
-          statusIa: iaKyttoCasanova.obterStatusIa(),
+          statusIa: iaKyttoGuimaraes.obterStatusIa(),
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
         };
       }
@@ -4615,14 +4615,14 @@ export async function registrarPortal(
         fusoHorario: "America/Cuiaba (-04:00)",
         timestampFusoCuiaba: cuiabaIso,
         janelaObservacao: "Desde a última partida do servidor",
-        protocoloReal: "WAHA Cloud Run (WEBJS casanova) / Meta Webhook Graph API",
+        protocoloReal: "WAHA Cloud Run (WEBJS guimaraes) / Meta Webhook Graph API",
         hmacConfigurado: !!process.env.WAHA_WEBHOOK_SEGREDO,
         metricasAgregadas: {
           totalEventosRecebidos: totalRecebidos,
         },
-        casitoIa: {
+        guimaraesIa: {
           status: "WORKING",
-          versao: "Casito v2.4 (Modelos com Governança e Citação Canônica)",
+          versao: "Guimaraes v2.4 (Modelos com Governança e Citação Canônica)",
           totalMensagensRespondidas: CONFIG_WAHA_PADRAO.totalRespostasIa,
           segurancaAntiBan: "Conformidade estrita com limites oficiais de envio da Meta; sem alegações de imunidade",
         },
@@ -4708,7 +4708,7 @@ export async function registrarPortal(
           telefone: formatarTelefoneBR(foneLimpo) || remetenteTel,
           clienteNome: nome || formatarTelefoneBR(foneLimpo) || "Contato do WhatsApp",
           empresa: empresaPeloTexto(`${nome} ${texto}`),
-          modoAtendimento: "ia_casito",
+          modoAtendimento: "ia_guimaraes",
         });
       if (nome) convEncontrada.clienteNome = nome;
 
@@ -4737,8 +4737,8 @@ export async function registrarPortal(
         convEncontrada.mensagens.push({
           id: envio.idMensagem,
           idMensagem: envio.idMensagem,
-          remetente: "casito",
-          nomeRemetente: NOME_CASITO,
+          remetente: "guimaraes",
+          nomeRemetente: NOME_GUIMARAES,
           texto: textoResposta,
           horario: horaCuiaba(quando),
           dataHoraIso: quando.toISOString(),
@@ -4762,7 +4762,7 @@ export async function registrarPortal(
         convEncontrada.modoAtendimento = "humano";
         convEncontrada.status = "encerrado";
         protecaoAntiMeta.registrarOptOut(convEncontrada.telefone);
-        const msgOptOut = `Compreendido e respeitado! ✅ Seu número foi descadastrado de mensagens automáticas da Casa Nova Imóveis. Caso precise de algo no futuro, estamos à sua disposição!`;
+        const msgOptOut = `Compreendido e respeitado! ✅ Seu número foi descadastrado de mensagens automáticas da Guimarães Imóveis. Caso precise de algo no futuro, estamos à sua disposição!`;
         await responderNoChat(msgOptOut);
         await historicoWhatsApp.salvar(eWebhook, convEncontrada);
         return { ok: true, optOut: true };
@@ -4775,8 +4775,8 @@ export async function registrarPortal(
       if (pedeHumano) {
         convEncontrada.modoAtendimento = "humano";
         convEncontrada.status = "coleta_urgente";
-        iaKyttoCasanova.registrarAtendimentoHumano(convEncontrada.telefone, 180);
-        const msgAviso = `Entendido perfeitamente! 🤝 Já transferi seu atendimento para um corretor da nossa equipe Casa Nova assumir diretamente por aqui com você. Um momento, por favor!`;
+        iaKyttoGuimaraes.registrarAtendimentoHumano(convEncontrada.telefone, 180);
+        const msgAviso = `Entendido perfeitamente! 🤝 Já transferi seu atendimento para um corretor da nossa equipe Guimarães assumir diretamente por aqui com você. Um momento, por favor!`;
         await responderNoChat(msgAviso);
         await historicoWhatsApp.salvar(eWebhook, convEncontrada);
         return { ok: true, handoffHumano: true };
@@ -4784,11 +4784,11 @@ export async function registrarPortal(
 
       // Se o atendimento estiver com controle humano exclusivo, não responde automaticamente
       if (
-        /casito|resolve|agendamento|os-202|cn-\d{4}|res-[a-z0-9]|^[123]$/i.test(texto.trim()) &&
+        /guimaraes|resolve|agendamento|os-202|cn-\d{4}|res-[a-z0-9]|^[123]$/i.test(texto.trim()) &&
         !pedeHumano &&
         !pedeOptOut
       ) {
-        convEncontrada.modoAtendimento = "ia_casito";
+        convEncontrada.modoAtendimento = "ia_guimaraes";
       }
       if (convEncontrada.modoAtendimento === "humano") {
         await historicoWhatsApp.salvar(eWebhook, convEncontrada);
@@ -4808,7 +4808,7 @@ export async function registrarPortal(
             motivo: "Cooldown anti-spam ativo para este chat (segurança Meta)",
           };
         }
-        convEncontrada.modoAtendimento = "ia_casito";
+        convEncontrada.modoAtendimento = "ia_guimaraes";
         const mimetype = String(payload.mimetype || payload.contentType || "");
         let tipoMidia: "texto" | "audio" | "imagem" | "documento" | undefined;
         if (mimetype.startsWith("audio") || payload.type === "ptt" || payload.type === "audio") {
@@ -4819,7 +4819,7 @@ export async function registrarPortal(
           tipoMidia = "documento";
         }
 
-        const respKytto = await iaKyttoCasanova.processarMensagem({
+        const respKytto = await iaKyttoGuimaraes.processarMensagem({
           mensagem: texto,
           telefoneCliente: cid ? `${convEncontrada.telefone} ${cid}` : convEncontrada.telefone,
           nomeCliente: nome || convEncontrada.clienteNome,
@@ -4831,7 +4831,7 @@ export async function registrarPortal(
           sessionWaha: configWaha()?.sessao,
         });
 
-        const respCasito = casitoBrain.processarMensagem({
+        const respGuimaraes = guimaraesBrain.processarMensagem({
           mensagem: texto,
           telefoneCliente: convEncontrada.telefone,
           nomeCliente: convEncontrada.clienteNome,
@@ -4840,7 +4840,7 @@ export async function registrarPortal(
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
-        respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
+        respIaTexto = respKytto.respostaTexto || respGuimaraes.respostaTexto;
 
         // Despacha no WhatsApp oficial via WAHA com proteção Anti-Meta e grava o que o provedor aceitou.
         if (respIaTexto && (await responderNoChat(respIaTexto))) CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
@@ -4861,7 +4861,7 @@ export async function registrarPortal(
     });
 
     // =========================================================================
-    // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
+    // 4.3 CÉREBRO COGNITIVO DO GUIMARAES & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
     // =========================================================================
     const escopoCerebro = async (req: FastifyRequest): Promise<EscopoPortal> => {
       const auth = req.headers.authorization;
@@ -4888,8 +4888,8 @@ export async function registrarPortal(
     // prontuários de clientes inventados, "14.190 perguntas cruzadas" e regras com estatística de exemplo. Agora as
     // interações aprendidas são gravadas por empresa e os prontuários saem só delas. Agrupamento de perguntas e
     // playbook não têm fonte gravada: voltam vazios.
-    const TIPO_INTERACAO = "casito_interacao";
-    interface InteracaoCasito {
+    const TIPO_INTERACAO = "guimaraes_interacao";
+    interface InteracaoGuimaraes {
       id: string;
       telefone: string;
       nome: string;
@@ -4900,10 +4900,10 @@ export async function registrarPortal(
       registradoPor: string;
     }
     const chaveTelefone = (t: string) => t.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
-    const interacoesCasito = (e: EscopoPortal) =>
-      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<InteracaoCasito>(TIPO_INTERACAO, e.empresa));
-    const montarProntuarios = (lista: InteracaoCasito[]) => {
-      const porTelefone = new Map<string, InteracaoCasito[]>();
+    const interacoesGuimaraes = (e: EscopoPortal) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<InteracaoGuimaraes>(TIPO_INTERACAO, e.empresa));
+    const montarProntuarios = (lista: InteracaoGuimaraes[]) => {
+      const porTelefone = new Map<string, InteracaoGuimaraes[]>();
       for (const i of lista) porTelefone.set(i.telefone, [...(porTelefone.get(i.telefone) ?? []), i]);
       return [...porTelefone.entries()].map(([telefone, itens]) => {
         const ordenadas = itens.sort((a, b) => a.registradoEm.localeCompare(b.registradoEm));
@@ -4922,43 +4922,44 @@ export async function registrarPortal(
         };
       });
     };
-    const statusCerebro = (lista: InteracaoCasito[]) => ({
+    const statusCerebro = (lista: InteracaoGuimaraes[]) => ({
       fonte: "interações gravadas da empresa",
       totalInteracoes: lista.length,
       totalClientes: new Set(lista.map((i) => i.telefone)).size,
       ultimaInteracao: lista.reduce<string | null>((m, i) => (!m || i.registradoEm > m ? i.registradoEm : m), null),
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/status", async (req) => {
       const e = await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
-      return { ok: true, status: statusCerebro(await interacoesCasito(e)) };
+      return { ok: true, status: statusCerebro(await interacoesGuimaraes(e)) };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
-      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      return { ok: true, prontuarios: montarProntuarios(await interacoesCasito(e)) };
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/prontuarios", async (req) => {
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
+      return { ok: true, prontuarios: montarProntuarios(await interacoesGuimaraes(e)) };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
-      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/prontuario/:telefone", async (req) => {
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       const { telefone } = (req.params || {}) as { telefone: string };
       const chave = chaveTelefone(telefone ?? "");
-      const prontuario = montarProntuarios((await interacoesCasito(e)).filter((i) => i.telefone === chave))[0] ?? null;
+      const prontuario =
+        montarProntuarios((await interacoesGuimaraes(e)).filter((i) => i.telefone === chave))[0] ?? null;
       return { ok: true, prontuario };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/perguntas-cruzadas", async (req) => {
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       return { ok: true, clusters: [], aviso: "Agrupamento de perguntas sem fonte gravada." };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/playbook", async (req) => {
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       return { ok: true, totalRegras: 0, regras: [], aviso: "Playbook sem regras gravadas pela empresa." };
     });
 
-    rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
-      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.post("/api/gestao-portal/guimaraes/cerebro/aprender", async (req) => {
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       const d = corpo(
         z.object({
           telefone: z.string().refine((t) => chaveTelefone(t).length >= 10, "Informe o telefone do cliente."),
@@ -4970,7 +4971,7 @@ export async function registrarPortal(
         req,
       );
       if (!d.pergunta && !d.resposta) throw new ErroPortal("Informe a pergunta ou a resposta.", 400);
-      const interacao: InteracaoCasito = {
+      const interacao: InteracaoGuimaraes = {
         id: randomUUID(),
         telefone: chaveTelefone(d.telefone),
         nome: d.nome,
@@ -4983,27 +4984,27 @@ export async function registrarPortal(
       await portal.repositorio.transacao(e.tenant, (tx) =>
         tx.salvar(TIPO_INTERACAO, interacao.id, e.empresa, interacao),
       );
-      return { ok: true, interacao: { id: interacao.id }, status: statusCerebro(await interacoesCasito(e)) };
+      return { ok: true, interacao: { id: interacao.id }, status: statusCerebro(await interacoesGuimaraes(e)) };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/catalogo-resolve", async (req) => {
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       return {
         ok: true,
-        catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
+        catalogo: guimaraesCerebroCognitivo.obterCatalogoResolveServicos(),
       };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.get("/api/gestao-portal/guimaraes/cerebro/catalogo-construtora", async (req) => {
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       return {
         ok: true,
-        projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
+        projetos: guimaraesCerebroCognitivo.obterCatalogoConstrutora(),
       };
     });
 
     // O simulador respondia pelo singleton semeado e gravava "fatos" nele, misturando empresas.
-    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req, reply) => {
+    rotas.post("/api/gestao-portal/guimaraes/cerebro/simular", async (req, reply) => {
       await escopoCerebro(req);
       return reply.code(410).send({
         ok: false,
@@ -5011,15 +5012,15 @@ export async function registrarPortal(
       });
     });
 
-    rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+    rotas.post("/api/gestao-portal/guimaraes/cerebro/calcular-caixa", async (req) => {
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Guimaraes
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
       return { ok: true, simulacao };
     });
 
     // Emitia "OS-RESOLVE-2026-<número sorteado>" sem gravar a ordem em lugar nenhum.
-    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req, reply) => {
+    rotas.post("/api/gestao-portal/guimaraes/cerebro/emitir-os-resolve", async (req, reply) => {
       await escopoCerebro(req);
       return reply.code(410).send({ ok: false, erro: "Rota desativada. Abra a ordem pelos pedidos da Resolve." });
     });
@@ -5045,7 +5046,7 @@ export async function registrarPortal(
           const r = await fetch(url, {
             headers: {
               Accept: "application/json",
-              "User-Agent": "CasaNova/1.0 (+https://guimaraes.kytto.com.br)",
+              "User-Agent": "Guimaraes/1.0 (+https://guimaraes.kytto.com.br)",
             },
             signal: AbortSignal.timeout(3000),
           });
@@ -5125,8 +5126,8 @@ export async function registrarPortal(
           e.destino === "ultra" ||
           e.destino === "ultra_construtora",
       ).length;
-      const eventosCasaNova = FILA_EVENTOS_EDA_MEMORIA.filter(
-        (e) => e.origem === "casanova_imoveis" || e.destino === "casanova_imoveis",
+      const eventosGuimaraes = FILA_EVENTOS_EDA_MEMORIA.filter(
+        (e) => e.origem === "guimaraes_imoveis" || e.destino === "guimaraes_imoveis",
       ).length;
 
       return {
@@ -5174,11 +5175,11 @@ export async function registrarPortal(
             compradoresTerrenos: 156,
             ultimaSincronizacao: new Date().toISOString(),
           },
-          casaNovaImoveis: {
-            sistema: "Casa Nova Imóveis (Vendas, Locações & Dossiê 360)",
+          guimaraesImoveis: {
+            sistema: "Guimarães Imóveis (Vendas, Locações & Dossiê 360)",
             status: "SINCRONIZADO_ONLINE",
             latenciaMs: 3,
-            eventosTrafegados: eventosCasaNova,
+            eventosTrafegados: eventosGuimaraes,
             imoveisCadastrados: 412,
             reservasAtivas: 78,
           },
@@ -5310,7 +5311,7 @@ export async function registrarPortal(
         id,
         trackingId,
         tipo: corpo.tipo,
-        origem: (corpo.origem as any) || "casanova_imoveis",
+        origem: (corpo.origem as any) || "guimaraes_imoveis",
         destino: destino as any,
         aggregateId: corpo.aggregateId || `agg_${Date.now()}`,
         idempotencyKey: corpo.idempotencyKey || `idem_${id}`,
@@ -6133,7 +6134,7 @@ export async function registrarPortal(
           nome: "Prefeitura Municipal de Tangará da Serra (Tributos & ITBI)",
           categoria: "GOVERNAMENTAL_MUNICIPAL",
           protocolo: "REST / HTTPS · Tributos Municipais e Cadastro Imobiliário",
-          seguranca: "TLS 1.3 · IP Autorizado da Aplicação Casa Nova",
+          seguranca: "TLS 1.3 · IP Autorizado da Aplicação Guimarães",
           frequenciaAtualizacao: "Tempo Real / Consulta Cadastral",
           escopoDados: "Inscrição Municipal Imobiliária, Certidão Negativa de IPTU, Cálculo e Guia de ITBI",
           statusConexao: "OPERACIONAL_ONLINE",
@@ -6275,7 +6276,7 @@ export async function registrarPortal(
       try {
         const resB = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; GuimaraesImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(6000),
         });
@@ -6353,7 +6354,7 @@ export async function registrarPortal(
       try {
         const resCep = await fetch(`https://brasilapi.com.br/api/cep/v2/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; GuimaraesImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(5000),
         });
@@ -6445,7 +6446,7 @@ export async function registrarPortal(
       try {
         const resFipe = await fetch(`https://brasilapi.com.br/api/fipe/preco/v1/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; GuimaraesImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(4000),
         });

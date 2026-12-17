@@ -1,4 +1,4 @@
-"""Roteiros v3 no padrão do vídeo de referência da Casa Nova: câmera frontal ao nível da rua, obra subindo
+"""Roteiros v3 no padrão do vídeo de referência da Guimarães: câmera frontal ao nível da rua, obra subindo
 etapa por etapa com traço ciano, luz dourada, piscina e hora azul com janelas acesas; só o logo branco no
 canto, aviso legal discreto, cartão final do modelo da marca e somente música (sem locução nem selos)."""
 import json
@@ -48,18 +48,18 @@ def roteiro(k, final, arquivo, altura=1920, crf=20):
         "transicao": 0.55, "aviso": "Imagens ilustrativas do projeto", "efeitos": FX, "sincronizar_batida": True,
         "trilha": f"{B}/audio/trilha_referencia.wav", "volume_trilha": 1.0,
         "final": {"duracao": final, "chamada": "Seu sonho tem endereço.",
-                  "chamada_linhas": ["Seu sonho", "tem endereço."], "acao": "Fale com a Casa Nova no WhatsApp",
+                  "chamada_linhas": ["Seu sonho", "tem endereço."], "acao": "Fale com a Guimarães no WhatsApp",
                   "contato": "(65) 99902-5800",
-                  "rodape": "casanova.kytto.com.br  ·  CRECI J 6949  ·  Tangará da Serra - MT"},
+                  "rodape": "guimaraes.kytto.com.br  ·  CRECI J 6949  ·  Tangará da Serra - MT"},
     }
 
 
 SAIDA = os.environ.get("ROTEIROS_SAIDA", f"{B}/roteiros_v3")
 os.makedirs(SAIDA, exist_ok=True)
 saidas = {
-    "whatsapp": roteiro(1.0, 3.0, "CasaNova_PERSPECTIVA_WhatsApp_v3.mp4"),
-    "reels": roteiro(1.35, 3.5, "CasaNova_PERSPECTIVA_Reels_v3.mp4", crf=19),
-    "feed": roteiro(1.0, 3.0, "CasaNova_PERSPECTIVA_Feed4x5_v3.mp4", altura=1350),
+    "whatsapp": roteiro(1.0, 3.0, "Guimaraes_PERSPECTIVA_WhatsApp_v3.mp4"),
+    "reels": roteiro(1.35, 3.5, "Guimaraes_PERSPECTIVA_Reels_v3.mp4", crf=19),
+    "feed": roteiro(1.0, 3.0, "Guimaraes_PERSPECTIVA_Feed4x5_v3.mp4", altura=1350),
 }
 for nome, r in saidas.items():
     json.dump(r, open(f"{SAIDA}/{nome}.json", "w"), ensure_ascii=False, indent=1)

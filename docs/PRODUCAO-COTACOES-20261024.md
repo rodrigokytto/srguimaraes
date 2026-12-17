@@ -1,6 +1,6 @@
 # Cotações e inteligência de compras — produção
 
-PR40 integrado e revisão casanova-teste-00119-vec promovida por etag para 100%, preservando os 14 módulos, a frente mercado-autonomo e a proteção dos avisos internos. Banco casanova-pg preservado, sem DDL ou migration nova. Backup 1792878001978 concluído. Dados da imagem, build e revisão de reversão no manifesto infra/gcp/producao/liberacao-cotacoes-20261024.json.
+PR40 integrado e revisão guimaraes-teste-00119-vec promovida por etag para 100%, preservando os 14 módulos, a frente mercado-autonomo e a proteção dos avisos internos. Banco guimaraes-pg preservado, sem DDL ou migration nova. Backup 1792878001978 concluído. Dados da imagem, build e revisão de reversão no manifesto infra/gcp/producao/liberacao-cotacoes-20261024.json.
 
 Hiperliga fez coleta real de 36 produtos elegíveis (61 informados, 25 rejeitados). Preço anunciado/SKU não confirmam frete, equivalência técnica, estoque do lote ou entrega em TGA. O coletor usa a rotina diária existente e pode ser desabilitado na Central. Mercado Livre/Magalu continuam indisponíveis para coleta sem acesso/homologação.
 

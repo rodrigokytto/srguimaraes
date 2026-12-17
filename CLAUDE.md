@@ -61,7 +61,7 @@ Regras:
   Use `fakerPT_BR` para dados de teste.
 - Decisão arquitetural de 17/11/2026: o Canal WhatsApp oficial da operação (tanto para atendimento e envio a
   clientes no histórico `canais.conversas` quanto para avisos internos à equipe) opera pelo Servidor Kytto
-  (WAHA Cloud Run proxy, sessão `casanova`, engine `WEBJS`), mantendo suporte à Cloud API da Meta como fallback
+  (WAHA Cloud Run proxy, sessão `guimaraes`, engine `WEBJS`), mantendo suporte à Cloud API da Meta como fallback
   quando configurada explicitamente.
   A configuração (destinatários, SMTP, Servidor Kytto/WAHA e chave geral) fica em Integrações
   (`/plataforma/integracoes#whatsapp-waha`), por empresa, com senha e chave cifradas (`apps/api/src/avisos-equipe.ts`).

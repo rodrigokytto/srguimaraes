@@ -1,5 +1,5 @@
 import {
-  aprovarCreditoCasaNovaCorban,
+  aprovarCreditoGuimaraesCorban,
   atualizarStatusDocumentoCorban,
   criarPropostaCorban,
 } from "@plataforma/mod-credito";
@@ -48,11 +48,11 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
       sistemaAmortizacao: "SAC",
     });
 
-    const { proposta: aprovada, parecer } = aprovarCreditoCasaNovaCorban({
+    const { proposta: aprovada, parecer } = aprovarCreditoGuimaraesCorban({
       proposta: prop,
       valorAprovadoCentavos: 60000000,
       prazoMeses: 360,
-      analistaResponsavel: "Correspondente Bancário Casa Nova",
+      analistaResponsavel: "Correspondente Bancário Guimarães",
       parecerTecnico: "Aprovado em conformidade com as Resoluções CMN 3.954 e 4.935.",
     });
 
@@ -90,7 +90,7 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
       status: "aprovado",
       nomeArquivo: "matricula_inteiro_teor_ca2235.pdf",
       parecerAnalista: "Matrícula sem gravames impeditivos conferida no 1º Ofício RI.",
-      responsavel: "Analista Jurídico Casa Nova",
+      responsavel: "Analista Jurídico Guimarães",
     });
 
     const docMatricula = pAtualizada.documentosDetalhados?.find((d) => d.id === "matricula_imovel");

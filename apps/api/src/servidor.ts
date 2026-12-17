@@ -19,10 +19,10 @@ import {
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
 import { CifraKmsGcp } from "@plataforma/mod-fiscal";
 import {
-  acervoCasaNova,
+  acervoGuimaraes,
   EVENTOS_IMOBILIARIA,
   reprocessarEventosPedidos,
-  saiuDoSiteAntigoCasaNova,
+  saiuDoSiteAntigoGuimaraes,
   sincronizarAcervo,
 } from "@plataforma/mod-imobiliaria";
 import { empresaOticaPadrao } from "@plataforma/mod-otica";
@@ -224,7 +224,7 @@ const servicos = new RegistroServicos();
 // O bootstrap conserva a empresa operacional no módulo imobiliária, sem exigir uma cópia no Core.
 servicos.registrar(NOME_FONTE_EMPRESAS_OPERACIONAIS, {
   async pertenceAoTenant(tenant: string, empresa: string) {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     return site?.tenantId === tenant && site.empresaId === empresa;
   },
 });
@@ -379,7 +379,7 @@ app.get("/health", async (_req, reply) => {
     ts: new Date().toISOString(),
     timestampFusoCuiaba: new Date(Date.now() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00"),
     revisaoCloudRun: revisaoDoArtefato(),
-    servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
+    servicoCloudRun: process.env.K_SERVICE ?? "guimaraes-teste",
     commit: commitDoArtefato(),
     envelopeVerificacao: null,
     // Só o nome do arquivo de migração: a mensagem do banco fica no log.
@@ -393,7 +393,7 @@ app.get("/api/versao", async (_req, reply) => {
   reply.header("X-LGPD-Governance", "Minimizacao-Estrita;Zero-PII-Telemetry");
   return {
     ok: true,
-    servico: process.env.K_SERVICE ?? "casanova-teste",
+    servico: process.env.K_SERVICE ?? "guimaraes-teste",
     revisao: revisaoDoArtefato(),
     commitSha: commitDoArtefato(),
     ambiente: process.env.NODE_ENV ?? "production",
@@ -543,7 +543,7 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
 );
 const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   ? arquivosGcs(process.env.ESTUDIO_GCS)
-  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
+  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossaguimaraes-estudio-privado");
 
 // Inicialização automática ao subir o projeto: garante contas mestres e dados de homologação
 const senhaBootstrap = process.env.IMOB_SENHA_PAINEL?.trim();
@@ -765,7 +765,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
 }
 /** Quem pode receber conversas na transferência: usuários ativos com canais.atender no site padrão. */
 canais.definirAtendentes(async (tenant) =>
-  (await usuarios.listar(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova"))
+  (await usuarios.listar(tenant, process.env.IMOB_SITE_PADRAO ?? "guimaraes"))
     .filter((u) => u.ativo && permissoesUsuario(u).includes("canais.atender"))
     .map((u) => ({ id: u.id, nome: u.nome })),
 );
@@ -784,14 +784,14 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u =
     (await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, versao)) ??
     (await usuarios.validar(sessao.tenantId, "domus", sessao.usuarioId, versao)) ??
-    (await usuarios.validar(sessao.tenantId, "casanova", sessao.usuarioId, versao));
+    (await usuarios.validar(sessao.tenantId, "guimaraes", sessao.usuarioId, versao));
   return u ? { ...sessao, versaoUsuario: versao, permissoes: permissoesUsuario(u) } : null;
 }
 const redesEstudio = criarRedesEstudio({
   repo: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,
   segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
-  origem: process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  origem: process.env.ESTUDIO_URL_PUBLICA ?? "https://nossaguimaraes.kytto.com.br",
   env: process.env,
 });
 // Publicação direta (Instagram/Página) com aprovação humana na caixa do Cérebro e IA; mesma fila do agendador.
@@ -812,11 +812,11 @@ await registrarAgendadorRedes(app, {
   conta: process.env.ESTUDIO_AGENDADOR_CONTA,
   audiencia: new URL(
     "/api/estudio/redes/agendar",
-    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossaguimaraes.kytto.com.br",
   ).toString(),
   habilitado: () => process.env.ESTUDIO_REDES_AGENDADAS === "1" && ativos.has("imobiliaria"),
   processar: async () => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     if (!site) return false;
     const estudio = await redesEstudio.processar(site.tenantId, site.empresaId);
     return (await publicacaoDireta.processar(site.tenantId, site.empresaId)) || estudio;
@@ -839,11 +839,11 @@ await registrarAgendadorRedes(app, {
   conta: process.env.ESTUDIO_AGENDADOR_CONTA,
   audiencia: new URL(
     "/api/estudio/producoes/agendar",
-    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossaguimaraes.kytto.com.br",
   ).toString(),
   habilitado: () => !!producaoGpu && ativos.has("imobiliaria"),
   processar: async () => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     return site && producaoGpu ? producaoGpu.processar(site) : false;
   },
 });
@@ -882,7 +882,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
     ).toString(),
     habilitado: () => ativos.has("imobiliaria"),
     processar: async () => {
-      const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+      const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
       return site ? producaoServidor.processar(site) : false;
     },
   });
@@ -1035,7 +1035,7 @@ await registrarAppCampoImobiliaria(app, {
   empresa: async (s) => {
     const site =
       (await imobiliaria.repositorio.resolverSite(s.site)) ??
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes"));
     return site && site.tenantId === s.tenantId ? { id: site.empresaId } : null;
   },
   visitas: (t, e) => imobiliaria.repositorio.listarLeads(t, e, { status: ["visita_agendada"] }),
@@ -1051,11 +1051,11 @@ await registrarAppCampoImobiliaria(app, {
   marca: async (s) => {
     const site =
       (s.site ? await imobiliaria.repositorio.resolverSite(s.site) : null) ??
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes"));
     return site ? { nome: site.marca.nome, creci: (site.marca as { creci?: string }).creci ?? null } : null;
   },
   nomeUsuario: async (t, id) =>
-    (await usuarios.listar(t, process.env.IMOB_SITE_PADRAO ?? "casanova")).find((u) => u.id === id)?.nome ?? null,
+    (await usuarios.listar(t, process.env.IMOB_SITE_PADRAO ?? "guimaraes")).find((u) => u.id === id)?.nome ?? null,
   segredoFicha: () => process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
 });
 const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
@@ -1106,7 +1106,7 @@ await registrarExclusivasImobiliaria(app, {
   resolve: {
     catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
     abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
-    site: process.env.RESOLVE_SITE ?? "casanova",
+    site: process.env.RESOLVE_SITE ?? "guimaraes",
   },
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   // Sinal da proposta: cobrança no Asaas (só com ASAAS_API_KEY) e confirmação pelo webhook com token.
@@ -1127,12 +1127,12 @@ const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
   ...servicosGrupoPosChave(servicos),
   // Canal oficial (Servidor Kytto/WAHA; Meta só se configurada): o número do ambiente é da empresa do site padrão.
   enviarLembrete: canalPosChaveDoAmbiente(process.env, () =>
-    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes"),
   ),
   resolve: {
     catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
     abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
-    site: process.env.RESOLVE_SITE ?? "casanova",
+    site: process.env.RESOLVE_SITE ?? "guimaraes",
   },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br",
 });
@@ -1289,7 +1289,7 @@ async function carteiraLocacaoPortal(tenant: string, empresa: string): Promise<C
       };
     };
     const imoveisPorId = new Map<string, string>();
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     if (site?.tenantId === tenant)
       for (const i of await imobiliaria.repositorio.listarImoveis(tenant, empresa)) imoveisPorId.set(i.id, i.codigo);
     return contratos.map((c) => {
@@ -1408,7 +1408,7 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     ).filter((x) => x.leadId === leadId).length,
   aoReceberPedido: async (lead) => {
     // Mesmo formato do pedido do site: Pessoas e CRM escutam para unificar o cliente e abrir a oportunidade.
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     await eventos.publicar(
       EVENTOS_IMOBILIARIA.leadRecebido,
       lead.tenantId,
@@ -1435,7 +1435,7 @@ eventos.assinar<{ leadId: string; empresaId: string }>(EVENTOS_IMOBILIARIA.leadR
   if (!ativos.has("imobiliaria")) return;
   const lead = await imobiliaria.repositorio.obterLead(evento.tenantId, evento.dados.leadId);
   if (!lead || lead.responsavelId) return;
-  const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
+  const chave = process.env.IMOB_SITE_PADRAO ?? "guimaraes";
   const site = await imobiliaria.repositorio.resolverSite(chave);
   if (!site || site.tenantId !== lead.tenantId || site.empresaId !== lead.empresaId) return;
   await operacaoImobiliaria
@@ -1452,7 +1452,7 @@ await registrarEvolucaoPlataformaRotas(app, {
     (await fiscalErp.cofre.fonteAlerta(tenant, empresa).catch(() => null)) ??
     (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
   escopoPadrao: async () => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     return {
       tenantId: site?.tenantId ?? "00000000-0000-4000-8000-000000000001",
       empresaId: site?.empresaId ?? "00000000-0000-4000-8000-000000000011",
@@ -1465,13 +1465,13 @@ registrarAssinaturaPublica(app, {
   servico: () => (ativos.has("documentos") ? documentos.assinaturas : null),
   resolverSite: async (host) =>
     (await imobiliaria.repositorio.resolverSite(host)) ??
-    (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
+    (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes")),
 });
 const portalBancario = await registrarPortal(app, {
   telefoneParaLembrete: (tenant, empresa, pessoaId) => pessoas.servico.telefoneParaLembrete(tenant, empresa, pessoaId),
   // Ordens da Resolve do cliente do portal: pelo telefone com consentimento de atendimento no Cliente 360.
   ordensServicoDoCliente: async (tenant, empresa, cliente) => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "guimaraes");
     if (!cliente.pessoaId || !ativos.has("pessoas") || site?.tenantId !== tenant) return [];
     const telefone = await pessoas.servico.telefoneParaLembrete(tenant, empresa, cliente.pessoaId);
     return telefone ? ordensResolveDoTelefone(await servicoResolve.ordens(tenant, site.empresaId, {}), telefone) : [];
@@ -1587,7 +1587,7 @@ app.post("/painel/entrar", async (req, reply) => {
   tentativasLogin.set(req.ip, recentes);
   const site =
     (await imobiliaria.repositorio.resolverSite(corpo.data.site)) ??
-    (await imobiliaria.repositorio.resolverSite("casanova"));
+    (await imobiliaria.repositorio.resolverSite("guimaraes"));
   let u = site
     ? ((await usuarios.autenticar(
         site.tenantId,
@@ -1598,7 +1598,7 @@ app.post("/painel/entrar", async (req, reply) => {
       )) ??
       (await usuarios.autenticar(
         site.tenantId,
-        "casanova",
+        "guimaraes",
         corpo.data.usuario ?? "admin",
         corpo.data.senha,
         corpo.data.codigo,
@@ -1688,7 +1688,7 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
   const u =
     (await usuarios.validar(s.tenantId, s.site, s.usuarioId, s.versaoUsuario)) ??
     (await usuarios.validar(s.tenantId, "domus", s.usuarioId, s.versaoUsuario)) ??
-    (await usuarios.validar(s.tenantId, "casanova", s.usuarioId, s.versaoUsuario));
+    (await usuarios.validar(s.tenantId, "guimaraes", s.usuarioId, s.versaoUsuario));
   if (!u) return reply.code(401).send({ erro: "Usuário não encontrado." });
   if (!perfilPermitido(u, novoPerfil))
     return reply.code(403).send({ erro: "Este perfil não está liberado para você." });
@@ -1715,7 +1715,7 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
 });
 
 registrarPasskeys(app, {
-  origem: process.env.CASANOVA_PASSKEY_ORIGEM,
+  origem: process.env.GUIMARAES_PASSKEY_ORIGEM,
   repo: repositorioAcesso,
   usuarios,
   sessao: sessaoVigente,
@@ -1877,11 +1877,11 @@ registrarResolveOnda11(app, {
   parametros: parametrosResolve,
   cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
-  siteResolve: process.env.RESOLVE_SITE ?? "casanova",
+  siteResolve: process.env.RESOLVE_SITE ?? "guimaraes",
   ia: iaOnda33,
   canal: canalResolveDe(
     canalPosChaveDoAmbiente(process.env, () =>
-      imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova"),
+      imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "guimaraes"),
     ),
   ),
   diarioContatos: servicosGrupoPosChave(servicos).diarioContatos,
@@ -1905,14 +1905,14 @@ await registrarPlataformaIaOnda11(app, {
   registros: registros("dados"),
   leads: imobiliaria.repositorio,
   canalWhatsapp: canalPosChaveDoAmbiente(process.env, () =>
-    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes"),
   ),
   ...servicosGrupoPosChave(servicos),
   posVenda: depsPosVendaDoServidor({
     statusOs: (tenant, protocolo) =>
       otica.otica.statusPorProtocolo(tenant, process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant), protocolo),
     ordensResolve: async (tenant) => {
-      const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+      const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "guimaraes");
       return site?.tenantId === tenant ? servicoResolve.ordens(tenant, site.empresaId, {}) : [];
     },
     cobrancas: portal.repositorio,
@@ -2039,8 +2039,8 @@ app.get("/painel/usuarios/status-apple", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
   const lista = await usuarios.listar(s.tenantId, s.site);
-  const corretor = lista.find((u) => u.login === "corretor.apple@casanova.com.br") ?? null;
-  const cliente = lista.find((u) => u.login === "cliente.apple@casanova.com.br") ?? null;
+  const corretor = lista.find((u) => u.login === "corretor.apple@guimaraes.com.br") ?? null;
+  const cliente = lista.find((u) => u.login === "cliente.apple@guimaraes.com.br") ?? null;
   const contaCorretor = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "corretor")!;
   const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente")!;
   return {
@@ -2090,7 +2090,7 @@ app.post("/painel/usuarios/sincronizar-apple", async (req, reply) => {
   return {
     ok: true,
     mensagem: "Credenciais de homologação Apple sincronizadas e ativas.",
-    usuarios: lista.filter((u) => u.login.includes("apple@casanova.com.br")),
+    usuarios: lista.filter((u) => u.login.includes("apple@guimaraes.com.br")),
   };
 });
 app.get("/painel/usuarios", async (req, reply) => {
@@ -2113,7 +2113,7 @@ app.post("/painel/usuarios", async (req, reply) => {
   }
 });
 /**
- * Leva ao banco o acervo coletado do site antigo (dados/casanova-acervo.json): cria os imóveis que faltam,
+ * Leva ao banco o acervo coletado do site antigo (dados/guimaraes-acervo.json): cria os imóveis que faltam,
  * completa só o que está vazio e tira do site os que saíram de lá. `{"aplicar": false}` devolve a prévia.
  * Só administrador (acesso.gerenciar ou *).
  */
@@ -2129,8 +2129,8 @@ app.post("/painel/acervo/sincronizar", async (req, reply) => {
     imobiliaria.repositorio,
     site,
     // Fotos no endereço do site antigo: as novas ainda não foram copiadas para o nosso bucket.
-    acervoCasaNova(),
-    { aplicar, saiuDoSiteAntigo: saiuDoSiteAntigoCasaNova() },
+    acervoGuimaraes(),
+    { aplicar, saiuDoSiteAntigo: saiuDoSiteAntigoGuimaraes() },
   );
   req.log.info(
     { aplicar, criados: r.criados.length, completados: r.completados.length, inativados: r.inativados.length },
@@ -2244,7 +2244,7 @@ app.post("/fiscal/rodar", async (req, reply) => {
     return reply.code(409).send({ erro: "Automação fiscal agendada não habilitada." });
   const corpo = z
     .object({ site: z.string().min(2).max(120) })
-    .safeParse(req.body ?? { site: process.env.IMOB_SITE_PADRAO ?? "casanova" });
+    .safeParse(req.body ?? { site: process.env.IMOB_SITE_PADRAO ?? "guimaraes" });
   if (!corpo.success) return reply.code(400).send({ erro: "Site inválido." });
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
@@ -2262,9 +2262,9 @@ app.post("/agentes/rodar", async (req, reply) => {
   const recebido = req.headers["x-agendador-token"];
   if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
     return reply.code(401).send({ erro: "Não autorizado." });
-  const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
-  const siteEventos = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const siteEventos = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (siteEventos) {
     // Cada etapa falha sozinha: uma reconciliação com problema não impede reprocesso nem rodada comercial.
     const etapa = async (nome: string, executar: () => Promise<unknown>) => {
@@ -2311,11 +2311,11 @@ app.post("/agentes/rodar", async (req, reply) => {
   }
   if (ativos.has("canais")) {
     // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
     if (site) await canais.http.processarFila(site.tenantId).catch((e: Error) => app.log.error({ erro: e.name }));
   }
   if (process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres") {
-    const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
+    const chave = process.env.IMOB_SITE_PADRAO ?? "guimaraes";
     const site = await imobiliaria.repositorio.resolverSite(chave);
     if (site) {
       const contexto = {
@@ -2369,7 +2369,7 @@ app.post("/leiloes/radar", async (req, reply) => {
   const recebido = req.headers["x-agendador-token"];
   if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
     return reply.code(401).send({ erro: "Não autorizado." });
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
   // Com MERCADO_ETAPAS=workflows, o mercado regional roda no Cloud Workflows (uma tarefa por fonte, depois
   // /mercado/rotina) e aqui ficam só os leilões. Sem ele, este passo coleta as fontes rápidas e roda a rotina;
@@ -2424,7 +2424,7 @@ app.post<{ Params: { fonte: string } }>("/mercado/coletar/:fonte", async (req, r
   if (!agendadorConfere(req)) return reply.code(401).send({ erro: "Não autorizado." });
   if (!integracoes.radar.fontesIds().includes(req.params.fonte))
     return reply.code(404).send({ erro: "Fonte não encontrada." });
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
   const r = await integracoes.radar.coletar(site.tenantId, site.empresaId, { fontes: [req.params.fonte] });
   const execucao = r.execucoes
@@ -2437,7 +2437,7 @@ app.post<{ Params: { fonte: string } }>("/mercado/coletar/:fonte", async (req, r
 });
 app.post("/mercado/rotina", async (req, reply) => {
   if (!agendadorConfere(req)) return reply.code(401).send({ erro: "Não autorizado." });
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
   const r = await leiloes.http.rotinaMercado(site.tenantId, site.empresaId);
   // Sem conteúdo pessoal na resposta: contagens, alertas por fonte e canais com resultado.
@@ -2749,7 +2749,7 @@ if (pastaSite && existsSync(pastaSite)) {
           .replace(/href="\/favicon\.svg"/g, 'href="/marcas/gama/favicon.svg"')
           .replace(/href="\/apple-touch-icon\.png"/g, 'href="/marcas/gama/apple-touch-icon.png"')
           .replace(/href="\/manifest\.webmanifest"/g, 'href="/marcas/gama/manifest.webmanifest"')
-          .replace(/content="Casa Nova"/g, 'content="Gama Patrimonial"')
+          .replace(/content="Guimarães"/g, 'content="Gama Patrimonial"')
           .replace(/content="#0080A9"/g, 'content="#121212"');
       }
       return documento;
@@ -2758,7 +2758,7 @@ if (pastaSite && existsSync(pastaSite)) {
       const site =
         (await imobiliaria.repositorio.resolverSite(req.hostname.split(":")[0] ?? "")) ??
         (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes")) ??
-        (await imobiliaria.repositorio.resolverSite("casanova"));
+        (await imobiliaria.repositorio.resolverSite("guimaraes"));
       if (!site) return documento;
       if (!ehGamaHost) {
         site.marca = {
@@ -2835,7 +2835,7 @@ await app.listen({ port: porta, host: "0.0.0.0" });
 
 // Primeira subida sem oportunidades: já busca a lista da Caixa em segundo plano (o radar diário mantém).
 if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
-  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
   if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
     integracoes.coletas
       .executarAdicionais(site.tenantId, site.empresaId, ["leiloes_caixa", "leiloes_uniao"])

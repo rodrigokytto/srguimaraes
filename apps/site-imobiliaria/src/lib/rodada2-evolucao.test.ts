@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BAIRROS_TANGARA_DA_SERRA, calcularDistanciaKm, obterCoordenadaBairro } from "./geografia-tga";
 
-describe("Rodada 2 - Evolução Plataforma Casa Nova", () => {
+describe("Rodada 2 - Evolução Plataforma Guimarães Construtora", () => {
   it("calcula distância euclidiana/geodésica precisa em Tangará da Serra", () => {
     const centro = obterCoordenadaBairro("Centro");
     const bosque = obterCoordenadaBairro("Parque do Bosque");

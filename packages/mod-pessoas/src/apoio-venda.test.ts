@@ -11,7 +11,7 @@ const entrada = {
   empresaId,
   empresaTipo: "imobiliaria" as const,
   empresaNome: "Imobiliária fictícia",
-  sistema: "crm_casanova",
+  sistema: "crm_guimaraes",
   idExterno: "c-01",
   nome: "Pessoa Inteiramente Fictícia",
   documento: cpfFicticio("401203305"),
@@ -86,7 +86,7 @@ describe("apoio à venda no Cliente 360", () => {
     const { m, tenant, caller, consultarCnpj, referenciaBairro } = montar();
     const r = await m.servico.identificar(tenant, entrada, "teste");
     await m.servico.rastrear(tenant, {
-      registro: { empresaId, sistema: "crm_casanova", idExterno: "c-01" },
+      registro: { empresaId, sistema: "crm_guimaraes", idExterno: "c-01" },
       tipo: "visita",
       ocorridoEm: "2026-07-01T12:00:00Z",
       canal: "whatsapp",
@@ -155,7 +155,7 @@ describe("apoio à venda no Cliente 360", () => {
     );
     await m.servico.registrarConsentimento(
       tenant,
-      { empresaId, sistema: "crm_casanova", idExterno: "c-01" },
+      { empresaId, sistema: "crm_guimaraes", idExterno: "c-01" },
       { finalidade: "atendimento", situacao: "revogado", canal: "whatsapp" },
       "teste",
     );

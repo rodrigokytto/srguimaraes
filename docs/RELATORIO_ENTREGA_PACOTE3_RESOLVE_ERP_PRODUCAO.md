@@ -1,6 +1,6 @@
 # Relatório Técnico de Homologação e Deploy em Produção (PRD)
 ## Pacote 3: Resolve ERP — Catálogo de Itens, Cupons, Fretes Regionais e Fiscal
-**Plataforma Oficial:** Casa Nova Imóveis (`https://casanova.kytto.com.br`)  
+**Plataforma Oficial:** Guimarães Imóveis (`https://guimaraes.kytto.com.br`)  
 **Data da Homologação:** 21 de Novembro de 2026  
 **Responsável pela Execução:** Manus Sovereign Agent  
 **Status Operacional:** **PRODUÇÃO ATIVA (100% OPERACIONAL - GOOGLE CLOUD RUN)**  
@@ -9,10 +9,10 @@
 
 ### 1. Resumo Executivo
 
-O **Pacote 3 (Resolve ERP)** foi completamente integrado, validado e publicado no ambiente de Produção Real (PRD) no Google Cloud Run para a plataforma Casa Nova Imóveis (`casanova.kytto.com.br`).
+O **Pacote 3 (Resolve ERP)** foi completamente integrado, validado e publicado no ambiente de Produção Real (PRD) no Google Cloud Run para a plataforma Guimarães Imóveis (`guimaraes.kytto.com.br`).
 
 A entrega engloba a consolidação de quatro eixos estratégicos:
-1. **Catálogo de Itens ERP Persistente e Parâmetros Fiscais:** Catálogo híbrido composto por 7.500 composições SINAPI-MT, itens curados da Resolve Casa Nova e materiais de construção/madeira com NCM, alíquotas tributárias de MT e regras de margem comercial.
+1. **Catálogo de Itens ERP Persistente e Parâmetros Fiscais:** Catálogo híbrido composto por 7.500 composições SINAPI-MT, itens curados da Resolve Guimarães e materiais de construção/madeira com NCM, alíquotas tributárias de MT e regras de margem comercial.
 2. **Motor de Cupons Promocionais e Vantagens E-commerce:** Sistema completo de validação, desconto nominal ou percentual, regras de vigência e restrições de cesta para os serviços da Loja Resolve.
 3. **Motor de Fretes e Tarifas Regionais de Tangará da Serra/MT:** Mapeamento geográfico de todos os bairros urbanos e rurais de Tangará da Serra, cálculo automático de frete para deslocamento técnico e entrega de materiais.
 4. **Loja Resolve com 3 Variantes Visuais e Modais Operacionais:** Suporte completo à versão clássica (`/loja-resolve`), minimalista (`/loja-resolve1`) e moderna segmentada estilo Airbnb/QuintoAndar (`/loja-resolve2`), com drawer de sacola de orçamento, checkout Pix automatizado e fluxo autônomo de agendamento.
@@ -45,15 +45,15 @@ A suíte corporativa de homologação (`pnpm verificar`) foi executada no monore
 
 O deploy em produção foi executado através do workflow oficial do GitHub Actions:
 
-- **Workflow:** `Deploy Casito Producao` (.github/workflows/deploy-casanova-auto.yml)
+- **Workflow:** `Deploy Guimaraes Producao` (.github/workflows/deploy-guimaraes-auto.yml)
 - **ID da Execução:** `44941633685` (Concluído com status **success**)
-- **Ambiente de Destino:** Google Cloud Run (`casanova-teste`), região `us-central1`
-- **Revisão Ativa no Cloud Run:** `casanova-teste-00673-jsg`
+- **Ambiente de Destino:** Google Cloud Run (`guimaraes-teste`), região `us-central1`
+- **Revisão Ativa no Cloud Run:** `guimaraes-teste-00673-jsg`
 - **Commit em Produção:** `b86d956ee805f58b276c6388caf76bf714291c6e` (contendo todas as 15 alterações e merges da branch `main`)
 - **Imagens Publicadas no Artifact Registry:**
-  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd`
-  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:latest`
-  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:b86d956ee805f58b276c6388caf76bf714291c6e`
+  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:guimaraes-prd`
+  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:latest`
+  - `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-teste:b86d956ee805f58b276c6388caf76bf714291c6e`
 
 ---
 
@@ -61,15 +61,15 @@ O deploy em produção foi executado através do workflow oficial do GitHub Acti
 
 A sonda de saúde da infraestrutura em produção foi verificada via requisições diretas:
 
-- **URL Oficial:** `https://casanova.kytto.com.br` (HTTP/2 200 OK)
-- **Endpoint de Saúde:** `https://casanova.kytto.com.br/health`
+- **URL Oficial:** `https://guimaraes.kytto.com.br` (HTTP/2 200 OK)
+- **Endpoint de Saúde:** `https://guimaraes.kytto.com.br/health`
   ```json
   {
     "ok": true,
     "status": "UP",
     "ts": "2026-11-21T19:40:42.671Z",
-    "revisaoCloudRun": "casanova-teste-00673-jsg",
-    "servicoCloudRun": "casanova-teste",
+    "revisaoCloudRun": "guimaraes-teste-00673-jsg",
+    "servicoCloudRun": "guimaraes-teste",
     "commit": "b86d956ee805f58b276c6388caf76bf714291c6e",
     "envelopeVerificacao": null
   }
@@ -91,4 +91,4 @@ As evidências visuais em alta resolução foram capturadas diretamente em produ
 
 ### 6. Termo de Homologação Final
 
-Certifica-se que a entrega do **Pacote 3 (Resolve ERP)** cumpre integralmente os requisitos de escopo, qualidade e confiabilidade técnica corporativa, estando em pleno funcionamento no domínio oficial da plataforma Casa Nova Imóveis.
+Certifica-se que a entrega do **Pacote 3 (Resolve ERP)** cumpre integralmente os requisitos de escopo, qualidade e confiabilidade técnica corporativa, estando em pleno funcionamento no domínio oficial da plataforma Guimarães Imóveis.

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   baseConhecimentoPlataforma,
   CATALOGO_PADRAO_TANGARA,
-  casitoBrain,
   extrairCpf,
   extrairDataNascimento,
   extrairIntencaoDocumento,
-  iaKyttoCasanova,
+  guimaraesBrain,
+  iaKyttoGuimaraes,
   protecaoAntiMeta,
   validarCpf,
   wahaCliente,
@@ -34,7 +34,7 @@ describe("WAHA Servidor e Cliente Kytto", () => {
   });
 });
 
-describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
+describe("IA da Kytto Guimarães (iaKyttoGuimaraes)", () => {
   it("deve carregar catálogo padrão de Tangará da Serra com bairros nobres", () => {
     expect(CATALOGO_PADRAO_TANGARA.length).toBeGreaterThanOrEqual(4);
     const bairros = CATALOGO_PADRAO_TANGARA.map((im) => im.bairro.toLowerCase());
@@ -43,28 +43,28 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve buscar imóveis no catálogo real por bairro e tipo", () => {
-    const buscaTaruma = iaKyttoCasanova.buscarCatalogoReal({ bairro: "Tarumã" });
+    const buscaTaruma = iaKyttoGuimaraes.buscarCatalogoReal({ bairro: "Tarumã" });
     expect(buscaTaruma.length).toBeGreaterThan(0);
     expect(buscaTaruma[0]?.titulo).toContain("Tarumã");
 
-    const buscaApartamento = iaKyttoCasanova.buscarCatalogoReal({ tipo: "apartamento" });
+    const buscaApartamento = iaKyttoGuimaraes.buscarCatalogoReal({ tipo: "apartamento" });
     expect(buscaApartamento.length).toBeGreaterThan(0);
     expect(buscaApartamento[0]?.tipo).toBe("apartamento");
   });
 
   it("deve identificar mensagens da equipe e ativar staff takeover", () => {
-    const ehEquipe = iaKyttoCasanova.verificarSeMensagemEhDaEquipe(
+    const ehEquipe = iaKyttoGuimaraes.verificarSeMensagemEhDaEquipe(
       "+5565996604681",
       "Pode deixar que eu assumo o cliente aqui",
     );
     expect(ehEquipe).toBe(true);
 
-    const ehCliente = iaKyttoCasanova.verificarSeMensagemEhDaEquipe("+5565900000001", "Qual o valor do imóvel?");
+    const ehCliente = iaKyttoGuimaraes.verificarSeMensagemEhDaEquipe("+5565900000001", "Qual o valor do imóvel?");
     expect(ehCliente).toBe(false);
   });
 
   it("deve processar mensagem de cliente e gerar resposta contextualizada com segurança", async () => {
-    const resultado = await iaKyttoCasanova.processarMensagem({
+    const resultado = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "Olá! Gostaria de saber mais sobre casas no Tarumã em Tangará da Serra",
       telefoneCliente: "+5565999998888",
       nomeCliente: "Carlos Mendes",
@@ -78,9 +78,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
   it("deve respeitar pausa de equipe quando ativada", async () => {
     const telefone = "+5565991112222";
-    iaKyttoCasanova.registrarAtendimentoHumano(telefone, 30); // 30 minutos
+    iaKyttoGuimaraes.registrarAtendimentoHumano(telefone, 30); // 30 minutos
 
-    const resultado = await iaKyttoCasanova.processarMensagem({
+    const resultado = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "Tem alguém aí?",
       telefoneCliente: telefone,
       nomeCliente: "Maria Silva",
@@ -105,7 +105,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const telefone = "+5565984443333";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
-    const r1 = await iaKyttoCasanova.processarMensagem({
+    const r1 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "Quero ver opções de casas para locação com 3 quartos até 10 mil no Tarumã e Buritis",
       telefoneCliente: telefone,
       nomeCliente: "Cliente WhatsApp",
@@ -113,7 +113,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r1.respostaTexto).toContain("CS1042");
 
     // Turno 2: Cliente envia 'segue cpf - 00000000272'
-    const r2 = await iaKyttoCasanova.processarMensagem({
+    const r2 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue cpf - 00000000272",
       telefoneCliente: telefone,
       nomeCliente: "Cliente WhatsApp",
@@ -127,7 +127,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r2.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825|Nada Consta|certidões negativas/i);
 
     // Turno 3: Cliente envia data de nascimento
-    const r3 = await iaKyttoCasanova.processarMensagem({
+    const r3 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "28/11/1985",
       telefoneCliente: telefone,
     });
@@ -136,7 +136,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r3.respostaTexto).toContain("Rodrigo Gonçalves");
 
     // Turno 4: Cliente escolhe amanhã às 10h
-    const r4 = await iaKyttoCasanova.processarMensagem({
+    const r4 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "amanhã às 10h",
       telefoneCliente: telefone,
     });
@@ -155,10 +155,10 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(variada).not.toContain("Cliente WhatsApp! Cliente!");
   });
 
-  it("deve processar CPF e data de nascimento diretamente no casitoBrain", () => {
+  it("deve processar CPF e data de nascimento diretamente no guimaraesBrain", () => {
     const telefone = "+5565977776666";
 
-    const respCpf = casitoBrain.processarMensagem({
+    const respCpf = guimaraesBrain.processarMensagem({
       mensagem: "segue cpf - 00000000272",
       telefoneCliente: telefone,
       nomeCliente: "Lucas",
@@ -171,7 +171,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(respCpf.respostaTexto).not.toContain("000.000.002-72");
     expect(respCpf.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825/i);
 
-    const respNasc = casitoBrain.processarMensagem({
+    const respNasc = guimaraesBrain.processarMensagem({
       mensagem: "28/11/1985",
       telefoneCliente: telefone,
       nomeCliente: "Lucas",
@@ -201,14 +201,14 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const telefone = "+5565900000001";
 
     // 1. Cliente envia CPF
-    await iaKyttoCasanova.processarMensagem({
+    await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue cpf - 00000000272",
       telefoneCliente: telefone,
       nomeCliente: "Caua Gonçalves",
     });
 
     // 2. Cliente envia 'segue anexo cnh' com CNH-e.pdf.pdf
-    const rDoc = await iaKyttoCasanova.processarMensagem({
+    const rDoc = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue anexo cnh",
       telefoneCliente: telefone,
       nomeCliente: "Caua Gonçalves",
@@ -222,7 +222,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 3. Cliente envia comprovante de residência
-    const rComp = await iaKyttoCasanova.processarMensagem({
+    const rComp = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue comprovante de residencia",
       telefoneCliente: telefone,
       nomeCliente: "Caua Gonçalves",
@@ -236,7 +236,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rComp.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 4. Cliente envia holerite
-    const rRenda = await iaKyttoCasanova.processarMensagem({
+    const rRenda = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue holerite safra",
       telefoneCliente: telefone,
       nomeCliente: "Caua Gonçalves",
@@ -251,7 +251,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve responder com rigor jurídico quando questionado sobre validação 100% para contrato", async () => {
-    const resp = await iaKyttoCasanova.processarMensagem({
+    const resp = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "não basta cnh para cadastro, todos os documentos tem de ser validados 100% para confeccao de contrato",
       telefoneCliente: "+5565900000001",
       nomeCliente: "Caua",
@@ -267,7 +267,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve detectar divergência de titularidade quando enviado CNH de Rodrigo em atendimento de Cauã", async () => {
     const telefone = "+5565900000001";
     // Interlocutor ativo é Cauã
-    const respDivergencia = await iaKyttoCasanova.processarMensagem({
+    const respDivergencia = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue cnh rodrigo",
       telefoneCliente: telefone,
       nomeCliente: "Caua Gonçalves",
@@ -288,8 +288,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(totalMapeado).toBeGreaterThanOrEqual(100000);
 
     // Pergunta 1: Requisitos de aluguel sem fiador
-    const p1 = await iaKyttoCasanova.processarMensagem({
-      mensagem: "como funciona para alugar sem fiador na casa nova?",
+    const p1 = await iaKyttoGuimaraes.processarMensagem({
+      mensagem: "como funciona para alugar sem fiador na Guimarães?",
       telefoneCliente: "+5565999990001",
       nomeCliente: "Juliana",
     });
@@ -298,7 +298,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p1.respostaTexto).toContain("SEM FIADOR");
 
     // Pergunta 2: Bairro Tarumã
-    const p2 = await iaKyttoCasanova.processarMensagem({
+    const p2 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "como é a infraestrutura e segurança do bairro jardim tarumã?",
       telefoneCliente: "+5565999990002",
       nomeCliente: "Marcos",
@@ -308,7 +308,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p2.respostaTexto).toContain("asfaltado");
 
     // Pergunta 3: Outorga Conjugal Artigo 1.647
-    const p3 = await iaKyttoCasanova.processarMensagem({
+    const p3 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "como funciona o laudo de vistoria de entrada e saída com fotos?",
       telefoneCliente: "+5565999990003",
       nomeCliente: "Patrícia",
@@ -319,7 +319,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
   it("deve responder perguntas sobre relacionamentos, bens 360 e certidões judiciais", async () => {
     // Pergunta 4: Relacionamento patrimonial 360 e CAR Rural
-    const p4 = await iaKyttoCasanova.processarMensagem({
+    const p4 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "quais bens e fazendas car eu tenho registrados no 1º ofício de tangará da serra?",
       telefoneCliente: "+5565999990004",
       nomeCliente: "Lucas",
@@ -329,7 +329,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p4.respostaTexto).not.toContain("DETRAN-MT");
 
     // Pergunta 5: Certidões Judiciais TJMT e TRT-23
-    const p5 = await iaKyttoCasanova.processarMensagem({
+    const p5 = await iaKyttoGuimaraes.processarMensagem({
       mensagem:
         "minhas certidões judiciais cíveis no fórum de tangará e trt23 trabalhista estão negativas e regulares?",
       telefoneCliente: "+5565999990005",
@@ -340,8 +340,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p5.respostaTexto).not.toMatch(/Certidão Negativa .*emitida|Zero ações/i);
 
     // Pergunta 6: Corretor Responsável CRECI J 6949
-    const p6 = await iaKyttoCasanova.processarMensagem({
-      mensagem: "quem é o corretor responsável e engenheiro da imobiliária casa nova?",
+    const p6 = await iaKyttoGuimaraes.processarMensagem({
+      mensagem: "quem é o corretor responsável e engenheiro da imobiliária Guimarães?",
       telefoneCliente: "+5565999990006",
       nomeCliente: "Cauã",
     });
@@ -351,7 +351,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve simular financiamento habitacional na Caixa com renda informada pelo cliente", () => {
-    const p = casitoBrain.processarMensagem({
+    const p = guimaraesBrain.processarMensagem({
       mensagem: "quero simular financiamento caixa minha renda é 30 mil",
       telefoneCliente: "+5565999990007",
       nomeCliente: "Lucas",
@@ -361,12 +361,12 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p.respostaTexto).toContain("Tabela SAC");
     expect(p.respostaTexto).toContain("Tabela PRICE");
     expect(p.respostaTexto).toContain("Margem Legal (CMN)");
-    expect(p.respostaTexto).toContain("Bureau Casito 360");
+    expect(p.respostaTexto).toContain("Bureau Guimaraes 360");
   });
 
   it("deve orientar e solicitar os 5 documentos obrigatórios para aprovação de crédito Caixa Habitacional", async () => {
-    // 1. No iaKyttoCasanova
-    const r1 = await iaKyttoCasanova.processarMensagem({
+    // 1. No iaKyttoGuimaraes
+    const r1 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "o que precisa para aprovar credito na caixa habitacional e quais documentos precisa?",
       telefoneCliente: "+5565988881111",
       nomeCliente: "Fernando Santos",
@@ -383,8 +383,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r1.respostaTexto).toContain("Art. 1.647 do Código Civil");
     expect(r1.respostaTexto).toContain("Extrato do FGTS");
 
-    // 2. No casitoBrain
-    const r2 = casitoBrain.processarMensagem({
+    // 2. No guimaraesBrain
+    const r2 = guimaraesBrain.processarMensagem({
       mensagem: "quais os documentos para o financiamento da caixa?",
       telefoneCliente: "+5565988881111",
       nomeCliente: "Fernando",
@@ -399,7 +399,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const telefone = "+5565988882222";
 
     // 1. Simulação Caixa e envio de CPF
-    const rCpf = await iaKyttoCasanova.processarMensagem({
+    const rCpf = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "quero financiar na caixa minha casa segue cpf - 00000000272",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -410,7 +410,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rCpf.respostaTexto).not.toMatch(/CORBAN-CX-TGA|Carta de Crédito Pré-Aprovada|PRÉ-APROVADO/i);
 
     // 2. Envio do 1º Documento: CNH Digital
-    const rDoc1 = await iaKyttoCasanova.processarMensagem({
+    const rDoc1 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue anexo cnh digital",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -423,7 +423,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc1.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 3. Envio do 2º Documento: Comprovante de Residência Energisa MT
-    const rDoc2 = await iaKyttoCasanova.processarMensagem({
+    const rDoc2 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue comprovante de residencia energisa",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -436,7 +436,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc2.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 4. Envio do 3º Documento: Holerite de Renda Formal
-    const rDoc3 = await iaKyttoCasanova.processarMensagem({
+    const rDoc3 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue holerite da safra agro",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -449,7 +449,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc3.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 5. Envio do 4º Documento: Certidão de Casamento com Outorga Art. 1.647 CC
-    const rDoc4 = await iaKyttoCasanova.processarMensagem({
+    const rDoc4 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue certidao de casamento 2º ofício de tangará",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -462,7 +462,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc4.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 6. Envio do 5º Documento: Extrato do FGTS Atualizado
-    const rDoc5 = await iaKyttoCasanova.processarMensagem({
+    const rDoc5 = await iaKyttoGuimaraes.processarMensagem({
       mensagem: "segue extrato de fgts atualizado da caixa",
       telefoneCliente: telefone,
       nomeCliente: "Lucas Passos",
@@ -476,8 +476,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("não inventa citação com base vazia e só cita documento carregado com hash SHA-256 real (P0 2.5)", async () => {
-    iaKyttoCasanova.limparDocumentosBaseConhecimento();
-    const resVazia = await iaKyttoCasanova.processarMensagem({
+    iaKyttoGuimaraes.limparDocumentosBaseConhecimento();
+    const resVazia = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000001",
       mensagem: "qual a regra do regimento sobre responsabilidade de reparo na locação?",
       nomeCliente: "Cliente Teste",
@@ -485,14 +485,14 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resVazia.acaoDeterminada).toBe("base_conhecimento_sem_documento_carregado");
     expect(resVazia.citacaoDocumental).toBeUndefined();
 
-    const { hashSha256 } = iaKyttoCasanova.carregarDocumentoBaseConhecimento({
+    const { hashSha256 } = iaKyttoGuimaraes.carregarDocumentoBaseConhecimento({
       titulo: "Convenção Condominial Homologada",
       versao: "3.0",
       pagina: 8,
       conteudo: "Obras estruturais dependem de laudo técnico e aprovação prévia.",
     });
 
-    const resComDoc = await iaKyttoCasanova.processarMensagem({
+    const resComDoc = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000001",
       mensagem: "qual a regra do regimento sobre responsabilidade de reparo na locação?",
       nomeCliente: "Cliente Teste",
@@ -502,10 +502,10 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resComDoc.citacaoDocumental?.versao).toBe("3.0");
     expect(resComDoc.citacaoDocumental?.pagina).toBe(8);
     expect(resComDoc.citacaoDocumental?.hashSha256).toBe(hashSha256);
-    iaKyttoCasanova.limparDocumentosBaseConhecimento();
+    iaKyttoGuimaraes.limparDocumentosBaseConhecimento();
   });
   it("deve qualificar lead com metodologia SDR BANT em tempo real", async () => {
-    const res = await iaKyttoCasanova.processarMensagem({
+    const res = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565992223344",
       mensagem: "quero alugar uma casa térrea no Jardim Tarumã de 3 quartos, segue meu cpf 00000000272",
       nomeCliente: "Lucas Dias da Silva",
@@ -518,14 +518,14 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve expor status de IA com suporte a modelos abertos em nuvem privada e Vertex", () => {
-    const status = iaKyttoCasanova.obterStatusIa();
+    const status = iaKyttoGuimaraes.obterStatusIa();
     expect(status.ativo).toBe(true);
     expect(status.provedorAtivo).toBeDefined();
     expect(["gemini", "modelo_aberto_compativel", "soberano_local"]).toContain(status.provedorAtivo);
   });
 
   it("deve aplicar as propostas de aprendizado aprimorado homologadas pelo DPO e Jurídico (prop-001 a prop-009)", async () => {
-    const regras = iaKyttoCasanova.listarRegrasAprendizadoHomologadas();
+    const regras = iaKyttoGuimaraes.listarRegrasAprendizadoHomologadas();
     expect(regras.map((r) => r.id)).toEqual(
       expect.arrayContaining([
         "prop-001",
@@ -541,7 +541,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     );
 
     // prop-001: Pets e áreas comuns no Condomínio Buritis
-    const resProp1 = await iaKyttoCasanova.processarMensagem({
+    const resProp1 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000101",
       mensagem: "Como funciona a regra sobre pets e animais de estimação nas áreas comuns do Condomínio Buritis?",
       nomeCliente: "Cliente Buritis",
@@ -552,7 +552,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp1.citacaoDocumental?.hashSha256).toHaveLength(64);
 
     // prop-002: Renda mista CLT + pró-labore na Caixa MCMV Faixa 3
-    const resProp2 = await iaKyttoCasanova.processarMensagem({
+    const resProp2 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000102",
       mensagem: "Tenho renda mista CLT e pró-labore, como comprovar na Caixa para o MCMV Faixa 3?",
       nomeCliente: "Cliente Credito",
@@ -562,7 +562,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp2.citacaoDocumental?.versao).toBe("v4.0-DPO");
 
     // prop-003: Garantia de impermeabilização e pintura externa Resolve pós-chuvas
-    const resProp3 = await iaKyttoCasanova.processarMensagem({
+    const resProp3 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000103",
       mensagem: "Qual a garantia da Resolve para impermeabilização e retoque de pintura externa pós-chuvas?",
       nomeCliente: "Cliente Resolve",
@@ -572,7 +572,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp3.citacaoDocumental?.versao).toBe("v1.5-DPO");
 
     // prop-004: Rastreamento telemétrico e deslocamento de viaturas Resolve (Art. 5º)
-    const resProp4 = await iaKyttoCasanova.processarMensagem({
+    const resProp4 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000104",
       mensagem: "Onde está o técnico da viatura e qual o link de rastreamento do deslocamento?",
       nomeCliente: "Cliente Rastreio",
@@ -582,7 +582,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp4.citacaoDocumental?.versao).toBe("v2.0-DPO");
 
     // prop-005: Comprovação de renda Produtor Rural SEFAZ-MT e MEI DASN-SIMEI
-    const resProp5 = await iaKyttoCasanova.processarMensagem({
+    const resProp5 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000105",
       mensagem: "Sou produtor rural e MEI em Tangará da Serra sem carteira assinada, como comprovar renda na Caixa?",
       nomeCliente: "Produtor Tangara",
@@ -592,8 +592,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp5.respostaTexto).toContain("DASN-SIMEI");
     expect(resProp5.citacaoDocumental?.versao).toBe("v3.2-DPO");
 
-    // prop-006: Evolução da obra Construtora Casa Nova, concreto NBR e cronograma
-    const resProp6 = await iaKyttoCasanova.processarMensagem({
+    // prop-006: Evolução da obra Construtora Guimarães, concreto NBR e cronograma
+    const resProp6 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000106",
       mensagem: "Como posso acompanhar as fotos e evolução da obra da construção com laudo de concreto nbr?",
       nomeCliente: "Comprador Planta",
@@ -604,7 +604,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp6.citacaoDocumental?.versao).toBe("v1.8-DPO");
 
     // prop-007: Locação de alto padrão e garantias Lei 8.245/91
-    const resProp7 = await iaKyttoCasanova.processarMensagem({
+    const resProp7 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000107",
       mensagem:
         "Quais são as modalidades e garantias de locação para alugar uma casa de alto padrão em Tangará da Serra?",
@@ -616,7 +616,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp7.citacaoDocumental?.versao).toBe("v3.1-DPO");
 
     // prop-008: Memorial descritivo Reserva do Parque 174m²
-    const resProp8 = await iaKyttoCasanova.processarMensagem({
+    const resProp8 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000108",
       mensagem: "Qual o memorial descritivo e especificações da casa de 174m² no Condomínio Reserva do Parque?",
       nomeCliente: "Cliente Reserva",
@@ -627,7 +627,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp8.citacaoDocumental?.versao).toBe("v2.0-DPO");
 
     // prop-009: Cura do concreto ABNT NBR 6118/14931 no Jardim Buritis
-    const resProp9 = await iaKyttoCasanova.processarMensagem({
+    const resProp9 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: "+5565900000109",
       mensagem: "Como é feita a cura do concreto e desforma de laje na obra do Jardim Buritis conforme normas ABNT?",
       nomeCliente: "Cliente Engenharia",

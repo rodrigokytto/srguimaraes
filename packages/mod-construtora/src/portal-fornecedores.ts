@@ -231,8 +231,8 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         await config.email.enviar(t, e.id, {
           para,
           urlAcao: link,
-          assunto: `Casa Nova — solicitação de cotação: ${s.titulo}`,
-          texto: `Olá, ${c.fornecedorNome}.\nA Casa Nova solicita sua proposta para ${s.titulo}.\nPrazo de resposta: ${s.prazoResposta}.\nAcesse o convite individual para conferir itens e destino, informar preço, frete, prazo e anexar sua proposta:\n${link}\nEste acesso é pessoal: não encaminhe. A solicitação não representa aprovação de compra.`,
+          assunto: `Guimarães — solicitação de cotação: ${s.titulo}`,
+          texto: `Olá, ${c.fornecedorNome}.\nA Guimarães solicita sua proposta para ${s.titulo}.\nPrazo de resposta: ${s.prazoResposta}.\nAcesse o convite individual para conferir itens e destino, informar preço, frete, prazo e anexar sua proposta:\n${link}\nEste acesso é pessoal: não encaminhe. A solicitação não representa aprovação de compra.`,
         });
       } catch {
         estado = "envio_incerto";
@@ -368,7 +368,7 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         const link = `${origem.origin}/fornecedor/cotacao#acesso=${t}.${i.conviteId}.${segredo}`;
         await config.email.enviar(t, e.id, {
           para: preparo.para,
-          assunto: "Casa Nova — correção da proposta",
+          assunto: "Guimarães — correção da proposta",
           urlAcao: link,
           texto: `Olá, ${preparo.c.fornecedorNome}.\nA equipe solicita correção da versão ${i.versao}:\n${i.mensagem}\nPrazo: ${i.prazoResposta}.\nConfira os campos e anexos e envie uma nova versão pelo acesso individual:\n${link}\nO acesso anterior foi substituído. Não encaminhe. O reenvio exige conferência da equipe e não confirma compra.`,
         });

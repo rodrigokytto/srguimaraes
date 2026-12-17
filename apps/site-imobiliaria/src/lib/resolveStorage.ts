@@ -146,7 +146,7 @@ export interface AgendamentoOsResolve {
   atendenteNome?: string;
 }
 
-/** Técnicos oficiais da Resolve Casa Nova homologados em Tangará da Serra */
+/** Técnicos oficiais da Resolve Guimarães homologados em Tangará da Serra */
 /** Técnico ainda não definido: a equipe escolhe no painel da Resolve (técnicos cadastrados no servidor). */
 export const TECNICO_A_DEFINIR: TecnicoResolve = {
   id: "a-definir",
@@ -183,12 +183,12 @@ export interface AssinaturaClub {
   formaPagamento: "Pix Recorrente" | "Cartão Crédito" | "Boleto Faturado";
 }
 
-const STORAGE_KEY_CLUB = "resolve_casanova_club_assinaturas_v1";
+const STORAGE_KEY_CLUB = "resolve_guimaraes_club_assinaturas_v1";
 
 /** Sem assinantes de exemplo. */
 const ASSINATURAS_INICIAIS: AssinaturaClub[] = [];
 
-const CHAVE_LOCAL_ORDENS_SERVICO = "resolve_casanova_ordens_servico_v1";
+const CHAVE_LOCAL_ORDENS_SERVICO = "resolve_guimaraes_ordens_servico_v1";
 
 /** Ordens de serviço padrão iniciais para enriquecer a demonstração */
 /** Sem ordens de exemplo: as ordens reais ficam no servidor (Resolve > Ordens). */
@@ -314,14 +314,14 @@ export function alocarTecnicoAutonomo(_servicos: { categoria: string }[], _bairr
   return TECNICO_A_DEFINIR;
 }
 
-/** Identifica se um pedido recebido pertence ao Módulo Resolve Casa Nova */
+/** Identifica se um pedido recebido pertence ao Módulo Resolve Guimarães */
 export function ehPedidoResolve(pedido: { mensagem?: string | null; tipo?: string }): boolean {
   if (!pedido.mensagem) return false;
   const m = pedido.mensagem.toUpperCase();
   return (
     m.includes("RESOLVE") ||
-    m.includes("[RESOLVE CASA NOVA") ||
-    m.includes("RESOLVE CASA NOVA") ||
+    m.includes("[RESOLVE GUIMARÃES") ||
+    m.includes("RESOLVE GUIMARÃES") ||
     m.includes("RES-2026-") ||
     m.includes("MARIDO DE ALUGUEL") ||
     m.includes("ORDEM DE SERVIÇO") ||
@@ -628,7 +628,7 @@ export function gerarLinkCalendario(os: AgendamentoOsResolve): {
   const [hora, min] = (horaInicio || "08:00").split(":");
   const dtStart = `${dataLimpa}T${hora || "08"}${min || "00"}00`;
 
-  const titulo = encodeURIComponent(`Resolve Casa Nova: ${os.servicos.map((s) => s.titulo).join(", ")}`);
+  const titulo = encodeURIComponent(`Resolve Guimarães: ${os.servicos.map((s) => s.titulo).join(", ")}`);
   const detalhes = encodeURIComponent(
     `Ordem de Serviço: ${os.numeroOs}\nProtocolo: ${os.protocolo}\nTécnico: ${os.tecnicoAlocado.nome} (${os.tecnicoAlocado.telefone})\nEndereço: ${os.endereco}, ${os.numero} - ${os.bairro}, Tangará da Serra - MT\nValor: R$ ${os.valorTotal.toFixed(2)}`,
   );
@@ -638,12 +638,12 @@ export function gerarLinkCalendario(os: AgendamentoOsResolve): {
 
   const icsDownloadContent = `BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Resolve Casa Nova//Tangará da Serra//PT
+PRODID:-//Resolve Guimarães//Tangará da Serra//PT
 BEGIN:VEVENT
 UID:${os.id}@guimaraes.kytto.com.br
 DTSTAMP:${dataLimpa}T000000Z
 DTSTART:${dtStart}
-SUMMARY:Resolve Casa Nova: ${os.servicos.map((s) => s.titulo).join(", ")}
+SUMMARY:Resolve Guimarães: ${os.servicos.map((s) => s.titulo).join(", ")}
 DESCRIPTION:OS ${os.numeroOs} - Técnico ${os.tecnicoAlocado.nome}
 LOCATION:${os.endereco}, ${os.numero} - ${os.bairro}, Tangará da Serra - MT
 STATUS:CONFIRMED
@@ -762,7 +762,7 @@ export function darBaixaAutomaticaSinalIa(
       valorIdentificado: valorPago,
       dataHoraIdentificada: agora.toLocaleString("pt-BR"),
       autenticacaoBancaria: dadosValidacao.autenticacaoBancaria,
-      favorecido: "Resolve Casa Nova / Casa Nova Imóveis (financeiro@guimaraes.kytto.com.br)",
+      favorecido: "Resolve Guimarães / Guimarães Construtora (financeiro@guimaraes.kytto.com.br)",
       percentualSinalAtingido: pctAtingido,
       confiancaIa: 99.8,
       veredito: pctAtingido >= 100 ? "APROVADO_INTEGRAL" : "APROVADO_50_PCT",

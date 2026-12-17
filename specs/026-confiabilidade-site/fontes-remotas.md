@@ -1,6 +1,6 @@
 # Diagnóstico remoto e correção das fontes
 
-Em 24/10/2026, a execução temporária casanova-fontes-diagnostico-2xnzg consultou somente dois endereços públicos na região da produção, sem banco nem segredos montados. Registrou apenas status e formato.
+Em 24/10/2026, a execução temporária guimaraes-fontes-diagnostico-2xnzg consultou somente dois endereços públicos na região da produção, sem banco nem segredos montados. Registrou apenas status e formato.
 
 - Caixa MT: HTTP 406 com HTML. O arquivo funcionou no computador local; não se contorna a recusa do servidor.
 - SGS/BCB: HTTP 200, JSON com um registro. A conferência autenticada do resultado salvo mostrou vigência futura, corretamente recusada pelo validador.

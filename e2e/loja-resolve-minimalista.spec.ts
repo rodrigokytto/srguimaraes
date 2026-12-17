@@ -14,9 +14,9 @@ test("a alternativa tem HTML e metadados próprios no acesso direto", async ({ p
   const resposta = await request.get("/loja-resolve1?comparacao=1");
   expect(resposta.status()).toBe(200);
   const html = await resposta.text();
-  expect(html).toContain("Resolve Casa Nova · Serviços para sua casa em Tangará");
+  expect(html).toContain("Resolve Guimarães · Serviços para sua casa em Tangará");
   expect(html).toContain('content="noindex, follow"');
-  expect(html).toContain('href="https://casanova.kytto.com.br/loja-resolve1"');
+  expect(html).toContain('href="https://guimaraes.kytto.com.br/loja-resolve1"');
   expect(html).toContain("Sua casa em boas mãos.");
   await page.goto("/loja-resolve1");
   await expect(page.getByTestId("loja-resolve-minimalista")).toBeVisible();
@@ -26,7 +26,7 @@ test("a alternativa tem HTML e metadados próprios no acesso direto", async ({ p
   await expect(page.getByText("URGÊNCIA 24H TGA", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Olá! Eu sou o Bob/)).toHaveCount(0);
   await expect(page.getByText("3 serviços selecionados", { exact: true })).toHaveCount(0);
-  await expect(page).toHaveTitle("Resolve Casa Nova · Serviços para sua casa em Tangará");
+  await expect(page).toHaveTitle("Resolve Guimarães · Serviços para sua casa em Tangará");
   await page.screenshot({ path: `test-results/loja-resolve1-${test.info().project.name}.png`, fullPage: false });
 });
 
@@ -136,9 +136,9 @@ test("a navegação para a versão original restaura a apresentação e os metad
   await expect(page).toHaveURL(/\/loja-resolve$/);
   await expect(page.getByTestId("loja-resolve-minimalista")).toHaveCount(0);
   await expect(page.getByText(/Olá! Eu sou o Bob/)).toBeVisible();
-  await expect(page).not.toHaveTitle("Resolve Casa Nova · Serviços para sua casa em Tangará");
+  await expect(page).not.toHaveTitle("Resolve Guimarães · Serviços para sua casa em Tangará");
   await expect(
-    page.locator('head link[rel="canonical"][href="https://casanova.kytto.com.br/loja-resolve1"]'),
+    page.locator('head link[rel="canonical"][href="https://guimaraes.kytto.com.br/loja-resolve1"]'),
   ).toHaveCount(0);
 });
 

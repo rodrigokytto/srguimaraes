@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import htmlPrincipal from "../../index.html?raw";
 import LojaResolvePublica from "./LojaResolvePublica";
 
-const TITULO = "Resolve Casa Nova · Serviços e Reformas em Tangará";
+const TITULO = "Resolve Guimarães · Serviços e Reformas em Tangará";
 const ENDERECO = "https://guimaraes.kytto.com.br/loja-resolve2";
 const METADADOS = [
   {
@@ -14,8 +14,8 @@ const METADADOS = [
   { atributo: "name", chave: "robots", conteudo: "noindex, follow" },
   { atributo: "name", chave: "theme-color", conteudo: "#1b4d3e" },
   { atributo: "property", chave: "og:type", conteudo: "website" },
-  { atributo: "property", chave: "og:site_name", conteudo: "Resolve Casa Nova" },
-  { atributo: "property", chave: "og:title", conteudo: "Resolve Casa Nova · Sua casa em boas mãos" },
+  { atributo: "property", chave: "og:site_name", conteudo: "Resolve Guimarães" },
+  { atributo: "property", chave: "og:title", conteudo: "Resolve Guimarães · Sua casa em boas mãos" },
   {
     atributo: "property",
     chave: "og:description",
@@ -24,7 +24,7 @@ const METADADOS = [
   { atributo: "property", chave: "og:url", conteudo: ENDERECO },
   { atributo: "property", chave: "og:image", conteudo: "https://guimaraes.kytto.com.br/assets/logo-resolve.png" },
   { atributo: "name", chave: "twitter:card", conteudo: "summary_large_image" },
-  { atributo: "name", chave: "twitter:title", conteudo: "Resolve Casa Nova · Sua casa em boas mãos" },
+  { atributo: "name", chave: "twitter:title", conteudo: "Resolve Guimarães · Sua casa em boas mãos" },
   {
     atributo: "name",
     chave: "twitter:description",

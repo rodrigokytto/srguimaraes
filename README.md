@@ -2,14 +2,14 @@
 
 Sistema de gestão modular com Cliente 360, IA embarcada e atendimento via WhatsApp. Roda como SaaS multi-tenant e, com o mesmo código, instalado no cliente. Só usa dependências de licença permissiva (ver `vendor/` e `ARQUITETURA.md`).
 
-**Acesso principal:** [Nossa Casa — Plataforma](https://nossacasa.kytto.com.br/plataforma?locale=pt-BR). Preservar esse endereço nas atualizações; URLs de prévia não substituem a entrada principal.
+**Acesso principal:** [Nossa Guimarães — Plataforma](https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR). Preservar esse endereço nas atualizações; URLs de prévia não substituem a entrada principal.
 
 ## Estrutura
 
 ```
 apps/
   api/                 Servidor Fastify + tRPC; liga só os módulos de MODULOS_HABILITADOS
-  site-imobiliaria/    Site e painel da imobiliária (React + Vite), marca configurável — 1º: Casa Nova Imóveis
+  site-imobiliaria/    Site e painel da imobiliária (React + Vite), marca configurável — 1º: Guimarães Imóveis
 packages/
   modulo-sdk/          Contrato de módulo, eventos, serviços entre módulos, ferramentas de agente
   db/                  Conexão Postgres (Drizzle) e isolamento por tenant com RLS
@@ -42,7 +42,7 @@ pnpm install
 pnpm db:subir                 # Postgres, NATS e Redis locais
 pnpm typecheck && pnpm test
 pnpm dev:api                  # http://localhost:3000/saude
-pnpm dev:site                 # site da Casa Nova em http://localhost:5173 (painel em /painel)
+pnpm dev:site                 # site da Guimarães em http://localhost:5173 (painel em /painel)
 ```
 
 Variáveis: `DATABASE_URL`, `MODULOS_HABILITADOS` (ex.: `core,pessoas,crm`), `PORT`.

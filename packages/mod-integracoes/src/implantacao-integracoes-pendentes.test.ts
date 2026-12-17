@@ -23,14 +23,14 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     const fetcher = vi.fn<typeof fetch>();
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
       modoProducao: true,
     });
-    const lista = await m.router.createCaller(contexto()).listar({ site: "casanova" });
+    const lista = await m.router.createCaller(contexto()).listar({ site: "guimaraes" });
     for (const id of ["sincronizacao-interna", "suprimentos-mt", "comprador-ia", "territorio-tga", "radar-tga"]) {
       const item = lista.find((i) => i.id === id);
       expect(item?.estado, id).toBe("pendente");
@@ -55,14 +55,14 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     });
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
       agora: () => new Date("2026-10-21T14:00:00Z"),
     });
-    const lista = await m.router.createCaller(contexto()).ativarTodas({ site: "casanova" });
+    const lista = await m.router.createCaller(contexto()).ativarTodas({ site: "guimaraes" });
     for (const [, init] of fetcher.mock.calls) expect(init?.signal).toBeDefined();
     const checks = await repo.transacao(T, (tx) =>
       tx.listar<{ id: string; estado: string; verificadaEm: string; ack?: string }>("verificacao", E),
@@ -84,14 +84,14 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     const repo = new RegistrosMemoria();
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
     });
 
     const api = m.router.createCaller(contexto());
-    const res = await api.sincronizacaoSistemas.sincronizar({ site: "casanova", sistema: "ambos" });
+    const res = await api.sincronizacaoSistemas.sincronizar({ site: "guimaraes", sistema: "ambos" });
 
     expect(res.sucesso).toBe(true);
     expect(res.eventosEmitidos.length).toBeGreaterThanOrEqual(2);
@@ -102,7 +102,7 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     const repo = new RegistrosMemoria();
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
@@ -113,10 +113,10 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     });
 
     const api = m.router.createCaller(contexto());
-    const res = await api.coletas.ativarTodas({ site: "casanova", confirmado: true });
+    const res = await api.coletas.ativarTodas({ site: "guimaraes", confirmado: true });
     expect(res.habilitados.length).toBeGreaterThanOrEqual(2);
 
-    const metricas = await api.coletas.metricas({ site: "casanova" });
+    const metricas = await api.coletas.metricas({ site: "guimaraes" });
     expect(metricas.totalColetores).toBeGreaterThanOrEqual(2);
     expect(metricas.habilitados).toBeGreaterThanOrEqual(2);
     expect(metricas.taxaSucessoPct).toBeGreaterThanOrEqual(0);
@@ -148,7 +148,7 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
 
     const m = criarModuloIntegracoes({
       repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
@@ -156,7 +156,7 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     });
 
     const api = m.router.createCaller(contexto());
-    const enriquecida = await api.prospeccao.enriquecer({ site: "casanova", cnpj: "11.222.333/0001-81" });
+    const enriquecida = await api.prospeccao.enriquecer({ site: "guimaraes", cnpj: "11.222.333/0001-81" });
     expect(enriquecida.cnpj).toBe("11222333000181");
     expect(enriquecida.segmento).toContain("Agronegócio");
     expect(enriquecida.scoreAfinidade).toBeGreaterThanOrEqual(90);

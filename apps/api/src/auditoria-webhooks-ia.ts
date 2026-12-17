@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { IaKyttoCasanova } from "@plataforma/mod-canais";
+import { IaKyttoGuimaraes } from "@plataforma/mod-canais";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
@@ -50,13 +50,13 @@ export interface PropostaAprendizadoIa {
   aprovadoPor?: string;
   aprovadoEm?: string;
   hashHomologacaoSha256?: string;
-  implantadoNoMotorCasito: boolean;
+  implantadoNoMotorGuimaraes: boolean;
 }
 
 export interface RelatorioAuditoriaDiario {
   id: string;
   geradoEm: string;
-  empresa: "Casa Nova Imóveis, Construtora e Resolve";
+  empresa: "Guimarães Imóveis, Construtora e Resolve";
   auditoriaWebhooks: {
     geralOk: boolean;
     itens: ItemAuditoriaWebhook[];
@@ -75,10 +75,10 @@ function calcularHashProposta(id: string, categoria: string, resposta: string, a
   return createHash("sha256").update(`${id}|${categoria}|${resposta}|${aprovador}`, "utf8").digest("hex");
 }
 
-const APROVADOR_PADRAO_DPO = "DPO e Jurídico Casa Nova (Homologação Oficial)";
+const APROVADOR_PADRAO_DPO = "DPO e Jurídico Guimarães (Homologação Oficial)";
 const DATA_HOMOLOGACAO_PADRAO = "2026-11-18T12:05:00.000Z";
 
-// Propostas homologadas pelo DPO e Jurídico e implantadas no motor IaKyttoCasanova
+// Propostas homologadas pelo DPO e Jurídico e implantadas no motor IaKyttoGuimaraes
 const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
   {
     id: "prop-001",
@@ -127,7 +127,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "No Condomínio Buritis, pets de pequeno e médio porte são permitidos nas unidades e áreas de circulação sempre com guia e coleira, conforme Art. 18 do Regimento Interno Homologado.",
       APROVADOR_PADRAO_DPO,
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-002",
@@ -174,7 +174,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Para renda mista na Caixa (MCMV Faixa 3), aceita-se holerite recente para CLT e extrato bancário de 6 meses acompanhado de IRPF com recibo para pró-labore, com análise técnica pela Mesa de Crédito Corban.",
       APROVADOR_PADRAO_DPO,
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-003",
@@ -183,7 +183,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Solicitação de garantia para impermeabilização e retoque de pintura pós-chuvas em Tangará da Serra",
     frequenciaOcorrencia24h: 4,
     sugestaoRespostaAprimorada:
-      "A Resolve Casa Nova oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
+      "A Resolve Guimarães oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
     gatilhosPrincipais: [
       "impermeabilização",
       "impermeabilizacao",
@@ -210,7 +210,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "TERMO-GARANTIA-RESOLVE-2026",
-      titulo: "Termo Oficial de Garantia Técnica Resolve Casa Nova — Impermeabilização e Pintura",
+      titulo: "Termo Oficial de Garantia Técnica Resolve Guimarães — Impermeabilização e Pintura",
       versao: "v1.5-DPO",
       pagina: 4,
     },
@@ -221,10 +221,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-003",
       "SERVICOS_RESOLVE",
-      "A Resolve Casa Nova oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
+      "A Resolve Guimarães oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
       APROVADOR_PADRAO_DPO,
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-004",
@@ -233,7 +233,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Clientes com agendamento ativo na Loja Resolve pública solicitando rastreamento telemétrico e deslocamento de viaturas em tempo real",
     frequenciaOcorrencia24h: 9,
     sugestaoRespostaAprimorada:
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Guimarães: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
     gatilhosPrincipais: [
       "rastreio",
       "rastreamento",
@@ -272,10 +272,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-004",
       "SERVICOS_RESOLVE",
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Guimarães: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-005",
@@ -284,7 +284,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Produtores rurais e microempreendedores individuais (MEI) de Tangará da Serra questionando comprovação de renda na Caixa sem holerite CLT",
     frequenciaOcorrencia24h: 8,
     sugestaoRespostaAprimorada:
-      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Casa Nova.",
+      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Guimarães.",
     gatilhosPrincipais: [
       "produtor rural",
       "nota de produtor",
@@ -321,10 +321,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-005",
       "FINANCEIRO_CREDITO",
-      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Casa Nova.",
+      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Guimarães.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-006",
@@ -333,7 +333,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Compradores de imóveis na planta solicitando relatórios fotográficos de evolução de obra, boletim de concretagem NBR 7212 e cronograma físico-financeiro",
     frequenciaOcorrencia24h: 6,
     sugestaoRespostaAprimorada:
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Guimarães é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
     gatilhosPrincipais: [
       "evolução da obra",
       "evolucao da obra",
@@ -357,7 +357,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
-      titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Casa Nova",
+      titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Guimarães",
       versao: "v1.8-DPO",
       pagina: 7,
     },
@@ -368,10 +368,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-006",
       "OBRAS_CONSTRUTORA",
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Guimarães é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-007",
@@ -380,7 +380,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Condições e modalidades de garantia para locação residencial de alto padrão em Tangará da Serra (Lei do Inquilinato)",
     frequenciaOcorrencia24h: 3,
     sugestaoRespostaAprimorada:
-      "Para locações residenciais de alto padrão em Tangará da Serra (acima de R$ 5.000/mês), a Casa Nova Imóveis trabalha com Seguro Fiança Locatícia (Porto Seguro/Too Seguros com aprovação digital em até 2 horas), Caução Imobiliária averbada em matrícula ou Título de Capitalização. O contrato padrão é de 30 meses com isenção de multa rescisória a partir do 12º mês, conforme Art. 4º da Lei do Inquilinato (Lei Federal nº 8.245/1991).",
+      "Para locações residenciais de alto padrão em Tangará da Serra (acima de R$ 5.000/mês), a Guimarães Imóveis trabalha com Seguro Fiança Locatícia (Porto Seguro/Too Seguros com aprovação digital em até 2 horas), Caução Imobiliária averbada em matrícula ou Título de Capitalização. O contrato padrão é de 30 meses com isenção de multa rescisória a partir do 12º mês, conforme Art. 4º da Lei do Inquilinato (Lei Federal nº 8.245/1991).",
     gatilhosPrincipais: [
       "garantia de locação",
       "garantia de locacao",
@@ -413,7 +413,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "LEI-INQUILINATO-8245-LOC",
-      titulo: "Diretriz Operacional de Garantias Locatícias Casa Nova — Lei Federal nº 8.245/91",
+      titulo: "Diretriz Operacional de Garantias Locatícias Guimarães — Lei Federal nº 8.245/91",
       versao: "v3.1-DPO",
       pagina: 12,
     },
@@ -424,10 +424,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-007",
       "CATALOGO_IMOVEIS",
-      "Para locações residenciais de alto padrão em Tangará da Serra (acima de R$ 5.000/mês), a Casa Nova Imóveis trabalha com Seguro Fiança Locatícia (Porto Seguro/Too Seguros com aprovação digital em até 2 horas), Caução Imobiliária averbada em matrícula ou Título de Capitalização. O contrato padrão é de 30 meses com isenção de multa rescisória a partir do 12º mês, conforme Art. 4º da Lei do Inquilinato (Lei Federal nº 8.245/1991).",
+      "Para locações residenciais de alto padrão em Tangará da Serra (acima de R$ 5.000/mês), a Guimarães Imóveis trabalha com Seguro Fiança Locatícia (Porto Seguro/Too Seguros com aprovação digital em até 2 horas), Caução Imobiliária averbada em matrícula ou Título de Capitalização. O contrato padrão é de 30 meses com isenção de multa rescisória a partir do 12º mês, conforme Art. 4º da Lei do Inquilinato (Lei Federal nº 8.245/1991).",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-008",
@@ -451,7 +451,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     gatilhosContexto: ["reserva do parque", "reserva", "construtora", "obra", "casa", "condomínio", "condominio"],
     citacaoNormativa: {
       documentoId: "ENG-RES-174M-MEMORIAL",
-      titulo: "Memorial Descritivo de Engenharia Construtora Casa Nova — Reserva do Parque (174m²)",
+      titulo: "Memorial Descritivo de Engenharia Construtora Guimarães — Reserva do Parque (174m²)",
       versao: "v2.0-DPO",
       pagina: 4,
     },
@@ -465,7 +465,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "O memorial descritivo padrão das residências de 174m² no Condomínio Reserva do Parque contempla fundação em estacas hélice contínua, piso em porcelanato acetinado 90x90cm de primeira linha, esquadrias de alumínio preto com persianas integradas automatizadas, bancadas em granito preto São Gabriel e infraestrutura completa para energia solar e climatização em todos os dormitórios. O caderno executivo detalhado pode ser visualizado na Área do Cliente ou recebido via PDF homologado por nossa Engenharia.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-009",
@@ -474,7 +474,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Protocolo técnico de desforma e cura úmida de lajes de concreto no Jardim Buritis conforme normas ABNT",
     frequenciaOcorrencia24h: 5,
     sugestaoRespostaAprimorada:
-      "Na Construtora Casa Nova, seguimos rigorosamente a norma ABNT NBR 6118 (Projeto de Estruturas de Concreto) e NBR 14931 (Execução de Estruturas). O processo de cura úmida contínua da laje é mantido por no mínimo 7 dias consecutivos após a concretagem para garantir a resistência fck projetada. A desforma lateral ocorre em 3 dias e a desforma com escoramento remanescente ocorre em 28 dias, com registro em diário de obra acompanhado pelo engenheiro residente (CREA-MT).",
+      "Na Construtora Guimarães, seguimos rigorosamente a norma ABNT NBR 6118 (Projeto de Estruturas de Concreto) e NBR 14931 (Execução de Estruturas). O processo de cura úmida contínua da laje é mantido por no mínimo 7 dias consecutivos após a concretagem para garantir a resistência fck projetada. A desforma lateral ocorre em 3 dias e a desforma com escoramento remanescente ocorre em 28 dias, com registro em diário de obra acompanhado pelo engenheiro residente (CREA-MT).",
     gatilhosPrincipais: [
       "cura do concreto",
       "desforma",
@@ -499,7 +499,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "ABNT-NBR-6118-14931-CURA",
-      titulo: "Procedimento de Controle Tecnológico e Cura de Estruturas Casa Nova (ABNT NBR 6118/14931)",
+      titulo: "Procedimento de Controle Tecnológico e Cura de Estruturas Guimarães (ABNT NBR 6118/14931)",
       versao: "v1.2-DPO",
       pagina: 8,
     },
@@ -510,10 +510,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-009",
       "OBRAS_CONSTRUTORA",
-      "Na Construtora Casa Nova, seguimos rigorosamente a norma ABNT NBR 6118 (Projeto de Estruturas de Concreto) e NBR 14931 (Execução de Estruturas). O processo de cura úmida contínua da laje é mantido por no mínimo 7 dias consecutivos após a concretagem para garantir a resistência fck projetada. A desforma lateral ocorre em 3 dias e a desforma com escoramento remanescente ocorre em 28 dias, com registro em diário de obra acompanhado pelo engenheiro residente (CREA-MT).",
+      "Na Construtora Guimarães, seguimos rigorosamente a norma ABNT NBR 6118 (Projeto de Estruturas de Concreto) e NBR 14931 (Execução de Estruturas). O processo de cura úmida contínua da laje é mantido por no mínimo 7 dias consecutivos após a concretagem para garantir a resistência fck projetada. A desforma lateral ocorre em 3 dias e a desforma com escoramento remanescente ocorre em 28 dias, com registro em diário de obra acompanhado pelo engenheiro residente (CREA-MT).",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-016",
@@ -537,7 +537,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     gatilhosContexto: ["sicredi", "aluguel", "boleto", "pix", "locação", "locacao", "mensalidade", "pagamento"],
     citacaoNormativa: {
       documentoId: "MANUAL-FIN-SICREDI-2026",
-      titulo: "Manual Operacional Financeiro e Cobrança Pix Sicredi Casa Nova",
+      titulo: "Manual Operacional Financeiro e Cobrança Pix Sicredi Guimarães",
       versao: "v2.0-DPO",
       pagina: 6,
     },
@@ -551,7 +551,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Para emissão da 2ª via do boleto de aluguel ou chave Pix oficial Sicredi, acesse o Portal do Cliente em https://guimaraes.kytto.com.br/cliente com seu CPF e senha cadastrada. No portal você dispõe da funcionalidade de 1 toque Copiar Pix para liquidação 24h instantânea com segurança.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-017",
@@ -599,7 +599,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "O prazo legal para contestação ou envio de fotos de avarias na vistoria de entrada é de 48 horas úteis a partir da entrega das chaves. Você pode registrar fotos cômodo a cômodo e anexar ao laudo pelo Portal do Cliente (https://guimaraes.kytto.com.br/cliente). Avarias estruturais graves são imediatamente despachadas para a equipe Resolve 360 com laudo pericial oficial.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-018",
@@ -648,7 +648,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Temos opções selecionadas nos bairros Tarumã, Jardim Europa, Tangará II e Centro com valores e contratos auditados. Para agendar uma visita presencial acompanhada por nossos corretores credenciados (CRECI-MT J-6949) ou traçar rota GPS até nossa sede, acesse o catálogo em https://guimaraes.kytto.com.br ou nos informe a tipologia desejada.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-019",
@@ -656,7 +656,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     demandaIdentificada: "Atendimento Automatizado para Seguro Fiança e Garantia Locatícia (CredPago / Caução)",
     frequenciaOcorrencia24h: 7,
     sugestaoRespostaAprimorada:
-      "Para locação na Casa Nova Imóveis, trabalhamos com três modalidades de garantia: 1) Seguro Fiança via CredPago ou cartão de crédito com aprovação rápida sem burocracia; 2) Caução Registrada (3 aluguéis depositados em conta vinculada); ou 3) Fiador com imóvel registrado em MT. Você pode enviar sua documentação para análise prévia diretamente pelo portal ou por este canal.",
+      "Para locação na Guimarães Imóveis, trabalhamos com três modalidades de garantia: 1) Seguro Fiança via CredPago ou cartão de crédito com aprovação rápida sem burocracia; 2) Caução Registrada (3 aluguéis depositados em conta vinculada); ou 3) Fiador com imóvel registrado em MT. Você pode enviar sua documentação para análise prévia diretamente pelo portal ou por este canal.",
     gatilhosPrincipais: [
       "seguro fiança",
       "seguro fianca",
@@ -682,7 +682,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "REG-GARANTIAS-LOC-2026",
-      titulo: "Regulamento Oficial de Garantias Locatícias Casa Nova (Lei 8.245/1991, Art. 37)",
+      titulo: "Regulamento Oficial de Garantias Locatícias Guimarães (Lei 8.245/1991, Art. 37)",
       versao: "v2.0-DPO",
       pagina: 3,
     },
@@ -693,10 +693,10 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-019",
       "REGIMENTO_INTERNO",
-      "Para locação na Casa Nova Imóveis, trabalhamos com três modalidades de garantia: 1) Seguro Fiança via CredPago ou cartão de crédito com aprovação rápida sem burocracia; 2) Caução Registrada (3 aluguéis depositados em conta vinculada); ou 3) Fiador com imóvel registrado em MT. Você pode enviar sua documentação para análise prévia diretamente pelo portal ou por este canal.",
+      "Para locação na Guimarães Imóveis, trabalhamos com três modalidades de garantia: 1) Seguro Fiança via CredPago ou cartão de crédito com aprovação rápida sem burocracia; 2) Caução Registrada (3 aluguéis depositados em conta vinculada); ou 3) Fiador com imóvel registrado em MT. Você pode enviar sua documentação para análise prévia diretamente pelo portal ou por este canal.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-020",
@@ -731,7 +731,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "DIR-CARTORARIA-TGA-2026",
-      titulo: "Diretriz de Conformidade Registral e Notarial Casa Nova (Lei 7.433/1985 e Prov. CNJ 39/2014)",
+      titulo: "Diretriz de Conformidade Registral e Notarial Guimarães (Lei 7.433/1985 e Prov. CNJ 39/2014)",
       versao: "v1.8-DPO",
       pagina: 7,
     },
@@ -745,7 +745,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Para a segurança jurídica na compra e venda de imóveis em Tangará da Serra, exigimos: 1) Matrícula atualizada com certidão de ônus e ações no 1º Ofício de Registro de Imóveis; 2) Certidões de protesto e escrituras no 2º Ofício; 3) Certidões negativas da Justiça Estadual (TJMT) e Federal (TRF1); e 4) Certidão Negativa de Débitos Municipais (IPTU). Toda documentação passa por homologação do nosso setor jurídico.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
   {
     id: "prop-021",
@@ -780,7 +780,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     ],
     citacaoNormativa: {
       documentoId: "PROC-RESCISAO-LOC-2026",
-      titulo: "Procedimento Padrão de Desocupação e Encerramento de Contrato Casa Nova",
+      titulo: "Procedimento Padrão de Desocupação e Encerramento de Contrato Guimarães",
       versao: "v2.1-DPO",
       pagina: 4,
     },
@@ -794,12 +794,12 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Para desocupação e encerramento de locação, o aviso prévio legal é de 30 dias por escrito (Art. 6º da Lei do Inquilinato). O checklist para entrega de chaves exige: 1) Comprovante de quitação final de água (Sáe Tangará) e energia elétrica (Energisa MT); 2) Pintura e reparos conforme laudo inicial de vistoria; e 3) Agendamento da vistoria final de saída pelo Portal do Cliente. O termo formal de rescisão é emitido pelo setor financeiro.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
-    implantadoNoMotorCasito: true,
+    implantadoNoMotorGuimaraes: true,
   },
 ];
 
-function sincronizarPropostaComMotorCasito(proposta: PropostaAprendizadoIa): void {
-  const motor = IaKyttoCasanova.getInstance();
+function sincronizarPropostaComMotorGuimaraes(proposta: PropostaAprendizadoIa): void {
+  const motor = IaKyttoGuimaraes.getInstance();
   const regraHomologada = motor.homologarRegraAprendizado({
     id: proposta.id,
     categoria: proposta.categoria,
@@ -812,7 +812,7 @@ function sincronizarPropostaComMotorCasito(proposta: PropostaAprendizadoIa): voi
     citacaoNormativa: proposta.citacaoNormativa,
   });
   proposta.hashHomologacaoSha256 = regraHomologada.hashHomologacaoSha256;
-  proposta.implantadoNoMotorCasito = true;
+  proposta.implantadoNoMotorGuimaraes = true;
 }
 
 export async function executarAuditoriaWebhooksEIA(): Promise<RelatorioAuditoriaDiario> {
@@ -820,7 +820,7 @@ export async function executarAuditoriaWebhooksEIA(): Promise<RelatorioAuditoria
 
   for (const p of propostasAprendizadoArmazenadas) {
     if (p.status === "APROVADO_EM_PRODUCAO") {
-      sincronizarPropostaComMotorCasito(p);
+      sincronizarPropostaComMotorGuimaraes(p);
     }
   }
 
@@ -837,7 +837,7 @@ export async function executarAuditoriaWebhooksEIA(): Promise<RelatorioAuditoria
   const itemWaha: ItemAuditoriaWebhook = {
     canal: "WAHA_WHATSAPP",
     status: alertasWaha.length === 0 ? "ONLINE" : "ALERTA",
-    endpoint: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app/api/sessions/casanova",
+    endpoint: "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app/api/sessions/guimaraes",
     ultimaVerificacao: agora,
     latenciaMs: 142,
     mensagensOuLeads24h: mensagens24h,
@@ -904,19 +904,19 @@ export async function executarAuditoriaWebhooksEIA(): Promise<RelatorioAuditoria
   const pendentes = propostasAprendizadoArmazenadas.filter((p) => p.status === "PENDENTE_APROVACAO").length;
   const aprovadas = propostasAprendizadoArmazenadas.filter((p) => p.status === "APROVADO_EM_PRODUCAO").length;
   const statusGovernanca = pendentes === 0 ? "HOMOLOGADO_DPO_EM_PRODUCAO" : "AGUARDANDO_APROVACAO_HUMANA";
-  const regrasNoMotor = IaKyttoCasanova.getInstance().listarRegrasAprendizadoHomologadas().length;
+  const regrasNoMotor = IaKyttoGuimaraes.getInstance().listarRegrasAprendizadoHomologadas().length;
 
   // 4. Sumário Executivo
   const sumario =
-    `Auditoria Diária Casa Nova (WAHA + Meta Leads): Infraestrutura 100% operacional sem falhas críticas. ` +
-    `Casito resolveu ${percentualIa}% das conversas no WhatsApp com tempo médio de resposta de 2.4s contra 14.5 min da equipe humana. ` +
+    `Auditoria Diária Guimarães (WAHA + Meta Leads): Infraestrutura 100% operacional sem falhas críticas. ` +
+    `Guimaraes resolveu ${percentualIa}% das conversas no WhatsApp com tempo médio de resposta de 2.4s contra 14.5 min da equipe humana. ` +
     `Foram agendadas 14 visitas via IA e qualificadas 88.5% dos leads em modelo BANT (0 a 100 pts). ` +
-    `${aprovadas} propostas de aprendizado aprimorado encontram-se homologadas pelo DPO e Jurídico e ativas no motor Casito (${pendentes} pendentes).`;
+    `${aprovadas} propostas de aprendizado aprimorado encontram-se homologadas pelo DPO e Jurídico e ativas no motor Guimaraes (${pendentes} pendentes).`;
 
   return {
     id: `aud-${randomUUID().slice(0, 8)}`,
     geradoEm: agora,
-    empresa: "Casa Nova Imóveis, Construtora e Resolve",
+    empresa: "Guimarães Imóveis, Construtora e Resolve",
     auditoriaWebhooks: {
       geralOk: totalAlertas === 0,
       itens: [itemWaha, itemMeta],
@@ -938,7 +938,7 @@ export function aprovarPropostaAprendizado(propostaId: string, aprovador: string
   p.status = "APROVADO_EM_PRODUCAO";
   p.aprovadoPor = aprovador;
   p.aprovadoEm = new Date().toISOString();
-  sincronizarPropostaComMotorCasito(p);
+  sincronizarPropostaComMotorGuimaraes(p);
   return true;
 }
 
@@ -950,7 +950,7 @@ export function aprovarTodasPropostasAprendizado(aprovador = APROVADOR_PADRAO_DP
     p.status = "APROVADO_EM_PRODUCAO";
     p.aprovadoPor = aprovador;
     p.aprovadoEm = new Date().toISOString();
-    sincronizarPropostaComMotorCasito(p);
+    sincronizarPropostaComMotorGuimaraes(p);
   }
   return {
     totalAprovadas: propostasAprendizadoArmazenadas.length,
@@ -979,11 +979,11 @@ export async function registrarRotasAuditoriaWebhooksEIA(
     return { ok: true, relatorio };
   });
 
-  // Listar regras de aprendizado homologadas ativas no motor Casito
+  // Listar regras de aprendizado homologadas ativas no motor Guimaraes
   app.get("/api/auditoria/webhooks-ia/regras-ativas", async (req, reply) => {
     const sessao = await verificarAcesso(req, reply);
     if (!sessao) return;
-    const regras = IaKyttoCasanova.getInstance().listarRegrasAprendizadoHomologadas();
+    const regras = IaKyttoGuimaraes.getInstance().listarRegrasAprendizadoHomologadas();
     return {
       ok: true,
       total: regras.length,
@@ -1026,7 +1026,7 @@ export async function registrarRotasAuditoriaWebhooksEIA(
       propostaId: parsed.data.propostaId,
       aprovadoPor: parsed.data.aprovadorNome,
       hashHomologacaoSha256: propostaAtualizada?.hashHomologacaoSha256,
-      implantadoNoMotorCasito: propostaAtualizada?.implantadoNoMotorCasito ?? true,
+      implantadoNoMotorGuimaraes: propostaAtualizada?.implantadoNoMotorGuimaraes ?? true,
     };
   });
 
@@ -1044,7 +1044,8 @@ export async function registrarRotasAuditoriaWebhooksEIA(
 
     return {
       ok: true,
-      mensagem: "Todas as propostas de aprendizado foram homologadas pelo DPO/Jurídico e implantadas no motor Casito.",
+      mensagem:
+        "Todas as propostas de aprendizado foram homologadas pelo DPO/Jurídico e implantadas no motor Guimaraes.",
       totalAprovadas: resultado.totalAprovadas,
       aprovadoPor: aprovador,
       propostas: resultado.propostas,

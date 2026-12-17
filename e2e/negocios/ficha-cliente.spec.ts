@@ -30,7 +30,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   request,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();

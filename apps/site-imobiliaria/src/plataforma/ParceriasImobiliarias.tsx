@@ -165,7 +165,8 @@ export function ParceriasImobiliarias() {
     areaM2: "",
     quartos: "",
     vagas: "",
-    regrasParceria: "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento.",
+    regrasParceria:
+      "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Guimarães Construtora mediante agendamento.",
     fotoUrl: "",
     fotoHash: "",
   });
@@ -334,7 +335,7 @@ export function ParceriasImobiliarias() {
         quartos: "",
         vagas: "",
         regrasParceria:
-          "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento.",
+          "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Guimarães Construtora mediante agendamento.",
         fotoUrl: "",
         fotoHash: "",
       });
@@ -1789,7 +1790,7 @@ export function ParceriasImobiliarias() {
                       marginTop: "4px",
                     }}
                   >
-                    <strong>💡 Parecer da IA Casa Nova:</strong> {op.analiseIa.resumoOportunidade}
+                    <strong>💡 Parecer da IA Guimarães Construtora:</strong> {op.analiseIa.resumoOportunidade}
                     <div style={{ marginTop: "4px", color: "#0369a1" }}>
                       🎯 <strong>Perfil Ideal:</strong> {op.perfilCompradorIdeal} · Liquidez estimada em{" "}
                       <strong>{op.liquidezEstimadaDias} dias</strong>.

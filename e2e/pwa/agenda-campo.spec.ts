@@ -7,7 +7,7 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   context,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -23,7 +23,7 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   const resposta = await request.post("/trpc/imobiliaria.admin.pedidos.criar", {
     headers,
     data: {
-      site: "casanova",
+      site: "guimaraes",
       chave: randomUUID(),
       tipo: "visita",
       origem: "painel",
@@ -99,7 +99,7 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   const reserva = await request.post("/trpc/imobiliaria.admin.pedidos.agendarVisita", {
     headers,
     data: {
-      site: "casanova",
+      site: "guimaraes",
       id,
       responsavelId,
       inicio: `${dia}T${hora(minutos)}:00-04:00`,
@@ -137,7 +137,7 @@ test("agenda pessoal e visão de proprietários respeitam o responsável também
 }, info) => {
   test.skip(info.project.name !== "android-smartphone", "a regra de acesso é a mesma nos demais aparelhos");
   const entrar = async (usuario: string, senha: string) => {
-    const resposta = await request.post("/painel/entrar", { data: { site: "casanova", usuario, senha } });
+    const resposta = await request.post("/painel/entrar", { data: { site: "guimaraes", usuario, senha } });
     expect(resposta.ok()).toBe(true);
     return resposta.json();
   };
@@ -171,7 +171,7 @@ test("agenda pessoal e visão de proprietários respeitam o responsável também
     const resposta = await request.post("/trpc/imobiliaria.admin.pedidos.criar", {
       headers,
       data: {
-        site: "casanova",
+        site: "guimaraes",
         chave: randomUUID(),
         tipo: "visita",
         origem: "painel",
@@ -184,7 +184,7 @@ test("agenda pessoal e visão de proprietários respeitam o responsável também
     });
     expect(resposta.ok()).toBe(true);
   }
-  const filtro = encodeURIComponent(JSON.stringify({ site: "casanova", agenda: true, somenteMinhas: false }));
+  const filtro = encodeURIComponent(JSON.stringify({ site: "guimaraes", agenda: true, somenteMinhas: false }));
   const operador = { authorization: `Bearer ${primeiro.sessao.token}` };
   const lista = await request.get(`/trpc/imobiliaria.admin.pedidos.listar?input=${filtro}`, { headers: operador });
   expect(lista.ok()).toBe(true);

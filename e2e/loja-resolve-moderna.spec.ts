@@ -14,9 +14,9 @@ test("a alternativa moderna tem HTML e metadados próprios no acesso direto", as
   const resposta = await request.get("/loja-resolve2?comparacao=1");
   expect(resposta.status()).toBe(200);
   const html = await resposta.text();
-  expect(html).toContain("Resolve Casa Nova · Serviços e Reformas em Tangará");
+  expect(html).toContain("Resolve Guimarães · Serviços e Reformas em Tangará");
   expect(html).toContain('content="noindex, follow"');
-  expect(html).toContain('href="https://casanova.kytto.com.br/loja-resolve2"');
+  expect(html).toContain('href="https://guimaraes.kytto.com.br/loja-resolve2"');
   expect(html).toContain("Cuidar da sua casa nunca foi tão simples.");
 
   await page.goto("/loja-resolve2");
@@ -29,7 +29,7 @@ test("a alternativa moderna tem HTML e metadados próprios no acesso direto", as
   await expect(page.getByText("URGÊNCIA 24H TGA", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Olá! Eu sou o Bob/)).toHaveCount(0);
   await expect(page.getByText("3 serviços selecionados", { exact: true })).toHaveCount(0);
-  await expect(page).toHaveTitle("Resolve Casa Nova · Serviços e Reformas em Tangará");
+  await expect(page).toHaveTitle("Resolve Guimarães · Serviços e Reformas em Tangará");
   await page.screenshot({ path: `test-results/loja-resolve2-${test.info().project.name}.png`, fullPage: false });
 });
 

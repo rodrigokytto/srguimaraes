@@ -38,7 +38,7 @@ export function podeAtribuirVisita(lead: Lead, destino: string | null | undefine
 }
 
 export interface RepositorioImobiliaria {
-  /** Acha o site pela chave ("casanova") ou pelo domínio ("casanovaimoveistga.com.br"). */
+  /** Acha o site pela chave ("guimaraes") ou pelo domínio ("guimaraesimoveistga.com.br"). */
   resolverSite(chaveOuHost: string): Promise<SiteImobiliaria | null>;
   salvarSite(site: SiteImobiliaria): Promise<void>;
   listarImoveis(tenantId: string, empresaId: string, status?: readonly StatusImovel[]): Promise<Imovel[]>;
@@ -147,11 +147,11 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     if (
       alvo.includes("guimaraes") ||
       alvo.includes("srguimaraes") ||
-      alvo.includes("nossacasa") ||
-      alvo.includes("casanova") ||
+      alvo.includes("nossaguimaraes") ||
+      alvo.includes("guimaraes") ||
       alvo.includes("kytto")
     ) {
-      return this.sites.get("casanova") ?? null;
+      return this.sites.get("guimaraes") ?? null;
     }
     return null;
   }

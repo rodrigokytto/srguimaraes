@@ -1,5 +1,5 @@
 {
-  "name": "projects/108835006988/locations/us-central1/workflows/casanova-mercado/executions/0d90e769-2a4d-4c16-b379-5d7613e053ef",
+  "name": "projects/108835006988/locations/us-central1/workflows/guimaraes-mercado/executions/0d90e769-2a4d-4c16-b379-5d7613e053ef",
   "state": "SUCCEEDED",
   "startTime": "2026-10-23T22:07:36.927102439Z",
   "endTime": "2026-10-23T22:14:24.829609354Z",
@@ -41,7 +41,7 @@
       "pendentes": 0
     }
   },
-  "candidataEnsaiada": "casanova-teste-00091-suf",
+  "candidataEnsaiada": "guimaraes-teste-00091-suf",
   "codigoBackendIgualImagemFinal": true,
   "diferencaImagemFinal": "Somente texto de horário em ControleColetas.tsx",
   "workflowPublicado": {

@@ -24,7 +24,7 @@ const arquivos = git(["ls-tree", "-r", "--name-only", commit, "--", ...caminhos]
 if (arquivos.some((f) => /(^|\/)\.env($|\.)|\.(p12|pfx|key|pem)$/i.test(f)))
   throw new Error("Arquivo de configuração/certificado sensível rastreado. Revise antes de exportar.");
 const projeto = "avd-uisa-sistema-vision",
-  imagem = `us-central1-docker.pkg.dev/${projeto}/imob-facil/casanova-producao:portal-${commit.slice(0, 12)}`;
+  imagem = `us-central1-docker.pkg.dev/${projeto}/imob-facil/guimaraes-producao:portal-${commit.slice(0, 12)}`;
 const plano = {
   projeto,
   commit,
@@ -42,7 +42,7 @@ if (!process.argv.includes("--executar")) {
 } else {
   if (git(["status", "--porcelain"]).trim())
     throw new Error("Use uma cópia limpa do commit revisado antes de exportar.");
-  const pasta = mkdtempSync(join(tmpdir(), "nossacasa-imagem-"));
+  const pasta = mkdtempSync(join(tmpdir(), "nossaguimaraes-imagem-"));
   try {
     const arquivo = join(pasta, "fonte.tar"),
       fonte = join(pasta, "fonte");

@@ -3,7 +3,7 @@ RUN apk add --no-cache python3 && chown -R clamav:clamav /var/lib/clamav && \
     (test -s /var/lib/clamav/main.cvd || test -s /var/lib/clamav/main.cld) && \
     (test -s /var/lib/clamav/daily.cvd || test -s /var/lib/clamav/daily.cld)
 ENV TZ=UTC LC_ALL=C PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-WORKDIR /opt/casanova-antivirus
+WORKDIR /opt/guimaraes-antivirus
 COPY servidor.py clamd.conf freshclam.conf NOTICE.txt LICENSE-ClamAV.txt ./
 USER clamav
-ENTRYPOINT ["python3", "-S", "/opt/casanova-antivirus/servidor.py"]
+ENTRYPOINT ["python3", "-S", "/opt/guimaraes-antivirus/servidor.py"]

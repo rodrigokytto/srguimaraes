@@ -41,9 +41,9 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
   beforeAll(async () => {
     const u = new URL(url!);
     if (
-      !u.pathname.startsWith("/nossacasa_teste_") ||
+      !u.pathname.startsWith("/nossaguimaraes_teste_") ||
       u.hostname !== "localhost" ||
-      !/^\/tmp\/nossacasa-prd-[a-zA-Z0-9]+\/socket$/.test(u.searchParams.get("host") ?? "")
+      !/^\/tmp\/nossaguimaraes-prd-[a-zA-Z0-9]+\/socket$/.test(u.searchParams.get("host") ?? "")
     )
       throw new Error("A integração só aceita o banco temporário local do teste.");
     admin = conectar(url!);
@@ -771,7 +771,7 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
   it("serializa vínculo terreno/projeto em duas conexões, preserva histórico e isola empresas/tenants", async () => {
     const terreno = {
       id: "00000000-0000-4000-8000-000000000091",
-      site: "casanova",
+      site: "guimaraes",
       codigo: "PG91",
       titulo: "Terreno fictício PostgreSQL",
       cidade: "Tangará da Serra",
@@ -810,7 +810,7 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
         referencia: "2026-01-01",
       });
       const entrada = {
-        site: "casanova",
+        site: "guimaraes",
         projetoId: p.id,
         revisao: p.revisao,
         terrenoId: terreno.id,

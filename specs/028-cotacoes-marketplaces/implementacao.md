@@ -1,6 +1,6 @@
 # Implementação
 
-Nova vertical sobre a main do merge do PR37 (344fb76). Preserva a imagem vigente casanova-teste-00112-gap. Ainda sem publicação desta vertical.
+Nova vertical sobre a main do merge do PR37 (344fb76). Preserva a imagem vigente guimaraes-teste-00112-gap. Ainda sem publicação desta vertical.
 
 Monitoramentos Mercado Livre/Magalu por empresa: até dez códigos/destinos, confirmação administrativa, permissão de orçamento, auditoria das alterações e remoções. Não executa consulta ao salvar. Dados são persistidos no repositório existente com tenant/empresa; nenhum DDL ou migration. A interface explica a pendência de acesso.
 

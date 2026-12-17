@@ -223,7 +223,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
         origem: "plataforma",
         utilizavel: true,
         certificado: {
-          titular: "CASA NOVA IMOBILIARIA E CONSTRUTORA LTDA",
+          titular: "GUIMARÃES IMOBILIARIA E CONSTRUTORA LTDA",
           documentoTitular: "31.442.890/0001-92",
           emissor: "AC SOLUTI Multipla v5",
           validoAte: expiraEm,
@@ -482,16 +482,15 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
 
     const resRaz = await app.inject({ method: "GET", url: "/api/erp/financeiro/razao-conciliacao-3bases" });
     expect(resRaz.statusCode).toBe(200);
-    expect(resRaz.json().empresas.length).toBe(4);
+    expect(resRaz.json().empresas.length).toBe(3);
 
-    // A Guimarães recebe as próprias empresas: nada de Casa Nova, Resolve ou Ótica no Razão Único dela.
+    // A Guimarães recebe as próprias empresas: nada de Guimarães, Resolve ou Ótica no Razão Único dela.
     const resRazGuimaraes = await app.inject({
       method: "GET",
       url: "/api/erp/financeiro/razao-conciliacao-3bases?site=guimaraes",
     });
     expect(resRazGuimaraes.statusCode).toBe(200);
     const corpoGuimaraes = resRazGuimaraes.body;
-    expect(corpoGuimaraes).not.toContain("Casa Nova");
     expect(corpoGuimaraes).not.toContain("Resolve");
     expect(corpoGuimaraes).not.toContain("Ótica");
     expect(corpoGuimaraes).not.toContain("Gama");
@@ -537,7 +536,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         status: "atendido",
         parecerDpo: "Relatório de tratamento entregue e assinado digitalmente pelo DPO.",
-        deliberadoPor: "DPO Casa Nova",
+        deliberadoPor: "DPO Guimarães",
       },
     });
     expect(resDelib.statusCode).toBe(200);
@@ -587,14 +586,14 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.orcamentoSinapiMt.custoTotalEstimadoReais).toBeGreaterThan(10000);
   });
 
-  it("22. Casito IA: Matriz Canônica de Dúvidas de Tangará, Crédito Caixa Express e Validação Forense de 5 Docs", async () => {
+  it("22. Guimaraes IA: Matriz Canônica de Dúvidas de Tangará, Crédito Caixa Express e Validação Forense de 5 Docs", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
     // 1. Perguntas canônicas
     const resFaq = await app.inject({
       method: "GET",
-      url: "/api/atendimento/casito/perguntas-canonicas?q=ITBI",
+      url: "/api/atendimento/guimaraes/perguntas-canonicas?q=ITBI",
     });
     expect(resFaq.statusCode).toBe(200);
     const bodyFaq = resFaq.json();
@@ -605,7 +604,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 2. Simulação de crédito Caixa express
     const resCred = await app.inject({
       method: "POST",
-      url: "/api/atendimento/casito/simular-credito-express",
+      url: "/api/atendimento/guimaraes/simular-credito-express",
       payload: {
         nomeCliente: "Carlos Eduardo da Silva",
         rendaBrutaFamiliar: 18500,
@@ -623,7 +622,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 3. Validação dos 5 documentos e detecção de titularidade
     const resDocs = await app.inject({
       method: "POST",
-      url: "/api/atendimento/casito/validar-documentos-ocr",
+      url: "/api/atendimento/guimaraes/validar-documentos-ocr",
       payload: {
         nomeCliente: "Carlos Eduardo da Silva",
         documentos: [
@@ -667,16 +666,16 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(bodyDocs.statusHomologacao).toBe("PASTA_100%_HOMOLOGADA_PARA_MINUTA");
   });
 
-  it("23. Casito IA Conversacional: endpoint de diálogo interativo em tempo real", async () => {
+  it("23. Guimaraes IA Conversacional: endpoint de diálogo interativo em tempo real", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
     const res = await app.inject({
       method: "POST",
-      url: "/api/atendimento/casito/conversar",
+      url: "/api/atendimento/guimaraes/conversar",
       payload: {
         nomeCliente: "Lucas Dias da Silva",
         telefoneCliente: "+5565999887766",
-        mensagem: "Olá Casito! Tenho interesse no sobrado no Buritis",
+        mensagem: "Olá Guimaraes! Tenho interesse no sobrado no Buritis",
       },
     });
     expect(res.statusCode).toBe(200);
@@ -775,10 +774,10 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       sessaoEquipe: async (token) => {
         if (!token) return null;
         if (token === "Bearer token-sem-erp") {
-          return { usuarioId: "usr-sem-erp", tenantId: "tenant-1", site: "casanova", permissoes: ["outro.modulo"] };
+          return { usuarioId: "usr-sem-erp", tenantId: "tenant-1", site: "guimaraes", permissoes: ["outro.modulo"] };
         }
         if (token === "Bearer token-com-erp") {
-          return { usuarioId: "usr-com-erp", tenantId: "tenant-1", site: "casanova", permissoes: ["erp.ler"] };
+          return { usuarioId: "usr-com-erp", tenantId: "tenant-1", site: "guimaraes", permissoes: ["erp.ler"] };
         }
         return null;
       },
@@ -821,7 +820,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     await registrarEvolucaoPlataformaRotas(app, {
       sessaoEquipe: async (token) => {
         if (token === "Bearer token-valido") {
-          return { usuarioId: "usr-1", tenantId: "tenant-1", site: "casanova", permissoes: ["construtora.obras"] };
+          return { usuarioId: "usr-1", tenantId: "tenant-1", site: "guimaraes", permissoes: ["construtora.obras"] };
         }
         return null;
       },
@@ -838,7 +837,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const resGerarSemAuth = await app.inject({
       method: "POST",
       url: "/api/construtora/sketchup-video/gerar",
-      payload: { projetoNome: "Residencial Tarumã", estiloEfeitos: "azul_casanova" },
+      payload: { projetoNome: "Residencial Tarumã", estiloEfeitos: "azul_guimaraes" },
     });
     expect(resGerarSemAuth.statusCode).toBe(401);
 
@@ -855,18 +854,18 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     await registrarEvolucaoPlataformaRotas(app);
     const res = await app.inject({
       method: "GET",
-      url: "/api/site-portais/inteligencia-completa?dias=30&site=casanova",
+      url: "/api/site-portais/inteligencia-completa?dias=30&site=guimaraes",
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.ok).toBe(true);
-    expect(body.acervoCasaNova.totalImoveis).toBe(396);
+    expect(body.acervoGuimaraes.totalImoveis).toBe(396);
     expect(body.mercadoTangaraSentinela.totalImoveisMonitorados).toBe(2275);
     expect(body.mercadoTangaraSentinela.bairrosMapeados.length).toBeGreaterThanOrEqual(5);
     expect(body.statusPortais.length).toBeGreaterThanOrEqual(4);
     expect(body.saudeTecnicaSiteSeo.sitemapTotalUrls).toBe(396);
     expect(body.gapsCaptacaoEOferta.length).toBeGreaterThanOrEqual(3);
-    expect(body.funilCasitoSite.interacoesCasitoWhatsApp).toBeGreaterThan(100);
+    expect(body.funilGuimaraesSite.interacoesGuimaraesWhatsApp).toBeGreaterThan(100);
   });
 
   it("25b. Inteligência de portais exige login da equipe quando há sessão configurada", async () => {

@@ -1,7 +1,7 @@
 /**
  * Módulo de Integração com a Tabela FIPE Oficial (Fundação Instituto de Pesquisas Econômicas)
  * Utilizado para avaliação precisa de veículos dados em PERMUTA ou ENTRADA em negócios imobiliários
- * da Casa Nova Imobiliária e Construtora Nossa Casa em Tangará da Serra/MT.
+ * da Guimarães Imobiliária e Construtora Nossa Guimarães em Tangará da Serra/MT.
  */
 
 export interface VeiculoFipeConsulta {

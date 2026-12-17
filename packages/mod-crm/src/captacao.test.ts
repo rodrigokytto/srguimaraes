@@ -120,7 +120,7 @@ describe("modelos de captação", () => {
   it("aceita fichas antigas e mostra campos faltantes em vez de preenchê-los", () => {
     const d = dados();
     expect(checklistCaptacao(d).faltantes).toContain("CPF do proprietário");
-    expect(() => prepararMinuta(d, "Casa Nova", 1)).toThrow("Complete");
+    expect(() => prepararMinuta(d, "Guimarães", 1)).toThrow("Complete");
   });
   it("prepara minuta da versão exata sem considerar assinatura ou guardar banco", () => {
     const d = dados();
@@ -137,7 +137,7 @@ describe("modelos de captação", () => {
       textoPrivacidade: "Texto fictício revisado",
       autorizacaoModeloRevisado: true,
     });
-    const r = prepararMinuta(d, "Casa Nova", 3);
+    const r = prepararMinuta(d, "Guimarães", 3);
     expect(r.versao).toBe(3);
     expect(r.assinada).toBe(false);
     expect(r.paragrafos.join(" ")).toContain("1.500,00");

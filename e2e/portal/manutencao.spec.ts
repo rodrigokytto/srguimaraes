@@ -11,12 +11,12 @@ test("portal mantém edição de cliente e contrato e restaura PDF sem perder hi
   const chave = randomUUID().slice(0, 8),
     nome = `Cliente manutenção ${chave}`;
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const headers = { authorization: `Bearer ${(await login.json()).token}`, "x-portal-request": "1" };
   async function admin(caminho: string, data: unknown) {
-    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
+    const r = await request.post(`/api/gestao-portal${caminho}?site=guimaraes`, { headers, data });
     expect(r.ok(), await r.text()).toBeTruthy();
     return r.json();
   }
@@ -83,7 +83,7 @@ test("portal mantém edição de cliente e contrato e restaura PDF sem perder hi
   await page.getByRole("checkbox", { name: "Mostrar documentos excluídos para restauração", exact: true }).check();
   await revisado.getByRole("button", { name: "Restaurar documento", exact: true }).click();
   await expect(revisado.getByText(/Disponível ao cliente/)).toBeVisible();
-  const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const resumo = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   expect(resumo.ok()).toBeTruthy();
   const dados = await resumo.json();
   expect(dados.contratos.find((c: { id: string }) => c.id === contrato.id).revisao).toBe(2);

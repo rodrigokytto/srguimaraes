@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
+import { iaKyttoGuimaraes } from "./ia-kytto-guimaraes.ts";
 
 describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visita no Jardim Tarumã", () => {
   it("deve conduzir a jornada completa com qualificação BANT de 0 a 100 pontos, simulação Caixa e agendamento", async () => {
@@ -12,14 +12,14 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     console.log("\n=======================================================");
     console.log("TURNO 1: Lead demonstra interesse em imóvel no Jardim Tarumã");
     console.log("=======================================================");
-    const r1 = await iaKyttoCasanova.processarMensagem({
+    const r1 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: telefone,
       nomeCliente: nome,
       mensagem:
         "Olá! Gostaria de comprar uma casa térrea no Jardim Tarumã com 3 quartos para minha família, meu orçamento é cerca de 450 mil reais ou renda de 10 mil.",
     });
 
-    console.log(`[Casito]: ${r1.respostaTexto}`);
+    console.log(`[Guimaraes]: ${r1.respostaTexto}`);
     console.log(`[Ação]: ${r1.acaoDeterminada}`);
     console.log(`[BANT Score]: ${r1.qualificacaoBant?.scoreSdr} pts (Budget: ${r1.qualificacaoBant?.budget})`);
 
@@ -36,13 +36,13 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     console.log("\n=======================================================");
     console.log("TURNO 2: Lead informa CPF para simulação habitacional Caixa");
     console.log("=======================================================");
-    const r2 = await iaKyttoCasanova.processarMensagem({
+    const r2 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: telefone,
       nomeCliente: nome,
       mensagem: "meu cpf é 000.000.002-72, sou Lucas, pode fazer a simulação do financiamento Caixa?",
     });
 
-    console.log(`[Casito]: ${r2.respostaTexto}`);
+    console.log(`[Guimaraes]: ${r2.respostaTexto}`);
     console.log(`[Ação]: ${r2.acaoDeterminada}`);
     console.log(`[BANT Score]: ${r2.qualificacaoBant?.scoreSdr} pts (Authority: ${r2.qualificacaoBant?.authority})`);
 
@@ -60,13 +60,13 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     console.log("\n=======================================================");
     console.log("TURNO 3: Lead solicita agendamento de visita no Jardim Tarumã");
     console.log("=======================================================");
-    const r3 = await iaKyttoCasanova.processarMensagem({
+    const r3 = await iaKyttoGuimaraes.processarMensagem({
       telefoneCliente: telefone,
       nomeCliente: nome,
       mensagem: "perfeito, gostei muito da simulação! podemos agendar a visita presencial para amanhã às 10h?",
     });
 
-    console.log(`[Casito]: ${r3.respostaTexto}`);
+    console.log(`[Guimaraes]: ${r3.respostaTexto}`);
     console.log(`[Ação]: ${r3.acaoDeterminada}`);
     console.log(`[BANT Score]: ${r3.qualificacaoBant?.scoreSdr} pts (Timeline: ${r3.qualificacaoBant?.timeline})`);
 

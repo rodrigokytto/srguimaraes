@@ -188,7 +188,7 @@ export function criarMicrosoftIA(config: {
             ok: z.literal(true),
             versoes: z.object({
               "agent-framework-core": z.literal("1.23.0"),
-              graphrag: z.literal("3.3.0+nossacasa.1"),
+              graphrag: z.literal("3.3.0+nossaguimaraes.1"),
             }),
           })
           .parse(await config.runtime.saude());

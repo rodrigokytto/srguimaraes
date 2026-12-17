@@ -193,11 +193,11 @@ describe("analista de mercado", () => {
       mudancas: [{ nivel: "atencao", texto: "CA<2615> saiu da faixa" }],
       alertas: [],
       tarefasPendentes: [],
-      linkBase: "https://nossacasa.kytto.com.br/",
+      linkBase: "https://nossaguimaraes.kytto.com.br/",
     });
     expect(m.chave).toBe("resumo:2026-10-23");
     expect(m.texto).toMatch(/^\*Radar de mercado · 23\/10\/2026\*/);
-    expect(m.texto).toMatch(/https:\/\/nossacasa\.kytto\.com\.br\/plataforma\/mercado/);
+    expect(m.texto).toMatch(/https:\/\/nossaguimaraes\.kytto\.com\.br\/plataforma\/mercado/);
     expect(m.texto.length).toBeLessThan(1500);
     expect(m.html).toContain("CA&lt;2615&gt;");
     expect(m.html).not.toContain("CA<2615>");
@@ -231,7 +231,7 @@ describe("rotina com persistência e envio idempotente", () => {
         anuncio(agora, { preco: 420_000 }),
       ],
       parametros: parametros(agora),
-      linkBase: "https://nossacasa.kytto.com.br",
+      linkBase: "https://nossaguimaraes.kytto.com.br",
     };
     const r1 = await rotina.executar(base);
     expect(r1.alertas.map((a) => a.tipo)).toEqual(["sem_coleta"]);

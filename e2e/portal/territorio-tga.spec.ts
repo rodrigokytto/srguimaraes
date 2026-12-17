@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("território TGA mostra cobertura parcial e leitura sem disparar coleta", async ({ page, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBeTruthy();
   const sessao = await login.json();

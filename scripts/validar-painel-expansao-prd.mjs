@@ -5,9 +5,9 @@ mkdirSync("/home/ubuntu/upload", { recursive: true });
 
 async function validarPainelExpandido() {
   console.log("================================================================================");
-  console.log("=== VALIDAÇÃO DE PRODUÇÃO: PAINEL DO CORRETOR EXPANDIDO (PRD CASANOVA) ===");
+  console.log("=== VALIDAÇÃO DE PRODUÇÃO: PAINEL DO CORRETOR EXPANDIDO (PRD GUIMARAES) ===");
   console.log("================================================================================");
-  console.log("Alvo: https://casanova.kytto.com.br/painel");
+  console.log("Alvo: https://guimaraes.kytto.com.br/painel");
 
   const browser = await chromium.launch({
     headless: true,
@@ -24,7 +24,7 @@ async function validarPainelExpandido() {
   const relatorio = {
     timestamp: new Date().toISOString(),
     ambiente: "Produção (Cloud Run)",
-    urlBase: "https://casanova.kytto.com.br/painel",
+    urlBase: "https://guimaraes.kytto.com.br/painel",
     etapas: [],
     evidencias: [],
   };
@@ -154,8 +154,8 @@ async function validarPainelExpandido() {
     });
 
     // 1. Acesso ao Painel e Autenticação
-    console.log("\n[ETAPA 1] Acessando https://casanova.kytto.com.br/painel ...");
-    await page.goto("https://casanova.kytto.com.br/painel", { waitUntil: "networkidle" });
+    console.log("\n[ETAPA 1] Acessando https://guimaraes.kytto.com.br/painel ...");
+    await page.goto("https://guimaraes.kytto.com.br/painel", { waitUntil: "networkidle" });
     await page.waitForTimeout(2000);
 
     console.log("-> URL carregada:", page.url());
@@ -205,10 +205,10 @@ async function validarPainelExpandido() {
 
     // 4. Validação da Tela de Instalação do Aplicativo (/painel/aplicativo)
     console.log("\n[ETAPA 4] Validando tela de instalação do Aplicativo (/painel/aplicativo)...");
-    await page.goto("https://casanova.kytto.com.br/painel/aplicativo", { waitUntil: "networkidle" });
-    await page.waitForSelector("text=Aplicativo Móvel da Equipe Casa Nova", { timeout: 10000 });
+    await page.goto("https://guimaraes.kytto.com.br/painel/aplicativo", { waitUntil: "networkidle" });
+    await page.waitForSelector("text=Aplicativo Móvel da Equipe Guimarães", { timeout: 10000 });
 
-    const tituloApp = await page.locator("text=Aplicativo Móvel da Equipe Casa Nova").count();
+    const tituloApp = await page.locator("text=Aplicativo Móvel da Equipe Guimarães").count();
     const linkApkCorretor = await page.locator("a:has-text('Baixar APK Corretor (v3.2)')").count();
     const linkApkTecnico = await page.locator("a:has-text('Baixar APK Técnico Resolve (v2.5)')").count();
     const btnPwa = await page.locator("button:has-text('Instalar PWA no Dispositivo')").count();
@@ -230,7 +230,7 @@ async function validarPainelExpandido() {
 
     // 5. Validação da Tela de Checklist de Visita (/painel/checklist-visita)
     console.log("\n[ETAPA 5] Validando módulo de Checklist de Visita (/painel/checklist-visita)...");
-    await page.goto("https://casanova.kytto.com.br/painel/checklist-visita", { waitUntil: "networkidle" });
+    await page.goto("https://guimaraes.kytto.com.br/painel/checklist-visita", { waitUntil: "networkidle" });
     await page.waitForSelector("text=Checklist de Visita Presencial ao Imóvel", { timeout: 10000 });
 
     const tituloChecklist = await page.locator("text=Checklist de Visita Presencial ao Imóvel").count();
@@ -286,7 +286,7 @@ async function validarPainelExpandido() {
 
     // 6. Validação do Módulo de Vistoria de Locação & Devolução (/painel/vistoria-locacao)
     console.log("\n[ETAPA 6] Validando módulo de Vistoria de Locação & Devolução (/painel/vistoria-locacao)...");
-    await page.goto("https://casanova.kytto.com.br/painel/vistoria-locacao", { waitUntil: "networkidle" });
+    await page.goto("https://guimaraes.kytto.com.br/painel/vistoria-locacao", { waitUntil: "networkidle" });
     await page.waitForSelector("text=Vistoria Digital de Locação & Devolução de Chaves", { timeout: 10000 });
 
     const tituloVistoria = await page.locator("text=Vistoria Digital de Locação & Devolução de Chaves").count();

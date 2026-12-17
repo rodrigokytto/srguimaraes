@@ -934,14 +934,14 @@ export class GeradorMinutasContratos {
 
     const tenantId = (entrada as { tenantId?: string }).tenantId;
     const ehGama = tenantId === "domus" || (typeof tenantId === "string" && tenantId.toLowerCase().includes("gama"));
-    const marcaNome = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA";
+    const marcaNome = ehGama ? "GAMA PATRIMONIAL" : "GUIMARÃES";
     const unidadeNome = ehGama
       ? unidade === "imobiliaria"
         ? "GAMA PATRIMONIAL (CRECI-MT J-14280)"
         : "GAMA PATRIMONIAL EMPREENDIMENTOS"
       : unidade === "imobiliaria"
-        ? "CASA NOVA IMÓVEIS (CRECI-MT J 6949)"
-        : "CONSTRUTORA CASA NOVA (CREA-MT)";
+        ? "GUIMARÃES IMÓVEIS (CRECI-MT J 6949)"
+        : "CONSTRUTORA GUIMARÃES (CREA-MT)";
     const corTema = ehGama
       ? unidade === "imobiliaria"
         ? "#C6A15B"
@@ -1134,7 +1134,7 @@ export class GeradorMinutasContratos {
         nome: "Rodrigo Gonçalves",
         documento: "12.345.678/0001-95",
         cargoOuQualificacao: "Diretor Executivo",
-        email: "diretoria@casanovaimoveis.com.br",
+        email: "diretoria@guimaraesimoveis.com.br",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:20:00Z",
         ipAssinatura: "Sessão Autenticada Plataforma",
@@ -1253,7 +1253,7 @@ export class GeradorMinutasContratos {
         nome: "Rodrigo Gonçalves",
         documento: "12.345.678/0001-95",
         cargoOuQualificacao: "Diretor Executivo",
-        email: "diretoria@nossacasa.com.br",
+        email: "diretoria@nossaguimaraes.com.br",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T11:00:00Z",
         ipAssinatura: "Sessão Autenticada Plataforma",

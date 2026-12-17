@@ -343,7 +343,7 @@ export class ServicoDiarioObra {
       }
     }
 
-    const obraNome = diarios[0]?.obraNome || "Obra Casa Nova";
+    const obraNome = diarios[0]?.obraNome || "Obra Guimarães";
     const ultimoDiario = diarios[0]?.data;
     const taxa = totalDiarios > 0 ? Math.round((assinados / totalDiarios) * 1000) / 10 : 0;
 
@@ -363,7 +363,7 @@ export class ServicoDiarioObra {
   }
 
   static gerarIniciais(tenantId: string): DiarioObra[] {
-    const empresaId = "emp-casanova-construtora-01";
+    const empresaId = "emp-guimaraes-construtora-01";
     return [
       {
         id: "d1000000-0000-0000-0000-000000000001",
@@ -415,7 +415,7 @@ export class ServicoDiarioObra {
           {
             id: "f1",
             descricao: "Concretagem dos pilares P12 e P13",
-            urlOuBase64: "https://casanova.kytto.com.br/fotos/bdo-taruma-p12.jpg",
+            urlOuBase64: "https://guimaraes.kytto.com.br/fotos/bdo-taruma-p12.jpg",
           },
         ],
         responsavelTecnico: {

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de IA Preditiva e Prescritiva de Obras e Gestão de Riscos
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Análise de Valor Agregado Preditivo (Earned Value Management - EVM):

@@ -107,7 +107,7 @@ export function SimuladorMultiBancos({
               letterSpacing: "0.5px",
             }}
           >
-            Correspondente Bancário Oficial & Mensageria Multibancos Casa Nova
+            Correspondente Bancário Oficial & Mensageria Multibancos Guimarães Construtora
           </span>
           <span
             style={{
@@ -129,7 +129,7 @@ export function SimuladorMultiBancos({
           Comparador Multi-Bancos de Financiamento Imobiliário
         </h3>
         <p style={{ fontSize: "0.875rem", color: "var(--texto-secundario, #64748B)", margin: "4px 0 0" }}>
-          Simule lado a lado na Caixa, Itaú, Bradesco, Santander, BB, Sicoob, Sicredi e Casa Nova Corban.
+          Simule lado a lado na Caixa, Itaú, Bradesco, Santander, BB, Sicoob, Sicredi e Guimarães Construtora Corban.
         </p>
       </div>
 
@@ -798,9 +798,9 @@ export function SimuladorMultiBancos({
           >
             <ShieldCheck size={18} color="#059669" />
             <span>
-              <strong>A Casa Nova Imóveis é mensageira oficial integrada das instituições financeiras.</strong> Nossos
-              correspondentes cuidam da esteira de aprovação, envio de certidões, laudo de engenharia e emissão de
-              contrato sem cobrança de taxa de assessoria para o comprador.
+              <strong>A Guimarães Construtora é mensageira oficial integrada das instituições financeiras.</strong>{" "}
+              Nossos correspondentes cuidam da esteira de aprovação, envio de certidões, laudo de engenharia e emissão
+              de contrato sem cobrança de taxa de assessoria para o comprador.
             </span>
           </div>
         </>

@@ -50,10 +50,10 @@ const REGRAS_PADRAO: RegraAutomacaoFinanceira[] = [
     nome: "Régua Preventiva D-3: Alerta Amigável WhatsApp + Pix Dinâmico",
     tipo: "regua_cobranca_receber",
     descricao:
-      "Envia mensagem amigável via Casito AI no WhatsApp 3 dias antes do vencimento com chave Pix Copia-e-Cola e código de barras para locatários e clientes de planos.",
+      "Envia mensagem amigável via Guimaraes AI no WhatsApp 3 dias antes do vencimento com chave Pix Copia-e-Cola e código de barras para locatários e clientes de planos.",
     ativo: true,
     criterio: "Títulos a Receber com vencimento em exatamente 3 dias",
-    acao: "Disparo WhatsApp Casito (+55 65 99660-4681) + Link Pix Bacen",
+    acao: "Disparo WhatsApp Guimaraes (+55 65 99660-4681) + Link Pix Bacen",
     titulosAfetadosHoje: 8,
   },
   {
@@ -75,7 +75,7 @@ const REGRAS_PADRAO: RegraAutomacaoFinanceira[] = [
       "Notificação automática para títulos em atraso de 2 dias com cálculo de 2% de multa e juros de 1% a.m. pro-rata e convite para negociação autônoma.",
     ativo: true,
     criterio: "Títulos em aberto com atraso de 2 a 5 dias",
-    acao: "Reemissão de Pix Atualizado + Acionamento do Robô Casito AI",
+    acao: "Reemissão de Pix Atualizado + Acionamento do Robô Guimaraes AI",
     titulosAfetadosHoje: 2,
   },
   {
@@ -83,7 +83,7 @@ const REGRAS_PADRAO: RegraAutomacaoFinanceira[] = [
     nome: "Geração Mensal Autônoma de Aluguéis e Planos MRR",
     tipo: "geracao_recorrencia",
     descricao:
-      "Gera em lote no dia 1º de cada mês todos os lançamentos a receber de contratos de locação imobiliária ativos e mensalidades do Resolve Casa Nova.",
+      "Gera em lote no dia 1º de cada mês todos os lançamentos a receber de contratos de locação imobiliária ativos e mensalidades do Resolve Guimarães.",
     ativo: true,
     criterio: "Contratos ativos com cláusula de recorrência mensal",
     acao: "Criação dos títulos a receber no Razão + Emissão de Boletos Híbridos",
@@ -124,7 +124,7 @@ const LOGS_INICIAIS: LogExecucao[] = [
     id: "log-3",
     dataHora: "Hoje às 08:30:00",
     tipo: "receber",
-    titulo: "Disparo de Régua D-0 (5 Contatos via Casito AI WhatsApp)",
+    titulo: "Disparo de Régua D-0 (5 Contatos via Guimaraes AI WhatsApp)",
     descricao: "Disparadas notificações com Pix copia-e-cola para inquilinos com vencimento hoje.",
     valor: 9450.0,
     status: "sucesso",
@@ -189,7 +189,7 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
           dataHora: agoraStr,
           tipo: "receber",
           titulo: "Régua Reativa D+2 Disparada (2 Inadimplentes Notificados)",
-          descricao: "Casito AI enviou propostas de liquidação Pix com abatimento de juros para quitação hoje.",
+          descricao: "Guimaraes AI enviou propostas de liquidação Pix com abatimento de juros para quitação hoje.",
           valor: 3200.0,
           status: "sucesso",
         },
@@ -288,7 +288,7 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
           </h2>
           <p style={{ fontSize: 14, color: "#d1fae5", lineHeight: 1.6, margin: 0 }}>
             Liquidação automática de despesas recorrentes (energia, água, licenças, contabilidade) via DDA, régua
-            autônoma de cobrança no WhatsApp via Casito AI e geração mensal de mensalidades e aluguéis em 1 clique.
+            autônoma de cobrança no WhatsApp via Guimaraes AI e geração mensal de mensalidades e aluguéis em 1 clique.
           </p>
         </div>
 
@@ -372,7 +372,7 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
           </div>
           <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 6 }}>13 Mensagens</div>
           <div style={{ fontSize: 12, color: "#0284c7", marginTop: 4, fontWeight: 600 }}>
-            Casito AI WhatsApp (+55 65 99660-4681)
+            Guimaraes AI WhatsApp (+55 65 99660-4681)
           </div>
         </div>
 
@@ -715,7 +715,9 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
                   }}
                 >
                   <option value="liquidacao_automatica_pagar">Contas a Pagar (Liquidação e Baixa Automática)</option>
-                  <option value="regua_cobranca_receber">Contas a Receber (Régua de Cobrança WhatsApp/Casito)</option>
+                  <option value="regua_cobranca_receber">
+                    Contas a Receber (Régua de Cobrança WhatsApp/Guimaraes)
+                  </option>
                   <option value="geracao_recorrencia">Geração Recorrente de Títulos</option>
                   <option value="conciliacao_ofx">Conciliação Automática de Extrato</option>
                 </select>

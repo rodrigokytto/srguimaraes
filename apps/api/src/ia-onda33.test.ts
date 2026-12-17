@@ -184,7 +184,7 @@ describe("IA da onda 33: rotas", () => {
     tenantId: TENANT,
     usuarioId: "u1",
     permissoes,
-    site: "casanova",
+    site: "guimaraes",
     expiraEm: Date.now() + 3600_000,
   });
   const montar = (permissoes: string[] | null, ia: IaOnda33 = {}) => {

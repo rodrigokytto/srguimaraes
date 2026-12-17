@@ -3,8 +3,8 @@
  * Conferência de um servidor publicado, sem login e sem dado de pessoa.
  *
  * Uso:
- *   node scripts/conferir-producao.mjs https://casanova.kytto.com.br
- *   node scripts/conferir-producao.mjs https://candidata---casanova-teste-xxxx.a.run.app --commit <sha>
+ *   node scripts/conferir-producao.mjs https://guimaraes.kytto.com.br
+ *   node scripts/conferir-producao.mjs https://candidata---guimaraes-teste-xxxx.a.run.app --commit <sha>
  *
  * O workflow de deploy roda este script contra a revisão nova (sem tráfego) antes de passar o tráfego para ela.
  * Sai com código 1 se alguma conferência falhar. Só faz GET.
@@ -102,7 +102,7 @@ for (const caminho of ["/api/erp/conta-digital/saldo-extrato", "/api/eventos/bar
 
 // 5. Documentos internos fora do site público (até 26/11/2026 ficavam em /documentos)
 for (const caminho of [
-  "/documentos/Contrato_Compliance_Sigilo_Kytto_CasaNova.pdf",
+  "/documentos/Contrato_Compliance_Sigilo_Kytto_Guimaraes.pdf",
   "/documentos/MANUAL_PROCESSO_COMPLETO_E_OPERACAO_KYTTO_PRD.pdf",
 ]) {
   const r = await obter(caminho);

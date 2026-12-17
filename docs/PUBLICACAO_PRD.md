@@ -5,7 +5,7 @@
 **Região Cloud Run:** `us-central1`  
 **Serviços Ativos em Produção:**
 - **Gama Patrimonial / Domus:** Serviço `domus-site` → [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br)
-- **Casa Nova Imóveis:** Serviço `casanova-teste` → [https://casanova.kytto.com.br](https://casanova.kytto.com.br)
+- **Guimarães Imóveis:** Serviço `guimaraes-teste` → [https://guimaraes.kytto.com.br](https://guimaraes.kytto.com.br)
 
 ---
 
@@ -34,9 +34,9 @@ Para publicar o commit mais recente com o ecossistema completo de consórcios, s
 
 ---
 
-## 2. Publicação da Casa Nova (`casanova.kytto.com.br`)
+## 2. Publicação da Guimarães (`guimaraes.kytto.com.br`)
 
-Para publicar o serviço `casanova-teste`:
+Para publicar o serviço `guimaraes-teste`:
 
 1. Executar o script oficial:
    ```bash
@@ -45,7 +45,7 @@ Para publicar o serviço `casanova-teste`:
 
 2. Validação pós-deploy:
    ```bash
-   curl -fsS https://casanova.kytto.com.br/saude | jq .
+   curl -fsS https://guimaraes.kytto.com.br/saude | jq .
    ```
 
 ---

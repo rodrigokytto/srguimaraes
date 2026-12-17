@@ -110,7 +110,7 @@ export function lerPaginaKcf(html: string, agora: Date) {
 export function fonteKcf(requisitar: typeof fetch = fetch): FonteMercado {
   const ler = async (caminho: string) => {
     const r = await requisitar(`${ORIGEM}${caminho}`, {
-      headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0" },
+      headers: { accept: "text/html,text/plain", "user-agent": "GuimaraesRadar/1.0" },
       redirect: "error",
       signal: AbortSignal.timeout(7000),
     });

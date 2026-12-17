@@ -570,7 +570,9 @@ export default function CreditoCorbanCliente360({
                 }}
               >
                 <div>
-                  <h4 style={{ margin: 0, fontSize: "1.3rem", color: "#047857" }}>CASA NOVA IMÓVEIS & CONSTRUTORA</h4>
+                  <h4 style={{ margin: 0, fontSize: "1.3rem", color: "#047857" }}>
+                    GUIMARÃES CONSTRUTORA & ENGENHARIA
+                  </h4>
                   <span style={{ fontSize: "0.82rem", color: "#475569" }}>
                     Correspondente Bancário Autorizado · CRECI J 6949 · Resolução CMN 3.954
                   </span>
@@ -907,7 +909,7 @@ export default function CreditoCorbanCliente360({
                   Nova Proposta de Crédito para {nome}
                 </h3>
                 <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                  Originação direta na esteira habitacional Casa Nova Corban
+                  Originação direta na esteira habitacional Guimarães Construtora Corban
                 </span>
               </div>
               <button type="button" className="btn-fechar-modal" onClick={() => setModalNovo(false)}>

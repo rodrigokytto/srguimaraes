@@ -33,7 +33,7 @@ def main():
                 status=200,
                 content_type="application/json",
                 body='''{
-                    "revisao": "casanova-teste-00433-6bb",
+                    "revisao": "guimaraes-teste-00433-6bb",
                     "commit": "7b9b156c",
                     "usuarioId": "admin",
                     "armazenamento": {"imobiliaria": "postgres", "grupo": "postgres"},
@@ -60,7 +60,7 @@ def main():
         os.makedirs("/home/ubuntu/upload", exist_ok=True)
 
         print("1. Acessando Ordens de Serviço (OS 360) em Produção...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=operacao_dia", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_os360_workspace.png")
         print("Screenshot salvo: prd_os360_workspace.png")
@@ -79,7 +79,7 @@ def main():
                 time.sleep(0.5)
 
         print("3. Acessando Almoxarifado para Edição de Material...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
         time.sleep(3)
         
         # Clicar no botão de editar (primeiro botão com título Editar Material)
@@ -95,7 +95,7 @@ def main():
                 time.sleep(0.5)
 
         print("4. Acessando Loja Resolve Pública...")
-        page.goto("https://casanova.kytto.com.br/loja-resolve", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/loja-resolve", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_loja_resolve_publica.png")
         print("Screenshot salvo: prd_loja_resolve_publica.png")

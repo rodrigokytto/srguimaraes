@@ -23,7 +23,7 @@ it("rotas exigem sessão, ambas permissões, origem principal e confirmação; c
         ? ({
             tenantId: "tenant",
             usuarioId: "equipe",
-            site: "casanova",
+            site: "guimaraes",
             permissoes,
             expiraEm: Date.now() + 1000,
           } satisfies Sessao)
@@ -33,7 +33,7 @@ it("rotas exigem sessão, ambas permissões, origem principal e confirmação; c
   const req = {
     method: "POST" as const,
     url: "/painel/mercadolivre/iniciar",
-    headers: { authorization: "Bearer teste", origin: "https://nossacasa.kytto.com.br" },
+    headers: { authorization: "Bearer teste", origin: "https://nossaguimaraes.kytto.com.br" },
     payload: { confirmado: true },
   };
   expect((await app.inject(req)).statusCode).toBe(403);
@@ -48,7 +48,7 @@ it("rotas exigem sessão, ambas permissões, origem principal e confirmação; c
   expect(inicio.body).not.toContain("nonce-seguro");
   const fim = await app.inject({
     url: "/integracoes/mercadolivre/callback?state=x&code=segredo-do-codigo",
-    headers: { cookie: "__Secure-casanova-ml=nonce-seguro" },
+    headers: { cookie: "__Secure-guimaraes-ml=nonce-seguro" },
   });
   expect(fim.statusCode).toBe(303);
   expect(fim.headers.location).toMatch(/mercadolivre=erro&motivo=interna&referencia=/);
@@ -86,7 +86,7 @@ it("teste de leitura exige ambas permissões, valida item, separa tenant e limit
     sessao: async () => ({
       tenantId: "empresa-A",
       usuarioId: "equipe",
-      site: "casanova",
+      site: "guimaraes",
       permissoes,
       expiraEm: Date.now() + 1000,
     }),
@@ -125,7 +125,7 @@ it("falha do provedor não revela token/corpo e não impede teste de outra empre
     sessao: async () => ({
       tenantId,
       usuarioId: "equipe",
-      site: "casanova",
+      site: "guimaraes",
       permissoes: ["construtora.orcar", "automacao.administrar"],
       expiraEm: Date.now() + 1000,
     }),
@@ -155,7 +155,7 @@ it("diagnóstico identifica recusa de acesso sem refletir corpo do provedor", as
     sessao: async () => ({
       tenantId: "empresa-A",
       usuarioId: "equipe",
-      site: "casanova",
+      site: "guimaraes",
       permissoes: ["*"],
       expiraEm: Date.now() + 1000,
     }),
@@ -189,7 +189,7 @@ it("diagnóstico da aplicação usa ID do servidor, sessão e confirmação, sem
     sessao: async () => ({
       tenantId: "empresa-A",
       usuarioId: "equipe",
-      site: "casanova",
+      site: "guimaraes",
       permissoes,
       expiraEm: Date.now() + 1000,
     }),

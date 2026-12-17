@@ -1,6 +1,6 @@
-# Servidor WAHA Completo — Casa Nova Imóveis & Construtora (casanova.kytto.com.br)
+# Servidor WAHA Completo — Guimarães Imóveis & Construtora (guimaraes.kytto.com.br)
 
-Infraestrutura oficial e autônoma do servidor WhatsApp HTTP API (WAHA) para a plataforma Casa Nova Imóveis, Tangará da Serra/MT, com integração nativa à IA da Kytto.
+Infraestrutura oficial e autônoma do servidor WhatsApp HTTP API (WAHA) para a plataforma Guimarães Imóveis, Tangará da Serra/MT, com integração nativa à IA da Kytto.
 
 ## Topologia Operacional
 
@@ -11,7 +11,7 @@ WhatsApp (+55 65 99660-4681) ──┐
                                 │   control-bridge Python :3040 (rede privada / Caddy)
                                 │                 │ HTTPS + HMAC SHA-512
                                 ▼                 ▼
-               https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook
+               https://guimaraes.kytto.com.br/api/gestao-portal/atendimento/waha/webhook
 ```
 
 ## Características Técnicas

@@ -1,4 +1,4 @@
-"""Proxy privado do motor, isolado do site Nossa Casa. ComfyUI permanece em loopback."""
+"""Proxy privado do motor, isolado do site Nossa Guimarães. ComfyUI permanece em loopback."""
 import http.client
 import json
 import os

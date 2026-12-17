@@ -28,6 +28,6 @@ jobs:
       - name: Solicitar uma fonte ao coletor existente
         env:
           MERCADO_FONTE: ${{ inputs.fonte || vars.MERCADO_COLETA_FONTE }}
-          MERCADO_PLATAFORMA_URL: ${{ vars.MERCADO_PLATAFORMA_URL || 'https://nossacasa.kytto.com.br' }}
+          MERCADO_PLATAFORMA_URL: ${{ vars.MERCADO_PLATAFORMA_URL || 'https://nossaguimaraes.kytto.com.br' }}
           MERCADO_AGENDADOR_TOKEN: ${{ secrets.MERCADO_AGENDADOR_TOKEN }}
         run: python3 scripts/atualizar_mercado.py --fonte "$MERCADO_FONTE" --executar

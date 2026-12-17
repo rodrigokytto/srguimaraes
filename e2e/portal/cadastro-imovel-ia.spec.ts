@@ -7,7 +7,7 @@ test.describe("Cadastro Inteligente de Imóveis com IA e Integração WhatsApp O
   }) => {
     // 1. Autenticação oficial no painel da plataforma
     const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     });
     expect(login.ok()).toBeTruthy();
     const sessao = await login.json();
@@ -46,7 +46,7 @@ test.describe("Cadastro Inteligente de Imóveis com IA e Integração WhatsApp O
     const textarea = page.locator("textarea").first();
     await expect(textarea).not.toBeEmpty();
 
-    // 4. Executa a extração cognitiva com IA (Casito AI)
+    // 4. Executa a extração cognitiva com IA (Guimaraes AI)
     const btnExtrair = page.getByRole("button", { name: /Extrair Dados com IA/ });
     await expect(btnExtrair).toBeVisible();
     await btnExtrair.click();
@@ -108,7 +108,7 @@ test.describe("Cadastro Inteligente de Imóveis com IA e Integração WhatsApp O
   test("deve suportar upload de arquivo de áudio e certidão de matrícula do 1º RI", async ({ page, request }) => {
     // 1. Autenticação oficial no painel da plataforma
     const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     });
     expect(login.ok()).toBeTruthy();
     const sessao = await login.json();

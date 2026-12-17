@@ -15,7 +15,7 @@ export function permiteRobo(arquivo: string, caminho: string) {
       atual.agentes.push(v.toLowerCase());
     } else if (atual && v) atual.regras.push({ permitir: nome === "allow", padrao: v });
   }
-  const especificos = grupos.filter((g) => g.agentes.some((a) => a !== "*" && "casanovaradar".includes(a)));
+  const especificos = grupos.filter((g) => g.agentes.some((a) => a !== "*" && "guimaraesradar".includes(a)));
   const selecionados = especificos.length ? especificos : grupos.filter((g) => g.agentes.includes("*"));
   const regras = selecionados
     .flatMap((g) => g.regras)

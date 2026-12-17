@@ -1,8 +1,8 @@
-# Integração Estratégica de Plataformas de Restrições e Birôs de Crédito — Kytto / Casa Nova Imóveis
+# Integração Estratégica de Plataformas de Restrições e Birôs de Crédito — Kytto / Guimarães Imóveis
 
 **Data de Elaboração:** 16 de Novembro de 2026  
 **Entidade Assinante:** Grupo Kytto Tecnologia & Holding  
-**Aplicações Finais:** Casa Nova Imóveis (`casanova.kytto.com.br`), Ultra Construtora e Mesa de Crédito Imobiliário  
+**Aplicações Finais:** Guimarães Imóveis (`guimaraes.kytto.com.br`), Ultra Construtora e Mesa de Crédito Imobiliário  
 **Conformidade:** LGPD (Art. 7º, II, X; Art. 11), Provimento CNJ nº 88/2019, Resolução COAF nº 36 e Diretrizes ANPD de 16/11/2026  
 
 ---
@@ -37,7 +37,7 @@ Após rigoroso benchmark técnico, selecionamos as **duas plataformas complement
 
 ### Detalhamento da Plataforma 1: InfoSimples
 * **API REST:** `https://api.infosimples.com/api/v2/consultas/`
-* **Módulos Críticos para a Casa Nova Imóveis:**
+* **Módulos Críticos para a Guimarães Imóveis:**
   1. `receita-federal/certidao-conjunta`: Certidão de Débitos Relativos a Tributos Federais e à Dívida Ativa da União (PGFN / RFB).
   2. `tst/cndt`: Certidão Negativa de Débitos Trabalhistas (BNDT) com autenticidade do Tribunal Superior do Trabalho.
   3. `tribunal-justica/mt/primeiro-grau` & `segundo-grau`: Distribuição de ações cíveis, fiscais e falências no TJMT.
@@ -50,7 +50,7 @@ Após rigoroso benchmark técnico, selecionamos as **duas plataformas complement
 
 ### Detalhamento da Plataforma 2: Assertiva (Assertiva Localize & Crédito)
 * **API REST:** `https://api.assertivasolucoes.com.br/v1/`
-* **Módulos Críticos para a Casa Nova Imóveis:**
+* **Módulos Críticos para a Guimarães Imóveis:**
   1. `credito/restricoes`: Pendências financeiras comerciais ativas (PEFIN/REFIN) de credores bancários e comerciais privados.
   2. `credito/cheques-ccf`: Consulta de ocorrências no Cadastro de Emitentes de Cheques sem Fundos (CCF Bacen).
   3. `credito/score`: Score preditivo de pontualidade de pagamento (0 a 1000) parametrizado para o mercado imobiliário do Centro-Oeste.

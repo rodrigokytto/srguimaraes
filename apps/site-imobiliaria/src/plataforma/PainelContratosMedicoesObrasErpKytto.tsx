@@ -38,7 +38,7 @@ interface ContratoObra {
 }
 
 export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedicoesProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [contratos, setContratos] = useState<ContratoObra[]>([

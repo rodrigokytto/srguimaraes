@@ -1,6 +1,6 @@
 /* =========================================================================
-   Central de Atendimento WhatsApp (T-Rex / Casito) · Fila Humana com Takeover Atômico
-   Compatível com o padrão Kytto / Barbearia Dino e Casa Nova Imóveis
+   Central de Atendimento WhatsApp (T-Rex / Guimaraes) · Fila Humana com Takeover Atômico
+   Compatível com o padrão Kytto / Barbearia Dino e Guimarães Construtora
    ========================================================================= */
 
 .wa-fila-pagina {
@@ -633,7 +633,7 @@
   background: #f3f4f6;
   border-color: #9ca3af;
 }
-.wa-fila-empresa-btn.active.empresa-casanova {
+.wa-fila-empresa-btn.active.empresa-guimaraes {
   background: #0284c7;
   border-color: #0284c7;
   color: #ffffff;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AGENTES, agenteConfirmador, CATALOGO_AGENTES, type ContextoAgente, FICHAS_AUTONOMIA } from "./agentes.ts";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import type { Lead } from "./tipos.ts";
 
-const site = siteCasaNova();
+const site = siteGuimaraes();
 const agora = new Date("2026-10-21T18:00:00Z");
 /** Nome claramente sintético (o pacote não depende do faker). */
 const nome = "Ana Sintetica Exemplar";

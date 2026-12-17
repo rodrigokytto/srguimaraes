@@ -73,7 +73,7 @@ export class ServicoConsultaCnpjReceitaFederal {
       throw new Error(`CNPJ inválido: deve conter exatamente 14 dígitos numéricos (recebido: ${cnpjBruto})`);
     }
 
-    // Até 26/11/2026 havia uma "base local" com dois CNPJs (um deles o do Banco do Brasil, com dados da Casa Nova e
+    // Até 26/11/2026 havia uma "base local" com dois CNPJs (um deles o do Banco do Brasil, com dados da Guimarães e
     // sócio pessoa física) e, se a consulta falhasse, um "gerador sintético" que inventava empresa ATIVA para
     // qualquer CNPJ. Agora: Minha Receita (dados abertos da RFB) ou erro claro.
     // Tentativa de consulta na API pública Minha Receita (com timeout curto e fallback gracioso)

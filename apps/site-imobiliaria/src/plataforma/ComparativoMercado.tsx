@@ -53,7 +53,7 @@ const NOME_TIPO: Record<string, string> = {
 };
 const NOME_OPERACAO: Record<string, string> = { venda: "Venda", locacao: "Locação", leilao: "Leilão" };
 const NOME_FONTE: Record<string, string> = {
-  acervo: "Casa Nova",
+  acervo: "Guimarães Construtora",
   kcf: "KCF",
   olx: "OLX",
   denilson: "Denilson",
@@ -217,7 +217,7 @@ function TabelaComparaveis({ o }: { o: Operacao }) {
     {
       chave: "nosso",
       nosso: true,
-      fonte: "Casa Nova",
+      fonte: "Guimarães Construtora",
       bairro: a.bairro,
       preco: a.preco,
       area: a.area,

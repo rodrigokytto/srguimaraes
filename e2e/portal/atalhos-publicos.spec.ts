@@ -6,8 +6,8 @@ test("atalho do Tour preserva código, consulta e âncora", async ({ page }) => 
 });
 
 test("Tour abre o vídeo principal e alterna para a versão completa no mesmo player", async ({ page }) => {
-  const principal = "/videos/CasaNova_WhatsApp_Curto_23s.mp4";
-  const completa = "/videos/CasaNova_Tour_Longo_Completo_76s.mp4";
+  const principal = "/videos/Guimaraes_WhatsApp_Curto_23s.mp4";
+  const completa = "/videos/Guimaraes_Tour_Longo_Completo_76s.mp4";
   let temCompleta = true;
   await page.route("**/trpc/*", async (route) => {
     const url = new URL(route.request().url());
@@ -60,7 +60,7 @@ test("Tour abre o vídeo principal e alterna para a versão completa no mesmo pl
 
 test("atalho do Sentinela abre os alertas da coleta real", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await login.json());

@@ -503,14 +503,14 @@ export async function registrarEstudio(
               narracao,
               confirmados,
               ilustrativo: false,
-              trilha: anterior?.trilha ?? (alvo.chave === "casanova" ? "marca" : "sem"),
+              trilha: anterior?.trilha ?? (alvo.chave === "guimaraes" ? "marca" : "sem"),
               vozId: anterior?.vozId,
               musicaId: anterior?.musicaId,
               volumeMusica: anterior?.volumeMusica,
               edicao: {
                 padrao: "whatsapp",
                 legendas: true,
-                motor: "nossacasa",
+                motor: "nossaguimaraes",
                 narracaoAutomatica: true,
                 tourCinema: true,
               },
@@ -637,7 +637,7 @@ export async function registrarEstudio(
       if (!videoUrl) {
         const ativo = p.ativos.find((a) => a.id === p.render?.arquivo && a.tipo === "video" && a.mime === "video/mp4");
         if (!ativo) throw new ErroEstudio(409, "O filme aprovado não está disponível.");
-        if (!config.compartilhar || ctx.alvo.chave !== "casanova")
+        if (!config.compartilhar || ctx.alvo.chave !== "guimaraes")
           throw new ErroEstudio(503, "Publicação de vídeo indisponível neste site.");
         const videos = vinculo.imovel.videos ?? [];
         const publicado = videos.some((v) => v.url.endsWith(`/${ativo.id}/${p.duracao}s.mp4`));
@@ -666,7 +666,7 @@ export async function registrarEstudio(
         imovel.videos = [
           {
             url: videoUrl,
-            titulo: "Tour Virtual com IA · Casa Nova Imóveis",
+            titulo: "Tour Virtual com IA · Guimarães Imóveis",
             descricao: "Apresentação em vídeo do imóvel.",
             categoria: "visita_completa",
             ordem: 0,
@@ -681,7 +681,7 @@ export async function registrarEstudio(
     rotas.post("/api/estudio/projetos/:id/compartilhar-whatsapp", async (req) => {
       await gestor(req);
       const { s, alvo, p } = await projeto(req);
-      if (!config.compartilhar || alvo.chave !== "casanova")
+      if (!config.compartilhar || alvo.chave !== "guimaraes")
         throw new ErroEstudio(503, "Compartilhamento público indisponível neste site.");
       if (!p.aprovado) throw new ErroEstudio(409, "Aprove o filme antes de compartilhar.");
       const cortes = cortesWhatsApp(p);
@@ -949,8 +949,8 @@ export async function registrarEstudio(
             }
             const camLoc = join(dirAcervo, "locucao.mp3");
             if (existsSync(camLoc)) adicionar(readFileSync(camLoc), "audio/mpeg", "audio", " · Locução Neural");
-            const camTrilha = join(config.raizSite, "videos", "acervo", "trilha_casanova.mp3");
-            if (existsSync(camTrilha)) adicionar(readFileSync(camTrilha), "audio/mpeg", "audio", " · Trilha Casa Nova");
+            const camTrilha = join(config.raizSite, "videos", "acervo", "trilha_guimaraes.mp3");
+            if (existsSync(camTrilha)) adicionar(readFileSync(camTrilha), "audio/mpeg", "audio", " · Trilha Guimarães");
           } else {
             await imagem(
               miniaturaSketchup(bytes),
@@ -975,11 +975,11 @@ export async function registrarEstudio(
                 await imagem(readFileSync(cam), sufixo);
               }
             }
-            const camLocucao = join(config.raizSite, "videos", "narracao_casanova_176m2.wav");
+            const camLocucao = join(config.raizSite, "videos", "narracao_guimaraes_176m2.wav");
             if (existsSync(camLocucao)) {
               adicionar(readFileSync(camLocucao), "audio/wav", "audio", " · Locução Neural PT-BR");
             }
-            const camModelo = join(config.raizSite, "modelos3d", "casanova_176m2.glb");
+            const camModelo = join(config.raizSite, "modelos3d", "guimaraes_176m2.glb");
             if (existsSync(camModelo)) {
               adicionar(readFileSync(camModelo), "model/gltf-binary", "modelo", " · Modelo 3D Interativo GLB");
             }
@@ -1048,7 +1048,7 @@ export async function registrarEstudio(
           }
         }
         if (arquivoId === "pacote-completo.zip" || arquivoId.endsWith(".zip")) {
-          const caminhoZip = join(config.raizSite, "pacotes_estudo", "CasaNova_176m2_Pacote_Completo_3D.zip");
+          const caminhoZip = join(config.raizSite, "pacotes_estudo", "Guimaraes_176m2_Pacote_Completo_3D.zip");
           if (!existsSync(caminhoZip)) {
             try {
               const { execSync } = await import("node:child_process");
@@ -1064,7 +1064,7 @@ export async function registrarEstudio(
             reply
               .header("content-type", "application/zip")
               .header("content-length", String(total))
-              .header("content-disposition", 'attachment; filename="CasaNova_176m2_Pacote_Completo_3D.zip"');
+              .header("content-disposition", 'attachment; filename="Guimaraes_176m2_Pacote_Completo_3D.zip"');
             return reply.send(createReadStream(caminhoZip));
           }
         }
@@ -1095,11 +1095,11 @@ export async function registrarEstudio(
           }
         }
         if (arquivoId === "a0000000-0000-4000-8000-000000000006") {
-          const caminhoGlb = join(config.raizSite, "modelos3d", "casanova_176m2.glb");
+          const caminhoGlb = join(config.raizSite, "modelos3d", "guimaraes_176m2.glb");
           if (existsSync(caminhoGlb)) {
             reply
               .header("content-type", "model/gltf-binary")
-              .header("content-disposition", 'inline; filename="casanova_176m2.glb"');
+              .header("content-disposition", 'inline; filename="guimaraes_176m2.glb"');
             return reply.send(createReadStream(caminhoGlb));
           }
           const caminhoVoz = join(config.raizSite, "videos", "acervo", matchOficial.pastaAcervo, "locucao.mp3");
@@ -1109,18 +1109,18 @@ export async function registrarEstudio(
           }
         }
         if (arquivoId === "a0000000-0000-4000-8000-000000000007") {
-          const caminhoAudio176 = join(config.raizSite, "videos", "narracao_casanova_176m2.wav");
+          const caminhoAudio176 = join(config.raizSite, "videos", "narracao_guimaraes_176m2.wav");
           if (existsSync(caminhoAudio176)) {
             reply
               .header("content-type", "audio/wav")
-              .header("content-disposition", 'inline; filename="narracao_casanova_176m2.wav"');
+              .header("content-disposition", 'inline; filename="narracao_guimaraes_176m2.wav"');
             return reply.send(createReadStream(caminhoAudio176));
           }
-          const caminhoTrilha = join(config.raizSite, "videos", "acervo", "trilha_casanova.mp3");
+          const caminhoTrilha = join(config.raizSite, "videos", "acervo", "trilha_guimaraes.mp3");
           if (existsSync(caminhoTrilha)) {
             reply
               .header("content-type", "audio/mpeg")
-              .header("content-disposition", 'inline; filename="trilha_casanova.mp3"');
+              .header("content-disposition", 'inline; filename="trilha_guimaraes.mp3"');
             return reply.send(createReadStream(caminhoTrilha));
           }
         }

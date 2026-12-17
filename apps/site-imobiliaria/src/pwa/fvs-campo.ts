@@ -76,7 +76,7 @@ export async function assinarRegistro<T extends RegistroCampo["tipo"]>(
 
 function banco(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("casanova-obra-campo", 1);
+    const r = indexedDB.open("guimaraes-obra-campo", 1);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains("fila")) r.result.createObjectStore("fila", { keyPath: "id" });
       if (!r.result.objectStoreNames.contains("apoio")) r.result.createObjectStore("apoio");

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBeTruthy();
   const sessao = await r.json();
@@ -50,11 +50,11 @@ test("conferência explícita persiste e a reconciliação informa divergência 
   await expect(page.getByRole("heading", { name: "Prévia concluída", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("123,45");
   const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     }),
     { token } = await login.json();
   const r = await request.get(
-    `/trpc/imobiliaria.admin.imoveis.listar?input=${encodeURIComponent(JSON.stringify({ site: "casanova", texto: codigo }))}`,
+    `/trpc/imobiliaria.admin.imoveis.listar?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes", texto: codigo }))}`,
     { headers: { authorization: `Bearer ${token}` } },
   );
   expect(r.ok()).toBeTruthy();

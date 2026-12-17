@@ -329,7 +329,7 @@ describe("sem dados de exemplo no caminho de produção", () => {
     }
   });
 
-  it("cérebro do Casito: só interações gravadas da empresa, sem prontuários semeados", async () => {
+  it("cérebro do Guimaraes: só interações gravadas da empresa, sem prontuários semeados", async () => {
     const repositorio = new RegistrosMemoria();
     const app = await montar(repositorio);
     const telefone = fakerPT_BR.string.numeric(11);
@@ -337,45 +337,51 @@ describe("sem dados de exemplo no caminho de produção", () => {
       expect(
         (
           await app.inject({
-            url: "/api/gestao-portal/casito/cerebro/prontuarios",
+            url: "/api/gestao-portal/guimaraes/cerebro/prontuarios",
             headers: { "x-portal-request": "1" },
           })
         ).statusCode,
       ).toBe(401);
       const vazio = (
-        await app.inject({ url: "/api/gestao-portal/casito/cerebro/prontuarios", headers: cab("Bearer a") })
+        await app.inject({ url: "/api/gestao-portal/guimaraes/cerebro/prontuarios", headers: cab("Bearer a") })
       ).json();
       expect(vazio.prontuarios).toEqual([]);
       const playbook = (
-        await app.inject({ url: "/api/gestao-portal/casito/cerebro/playbook", headers: cab("Bearer a") })
+        await app.inject({ url: "/api/gestao-portal/guimaraes/cerebro/playbook", headers: cab("Bearer a") })
       ).json();
       expect(playbook.regras).toEqual([]);
       const aprendeu = await app.inject({
         method: "POST",
-        url: "/api/gestao-portal/casito/cerebro/aprender",
+        url: "/api/gestao-portal/guimaraes/cerebro/aprender",
         headers: cab("Bearer a"),
         payload: { telefone, nome: "Cliente sintético", pergunta: "Tem casa com quintal?", resposta: "Temos duas." },
       });
       expect(aprendeu.statusCode).toBe(200);
       expect(aprendeu.json().status.totalInteracoes).toBe(1);
       const lista = (
-        await app.inject({ url: "/api/gestao-portal/casito/cerebro/prontuarios", headers: cab("Bearer a") })
+        await app.inject({ url: "/api/gestao-portal/guimaraes/cerebro/prontuarios", headers: cab("Bearer a") })
       ).json();
       expect(lista.prontuarios).toHaveLength(1);
       expect(lista.prontuarios[0].nome).toBe("Cliente sintético");
       expect(JSON.stringify(lista)).not.toMatch(/Roberto Cavalcanti|Mariana Souza|Homologado/);
       const um = (
-        await app.inject({ url: `/api/gestao-portal/casito/cerebro/prontuario/${telefone}`, headers: cab("Bearer a") })
+        await app.inject({
+          url: `/api/gestao-portal/guimaraes/cerebro/prontuario/${telefone}`,
+          headers: cab("Bearer a"),
+        })
       ).json();
       expect(um.prontuario.totalInteracoes).toBe(1);
       const daOutra = (
-        await app.inject({ url: `/api/gestao-portal/casito/cerebro/prontuario/${telefone}`, headers: cab("Bearer b") })
+        await app.inject({
+          url: `/api/gestao-portal/guimaraes/cerebro/prontuario/${telefone}`,
+          headers: cab("Bearer b"),
+        })
       ).json();
       expect(daOutra.prontuario).toBeNull();
       for (const rota of ["simular", "emitir-os-resolve"]) {
         const r = await app.inject({
           method: "POST",
-          url: `/api/gestao-portal/casito/cerebro/${rota}`,
+          url: `/api/gestao-portal/guimaraes/cerebro/${rota}`,
           headers: cab("Bearer a"),
           payload: { pergunta: "oi", telefoneCliente: telefone, servicos: [{ id: "x" }] },
         });

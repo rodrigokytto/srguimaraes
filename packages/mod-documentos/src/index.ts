@@ -562,7 +562,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           dossies.minuta(
             ctx.tenantId,
             input.id,
-            config.imobiliaria ?? { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+            config.imobiliaria ?? { nome: "Guimarães Imóveis", creci: "CRECI J 6949" },
           ),
         ),
       ),
@@ -655,7 +655,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
             dossies.minuta(
               ctx.tenantId,
               e.dossieId as string,
-              config.imobiliaria ?? { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+              config.imobiliaria ?? { nome: "Guimarães Imóveis", creci: "CRECI J 6949" },
             ),
           );
           textoMinuta = m.texto;
@@ -705,7 +705,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
             dossies.minuta(
               ctx.tenantId,
               e.dossieId as string,
-              config.imobiliaria ?? { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+              config.imobiliaria ?? { nome: "Guimarães Imóveis", creci: "CRECI J 6949" },
             ),
           );
           textoMinuta = m.texto;

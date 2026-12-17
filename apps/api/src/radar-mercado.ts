@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
-import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, type Imovel, ofertasMercado } from "@plataforma/mod-imobiliaria";
+import { DEMO_EMPRESA_GUIMARAES, DEMO_TENANT, type Imovel, ofertasMercado } from "@plataforma/mod-imobiliaria";
 import {
   type AnaliseMercado,
   type AnuncioMercado,
@@ -73,7 +73,7 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
         {
           redirect: "error",
           signal: AbortSignal.timeout(25_000),
-          headers: { accept: "text/csv", "user-agent": "CasaNovaRadar/1.0" },
+          headers: { accept: "text/csv", "user-agent": "GuimaraesRadar/1.0" },
         },
       );
       if ([401, 403].includes(r.status)) throw new ErroFonteMercado("acesso_negado");
@@ -329,7 +329,7 @@ export function fonteOfertasArquivo(): FonteMercado {
     id: "vivareal_arquivo",
     nome: "VivaReal · arquivo de 49 ofertas observado em 31/10/2026",
     async coletar(tenant, empresa) {
-      if (tenant !== DEMO_TENANT || empresa !== DEMO_EMPRESA_CASA_NOVA) return [];
+      if (tenant !== DEMO_TENANT || empresa !== DEMO_EMPRESA_GUIMARAES) return [];
       const arquivo = ofertasMercado();
       return arquivo.imoveis.map((i) => ({
         id: i.codigo,

@@ -1,4 +1,4 @@
-# Pacote de evidências — ERP Casa Nova, PR #252
+# Pacote de evidências — ERP Guimarães, PR #252
 
 **Coleta:** 19/11/2026, a partir de 00:32 UTC (18/11 no horário de Cuiabá). **Origem:** execução local de Playwright e logs do repositório oficial. **Código funcional validado:** `49c7cd087dba7b58827c8706ee99100c4bee8a4b`; base documental anterior: `3c790f7442aad460793975c472ebc74da1ccf057`.
 

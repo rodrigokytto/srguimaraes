@@ -184,8 +184,8 @@ export default function PainelOnboardingMetaWhatsApp() {
             </p>
             <ul style={{ margin: "0 0 12px 18px", padding: 0, fontSize: "13px", color: "#334155", lineHeight: "1.6" }}>
               <li>
-                <strong>Razão Social & CNPJ:</strong> Enviar cartão CNPJ da Casa Nova / Kytto atualizado junto à Receita
-                Federal.
+                <strong>Razão Social & CNPJ:</strong> Enviar cartão CNPJ da Guimarães Construtora / Kytto atualizado
+                junto à Receita Federal.
               </li>
               <li>
                 <strong>Comprovante de Endereço Comercial:</strong> Conta de energia ou telefone em Tangará da Serra no
@@ -522,7 +522,7 @@ export default function PainelOnboardingMetaWhatsApp() {
                   }}
                 >
                   <div>
-                    Nome Verificado: <strong>{resultadoTeste.dados.verified_name || "Casa Nova Imóveis"}</strong>
+                    Nome Verificado: <strong>{resultadoTeste.dados.verified_name || "Guimarães Construtora"}</strong>
                   </div>
                   <div>
                     Número Exibido: <strong>{resultadoTeste.dados.display_phone_number || "+55 65 99999-9999"}</strong>

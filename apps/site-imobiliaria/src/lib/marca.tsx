@@ -1,50 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { api, HOST_CASA_NOVA, HOST_GUIMARAES, mensagemErro, SITE, type SitePublico } from "./api";
-
-export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
-  chave: "casanova",
-  marca: {
-    nome: "Casa Nova Imóveis",
-    nomeCurto: "Casa Nova",
-    creci: "CRECI J 6949",
-    slogan: "Venda e locação de imóveis em Tangará da Serra",
-    logoUrl: "/marcas/casanova/logo.png",
-    logoClaroUrl: "/marcas/casanova/logo-branco.png",
-    cores: {
-      primaria: "#0080A9",
-      primariaEscura: "#005F7E",
-      grafite: "#374850",
-      fundo: "#F4F7F8",
-      destaque: "#F2A93B",
-    },
-  },
-  contatos: {
-    telefoneFixo: "+556533251310",
-    whatsappVendas: "+5565999025800",
-    whatsappLocacao: "+5565999871239",
-    whatsappPlantao: "+5565999025800",
-    email: "contato@casanovaimoveistga.com.br",
-    endereco: "R. Antônio Hortolani, 663-W, Sala 01, Centro",
-    cidade: "Tangará da Serra",
-    uf: "MT",
-    mapaUrl: "https://goo.gl/maps/7FuRcAA85R5CzkG48",
-    instagram: "https://www.instagram.com/casanovaimoveistga",
-    facebook: "https://facebook.com/casanovaimoveistga",
-    horario: "Segunda a sexta, 8h às 18h · Sábado, 8h às 12h",
-  },
-  financiamento: { taxaReferenciaAnual: 11.5, prazoMaximoMeses: 420, entradaMinimaPct: 20 },
-  institucional: {
-    quemSomos:
-      "A Casa Nova Imóveis atende Tangará da Serra com venda e locação de casas, apartamentos, terrenos, salas comerciais e áreas rurais. Cuidamos de toda a negociação: avaliação, anúncio, visitas, documentação e financiamento.",
-    diferenciais: [
-      "Atendimento no WhatsApp todos os dias",
-      "Correspondente bancário para o seu financiamento",
-      "Avaliação gratuita para quem quer vender ou alugar",
-      "Contratos e vistorias com fotos, tudo digital",
-    ],
-  },
-  urlPublica: "https://casanova.kytto.com.br",
-};
+import { api, HOST_GUIMARAES, mensagemErro, SITE, type SitePublico } from "./api";
 
 export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
   chave: "domus",
@@ -89,6 +44,18 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
     ],
   },
   urlPublica: "https://gamapatrimonial.com.br",
+};
+
+/** Empresa Resolve (serviços, Ordens de Serviço): vive na mesma imagem, com chave "resolve". */
+export const MARCA_RESOLVE_PADRAO: SitePublico = {
+  ...MARCA_GAMA_PATRIMONIAL,
+  chave: "resolve",
+  marca: {
+    ...MARCA_GAMA_PATRIMONIAL.marca,
+    nome: "Resolve Serviços",
+    nomeCurto: "Resolve",
+    logoUrl: "/marcas/resolve-logo.svg",
+  },
 };
 
 export const MARCA_GUIMARAES_CONSTRUTORA: SitePublico = {
@@ -137,7 +104,6 @@ export const MARCA_GUIMARAES_CONSTRUTORA: SitePublico = {
 };
 
 export function obterMarcaPadrao(): SitePublico {
-  if (HOST_CASA_NOVA) return MARCA_CASA_NOVA_PADRAO;
   if (
     HOST_GUIMARAES ||
     SITE.includes("guimaraes") ||
@@ -154,13 +120,6 @@ export function obterMarcaPadrao(): SitePublico {
       (window.location.hostname.includes("gama") || window.location.hostname.includes("domus")))
   ) {
     return MARCA_GAMA_PATRIMONIAL;
-  }
-  if (
-    SITE === "casanova" ||
-    (typeof window !== "undefined" &&
-      (window.location.hostname === "casanova.kytto.com.br" || window.location.hostname === "nossacasa.kytto.com.br"))
-  ) {
-    return MARCA_CASA_NOVA_PADRAO;
   }
   return MARCA_GUIMARAES_CONSTRUTORA;
 }
@@ -251,7 +210,7 @@ function aplicarVariaveisCores(s: SitePublico) {
   }
   const appTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
   if (appTitle) {
-    appTitle.content = ehGuimaraes ? "Guimarães Construtora" : ehGama ? "Gama Patrimonial" : "Casa Nova";
+    appTitle.content = ehGuimaraes ? "Guimarães Construtora" : "Gama Patrimonial";
   }
 }
 
@@ -269,7 +228,7 @@ export function ProvedorMarca({ children }: { children: ReactNode }) {
       .query({ site: SITE })
       .then((s) => {
         if (!ativo || !s?.marca?.cores) return;
-        if (HOST_CASA_NOVA && (s.chave !== "casanova" || s.marca.nome.toLowerCase().includes("gama"))) return;
+        if (HOST_GUIMARAES && (s.chave !== "guimaraes" || s.marca.nome.toLowerCase().includes("gama"))) return;
         aplicarVariaveisCores(s);
         setSite(s);
       })
@@ -293,7 +252,6 @@ export function useSite(): SitePublico {
 }
 
 export function ehGamaPatrimonial(site?: SitePublico | null): boolean {
-  if (HOST_CASA_NOVA) return false;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("gamapatrimonial") || h.includes("domus")) return true;
@@ -304,7 +262,6 @@ export function ehGamaPatrimonial(site?: SitePublico | null): boolean {
 }
 
 export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
-  if (HOST_CASA_NOVA) return false;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("gamapatrimonial") || h.includes("domus")) return true;
@@ -315,28 +272,28 @@ export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
 }
 
 export function ehGuimaraesConstrutora(site?: SitePublico | null): boolean {
-  if (HOST_CASA_NOVA) return false;
   // O site do contexto manda mais que o padrão do build: a mesma imagem serve vários sites.
   const chaveDoSite = site?.chave?.toLowerCase();
   if (chaveDoSite) {
-    if (chaveDoSite === "casanova" || chaveDoSite === "domus" || chaveDoSite === "gama") return false;
+    if (chaveDoSite === "domus" || chaveDoSite === "gama" || chaveDoSite === "resolve" || chaveDoSite === "otica")
+      return false;
     if (chaveDoSite === "guimaraes" || chaveDoSite.includes("guimar")) return true;
   }
   if (site?.marca?.nome?.toLowerCase().includes("guimar")) return true;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("guimaraes") || h.includes("srguimaraes")) return true;
-    if (h.includes("gamapatrimonial") || h.includes("domus") || h.includes("casanova")) return false;
+    if (h.includes("gamapatrimonial") || h.includes("domus")) return false;
   }
   if (SITE.includes("guimaraes") || SITE.includes("srguimaraes")) return true;
-  if (SITE === "casanova" || SITE === "domus") return false;
+  if (SITE === "domus" || SITE === "gama" || SITE === "resolve" || SITE === "otica") return false;
   if (!site) return true; // Padrão da plataforma Guimarães Construtora
   return site.chave === "guimaraes" || (site.marca?.nome ? site.marca.nome.toLowerCase().includes("guimar") : false);
 }
 
 export function ehGuimaraesConstrutoraPorChave(chave?: string | null): boolean {
-  if (HOST_CASA_NOVA) return false;
-  if (chave === "casanova" || chave === "domus" || chave === "gama") return false;
+  if (HOST_GUIMARAES) return true;
+  if (chave === "domus" || chave === "gama" || chave === "resolve" || chave === "otica") return false;
   if (!chave) return true;
   return chave === "guimaraes" || chave.toLowerCase().includes("guimar");
 }

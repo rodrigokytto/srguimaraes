@@ -1,15 +1,15 @@
 # MANUAL MESTRE OPERACIONAL
 ## Captação de Imóveis, Preenchimento Completo das Fichas Oficiais e Ciclo de Assinatura 100% Digital
-**Casa Nova Imóveis · Tangará da Serra / MT**  
+**Guimarães Imóveis · Tangará da Serra / MT**  
 *Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05*  
 *Sede: Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000*  
-*Plataforma Corporativa: https://casanova.kytto.com.br*
+*Plataforma Corporativa: https://guimaraes.kytto.com.br*
 
 ---
 
 ## 1. APRESENTAÇÃO INSTITUCIONAL & DIRETRIZES GERAIS
 
-Este **Manual Mestre Operacional** estabelece o procedimento padrão obrigatório para toda a equipe de corretores, captadores, atendentes e gestores da **Casa Nova Imóveis**. 
+Este **Manual Mestre Operacional** estabelece o procedimento padrão obrigatório para toda a equipe de corretores, captadores, atendentes e gestores da **Guimarães Imóveis**. 
 
 ### 1.1. O Fim do Papel e das Pastas Desestruturadas
 Historicamente, o processo imobiliário dependia de formulários impressos de papel, fichas carbonadas, pastas físicas de arquivo e pastas descentralizadas no Google Drive. Esse modelo gerava:
@@ -19,7 +19,7 @@ Historicamente, o processo imobiliário dependia de formulários impressos de pa
 * Vulnerabilidade jurídica quanto à proteção de dados e regras de exclusividade.
 
 ### 1.2. A Nova Operação 100% Digital no GCP Cloud Run
-A plataforma digital da Casa Nova Imóveis substitui integralmente a papelada física. O corretor realiza todo o atendimento, levantamento cadastral, vistoria, emissão de autorizações e coleta de assinaturas na tela do tablet, smartphone ou computador, com respaldo da **Medida Provisória nº 2.200-2/2001** e da **Lei Federal nº 14.063/2020** (Assinatura Eletrônica Avançada).
+A plataforma digital da Guimarães Imóveis substitui integralmente a papelada física. O corretor realiza todo o atendimento, levantamento cadastral, vistoria, emissão de autorizações e coleta de assinaturas na tela do tablet, smartphone ou computador, com respaldo da **Medida Provisória nº 2.200-2/2001** e da **Lei Federal nº 14.063/2020** (Assinatura Eletrônica Avançada).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -38,7 +38,7 @@ A plataforma digital da Casa Nova Imóveis substitui integralmente a papelada f�
 ## 2. ETAPA 1: INÍCIO DA CAPTAÇÃO & DADOS GERAIS DO IMÓVEL
 
 O corretor inicia a captação acessando o painel de cadastro do acervo:  
-**URL Direta:** [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo)
+**URL Direta:** [https://guimaraes.kytto.com.br/plataforma/imoveis/novo](https://guimaraes.kytto.com.br/plataforma/imoveis/novo)
 
 ![Etapa 1 - Cadastro de Imóvel e Dados Gerais](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/01_novo_imovel_anuncio_dados_gerais.png)
 
@@ -48,7 +48,7 @@ O corretor inicia a captação acessando o painel de cadastro do acervo:
 | :--- | :--- | :--- |
 | **Finalidade** | Selecionar se o imóvel será trabalhado para **Venda** ou **Locação**. Se o cliente aceita ambas as modalidades, cadastra-se inicialmente a prioritária e ativa-se o flag de locação mista. | `Venda` ou `Locação` |
 | **Tipo do Imóvel** | Escolher a tipologia construtiva exata no menu suspenso. | `Casa Residencial`, `Apartamento`, `Terreno Urbano`, `Chácara`, `Barracão Comercial` |
-| **Código Site / Acervo** | Código de referência do imóvel para divulgação e busca rápida no portal da Casa Nova. | `CA-1042`, `AP-305`, `TR-88` |
+| **Código Site / Acervo** | Código de referência do imóvel para divulgação e busca rápida no portal da Guimarães. | `CA-1042`, `AP-305`, `TR-88` |
 | **Identificador da Chave** | Número do gancho no claviculário físico da recepção da imobiliária. Fundamental para a equipe de locação e visitas localizar a chave imediatamente. | `Chave nº 47` ou `Claviculário B-12` |
 | **Preço Pretendido / Aluguel** | Valor nominal solicitado pelo proprietário. Não usar centavos caso seja valor redondo. | `R$ 450.000,00` ou `R$ 2.200,00/mês` |
 | **Endereço Completo** | Logradouro, número predial e complemento (se houver). | `Rua Antônio Hortolani, nº 663-W` |
@@ -66,9 +66,9 @@ Clique na aba superior **"2. Proprietários, Documentos & Arquivos (Aba Única)"
 * No campo **"Pessoa Vinculada no CRM Cliente 360"**, comece a digitar o nome ou o CPF do proprietário;
 * O sistema fará a busca automática na base integrada. Ao clicar no cliente encontrado, todos os dados pessoais serão preenchidos de forma instantânea, economizando digitação e eliminando erros manuais.
 
-### 3.2. Painel Superior de Emissão Oficial Casa Nova
+### 3.2. Painel Superior de Emissão Oficial Guimarães
 No topo desta aba, você visualiza a caixa destacada:
-> **📄 Fichas Oficiais de Captação & Autorizações (Casa Nova Imóveis)**  
+> **📄 Fichas Oficiais de Captação & Autorizações (Guimarães Imóveis)**  
 > *Emita e imprima em folha A4 a Ficha de Captação e o Termo de Autorização com Exclusividade (CRECI-MT J 6949 / LGPD 180 dias).*  
 > `[ Botão Verde: Ficha & Autorização para VENDA ]` &nbsp;&nbsp;&nbsp; `[ Botão Azul: Ficha & Autorização para LOCAÇÃO ]`
 
@@ -156,7 +156,7 @@ Ao clicar na aba interna **"2. Termo de Autorização"** no modal, o sistema red
 ### 6.1. Autorização para Venda de Imóvel
 ![Termo de Autorização de Venda](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/04_modal_autorizacao_venda_oficial.png)
 
-* **Razão Social Oficial:** RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS);
+* **Razão Social Oficial:** RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES IMÓVEIS);
 * **Registros Oficiais:** CRECI/MT J 6949 | CNPJ 07.804.150/0001-05;
 * **Sede:** Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT;
 * **Honorários de Corretagem:** Fixados em **5% (cinco por cento)** calculados sobre o valor total da venda, assegurados mesmo após o prazo caso o comprador tenha sido apresentado pela imobiliária;
@@ -177,12 +177,12 @@ Ao clicar na aba interna **"2. Termo de Autorização"** no modal, o sistema red
 ## 7. ELABORAÇÃO DE MINUTAS NA CENTRAL DE CONTRATOS
 
 Após a captação e aprovação do negócio, a elaboração da minuta contratual final ocorre na Central de Contratos:  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas)
 
 ![Central de Contratos e Minutas da Imobiliária](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/08_central_contratos_imobiliaria.png)
 
 ### 7.1. Guardrails Jurídicos Automáticos Homologados
-A plataforma da Casa Nova possui um motor de IA Jurídica que injeta automaticamente cláusulas protetivas obrigatórias:
+A plataforma da Guimarães possui um motor de IA Jurídica que injeta automaticamente cláusulas protetivas obrigatórias:
 1. **Cláusula Resolutiva Expressa (Art. 474 do Código Civil):** Em caso de inadimplemento grave de parcelas ou sinal de compra, o contrato rescinde-se de pleno direito, sem necessidade de interpelação judicial morosa;
 2. **Lei do Distrato (Lei Federal nº 13.786/2018):** Fixação de limites legais de retenção (até 25% ou 50% sob patrimônio de afetação) e fruição de 0,5% ao mês pelo uso do imóvel;
 3. **Segurança Notarial:** Exigência expressa de certidões negativas de ônus reais, ações cíveis, fiscais e trabalhistas de Tangará da Serra/MT.
@@ -191,18 +191,18 @@ A plataforma da Casa Nova possui um motor de IA Jurídica que injeta automaticam
 
 ## 8. FLUXO DE ASSINATURA DIGITAL PONTA A PONTA (SEM PAPEL)
 
-A Casa Nova Imóveis opera com assinatura digital com validade jurídica plena (Lei nº 14.063/2020 e Medida Provisória nº 2.200-2/2001).
+A Guimarães Imóveis opera com assinatura digital com validade jurídica plena (Lei nº 14.063/2020 e Medida Provisória nº 2.200-2/2001).
 
 ```
 [Corretor gera Minuta] ➔ [Disparo via WhatsApp] ➔ [Cliente abre no celular] ➔ [Digita CPF + OTP 6 dígitos] ➔ [Hash SHA-256 gerado]
 ```
 
 ### 8.1. Como Disparar o Link para o Cliente
-1. Na Central de Atendimento da plataforma ([https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento)), localize a conversa do cliente;
+1. Na Central de Atendimento da plataforma ([https://guimaraes.kytto.com.br/plataforma/atendimento](https://guimaraes.kytto.com.br/plataforma/atendimento)), localize a conversa do cliente;
 2. Envie a mensagem padronizada contendo o token exclusivo:
    ```text
-   Olá, [Nome do Cliente]! Segue o link seguro para conferência e assinatura digital da sua Autorização / Contrato da Casa Nova Imóveis:
-   https://casanova.kytto.com.br/assinar/[TOKEN_DO_DOCUMENTO]
+   Olá, [Nome do Cliente]! Segue o link seguro para conferência e assinatura digital da sua Autorização / Contrato da Guimarães Imóveis:
+   https://guimaraes.kytto.com.br/assinar/[TOKEN_DO_DOCUMENTO]
    ```
 
 Ao clicar no botão de destaque **"Gerar PDF & Link de Assinatura"**, o sistema cria imediatamente o envelope digital com QR Code e atalho para o WhatsApp:
@@ -229,7 +229,7 @@ Ao clicar no botão de destaque **"Gerar PDF & Link de Assinatura"**, o sistema 
 
 ### 8.3. Verificação Pública de Autenticidade
 Qualquer pessoa, banco financiador ou cartório pode validar o documento assinado acessando:  
-**URL Pública:** [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura)
+**URL Pública:** [https://guimaraes.kytto.com.br/verificar-assinatura](https://guimaraes.kytto.com.br/verificar-assinatura)
 
 Basta digitar o código impresso no rodapé (ex: `NC-AUT-2026-0042`) ou anexar o arquivo PDF para receber o atestado público de integridade documental:
 
@@ -250,7 +250,7 @@ Para aprovação de novos inquilinos, a imobiliária segue critérios técnicos 
 
 ### 9.2. Análise de Risco na Plataforma
 Antes da entrega do contrato, submete-se o CPF à análise em:  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito)
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/analise-credito](https://guimaraes.kytto.com.br/plataforma/analise-credito)
 
 ![Análise de Crédito e Locação](/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/11_analise_credito_locacao.png)
 
@@ -284,6 +284,6 @@ Antes de considerar a captação finalizada e liberada para divulgação, certif
 - [ ] **15.** Assinatura confirmada com carimbo de tempo e hash SHA-256 antes da instalação da placa.
 
 ---
-*Manual aprovado pela Diretoria da Casa Nova Imóveis · Tangará da Serra/MT*  
+*Manual aprovado pela Diretoria da Guimarães Imóveis · Tangará da Serra/MT*  
 *Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949*  
-*Dúvidas operacionais: suporte@casanovaimoveistga.com.br | (65) 3325-1310*
+*Dúvidas operacionais: suporte@guimaraesimoveistga.com.br | (65) 3325-1310*

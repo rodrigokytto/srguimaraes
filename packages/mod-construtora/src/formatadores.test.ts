@@ -64,7 +64,7 @@ describe("Módulo Central de Formatação, Máscaras e Validadores (America/Cuia
 
     expect(validarChavePix("50.073.355/0001-89").valida).toBe(true);
     expect(validarChavePix("00000001244").valida).toBe(true);
-    expect(validarChavePix("contato@nossacasa.com.br").valida).toBe(true);
+    expect(validarChavePix("contato@nossaguimaraes.com.br").valida).toBe(true);
 
     expect(validarCep("78300-000")).toBe(true);
     expect(mascararCep("78300000")).toBe("78300-000");

@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
-import { imoveisDemonstracao, RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { imoveisDemonstracao, RepositorioMemoria, siteGuimaraes } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { type ArmazemVideos, BLOCO_VIDEO, LIMITE_VIDEO } from "./imoveis-midia-gcs.ts";
 
-const site = siteCasaNova(),
+const site = siteGuimaraes(),
   modelo = imoveisDemonstracao()[0]!;
 const arquivo = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom0000")]);
 const apps: ReturnType<typeof Fastify>[] = [];
@@ -42,7 +42,7 @@ async function montar(configurado = true) {
     ),
   };
   const sessao: Sessao = {
-    site: "casanova",
+    site: "guimaraes",
     tenantId: site.tenantId,
     usuarioId: "corretor",
     permissoes: ["imobiliaria.imovel.gravar"],
@@ -72,7 +72,7 @@ async function montar(configurado = true) {
   });
   const headers = { authorization: "Bearer equipe", "x-midia-request": "1" };
   const payload = {
-    site: "casanova",
+    site: "guimaraes",
     imovelId: modelo.id,
     nome: "visita.mp4",
     mime: "video/mp4",
@@ -123,7 +123,7 @@ describe("vídeos de imóveis — autorização e publicação", () => {
     ] as const) {
       const r = await app.inject({
         method: "PUT",
-        url: `/api/imoveis-midia/envios/${id}?site=casanova`,
+        url: `/api/imoveis-midia/envios/${id}?site=guimaraes`,
         headers: { ...headers, authorization, "content-type": "application/octet-stream", "x-midia-inicio": "0" },
         payload: arquivo,
       });
@@ -152,7 +152,7 @@ describe("vídeos de imóveis — autorização e publicação", () => {
     const e = inicio.json();
     expect(e).not.toHaveProperty("sessao");
     expect(e.bloco).toBe(BLOCO_VIDEO);
-    const url = `/api/imoveis-midia/envios/${e.id}?site=casanova`;
+    const url = `/api/imoveis-midia/envios/${e.id}?site=guimaraes`;
     expect((await app.inject({ url, headers: { authorization: "Bearer outro" } })).statusCode).toBe(404);
     const r = await app.inject({
       method: "PUT",
@@ -173,7 +173,7 @@ describe("vídeos de imóveis — autorização e publicação", () => {
   it("rejeita arquivo disfarçado e offset fora do progresso confirmado", async () => {
     const { app, criar, headers, storage } = await montar();
     const e = (await criar()).json();
-    const url = `/api/imoveis-midia/envios/${e.id}?site=casanova`;
+    const url = `/api/imoveis-midia/envios/${e.id}?site=guimaraes`;
     const h = { ...headers, "content-type": "application/octet-stream", "x-midia-inicio": "0" };
     expect(
       (await app.inject({ method: "PUT", url, headers: h, payload: Buffer.alloc(arquivo.length) })).statusCode,
@@ -187,7 +187,7 @@ describe("vídeos de imóveis — autorização e publicação", () => {
     const e = (await criar()).json();
     const r = await app.inject({
       method: "PUT",
-      url: `/api/imoveis-midia/envios/${e.id}?site=casanova`,
+      url: `/api/imoveis-midia/envios/${e.id}?site=guimaraes`,
       headers: { ...headers, "content-type": "application/octet-stream", "x-midia-inicio": "0" },
       payload: arquivo,
     });
@@ -216,7 +216,7 @@ describe("vídeos de imóveis — autorização e publicação", () => {
     const e = (
       await app.inject({ method: "POST", url: "/api/imoveis-midia/envios", headers, payload: { ...payload, tamanho } })
     ).json();
-    const caminho = `/api/imoveis-midia/envios/${e.id}?site=casanova`;
+    const caminho = `/api/imoveis-midia/envios/${e.id}?site=guimaraes`;
     const primeiro = Buffer.alloc(256 * 1024);
     arquivo.copy(primeiro);
     const original = storage.enviar;

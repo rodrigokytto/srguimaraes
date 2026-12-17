@@ -215,7 +215,7 @@ A interface de suprimentos da Guimarães Construtora foi estruturada em 5 abas i
 ## 8. DEPLOY EM PRODUÇÃO E STATUS DE CONECTIVIDADE
 
 - **Endereço Oficial:** [https://guimaraes.kytto.com.br](https://guimaraes.kytto.com.br)
-- **Infraestrutura:** Google Cloud Platform (GCP) Cloud Run v2 (Serviço `casanova-teste-01076-nex`, us-central1)
+- **Infraestrutura:** Google Cloud Platform (GCP) Cloud Run v2 (Serviço `guimaraes-teste-01076-nex`, us-central1)
 - **Roteamento DNS:** Registro.br via registro CNAME `guimaraes.kytto.com.br -> ghs.googlehosted.com`
 - **Controle de Versão:** Repositórios Git sincronizados (`rodrigokytto/srguimaraes.git` e `rrodrigogon-byte/Imob_facil.git`)
 - **Qualidade de Código:** 21 de 21 pacotes monorepo validados com zero erros de compilação TypeScript e bundle Vite otimizado.

@@ -148,7 +148,7 @@ export default function PainelVistoriaLocacao() {
   const [locatarioCpf, setLocatarioCpf] = useState("");
   const [locatarioTelefone, setLocatarioTelefone] = useState("");
   const [locadorNome, setLocadorNome] = useState("");
-  const [vistoriadorNome, _setVistoriadorNome] = useState("Vistoriador Credenciado Casa Nova");
+  const [vistoriadorNome, _setVistoriadorNome] = useState("Vistoriador Credenciado Guimarães Construtora");
   const [vistoriadorCreci, _setVistoriadorCreci] = useState("CRECI J 6949 MT");
 
   // Data e hora
@@ -1377,7 +1377,7 @@ export default function PainelVistoriaLocacao() {
             >
               <div>
                 <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669", textTransform: "uppercase" }}>
-                  Casa Nova Imóveis & Construtora · CRECI J 6949 MT
+                  Guimarães Construtora & Engenharia · CRECI J 6949 MT
                 </span>
                 <h3 style={{ fontSize: "20px", fontWeight: 800, margin: "2px 0 0 0", color: "#0f172a" }}>
                   Laudo de Vistoria de {vistoriaAtivaLaudo.tipo === "entrada" ? "Entrada" : "Devolução"}

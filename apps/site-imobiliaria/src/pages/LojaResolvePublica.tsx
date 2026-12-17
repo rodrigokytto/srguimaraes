@@ -138,7 +138,7 @@ export const PLANOS_RESOLVE: PlanoResolve[] = [
       "2 Higienizações completas com bactericida de Ar-Condicionado Split/Inverter por ano",
       "1 Limpeza e desinfecção técnica geral de Caixa d'Água anual",
       "Atendimentos de emergência ilimitados sem nenhuma cobrança de taxa de visita",
-      "20% de desconto em peças e insumos originais fornecidos pela Resolve Casa Nova",
+      "20% de desconto em peças e insumos originais fornecidos pela Resolve Guimarães",
       "Canal direto VIP com o Mestre de Obras e Engenheiro Eletricista via WhatsApp",
     ],
   },
@@ -449,7 +449,7 @@ const FAQS_TANGARA = [
   {
     pergunta: "Qual é a garantia oferecida para os serviços em Tangará da Serra?",
     resposta:
-      "Todos os serviços executados pela Resolve Casa Nova contam com Garantia Formal de 90 dias (podendo chegar a 120 dias para assinantes do Resolve Club). Se qualquer problema de vazamento, disjuntor ou acabamento reaparecer dentro do período, nossa equipe retorna sem nenhum custo adicional em até 24 horas.",
+      "Todos os serviços executados pela Resolve Guimarães contam com Garantia Formal de 90 dias (podendo chegar a 120 dias para assinantes do Resolve Club). Se qualquer problema de vazamento, disjuntor ou acabamento reaparecer dentro do período, nossa equipe retorna sem nenhum custo adicional em até 24 horas.",
   },
   {
     pergunta: "A empresa emite Nota Fiscal de Serviços (NFS-e) da Prefeitura de Tangará da Serra?",
@@ -459,7 +459,7 @@ const FAQS_TANGARA = [
   {
     pergunta: "Como funciona a segurança e identificação dos técnicos que entram no meu imóvel?",
     resposta:
-      "Todos os técnicos da Resolve Casa Nova são colaboradores registrados sob regime CLT, com antecedentes cíveis e criminais verificados, portando crachá com foto e QR Code oficial, uniforme completo e veículos identificados. Antes da visita, você recebe o nome e foto do profissional no seu WhatsApp.",
+      "Todos os técnicos da Resolve Guimarães são colaboradores registrados sob regime CLT, com antecedentes cíveis e criminais verificados, portando crachá com foto e QR Code oficial, uniforme completo e veículos identificados. Antes da visita, você recebe o nome e foto do profissional no seu WhatsApp.",
   },
   {
     pergunta: "Vocês atendem fazendas, chácaras e sítios no entorno de Tangará da Serra?",
@@ -625,11 +625,11 @@ export default function LojaResolvePublica({
     const handleAtualizacao = () => {
       setServicosCatalogoDinamico(carregarServicosCatalogo());
     };
-    window.addEventListener("casanova_servicos_alterados", handleAtualizacao);
+    window.addEventListener("guimaraes_servicos_alterados", handleAtualizacao);
     window.addEventListener("resolve_servicos_update", handleAtualizacao);
     window.addEventListener("storage", handleAtualizacao);
     return () => {
-      window.removeEventListener("casanova_servicos_alterados", handleAtualizacao);
+      window.removeEventListener("guimaraes_servicos_alterados", handleAtualizacao);
       window.removeEventListener("resolve_servicos_update", handleAtualizacao);
       window.removeEventListener("storage", handleAtualizacao);
     };
@@ -1147,7 +1147,7 @@ export default function LojaResolvePublica({
         nome: nomeCliente,
         telefone: telefoneCliente,
         mensagem:
-          `[RESOLVE CASA NOVA · ${descUrgencia}]\n` +
+          `[RESOLVE GUIMARÃES · ${descUrgencia}]\n` +
           `OS: ${novaOs.numeroOs} | Protocolo: ${novaOs.protocolo}\n` +
           `${servicos}\n` +
           `Endereço: ${enderecoImovel}, ${numeroImovel || "s/n"} · ${bairroSelecionado.nome}${cepImovel ? ` · CEP ${cepImovel}` : ""}\n` +
@@ -1612,7 +1612,7 @@ export default function LojaResolvePublica({
         />
       ) : (
         <>
-          {/* BARRA SUPERIOR INSTITUCIONAL CASA NOVA */}
+          {/* BARRA SUPERIOR INSTITUCIONAL GUIMARÃES */}
           <div
             style={{
               background: "#091e3a",
@@ -1634,7 +1634,7 @@ export default function LojaResolvePublica({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <span style={{ color: "#ffffff", fontWeight: 700 }}>GRUPO CASA NOVA</span>
+                <span style={{ color: "#ffffff", fontWeight: 700 }}>GRUPO GUIMARÃES</span>
                 <span>·</span>
                 <span>Tangará da Serra e Região · MT</span>
                 <span>·</span>
@@ -1653,7 +1653,7 @@ export default function LojaResolvePublica({
                   rel="noreferrer"
                   style={{ color: "#38bdf8", textDecoration: "none", fontWeight: 700 }}
                 >
-                  💬 Plantão IA Casito: (65) 99660-4681
+                  💬 Plantão IA Guimaraes: (65) 99660-4681
                 </a>
                 <button
                   type="button"
@@ -1780,12 +1780,12 @@ export default function LojaResolvePublica({
               >
                 <img
                   src="/assets/logo-resolve.png"
-                  alt="Resolve Casa Nova"
+                  alt="Resolve Guimarães"
                   style={{ height: "46px", objectFit: "contain" }}
                 />
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   <span style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a", lineHeight: 1.1 }}>
-                    Resolve Casa Nova
+                    Resolve Guimarães
                   </span>
                   <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700, textTransform: "uppercase" }}>
                     Marido de Aluguel · Reformas · Tangará da Serra - MT
@@ -2296,8 +2296,8 @@ export default function LojaResolvePublica({
                     }}
                   >
                     <span style={{ color: "#38bdf8" }}>Do poço artesiano</span> ao{" "}
-                    <span style={{ color: "#38bdf8" }}>ar condicionado</span>: em Tangará da Serra, a Casa Nova{" "}
-                    <span style={{ color: "#facc15" }}>Resolve</span>.
+                    <span style={{ color: "#38bdf8" }}>ar condicionado</span>: em Tangará da Serra, a Guimarães
+                    Construtora <span style={{ color: "#facc15" }}>Resolve</span>.
                   </h1>
 
                   <p
@@ -2420,7 +2420,7 @@ export default function LojaResolvePublica({
                 >
                   <img
                     src="/assets/mascote-resolve.png"
-                    alt="Resolve Bob - Especialista Casa Nova"
+                    alt="Resolve Bob - Especialista Guimarães Construtora"
                     style={{
                       width: "100%",
                       maxWidth: "280px",
@@ -2445,7 +2445,7 @@ export default function LojaResolvePublica({
                       gap: "6px",
                     }}
                   >
-                    ⭐ <span>Olá! Eu sou o Bob, técnico da Casa Nova em TGA!</span>
+                    ⭐ <span>Olá! Eu sou o Bob, técnico da Guimarães Construtora em TGA!</span>
                   </div>
 
                   <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "8px", fontWeight: 500 }}>
@@ -3207,7 +3207,7 @@ export default function LojaResolvePublica({
                   Precisa de Vários Consertos no Mesmo Dia? Contrate por Horas ou Diária
                 </h2>
                 <p style={{ fontSize: "15px", color: "#334155", maxWidth: "680px", margin: "0 auto", lineHeight: 1.6 }}>
-                  Um especialista experiente e homologado da Resolve Casa Nova à sua disposição para realizar uma lista
+                  Um especialista experiente e homologado da Resolve Guimarães à sua disposição para realizar uma lista
                   completa de reparos com ferramentas industriais, segurança, laudo e garantia formal de 90 dias.
                 </p>
               </div>
@@ -3432,7 +3432,7 @@ export default function LojaResolvePublica({
             </section>
 
             {/* ========================================================= */}
-            {/* SEÇÃO 3.6: 4 PILARES DE GARANTIA E CONFIANÇA CASA NOVA     */}
+            {/* SEÇÃO 3.6: 4 PILARES DE GARANTIA E CONFIANÇA GUIMARÃES     */}
             {/* ========================================================= */}
             <section
               style={{
@@ -3463,7 +3463,7 @@ export default function LojaResolvePublica({
                   Compromisso Inegociável com Tangará da Serra
                 </span>
                 <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#ffffff", margin: "6px 0 10px" }}>
-                  Por que a Resolve Casa Nova é a Escolha Mais Segura para o seu Imóvel?
+                  Por que a Resolve Guimarães é a Escolha Mais Segura para o seu Imóvel?
                 </h2>
                 <p style={{ fontSize: "15px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
                   Acabe com técnicos sumidos, orçamentos inflados e serviços sem nota. Nós operamos com padrões
@@ -4122,7 +4122,7 @@ export default function LojaResolvePublica({
                       </div>
                       <a
                         href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                          `Olá Casito! Quero acompanhar minha Ordem de Serviço ${osRastreamentoAtual.numeroOs} (Protocolo ${osRastreamentoAtual.protocolo}).`,
+                          `Olá Guimaraes! Quero acompanhar minha Ordem de Serviço ${osRastreamentoAtual.numeroOs} (Protocolo ${osRastreamentoAtual.protocolo}).`,
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -4140,7 +4140,7 @@ export default function LojaResolvePublica({
                         }}
                       >
                         <MessageCircle size={14} />
-                        <span>Falar com Casito IA no WhatsApp</span>
+                        <span>Falar com Guimaraes IA no WhatsApp</span>
                       </a>
                     </div>
                   </div>
@@ -4435,7 +4435,7 @@ export default function LojaResolvePublica({
             {/* SEÇÃO 7: PERGUNTAS FREQUENTES & GARANTIA (CLEAN)          */}
             {/* ========================================================= */}
             {/* ========================================================= */}
-            {/* SEÇÃO: SEJA UM PRESTADOR PARCEIRO DA CASA NOVA RESOLVE   */}
+            {/* SEÇÃO: SEJA UM PRESTADOR PARCEIRO DA GUIMARÃES RESOLVE   */}
             {/* ========================================================= */}
             <section
               id="seja-parceiro"
@@ -4484,7 +4484,7 @@ export default function LojaResolvePublica({
                 </div>
 
                 <h2 style={{ fontSize: "30px", fontWeight: 900, margin: "0 0 12px", lineHeight: "1.2" }}>
-                  <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Casa Nova</span>
+                  <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Guimarães</span>
                 </h2>
 
                 <p style={{ fontSize: "15px", color: "#FFF7ED", lineHeight: "1.6", margin: "0 0 24px" }}>
@@ -4623,7 +4623,7 @@ export default function LojaResolvePublica({
                   Transparência & Confiança
                 </span>
                 <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
-                  Dúvidas Frequentes sobre a Resolve Casa Nova
+                  Dúvidas Frequentes sobre a Resolve Guimarães
                 </h2>
               </div>
 
@@ -4768,8 +4768,8 @@ export default function LojaResolvePublica({
                   style={{ height: "42px", objectFit: "contain", marginBottom: 14 }}
                 />
                 <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.6, margin: 0 }}>
-                  Resolve Casa Nova · Marido de Aluguel e Reformas Prediais. Unidade oficial do Grupo Casa Nova com
-                  atendimento em Tangará da Serra e região do Médio-Norte.
+                  Resolve Guimarães · Marido de Aluguel e Reformas Prediais. Unidade oficial do Grupo Guimarães
+                  Construtora com atendimento em Tangará da Serra e região do Médio-Norte.
                 </p>
               </div>
 
@@ -4782,7 +4782,7 @@ export default function LojaResolvePublica({
                 </p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>📞 Fone: (65) 3326-0000</p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>
-                  💬 WhatsApp Plantão & IA Casito: (65) 99660-4681
+                  💬 WhatsApp Plantão & IA Guimaraes: (65) 99660-4681
                 </p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: 0 }}>
                   ⏰ Segunda a Sábado: 07h às 19h (Emergências 24h)
@@ -4801,7 +4801,7 @@ export default function LojaResolvePublica({
                     → App Mobile do Técnico
                   </Link>
                   <Link to="/plataforma" style={{ color: "#38bdf8", textDecoration: "none" }}>
-                    → Plataforma Imóveis Casa Nova
+                    → Plataforma Imóveis Guimarães Construtora
                   </Link>
                 </div>
               </div>
@@ -4821,7 +4821,7 @@ export default function LojaResolvePublica({
                 color: "#334155",
               }}
             >
-              <div>© 2026 Resolve Casa Nova · Todos os direitos reservados. Tangará da Serra - MT.</div>
+              <div>© 2026 Resolve Guimarães · Todos os direitos reservados. Tangará da Serra - MT.</div>
               <div>Kytto Sovereign Platform</div>
             </div>
           </footer>
@@ -5028,7 +5028,7 @@ export default function LojaResolvePublica({
               </button>
               <a
                 href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                  `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
+                  `Olá! Montei um orçamento na Loja Resolve Guimarães em Tangará da Serra:
 
 ` +
                     resumoCalc.itensDetalhados
@@ -5663,7 +5663,7 @@ export default function LojaResolvePublica({
                         }}
                       >
                         <strong>⚠️ Base Operacional Presencial Exclusiva em Tangará da Serra (MT):</strong> Os técnicos e
-                        maridos de aluguel do Resolve Casa Nova realizam atendimentos presenciais exclusivamente no
+                        maridos de aluguel do Resolve Guimarães realizam atendimentos presenciais exclusivamente no
                         município de Tangará da Serra/MT e microrregião (raio de 35 km).
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -5938,7 +5938,7 @@ export default function LojaResolvePublica({
                       }
                       if (infoCepBrasil && !infoCepBrasil.atendidoPresencial && !permitirRemotoForaTga) {
                         alert(
-                          "Atenção: Endereço localizado fora de Tangará da Serra (MT). A base presencial do Resolve Casa Nova é exclusiva para Tangará da Serra e microrregião (raio de 35 km). Clique em 'Mudar para CEP de Tangará da Serra' ou 'Solicitar Orçamento / Consultoria Remota' para prosseguir.",
+                          "Atenção: Endereço localizado fora de Tangará da Serra (MT). A base presencial do Resolve Guimarães é exclusiva para Tangará da Serra e microrregião (raio de 35 km). Clique em 'Mudar para CEP de Tangará da Serra' ou 'Solicitar Orçamento / Consultoria Remota' para prosseguir.",
                         );
                         return;
                       }
@@ -6514,7 +6514,8 @@ export default function LojaResolvePublica({
                     onChange={(e) => setConsentimentoContato(e.target.checked)}
                   />
                   <span>
-                    Autorizo a Casa Nova a entrar em contato pelo WhatsApp e por telefone para confirmar este pedido.
+                    Autorizo a Guimarães Construtora a entrar em contato pelo WhatsApp e por telefone para confirmar
+                    este pedido.
                   </span>
                 </label>
                 {erroPedido && (
@@ -6689,7 +6690,7 @@ export default function LojaResolvePublica({
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <a
                     href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                      `Olá, Casito! Fiz o agendamento de serviço na Resolve Casa Nova — Protocolo ${pedidoEnviado.protocolo} (OS ${osCriada?.numeroOs || "OS-2026-OFICIAL"}). Quero confirmar e acompanhar meu atendimento!`,
+                      `Olá, Guimaraes! Fiz o agendamento de serviço na Resolve Guimarães — Protocolo ${pedidoEnviado.protocolo} (OS ${osCriada?.numeroOs || "OS-2026-OFICIAL"}). Quero confirmar e acompanhar meu atendimento!`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -7032,7 +7033,7 @@ export default function LojaResolvePublica({
                       checked={consentimentoContato}
                       onChange={(e) => setConsentimentoContato(e.target.checked)}
                     />
-                    <span>Autorizo a Casa Nova a entrar em contato para formalizar a adesão.</span>
+                    <span>Autorizo a Guimarães Construtora a entrar em contato para formalizar a adesão.</span>
                   </label>
                   {erroPedido && (
                     <p role="alert" style={{ color: "#b91c1c", fontSize: "12px", margin: 0 }}>

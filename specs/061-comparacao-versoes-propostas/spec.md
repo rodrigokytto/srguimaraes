@@ -1,4 +1,4 @@
-# Casa Nova — comparação de versões de propostas
+# Guimarães — comparação de versões de propostas
 
 Selecionar duas versões do mesmo convite, inclusive fora da página atual. Consulta direta dos dois registros, sempre por tenant/empresa; versões e anexos imutáveis. Mostrar lado a lado total, frete/modalidade, descarga, adicionais, desconto, prazo, validade, pagamento, itens e anexos, distinguindo ausência de informação de zero.
 

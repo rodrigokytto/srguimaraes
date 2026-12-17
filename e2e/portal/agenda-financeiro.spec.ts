@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 
 test("agenda recebe e solicita pagamento sem emissão ou transferência bancária", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
   const headers = { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
-  const cliente = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const cliente = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: "Cliente fictício agenda", login: `agenda-${randomUUID()}`, papel: "comprador" },
   });
@@ -56,7 +56,7 @@ test("agenda recebe e solicita pagamento sem emissão ou transferência bancári
   await expect(pagar.getByLabel("Instruções de conferência")).toHaveValue(/Compromisso/);
   await pagar.getByRole("button", { name: "Solicitar revisão", exact: true }).click();
   await expect(modal.getByText("Registro salvo.", { exact: true })).toBeVisible();
-  const resumo = await (await request.get("/api/gestao-portal/resumo?site=casanova", { headers })).json();
+  const resumo = await (await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers })).json();
   const cobranca = resumo.cobrancas.find((c: { clienteId: string }) => c.clienteId === clienteId);
   expect(cobranca.valorCentavos).toBe(12345);
   expect(cobranca.liquidadoCentavos).toBe(0);
@@ -64,7 +64,7 @@ test("agenda recebe e solicita pagamento sem emissão ou transferência bancári
   const pagamento = resumo.pagamentos.find((p: { vencimento: string }) => p.vencimento === dia);
   expect(pagamento.valorCentavos).toBe(6789);
   expect(pagamento.situacao).toBe("solicitado");
-  const autoaprovacao = await request.post(`/api/gestao-portal/pagamentos/${pagamento.id}/decidir?site=casanova`, {
+  const autoaprovacao = await request.post(`/api/gestao-portal/pagamentos/${pagamento.id}/decidir?site=guimaraes`, {
     headers,
     data: { acao: "aprovar", evidencia: "Conferência fictícia do próprio solicitante" },
   });

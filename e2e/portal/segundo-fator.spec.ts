@@ -13,7 +13,7 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   const login = `mfa-ficticio-${randomUUID().slice(0, 8)}`,
     senha = "Senha-individual-ficticia-E2E";
   const admin = await page.request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(admin.ok()).toBe(true);
   const criado = await page.request.post("/painel/usuarios", {
@@ -60,7 +60,7 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   expect(
     (
       await page.request.post("/painel/entrar", {
-        data: { site: "casanova", usuario: login, senha, codigo: codigos[0] },
+        data: { site: "guimaraes", usuario: login, senha, codigo: codigos[0] },
       })
     ).status(),
   ).toBe(401);
@@ -69,7 +69,7 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   await area.getByLabel("Código para desativar", { exact: true }).fill(codigos[1]!);
   await area.getByRole("button", { name: "Desativar proteção", exact: true }).click();
   await expect(area.getByText("Ainda não ativada", { exact: true })).toBeVisible();
-  expect((await page.request.post("/painel/entrar", { data: { site: "casanova", usuario: login, senha } })).ok()).toBe(
+  expect((await page.request.post("/painel/entrar", { data: { site: "guimaraes", usuario: login, senha } })).ok()).toBe(
     true,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

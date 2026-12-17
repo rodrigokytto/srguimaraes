@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casitoBrain } from "../../../packages/mod-canais/src/casito-brain-orchestrator.ts";
+import { guimaraesBrain } from "../../../packages/mod-canais/src/guimaraes-brain-orchestrator.ts";
 import { servicoCuponsErpKytto } from "./erp-cupons-servico.ts";
 
 describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração WhatsApp/IA", () => {
@@ -160,19 +160,19 @@ describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração Wha
     expect(valLimiteCpf.motivoRecusa).toContain("atingiu o limite de 1 utilização");
   });
 
-  it("7. IA Casito gera copies persuasivas para WhatsApp com links e gatilhos", () => {
-    const copyAmigavel = servicoCuponsErpKytto.gerarCopyIaCasito("cup-resolve10", "amigavel");
+  it("7. IA Guimaraes gera copies persuasivas para WhatsApp com links e gatilhos", () => {
+    const copyAmigavel = servicoCuponsErpKytto.gerarCopyIaGuimaraes("cup-resolve10", "amigavel");
     expect(copyAmigavel.copyPrincipal).toContain("RESOLVE10");
     expect(copyAmigavel.copyPrincipal).toContain("https://guimaraes.kytto.com.br/loja-resolve?cupom=RESOLVE10");
-    expect(copyAmigavel.copyPrincipal).toContain("Casito");
+    expect(copyAmigavel.copyPrincipal).toContain("Guimaraes");
     expect(copyAmigavel.variacoes.length).toBeGreaterThan(0);
     expect(copyAmigavel.estimativaJitterMs).toBeGreaterThan(0);
 
-    const copyUrgencia = servicoCuponsErpKytto.gerarCopyIaCasito("cup-resolve10", "urgencia");
+    const copyUrgencia = servicoCuponsErpKytto.gerarCopyIaGuimaraes("cup-resolve10", "urgencia");
     expect(copyUrgencia.copyPrincipal).toContain("TEMPO LIMITADO");
     expect(copyUrgencia.copyPrincipal).toContain("RESOLVE10");
 
-    const copyCorporativa = servicoCuponsErpKytto.gerarCopyIaCasito("cup-resolve10", "corporativo");
+    const copyCorporativa = servicoCuponsErpKytto.gerarCopyIaGuimaraes("cup-resolve10", "corporativo");
     expect(copyCorporativa.copyPrincipal).toContain("INSTITUCIONAL");
     expect(copyCorporativa.copyPrincipal).toContain("Nota Fiscal");
   });
@@ -192,8 +192,8 @@ describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração Wha
     expect(resultado.detalhes[0]?.textoMensagem).toContain("RESOLVE10");
   });
 
-  it("9. IA Casito reconhece ativamente o pedido de cupom no WhatsApp oficial", () => {
-    const resposta = casitoBrain.processarMensagem({
+  it("9. IA Guimaraes reconhece ativamente o pedido de cupom no WhatsApp oficial", () => {
+    const resposta = guimaraesBrain.processarMensagem({
       mensagem: "Olá, vocês têm algum cupom de desconto para reforma?",
       telefoneCliente: "+55 65 99660-4681",
       nomeCliente: "Juliana Santos",

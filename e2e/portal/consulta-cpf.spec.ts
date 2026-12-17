@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("consulta interna envia CPF no corpo da requisição e lista apenas cadastros ativos", async ({ page, request }) => {
   const acesso = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(acesso.ok()).toBeTruthy();
   const sessao = await acesso.json();

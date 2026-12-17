@@ -41,7 +41,7 @@ class Servidor(unittest.TestCase):
     def test_saude_confirma_pacotes_e_limites_reais(self):
         status, r = self.requisitar("GET", "/saude")
         self.assertEqual(status, 200)
-        self.assertEqual(r["versoes"], {"agent-framework-core":"1.23.0", "graphrag":"3.3.0+nossacasa.1"})
+        self.assertEqual(r["versoes"], {"agent-framework-core":"1.23.0", "graphrag":"3.3.0+nossaguimaraes.1"})
         self.assertEqual(r["buscas"], ["global"])
         self.assertFalse(r["efeitosComerciais"])
     def aguardar(self, id, estados):

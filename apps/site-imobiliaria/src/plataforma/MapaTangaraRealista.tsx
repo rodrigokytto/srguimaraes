@@ -34,7 +34,7 @@ export interface TrechoMapa {
   coordenadas?: CoordenadaTGA;
 }
 
-export type TemaPaletaEmpresa = "casanova" | "construtora" | "resolve" | "noturno";
+export type TemaPaletaEmpresa = "guimaraes" | "construtora" | "resolve" | "noturno";
 
 export const CONFIG_PALETAS: Record<
   TemaPaletaEmpresa,
@@ -47,8 +47,8 @@ export const CONFIG_PALETAS: Record<
     iconeEmpresa: string;
   }
 > = {
-  casanova: {
-    nome: "Casa Nova Imóveis",
+  guimaraes: {
+    nome: "Guimarães Construtora",
     corPrimaria: "#E0531A",
     corSecundaria: "#38bdf8",
     corLinha: "#E0531A",
@@ -56,7 +56,7 @@ export const CONFIG_PALETAS: Record<
     iconeEmpresa: "🏠",
   },
   construtora: {
-    nome: "Construtora Casa Nova",
+    nome: "Construtora Guimarães Construtora",
     corPrimaria: "#ea580c",
     corSecundaria: "#fb923c",
     corLinha: "#ea580c",
@@ -64,7 +64,7 @@ export const CONFIG_PALETAS: Record<
     iconeEmpresa: "🏗️",
   },
   resolve: {
-    nome: "Resolve Casa Nova",
+    nome: "Resolve Guimarães",
     corPrimaria: "#16a34a",
     corSecundaria: "#4ade80",
     corLinha: "#15803d",
@@ -97,8 +97,8 @@ interface MapaTangaraRealistaProps {
   onOpinarImovel?: (codigo: string) => void;
 }
 
-// Coordenadas padrão da Sede Casa Nova Imóveis em Tangará da Serra / MT
-const SEDE_CASA_NOVA_COORD: CoordenadaTGA = {
+// Coordenadas padrão da Sede Guimarães Construtora em Tangará da Serra / MT
+const SEDE_GUIMARAES_COORD: CoordenadaTGA = {
   lat: -14.6208,
   lng: -57.4905,
 };
@@ -123,13 +123,13 @@ const COORDENADAS_BAIRROS_TGA: Record<string, CoordenadaTGA> = {
 
 export function MapaTangaraRealista({
   trechos,
-  pontoPartidaNome = "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
-  pontoPartidaCoordenadas = SEDE_CASA_NOVA_COORD,
+  pontoPartidaNome = "Sede Guimarães Construtora (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+  pontoPartidaCoordenadas = SEDE_GUIMARAES_COORD,
   distanciaTotalKm = 8.4,
   tempoTotalMinutos = 22,
   modoTransporte = "carro",
   preferenciaRota = "mais_rapida",
-  temaPaleta = "casanova",
+  temaPaleta = "guimaraes",
   onAlterarModoTransporte,
   onAlterarPreferencia,
   onAlterarPaleta,
@@ -150,7 +150,7 @@ export function MapaTangaraRealista({
   const [painelPassosAberto, setPainelPassosAberto] = useState(false);
   const [menuOpcoesAberto, setMenuOpcoesAberto] = useState(false);
 
-  const paletaAtiva = CONFIG_PALETAS[temaPaleta] || CONFIG_PALETAS.casanova;
+  const paletaAtiva = CONFIG_PALETAS[temaPaleta] || CONFIG_PALETAS.guimaraes;
 
   // Mapeamento de coordenadas dos trechos
   const pontosCompletos = useMemo(() => {
@@ -239,7 +239,7 @@ export function MapaTangaraRealista({
 
     const bounds = L.latLngBounds([[pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]]);
 
-    // 1. MARCADOR DA SEDE CASA NOVA (PONTO 0)
+    // 1. MARCADOR DA SEDE GUIMARÃES (PONTO 0)
     const sedeIcon = L.divIcon({
       className: "custom-sede-icon",
       html: `
@@ -267,7 +267,7 @@ export function MapaTangaraRealista({
 
     const sedeMarker = L.marker([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng], {
       icon: sedeIcon,
-      title: "Sede Casa Nova - Ponto de Partida e Retorno",
+      title: "Sede Guimarães Construtora - Ponto de Partida e Retorno",
     });
 
     sedeMarker.bindPopup(`
@@ -368,7 +368,7 @@ export function MapaTangaraRealista({
           </div>
 
           <div style="font-size: 11px; color: #334155; margin-bottom: 8px;">
-            🔑 <strong>Chave:</strong> ${p.gavetaClaviculario || "Claviculário Casa Nova"}
+            🔑 <strong>Chave:</strong> ${p.gavetaClaviculario || "Claviculário Guimarães Construtora"}
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
@@ -693,7 +693,7 @@ export function MapaTangaraRealista({
           <button
             type="button"
             onClick={handleCentralizarSede}
-            title="Centralizar na Sede Casa Nova"
+            title="Centralizar na Sede Guimarães Construtora"
             style={{
               background: "rgba(255, 255, 255, 0.1)",
               border: "1px solid rgba(255, 255, 255, 0.2)",
@@ -931,7 +931,7 @@ export function MapaTangaraRealista({
                 0
               </span>
               <span style={{ color: "#334155", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                Sede Casa Nova (Av. Brasil)
+                Sede Guimarães Construtora (Av. Brasil)
               </span>
             </div>
             {pontosCompletos.map((p) => (

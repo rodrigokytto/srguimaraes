@@ -15,19 +15,19 @@ const E1 = "00000000-0000-4000-8000-0000000000e1";
 const E2 = "00000000-0000-4000-8000-0000000000e2";
 
 const sessoes: Record<string, Sessao> = {
-  "Bearer a": { tenantId: TENANT, usuarioId: "ana", permissoes: ["*"], site: "casanova", expiraEm: 0 },
+  "Bearer a": { tenantId: TENANT, usuarioId: "ana", permissoes: ["*"], site: "guimaraes", expiraEm: 0 },
   "Bearer b": { tenantId: TENANT, usuarioId: "bia", permissoes: ["*"], site: "outra", expiraEm: 0 },
-  "Bearer carla": { tenantId: TENANT, usuarioId: "carla", permissoes: ["*"], site: "casanova", expiraEm: 0 },
+  "Bearer carla": { tenantId: TENANT, usuarioId: "carla", permissoes: ["*"], site: "guimaraes", expiraEm: 0 },
   "Bearer leitor": {
     tenantId: TENANT,
     usuarioId: "leo",
     permissoes: ["imobiliaria.ler"],
-    site: "casanova",
+    site: "guimaraes",
     expiraEm: 0,
   },
 };
 const sites: Record<string, Pick<SiteImobiliaria, "tenantId" | "empresaId" | "chave">> = {
-  casanova: { tenantId: TENANT, empresaId: E1, chave: "casanova" },
+  guimaraes: { tenantId: TENANT, empresaId: E1, chave: "guimaraes" },
   outra: { tenantId: TENANT, empresaId: E2, chave: "outra" },
 };
 

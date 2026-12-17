@@ -86,11 +86,11 @@
         },
         {
           "name": "aquasecurity:trivy:Reference",
-          "value": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-microsoft:ms-ceb3120fcba6"
+          "value": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-microsoft:ms-ceb3120fcba6"
         },
         {
           "name": "aquasecurity:trivy:RepoTag",
-          "value": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-microsoft:ms-ceb3120fcba6"
+          "value": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-microsoft:ms-ceb3120fcba6"
         },
         {
           "name": "aquasecurity:trivy:SchemaVersion",
@@ -7984,10 +7984,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:pypi/graphrag@3.3.0%2Bnossacasa.1",
+      "bom-ref": "pkg:pypi/graphrag@3.3.0%2Bnossaguimaraes.1",
       "type": "library",
       "name": "graphrag",
-      "version": "3.3.0+nossacasa.1",
+      "version": "3.3.0+nossaguimaraes.1",
       "licenses": [
         {
           "license": {
@@ -7995,11 +7995,11 @@
           }
         }
       ],
-      "purl": "pkg:pypi/graphrag@3.3.0%2Bnossacasa.1",
+      "purl": "pkg:pypi/graphrag@3.3.0%2Bnossaguimaraes.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:FilePath",
-          "value": "opt/runtime/graphrag-3.3.0+nossacasa.1.dist-info/METADATA"
+          "value": "opt/runtime/graphrag-3.3.0+nossaguimaraes.1.dist-info/METADATA"
         },
         {
           "name": "aquasecurity:trivy:LayerDiffID",
@@ -10957,7 +10957,7 @@
         "pkg:pypi/graphrag-llm@3.3.0",
         "pkg:pypi/graphrag-storage@3.3.0",
         "pkg:pypi/graphrag-vectors@3.3.0",
-        "pkg:pypi/graphrag@3.3.0%2Bnossacasa.1",
+        "pkg:pypi/graphrag@3.3.0%2Bnossaguimaraes.1",
         "pkg:pypi/graspologic-native@1.2.5",
         "pkg:pypi/h11@0.16.0",
         "pkg:pypi/hf-xet@1.7.0",
@@ -11750,7 +11750,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:pypi/graphrag@3.3.0%2Bnossacasa.1",
+      "ref": "pkg:pypi/graphrag@3.3.0%2Bnossaguimaraes.1",
       "dependsOn": []
     },
     {

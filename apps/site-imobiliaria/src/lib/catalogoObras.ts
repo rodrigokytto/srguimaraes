@@ -1,5 +1,5 @@
 /**
- * Motor de Catálogo Unificado e Busca Inteligente para Resolve Casa Nova
+ * Motor de Catálogo Unificado e Busca Inteligente para Resolve Guimarães
  *
  * Contém mais de 5.000 serviços e materiais com dados fiscais completos
  * (NCM, LC 116/03, CNAE, ISSQN Tangará da Serra 2%, CFOP 5.933/5.102/5.405,
@@ -53,7 +53,7 @@ export const ITEM_OUTROS_SOBMEDIDA: ItemCatalogoFiscal = {
   cofins: 7.6,
   conta: "3.1.01.01.099 - Receita de Serviços Sob Medida e Reparos Gerais",
   especificacao:
-    "Serviço sob medida executado por técnico credenciado Resolve Casa Nova em Tangará da Serra MT, com termo de garantia formal de 90 dias e emissão de NFS-e Municipal.",
+    "Serviço sob medida executado por técnico credenciado Resolve Guimarães em Tangará da Serra MT, com termo de garantia formal de 90 dias e emissão de NFS-e Municipal.",
   tags: [
     "outros",
     "outro",

@@ -28,7 +28,7 @@ export interface CredencialWebAuthn {
 
 export const entradaGerarDesafioWebAuthn = z.object({
   acao: z.string().min(2).default("aprovacao_executiva"),
-  rpId: z.string().min(1).default("nossacasa.kytto.com.br"),
+  rpId: z.string().min(1).default("nossaguimaraes.kytto.com.br"),
 });
 
 export const entradaRegistrarWebAuthn = z.object({
@@ -63,7 +63,7 @@ export class ServicoWebAuthnBiometria {
     usuarioId: string,
     entrada?: Partial<z.infer<typeof entradaGerarDesafioWebAuthn>>,
   ): Promise<DesafioWebAuthn> {
-    if (!usuarioId || (entrada?.rpId && entrada.rpId !== "nossacasa.kytto.com.br")) {
+    if (!usuarioId || (entrada?.rpId && entrada.rpId !== "nossaguimaraes.kytto.com.br")) {
       throw new Error("Usuário ou domínio WebAuthn não autorizado.");
     }
     const tUuid = normalizarTenantUuid(tenantId);
@@ -75,7 +75,7 @@ export class ServicoWebAuthnBiometria {
       usuarioId,
       acao: entrada?.acao || "aprovacao_executiva",
       challenge: randomBytes(32).toString("base64url"),
-      rpId: entrada?.rpId || "nossacasa.kytto.com.br",
+      rpId: entrada?.rpId || "nossaguimaraes.kytto.com.br",
       criadoEm: agora.toISOString(),
       expiraEm: expira.toISOString(),
     };
@@ -105,7 +105,7 @@ export class ServicoWebAuthnBiometria {
       if (
         desafio.tenantId !== tenantId ||
         desafio.usuarioId !== usuarioId ||
-        desafio.rpId !== "nossacasa.kytto.com.br"
+        desafio.rpId !== "nossaguimaraes.kytto.com.br"
       ) {
         throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
       }
@@ -119,7 +119,7 @@ export class ServicoWebAuthnBiometria {
         origin?: string;
         crossOrigin?: boolean;
       };
-      if (clientData.origin !== "https://nossacasa.kytto.com.br" || clientData.crossOrigin === true) {
+      if (clientData.origin !== "https://nossaguimaraes.kytto.com.br" || clientData.crossOrigin === true) {
         throw new Error("Origem WebAuthn não autorizada.");
       }
       if (clientData.type !== "webauthn.create") {
@@ -183,7 +183,7 @@ export class ServicoWebAuthnBiometria {
       if (
         desafio.tenantId !== tenantId ||
         desafio.usuarioId !== usuarioId ||
-        desafio.rpId !== "nossacasa.kytto.com.br"
+        desafio.rpId !== "nossaguimaraes.kytto.com.br"
       ) {
         throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
       }
@@ -198,7 +198,7 @@ export class ServicoWebAuthnBiometria {
         origin?: string;
         crossOrigin?: boolean;
       };
-      if (clientData.origin !== "https://nossacasa.kytto.com.br" || clientData.crossOrigin === true) {
+      if (clientData.origin !== "https://nossaguimaraes.kytto.com.br" || clientData.crossOrigin === true) {
         throw new Error("Origem WebAuthn não autorizada.");
       }
       if (clientData.type !== "webauthn.get") {

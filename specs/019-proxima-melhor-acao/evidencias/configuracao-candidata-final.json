@@ -7,10 +7,10 @@
   "tagsIguais": true,
   "trafego100": [
     {
-      "revisao": "casanova-teste-espdd27db6",
+      "revisao": "guimaraes-teste-espdd27db6",
       "percentual": 100
     }
   ],
   "candidataPercentual": 0,
-  "digest": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16"
+  "digest": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16"
 }

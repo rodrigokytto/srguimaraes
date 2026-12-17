@@ -1,6 +1,6 @@
 /**
  * Módulo de Integração com Marketplaces Nacionais e Empresas Regionais de Mato Grosso.
- * Plataforma Casa Nova / Guimarães Construtora & Engenharia.
+ * Plataforma Guimarães / Guimarães Construtora & Engenharia.
  * Gerencia catálogos de fornecedores, disparo automático de RFQs e recepção de cotações.
  */
 
@@ -99,7 +99,7 @@ export const EMPRESAS_REGIONAIS_TANGARA_MT: CanalFornecedorInfo[] = [
     especialidades: ["Cimento Votoran", "Aço Gerdau", "Areia & Brita", "Tijolos Cerâmicos"],
     slaMedioDiasTga: 1,
     tipoFretePadrao: "CIF",
-    seloVerificacao: "Parceiro Regional Homologado Casa Nova",
+    seloVerificacao: "Parceiro Regional Homologado Guimarães",
     condicaoFaturamento: "Faturamento Quinzenal 15/30 dias",
   },
   {
@@ -242,7 +242,7 @@ export class RepositorioCotacoesRfq {
       return doBanco;
     }
     if (process.env.NODE_ENV !== "test" || RepositorioCotacoesRfq.repo.modo !== "memoria") return [];
-    const iniciais = RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+    const iniciais = RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-guimaraes-01");
     await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
       for (const item of iniciais) {
         await tx.salvar("compras_rfq", item.id, item.empresaId, item);

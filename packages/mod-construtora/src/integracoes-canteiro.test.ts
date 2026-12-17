@@ -115,7 +115,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId);
     const evLaudo = eventos.find((e) => e.tipo === "construtora.qualidade.laudo_rompimento_emitido");
     expect(evLaudo).toBeDefined();
-    expect(evLaudo?.origem).toBe("nossacasa_construtora");
+    expect(evLaudo?.origem).toBe("nossaguimaraes_construtora");
     expect(evLaudo?.destino).toBe("todos");
   });
 
@@ -207,7 +207,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId);
     const evRequisicaoAprovada = eventos.find((e) => e.tipo === "construtora.compras.requisicao_aprovada");
     expect(evRequisicaoAprovada).toBeDefined();
-    expect(evRequisicaoAprovada?.origem).toBe("nossacasa_construtora");
+    expect(evRequisicaoAprovada?.origem).toBe("nossaguimaraes_construtora");
     expect(evRequisicaoAprovada?.destino).toBe("ultra_operacoes");
 
     const evAprovacaoConcluida = eventos.find((e) => e.tipo === "nossagente.gestor.aprovacao_concluida");
@@ -230,7 +230,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId);
     const evBom = eventos.find((e) => e.tipo === "construtora.bom.calculada");
     expect(evBom).toBeDefined();
-    expect(evBom?.origem).toBe("nossacasa_construtora");
+    expect(evBom?.origem).toBe("nossaguimaraes_construtora");
     expect(evBom?.destino).toBe("ultra_operacoes");
     expect(evBom?.payload.obraId).toBe("obra-taruma-02");
   });

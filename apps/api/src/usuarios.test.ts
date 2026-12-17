@@ -4,7 +4,7 @@ import { ServicoUsuarios } from "./usuarios.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001";
 const outro = "00000000-0000-4000-8000-000000000002";
-const site = "casanova";
+const site = "guimaraes";
 async function preparar() {
   const s = new ServicoUsuarios(new RegistrosMemoria());
   await s.inicializar(tenant, site, "admin", "senha-local-ficticia");
@@ -27,12 +27,12 @@ describe("Usuários individuais", () => {
     expect(await s.autenticar(outro, site, "admin", "senha-local-ficticia")).toBeNull();
     expect(await s.autenticar(tenant, "outro", "admin", "senha-local-ficticia")).toBeNull();
   });
-  it("compartilha usuários entre domus e casanova mas isola outros sites", async () => {
-    const listaCasanova = await s.listar(tenant, "casanova");
+  it("compartilha usuários entre domus e guimaraes mas isola outros sites", async () => {
+    const listaGuimaraes = await s.listar(tenant, "guimaraes");
     const listaDomus = await s.listar(tenant, "domus");
-    expect(listaCasanova.length).toBe(1);
+    expect(listaGuimaraes.length).toBe(1);
     expect(listaDomus.length).toBe(1);
-    expect(listaCasanova[0]!.id).toBe(listaDomus[0]!.id);
+    expect(listaGuimaraes[0]!.id).toBe(listaDomus[0]!.id);
     expect(await s.autenticar(tenant, "domus", "admin", "senha-local-ficticia")).not.toBeNull();
     expect(await s.autenticar(tenant, "outro-site", "admin", "senha-local-ficticia")).toBeNull();
   });
@@ -105,14 +105,14 @@ describe("Usuários individuais", () => {
     expect(contas).toHaveLength(2);
     const corretor = contas.find((c) => c.perfil === "corretor");
     const cliente = contas.find((c) => c.perfil === "cliente");
-    expect(corretor?.login).toBe("corretor.apple@casanova.com.br");
-    expect(cliente?.login).toBe("cliente.apple@casanova.com.br");
+    expect(corretor?.login).toBe("corretor.apple@guimaraes.com.br");
+    expect(cliente?.login).toBe("cliente.apple@guimaraes.com.br");
 
-    const authCorretor = await s.autenticar(tenant, site, "corretor.apple@casanova.com.br", "CasaNova@Corretor2026!");
+    const authCorretor = await s.autenticar(tenant, site, "corretor.apple@guimaraes.com.br", "Guimaraes@Corretor2026!");
     expect(authCorretor).not.toBeNull();
     expect(authCorretor?.perfil).toBe("corretor");
 
-    const authCliente = await s.autenticar(tenant, site, "cliente.apple@casanova.com.br", "CasaNova@Cliente2026!");
+    const authCliente = await s.autenticar(tenant, site, "cliente.apple@guimaraes.com.br", "Guimaraes@Cliente2026!");
     expect(authCliente).not.toBeNull();
     expect(authCliente?.perfil).toBe("cliente");
   });

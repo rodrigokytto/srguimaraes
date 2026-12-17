@@ -20,7 +20,7 @@ def permitido(nome):
     p = Path(nome)
     partes = p.parts
     amostra_publica = nome in {
-        "packages/mod-imobiliaria/dados/casanova-acervo.json", "packages/mod-imobiliaria/dados/casanova-fotos.txt",
+        "packages/mod-imobiliaria/dados/guimaraes-acervo.json", "packages/mod-imobiliaria/dados/guimaraes-fotos.txt",
         "packages/mod-leiloes/dados/amostra-caixa-MT.csv", "packages/mod-leiloes/dados/amostra-caixa-detalhe-leilao.html",
         "packages/mod-leiloes/dados/amostra-caixa-detalhe-venda.html", "packages/mod-leiloes/dados/amostra-juros-bcb-bancos.json",
         "packages/mod-leiloes/dados/amostra-uniao-imovel.json", "packages/mod-leiloes/dados/amostra-uniao-lista.json",

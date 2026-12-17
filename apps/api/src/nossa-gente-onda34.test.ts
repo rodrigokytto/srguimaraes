@@ -114,7 +114,7 @@ describe("Nossa Gente - Suíte Completa de Gestão de Pessoas e RH - Onda v34", 
     expect(body.carteiraBeneficios.beneficiosAtivos.length).toBe(4);
     expect(
       body.carteiraBeneficios.beneficiosAtivos.some((b: { categoria: string }) =>
-        b.categoria.includes("Ótica Casa Nova"),
+        b.categoria.includes("Ótica Guimarães"),
       ),
     ).toBe(true);
   });

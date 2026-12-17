@@ -1,14 +1,14 @@
 import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { agenteCompliance, normalizarConfig, textoSeguroParaPublicar } from "./agentes.ts";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
 
 function montar(redigir?: (t: string, p: string) => Promise<string>, momento = agora) {
-  const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(momento) });
+  const repo = new RepositorioMemoria({ sites: [siteGuimaraes()], imoveis: imoveisDemonstracao(momento) });
   let n = 0;
   const imob = criarModuloImobiliaria({
     repositorio: repo,
@@ -29,7 +29,7 @@ function montar(redigir?: (t: string, p: string) => Promise<string>, momento = a
 }
 
 const pedido = {
-  site: "casanova",
+  site: "guimaraes",
   nome: "Mariana Alves",
   telefone: "(65) 99999-1234",
   email: "mariana@exemplo.com.br",
@@ -47,7 +47,7 @@ describe("agentes autônomos", () => {
     expect(cfg.avaliador.modo).toBe("sugerir");
     const { equipe } = montar();
     await expect(
-      equipe.admin.plataforma.agentes.alternar({ site: "casanova", agente: "avaliador", modo: "automatico" }),
+      equipe.admin.plataforma.agentes.alternar({ site: "guimaraes", agente: "avaliador", modo: "automatico" }),
     ).rejects.toThrow(/proprietário/);
   });
 
@@ -64,25 +64,25 @@ describe("agentes autônomos", () => {
     const original = "Casa boa, bem localizada, perto do comércio, documentação em dia e pronta para morar.";
     alvo.descricao = original;
     alvo.visualizacoes = 9999;
-    await equipe.admin.plataforma.agentes.alternar({ site: "casanova", agente: "redator", modo: "automatico" });
-    const [exec] = await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "redator" });
+    await equipe.admin.plataforma.agentes.alternar({ site: "guimaraes", agente: "redator", modo: "automatico" });
+    const [exec] = await equipe.admin.plataforma.agentes.executar({ site: "guimaraes", agente: "redator" });
     expect(exec!.resumo).toMatch(/aplicadas sozinho/);
     expect(repo.imoveis.get(alvo.id)!.descricao).toBe(TEXTO.trim());
     const aprovadas = await equipe.admin.plataforma.sugestoes.listar({
-      site: "casanova",
+      site: "guimaraes",
       agente: "redator",
       status: ["aprovada"],
     });
     const sug = aprovadas.find((s) => s.imovelId === alvo.id)!;
     expect(sug.decididoPor).toMatch(/automático/);
     expect(repo.auditoria.some((a) => a.acao === "agente.automatico")).toBe(true);
-    await equipe.admin.plataforma.sugestoes.desfazer({ site: "casanova", id: sug.id });
+    await equipe.admin.plataforma.sugestoes.desfazer({ site: "guimaraes", id: sug.id });
     expect(repo.imoveis.get(alvo.id)!.descricao).toBe(original);
   });
 
   it("rodada agendada roda os agentes ligados", async () => {
     const { imob } = montar();
-    const r = await imob.http.rodarAgentes("casanova");
+    const r = await imob.http.rodarAgentes("guimaraes");
     expect(r!.agentes).toBe(10);
     expect(await imob.http.rodarAgentes("nao-existe")).toBeNull();
   });
@@ -98,19 +98,19 @@ describe("Guardião PLD/COAF", () => {
       imovel: imovel.codigo,
       proposta: { valor: Math.round(imovel.precoVenda! * 0.5), forma: "outro" },
     });
-    await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "compliance" });
-    const [alerta] = await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", agente: "compliance" });
+    await equipe.admin.plataforma.agentes.executar({ site: "guimaraes", agente: "compliance" });
+    const [alerta] = await equipe.admin.plataforma.sugestoes.listar({ site: "guimaraes", agente: "compliance" });
     expect(alerta!.tipo).toBe("alerta");
     expect(alerta!.proposta.mensagem).toMatch(/art\. 5º/);
     expect(alerta!.proposta.mensagem).toMatch(/art\. 9º/);
     expect(alerta!.detalhe).toMatch(/24 horas/);
-    await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: alerta!.id, decisao: "recusar" });
+    await equipe.admin.plataforma.sugestoes.decidir({ site: "guimaraes", id: alerta!.id, decisao: "recusar" });
     expect(repo.auditoria.some((a) => a.acao === "pld.sem_indicio")).toBe(true);
   });
 
   it("em janeiro lembra a declaração de não ocorrência", () => {
     const r = agenteCompliance({
-      site: siteCasaNova(),
+      site: siteGuimaraes(),
       imoveis: [],
       leads: [],
       agora: new Date("2027-01-05T12:00:00Z"),
@@ -118,7 +118,7 @@ describe("Guardião PLD/COAF", () => {
     });
     expect(r[0]!.titulo).toMatch(/não ocorrência de 2026/);
     expect(
-      agenteCompliance({ site: siteCasaNova(), imoveis: [], leads: [], agora, jaSugeridas: new Set() }),
+      agenteCompliance({ site: siteGuimaraes(), imoveis: [], leads: [], agora, jaSugeridas: new Set() }),
     ).toHaveLength(0);
   });
 });
@@ -134,16 +134,16 @@ describe("direitos do titular (LGPD)", () => {
       imovel: imovel.codigo,
       proposta: { valor: 150_000, forma: "financiamento" },
     });
-    const c = await equipe.admin.plataforma.titular.consultar({ site: "casanova", telefone: "65 99999-1234" });
+    const c = await equipe.admin.plataforma.titular.consultar({ site: "guimaraes", telefone: "65 99999-1234" });
     expect(c.encontrados).toBe(2);
     expect(c.pedidos.find((p) => p.tipo === "proposta")!.guardaLegal).toMatch(/5 anos/);
     const arquivo = await equipe.admin.plataforma.titular.exportar({
-      site: "casanova",
+      site: "guimaraes",
       email: "MARIANA@exemplo.com.br",
     });
     expect(arquivo.pedidos).toHaveLength(2);
     const r = await equipe.admin.plataforma.titular.anonimizar({
-      site: "casanova",
+      site: "guimaraes",
       telefone: "(65) 99999-1234",
       confirmacao: "ELIMINAR",
     });
@@ -168,8 +168,8 @@ describe("grafo", () => {
       imovel: imovel.codigo,
       visita: { data: "2026-10-24", periodo: "tarde" },
     });
-    await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
-    const g = await equipe.admin.plataforma.grafo({ site: "casanova", minimoItem: 2 });
+    await equipe.admin.plataforma.agentes.executar({ site: "guimaraes" });
+    const g = await equipe.admin.plataforma.grafo({ site: "guimaraes", minimoItem: 2 });
     expect(g.contagem.empresa).toBe(3);
     expect(g.contagem.agente).toBe(10);
     expect(g.contagem.cliente).toBe(1);

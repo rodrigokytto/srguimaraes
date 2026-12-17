@@ -86,7 +86,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "452.189.721-04",
     cargo: "Corretor Sênior de Imóveis",
     departamento: "Comercial & Vendas",
-    unidade: "Casa Nova Imóveis - Matriz Tangará",
+    unidade: "Guimarães Construtora - Matriz Tangará",
     regime: "Corretor Associado",
     salarioBase: 3500,
     comissaoPct: 45,
@@ -104,7 +104,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "712.449.101-88",
     cargo: "Corretora Associada & Captação",
     departamento: "Comercial & Captação",
-    unidade: "Casa Nova Imóveis - Matriz Tangará",
+    unidade: "Guimarães Construtora - Matriz Tangará",
     regime: "Corretor Associado",
     salarioBase: 3200,
     comissaoPct: 45,
@@ -122,7 +122,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "889.312.451-20",
     cargo: "Engenheiro Civil Residente",
     departamento: "Engenharia & Obras",
-    unidade: "Construtora Casa Nova - Canteiro Tarumã",
+    unidade: "Construtora Guimarães Construtora - Canteiro Tarumã",
     regime: "CLT",
     salarioBase: 12500,
     comissaoPct: 5,
@@ -140,7 +140,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "331.782.911-34",
     cargo: "Fiscal de Engenharia & Qualidade",
     departamento: "Engenharia & Obras",
-    unidade: "Construtora Casa Nova - Residencial Manacá",
+    unidade: "Construtora Guimarães Construtora - Residencial Manacá",
     regime: "CLT",
     salarioBase: 9800,
     comissaoPct: 0,
@@ -158,7 +158,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "551.229.801-65",
     cargo: "Mestre Geral de Obras",
     departamento: "Operações de Campo",
-    unidade: "Construtora Casa Nova - Canteiros Regionais",
+    unidade: "Construtora Guimarães Construtora - Canteiros Regionais",
     regime: "CLT",
     salarioBase: 6500,
     comissaoPct: 2,
@@ -176,7 +176,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "902.115.431-77",
     cargo: "Optometrista Responsável & Gerente",
     departamento: "Atendimento Óptico",
-    unidade: "Ótica Casa Nova - Tangará Centro",
+    unidade: "Ótica Guimarães Construtora - Tangará Centro",
     regime: "CLT",
     salarioBase: 7800,
     comissaoPct: 8,
@@ -212,7 +212,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     cpf: "641.902.551-40",
     cargo: "Supervisora Financeira & Controladoria",
     departamento: "Financeiro & Tesouraria",
-    unidade: "Holding Casa Nova - Sede",
+    unidade: "Holding Guimarães Construtora - Sede",
     regime: "CLT",
     salarioBase: 6200,
     comissaoPct: 0,
@@ -345,7 +345,7 @@ const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
     tipo: "analitica",
     natureza: "receita",
     saldoAtual: 1480000,
-    centrosCustoVinculados: ["Casa Nova Imóveis"],
+    centrosCustoVinculados: ["Guimarães Construtora"],
   },
   {
     codigo: "3.01.02",
@@ -353,7 +353,7 @@ const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
     tipo: "analitica",
     natureza: "receita",
     saldoAtual: 890000,
-    centrosCustoVinculados: ["Construtora Casa Nova"],
+    centrosCustoVinculados: ["Construtora Guimarães Construtora"],
   },
   {
     codigo: "3.01.03",
@@ -361,7 +361,7 @@ const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
     tipo: "analitica",
     natureza: "receita",
     saldoAtual: 142500,
-    centrosCustoVinculados: ["Ótica Casa Nova"],
+    centrosCustoVinculados: ["Ótica Guimarães Construtora"],
   },
   {
     codigo: "3.01.04",
@@ -385,7 +385,7 @@ const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
     tipo: "analitica",
     natureza: "custo",
     saldoAtual: 185000,
-    centrosCustoVinculados: ["Casa Nova Imóveis"],
+    centrosCustoVinculados: ["Guimarães Construtora"],
   },
   {
     codigo: "5.01.01",
@@ -393,7 +393,7 @@ const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
     tipo: "analitica",
     natureza: "despesa",
     saldoAtual: 45200,
-    centrosCustoVinculados: ["Holding Casa Nova"],
+    centrosCustoVinculados: ["Holding Guimarães Construtora"],
   },
 ];
 
@@ -445,7 +445,7 @@ const FORMAS_PAGAMENTO_PADRAO: FormaPagamentoItem[] = [
   },
   {
     id: "fp-06",
-    nome: "Crediário Próprio Casa Nova (Carnê)",
+    nome: "Crediário Próprio Guimarães Construtora (Carnê)",
     tipo: "crediario",
     taxaOperacionalPct: 0.0,
     prazoLiquidacaoDias: 30,
@@ -457,7 +457,7 @@ const FORMAS_PAGAMENTO_PADRAO: FormaPagamentoItem[] = [
 const EMPRESAS_GRUPO = [
   {
     id: "emp-01",
-    nome: "Casa Nova Imóveis Ltda",
+    nome: "Guimarães Construtora Ltda",
     cnpj: "54.518.772/0001-49",
     ramo: "Intermediação Imobiliária, Lançamentos e Avaliações",
     cidade: "Tangará da Serra / MT",
@@ -466,7 +466,7 @@ const EMPRESAS_GRUPO = [
   },
   {
     id: "emp-02",
-    nome: "Construtora Casa Nova Ltda",
+    nome: "Construtora Guimarães Construtora Ltda",
     cnpj: "54.518.772/0002-20",
     ramo: "Construção Civil, Empreitadas, Projetos e Obras Residenciais",
     cidade: "Tangará da Serra / MT",
@@ -475,7 +475,7 @@ const EMPRESAS_GRUPO = [
   },
   {
     id: "emp-03",
-    nome: "Ótica Casa Nova Ltda",
+    nome: "Ótica Guimarães Construtora Ltda",
     cnpj: "54.518.772/0003-00",
     ramo: "Comércio Varejista Óptico, Lentes Zeiss e Armações",
     cidade: "Tangará da Serra / MT",
@@ -493,7 +493,7 @@ const EMPRESAS_GRUPO = [
   },
   {
     id: "emp-05",
-    nome: "Holding Casa Nova Participações S/A",
+    nome: "Holding Guimarães Construtora Participações S/A",
     cnpj: "54.518.772/0000-68",
     ramo: "Gestão Corporativa, Governança, DRE e Tesouraria Central",
     cidade: "Tangará da Serra / MT",
@@ -562,7 +562,7 @@ export default function CadastrosBase() {
     cpf: "",
     cargo: "",
     departamento: "Comercial & Vendas",
-    unidade: "Casa Nova Imóveis - Matriz Tangará",
+    unidade: "Guimarães Construtora - Matriz Tangará",
     regime: "CLT",
     salarioBase: "4500",
     comissaoPct: "10",
@@ -754,7 +754,7 @@ export default function CadastrosBase() {
                 marginBottom: 6,
               }}
             >
-              <ShieldCheck size={14} /> GOVERNANÇA & OPERAÇÕES COMPARTILHADAS · CASA NOVA
+              <ShieldCheck size={14} /> GOVERNANÇA & OPERAÇÕES COMPARTILHADAS · GUIMARÃES
             </span>
             <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: "#f8fafc" }}>Cadastros Base da Plataforma</h1>
             <p style={{ margin: "6px 0 0", color: "#94a3b8", fontSize: 14, maxWidth: 800 }}>

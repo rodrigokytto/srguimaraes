@@ -5,13 +5,13 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
   const chave = randomUUID().slice(0, 8),
     login = `doc-${chave}`;
   const acesso = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(acesso.ok()).toBeTruthy();
   const sessaoEquipe = await acesso.json();
   const token = sessaoEquipe.token;
   const headers = { authorization: `Bearer ${token}`, "x-portal-request": "1" };
-  const gestao = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const gestao = await request.get("/api/gestao-portal/resumo?site=guimaraes", { headers });
   expect(gestao.ok(), await gestao.text()).toBeTruthy();
   const empresaId = (await gestao.json()).empresaId;
   const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
@@ -19,7 +19,7 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
     data: {
       empresaId,
       empresaTipo: "imobiliaria",
-      empresaNome: "Casa Nova",
+      empresaNome: "Guimarães",
       sistema: "teste-e2e",
       idExterno: chave,
       tipo: "PF",
@@ -30,13 +30,13 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
   expect(cadastro.ok(), await cadastro.text()).toBeTruthy();
   const pessoaId = (await cadastro.json()).result.data.pessoaId;
   expect(pessoaId).toBeTruthy();
-  const convite = await request.post("/api/gestao-portal/clientes?site=casanova", {
+  const convite = await request.post("/api/gestao-portal/clientes?site=guimaraes", {
     headers,
     data: { nome: `Cliente Fictício Documentos ${chave}`, login, papel: "comprador", pessoaId },
   });
   expect(convite.ok(), await convite.text()).toBeTruthy();
   const c = await convite.json();
-  const criar = await request.post("/api/gestao-portal/credito?site=casanova", {
+  const criar = await request.post("/api/gestao-portal/credito?site=guimaraes", {
     headers,
     data: {
       clienteId: c.cliente.id,
@@ -79,7 +79,7 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
   await page.route("**/api/gestao-portal/corban/propostas?*", async (rota) => {
     const url = new URL(rota.request().url());
     expect(url.searchParams.get("clienteId")).toBe(pessoaId);
-    expect(url.searchParams.get("site")).toBe("casanova");
+    expect(url.searchParams.get("site")).toBe("guimaraes");
     await rota.fulfill({
       json: { propostas: [{ clienteId: randomUUID(), protocoloCorban: "PROPOSTA-DE-OUTRO-CLIENTE" }] },
     });
@@ -94,7 +94,7 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
   await page.screenshot({ path: info.outputPath("credito-contexto-cliente360.png"), fullPage: true });
   await page.getByRole("tab", { name: /Linha do tempo/ }).click();
   await expect(page.getByRole("tabpanel")).toContainText("Processo de crédito: reunir e conferir documentação");
-  await request.post("/api/gestao-portal/credito/sincronizar-fila?site=casanova", { headers, data: {} });
+  await request.post("/api/gestao-portal/credito/sincronizar-fila?site=guimaraes", { headers, data: {} });
   await page.reload();
   await page.getByRole("tab", { name: /Linha do tempo/ }).click();
   await expect(

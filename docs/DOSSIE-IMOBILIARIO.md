@@ -10,8 +10,8 @@ Tela: **Plataforma → Documentos → aba Dossiês** (`apps/site-imobiliaria/src
 
 | # | Jornada | Partes | Base |
 |---|---|---|---|
-| 1 | Captação de venda | Proprietário, cônjuge, procurador | Ficha de captação de venda da Casa Nova |
-| 2 | Captação de locação | Proprietário, cônjuge, procurador + UC de energia e água, conta/Pix do repasse | Ficha de captação de locação da Casa Nova |
+| 1 | Captação de venda | Proprietário, cônjuge, procurador | Ficha de captação de venda da Guimarães |
+| 2 | Captação de locação | Proprietário, cônjuge, procurador + UC de energia e água, conta/Pix do repasse | Ficha de captação de locação da Guimarães |
 | 3 | Compra | Comprador, cônjuge, vendedor (terceiro ou unidade da construtora), certidões do vendedor | Due diligence de compra |
 | 4 | Locação (inquilino) | Inquilino, cônjuge, fiador e cônjuge do fiador conforme a garantia | Cadastro de locatário |
 
@@ -73,7 +73,7 @@ pela IA. O que não for reconhecido volta como "sem classificação" para a pess
   aberto nosso). O PDF ou a foto vai direto ao modelo, sem o Cérebro: documento pessoal não entra em rastros de IA.
 - O modelo devolve a transcrição de cada página e, para cada campo, valor, página e trecho copiado. Campo cujo
   trecho não aparece na transcrição fica com confiança zero; CPF, CNPJ, CNH e datas passam pelos dígitos.
-- Tipo novo `ficha_captacao`: a ficha de captação da Casa Nova (venda ou locação), preenchida à mão ou digitada,
+- Tipo novo `ficha_captacao`: a ficha de captação da Guimarães (venda ou locação), preenchida à mão ou digitada,
   com 43 campos (proprietário, cônjuge, imóvel, unidades consumidoras, valores, percentuais, regras e dados bancários).
 - Arquivo sem pista no nome entra como "outros"; a IA diz o tipo real e o arquivo é reclassificado e ligado ao item
   certo do checklist.
@@ -115,13 +115,13 @@ pela IA. O que não for reconhecido volta como "sem classificação" para a pess
 - O histórico guarda só o caminho dos campos alterados, nunca o valor (CPF, conta e telefone ficam fora).
 - Eventos levam só ids e estado (`documentos.dossie.decidido`).
 - Parte sem cadastro no Cliente 360 recebe um identificador provisório; a unificação liga depois.
-- **Ponto para o jurídico/DPO:** o termo das fichas da Casa Nova fala em apagar os dados em 180 dias, mas a
+- **Ponto para o jurídico/DPO:** o termo das fichas da Guimarães fala em apagar os dados em 180 dias, mas a
   central guarda matrícula e contrato por 10 anos e cadastro de cliente por 5 (PLD). As duas regras precisam
   ser conciliadas antes de usar o texto do termo na autorização gerada.
 
 ## Próximos passos
 
-1. Ligar o extrator (Docling/PaddleOCR + CerebroIA) e o ClamAV no ambiente da Casa Nova.
+1. Ligar o extrator (Docling/PaddleOCR + CerebroIA) e o ClamAV no ambiente da Guimarães.
 2. Leitura do QR code e da faixa MRZ (zxing-cpp/jsQR, Apache-2.0) e comparação de rosto com prova de vida
    (CompreFace, já em uso no GCP) — com consentimento específico, porque biometria é dado sensível.
 3. Validação da cadeia ICP-Brasil no servidor (pyHanko, MIT) além do validador do ITI.

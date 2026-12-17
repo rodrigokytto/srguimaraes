@@ -22,7 +22,7 @@ describe("Vistorias de Locação com Laudo e Comparativo Entrada/Saída - Onda 1
       dataVistoria: "2026-01-15",
       vistoriador: {
         nome: "Carlos Vistoriador",
-        cargo: "Vistoriador Oficial Casa Nova",
+        cargo: "Vistoriador Oficial Guimarães",
         creci: "CRECI-MT 8899",
       },
       locadorNome: "Proprietário Exemplo",
@@ -39,7 +39,7 @@ describe("Vistorias de Locação com Laudo e Comparativo Entrada/Saída - Onda 1
             {
               id: "f1",
               descricao: "Visão panorâmica da sala",
-              url: "https://casanova.kytto.com.br/fotos/vistoria-sala.jpg",
+              url: "https://guimaraes.kytto.com.br/fotos/vistoria-sala.jpg",
             },
           ],
         },

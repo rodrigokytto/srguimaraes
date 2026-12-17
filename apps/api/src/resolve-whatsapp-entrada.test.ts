@@ -13,14 +13,14 @@ async function montar(o: { semSegredo?: boolean; semCanal?: boolean } = {}) {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>
-    chave === "casanova"
+    chave === "guimaraes"
       ? { tenantId: TENANT, empresaId: "emp-a" }
       : chave === "outra"
         ? { tenantId: OUTRO, empresaId: "emp-b" }
         : null;
   const sessao = async (cab?: string) =>
     cab === "Bearer a"
-      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["resolve.operacao"], site: "casanova", expiraEm: 0 }
+      ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["resolve.operacao"], site: "guimaraes", expiraEm: 0 }
       : cab === "Bearer b"
         ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
         : null;
@@ -31,7 +31,7 @@ async function montar(o: { semSegredo?: boolean; semCanal?: boolean } = {}) {
     sessao,
     repositorio,
     servico,
-    siteResolve: "casanova",
+    siteResolve: "guimaraes",
     canal: o.semCanal ? undefined : { disponivel: async () => true, enviar },
     segredoWebhook: o.semSegredo ? undefined : SEGREDO,
     agora: () => new Date("2026-11-20T12:00:00Z"),
@@ -42,7 +42,7 @@ async function montar(o: { semSegredo?: boolean; semCanal?: boolean } = {}) {
 const numero = () => `55659${fakerPT_BR.string.numeric(8)}`;
 const mensagem = (from: string, body: string, id: string) => ({
   event: "message",
-  session: "casanova",
+  session: "guimaraes",
   payload: { id, from: `${from}@c.us`, body, fromMe: false },
 });
 const webhook = (app: Awaited<ReturnType<typeof montar>>["app"], corpo: Record<string, unknown>) =>

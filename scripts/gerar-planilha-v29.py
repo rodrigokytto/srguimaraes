@@ -1,9 +1,9 @@
 import openpyxl
 from copy import copy
 
-orig_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v28.xlsx"
-dest_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v29.xlsx"
-dest_local = "/home/ubuntu/workspace/Imob_facil/relatorios/Comparativo_CasaNova_x_Concorrentes_v29.xlsx"
+orig_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v28.xlsx"
+dest_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v29.xlsx"
+dest_local = "/home/ubuntu/workspace/Imob_facil/relatorios/Comparativo_Guimaraes_x_Concorrentes_v29.xlsx"
 
 print("Carregando", orig_path)
 wb = openpyxl.load_workbook(orig_path)
@@ -61,7 +61,7 @@ if "0 Plataforma e IA" in wb.sheetnames:
     # Item 11: Pós-venda pela IA / Atendimento WhatsApp (linha 15)
     ws.cell(15, 5).value = (
         "Servidor Kytto (instância autônoma de WhatsApp Web via Chromium/Baileys) operando no Cloud Run independente com "
-        "pairing code e QR Code para atendimento imediato; IA Kytto Casanova com roteamento direto e remoção de dependência "
+        "pairing code e QR Code para atendimento imediato; IA Kytto Guimaraes com roteamento direto e remoção de dependência "
         "de Meta Business. Respostas integradas com base cadastral da imobiliária."
     )
     print("Aba '0 Plataforma e IA' atualizada (itens 27 e 33 = Sim).")
@@ -93,10 +93,10 @@ if "Exclusivos" in wb.sheetnames:
     print(f"Aba 'Exclusivos' atualizada (novo item inserido na linha {r_ins}).")
 
 # -------------------------------------------------------------
-# 5. ABA: Inventário Casa Nova
+# 5. ABA: Inventário Guimarães
 # -------------------------------------------------------------
-if "Inventário Casa Nova" in wb.sheetnames:
-    ws = wb["Inventário Casa Nova"]
+if "Inventário Guimarães" in wb.sheetnames:
+    ws = wb["Inventário Guimarães"]
     # Atualizar linha 33 (Esteira Corban Habitacional)
     ws.cell(33, 4).value = "Sim"
     ws.cell(33, 5).value = (
@@ -110,9 +110,9 @@ if "Inventário Casa Nova" in wb.sheetnames:
     ws.cell(29, 4).value = "Sim"
     ws.cell(29, 5).value = (
         "Servidor Kytto (instância autônoma de WhatsApp no Cloud Run) com pareamento por Pairing Code e QR Code ao vivo, "
-        "IA Casito conectada, e eliminação de dependência da Meta homologada."
+        "IA Guimaraes conectada, e eliminação de dependência da Meta homologada."
     )
-    print("Aba 'Inventário Casa Nova' atualizada.")
+    print("Aba 'Inventário Guimarães' atualizada.")
 
 # -------------------------------------------------------------
 # 6. ABA: Lacunas e plano
@@ -122,7 +122,7 @@ if "Lacunas e plano" in wb.sheetnames:
     # Linha 5: Parcerias e rateio de comissão
     ws.cell(5, 5).value = "RESOLVIDO: Rotas protegidas com sessão real do painel e dados transacionais no banco (PRD rev. 00677-2b2)."
     # Linha 9: Envio ao cliente WhatsApp
-    ws.cell(9, 5).value = "RESOLVIDO: Servidor Kytto ativo no Cloud Run com QR Code / Pairing Code, roteamento Casito e textos de Meta homologada saneados."
+    ws.cell(9, 5).value = "RESOLVIDO: Servidor Kytto ativo no Cloud Run com QR Code / Pairing Code, roteamento Guimaraes e textos de Meta homologada saneados."
     print("Aba 'Lacunas e plano' atualizada.")
 
 # -------------------------------------------------------------
@@ -141,7 +141,7 @@ if "Evolução %" in wb.sheetnames:
 # -------------------------------------------------------------
 if "Resumo" in wb.sheetnames:
     ws = wb["Resumo"]
-    ws.cell(1, 1).value = "Resumo comparativo: Casa Nova × Concorrentes (v29 - 21/11/2026 21h)"
+    ws.cell(1, 1).value = "Resumo comparativo: Guimarães × Concorrentes (v29 - 21/11/2026 21h)"
     print("Aba 'Resumo' atualizada para v29.")
 
 # Salvar nova versão

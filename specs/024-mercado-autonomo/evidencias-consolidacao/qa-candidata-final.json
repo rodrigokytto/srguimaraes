@@ -1,6 +1,6 @@
 {
   "codigo": "a91e2508ee95b4f7a5b139e94f3ae809ecab2260",
-  "revisao": "casanova-teste-00091-suf",
+  "revisao": "guimaraes-teste-00091-suf",
   "validacaoAntesPromocao": true,
   "desktop": [1440, 900],
   "celular": [390, 844],
@@ -21,7 +21,7 @@
   },
   "ultimaCandidata": {
     "codigo": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
-    "revisao": "casanova-teste-00092-sox",
+    "revisao": "guimaraes-teste-00092-sox",
     "desktop": [1440, 900],
     "celular": [390, 844],
     "semTransbordamento": true,

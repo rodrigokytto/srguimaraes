@@ -1,6 +1,6 @@
 /**
- * Gestão e Persistência de Parceiros & Prestadores Credenciados - Resolve Casa Nova
- * Tangará da Serra (MT) · Grupo Casa Nova & Kytto
+ * Gestão e Persistência de Parceiros & Prestadores Credenciados - Resolve Guimarães
+ * Tangará da Serra (MT) · Grupo Guimarães Construtora & Kytto
  */
 
 export interface CertificacoesParceiro {
@@ -37,7 +37,7 @@ export interface ParceiroPrestador {
   observacoesInternas?: string;
 
   // COMPLEMENTO DE CADASTRO BACKOFFICE
-  percentualComissaoPrestador?: number; // ex: 85 (85% para o prestador / 15% taxa da Casa Nova)
+  percentualComissaoPrestador?: number; // ex: 85 (85% para o prestador / 15% taxa da Guimarães Construtora)
   limiteCreditoAlmoxarifado?: number; // ex: 3000.00
   certificacoes?: CertificacoesParceiro;
   classificacaoNivel?: "ouro" | "prata" | "bronze";
@@ -78,7 +78,7 @@ export interface OrdemServicoParceiro {
   percentualComissao?: number; // ex: 85
   comissaoLiquida?: number; // ex: valorMaoDeObra * 0.85
   taxaRetencaoPlataforma?: number; // ex: valorMaoDeObra * 0.15
-  pecasRetiradas: PecaRetiradaAlmoxarifado[]; // Faturamento A PAGAR pelo parceiro (peças retiradas na Casa Nova)
+  pecasRetiradas: PecaRetiradaAlmoxarifado[]; // Faturamento A PAGAR pelo parceiro (peças retiradas na Guimarães Construtora)
   laudoTecnico?: string;
   concluidaEm?: string;
   comprovantePixUrl?: string;
@@ -107,9 +107,9 @@ export interface ItemAgendaAdmin {
   valorMaoDeObra: number;
 }
 
-const CHAVE_STORAGE = "casanova_resolve_parceiros_prestadores_v1";
-const CHAVE_STORAGE_ORDENS = "casanova_resolve_parceiros_ordens_v1";
-const CHAVE_USUARIO_LOGADO = "casanova_resolve_usuario_logado_v1";
+const CHAVE_STORAGE = "guimaraes_resolve_parceiros_prestadores_v1";
+const CHAVE_STORAGE_ORDENS = "guimaraes_resolve_parceiros_ordens_v1";
+const CHAVE_USUARIO_LOGADO = "guimaraes_resolve_usuario_logado_v1";
 
 export const ESPECIALIDADES_HOMOLOGADAS = [
   "Eletricista Residencial / Predial (NR-10)",
@@ -168,7 +168,7 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
       certidaoMei: true,
       antecedentesLimpos: true,
     },
-    documentosAprovadosPor: "Coordenação Técnica Casa Nova (Eng. Rogério)",
+    documentosAprovadosPor: "Coordenação Técnica Guimarães Construtora (Eng. Rogério)",
     observacoesBackoffice: "Técnico Ouro com oficina móvel própria em Tangará da Serra. Pontualidade 100%.",
   },
   {
@@ -205,7 +205,7 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
       certidaoMei: false,
       antecedentesLimpos: true,
     },
-    documentosAprovadosPor: "Coordenação Técnica Casa Nova",
+    documentosAprovadosPor: "Coordenação Técnica Guimarães Construtora",
     observacoesBackoffice: "Profissional sênior de alvenaria. Referência em acabamentos no Jardim Tarumã.",
   },
   {
@@ -243,7 +243,7 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
       certidaoMei: true,
       antecedentesLimpos: true,
     },
-    documentosAprovadosPor: "Diretoria Kytto & Casa Nova",
+    documentosAprovadosPor: "Diretoria Kytto & Guimarães Construtora",
     observacoesBackoffice: "Parceiro Estratégico Master. Líder de rede de suprimentos e atendimento prioritário.",
   },
   {
@@ -315,7 +315,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 42.0,
         valorTotal: 84.0,
         retiradaEm: "16/11/2026 08:30",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0312",
       },
@@ -328,7 +328,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 6.8,
         valorTotal: 136.0,
         retiradaEm: "16/11/2026 08:30",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0312",
       },
@@ -372,7 +372,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 210.0,
         valorTotal: 210.0,
         retiradaEm: "16/11/2026 13:15",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
       },
@@ -385,7 +385,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 68.0,
         valorTotal: 68.0,
         retiradaEm: "16/11/2026 13:15",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
       },
@@ -398,7 +398,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 115.0,
         valorTotal: 115.0,
         retiradaEm: "16/11/2026 13:15",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
       },
@@ -434,7 +434,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 24.0,
         valorTotal: 48.0,
         retiradaEm: "16/11/2026 15:00",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0325",
       },
@@ -494,7 +494,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 380.0,
         valorTotal: 380.0,
         retiradaEm: "15/11/2026 09:20",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0298",
       },
@@ -507,7 +507,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 95.0,
         valorTotal: 95.0,
         retiradaEm: "15/11/2026 09:20",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0298",
       },
@@ -519,7 +519,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     avaliacaoCliente: {
       estrelas: 5,
       comentario:
-        "Serviço perfeito. A pressão da água nos chuveiros aumentou 100%. Super recomendo a Casa Nova Resolve!",
+        "Serviço perfeito. A pressão da água nos chuveiros aumentou 100%. Super recomendo a Guimarães Construtora Resolve!",
       avaliadoEm: "15/11/2026 14:20",
     },
   },
@@ -552,7 +552,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 540.0,
         valorTotal: 540.0,
         retiradaEm: "16/11/2026 14:40",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0322",
       },
@@ -565,7 +565,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
         valorUnitario: 32.0,
         valorTotal: 32.0,
         retiradaEm: "16/11/2026 14:40",
-        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        almoxarifado: "Almoxarifado Central Guimarães Tangará",
         statusCobranca: "a_pagar_pelo_parceiro",
         notaFiscalOuRequisicao: "REQ-ALMOX-2026-0322",
       },
@@ -941,7 +941,7 @@ export function adicionarPecaNaOrdem(
       hour: "2-digit",
       minute: "2-digit",
     }),
-    almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+    almoxarifado: "Almoxarifado Central Guimarães Tangará",
     statusCobranca: "a_pagar_pelo_parceiro",
     notaFiscalOuRequisicao: `REQ-ALMOX-2026-${1000 + todas[idx]!.pecasRetiradas.length + 1}`,
   };

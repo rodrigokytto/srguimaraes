@@ -107,7 +107,7 @@ describe("sem promessa falsa de ICP-Brasil ou de monitoramento", () => {
     ...readdirSync(join(import.meta.dirname))
       .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"))
       .map((f) => join(import.meta.dirname, f)),
-    join(raiz, "apps", "site-imobiliaria", "src", "plataforma", "CompradorInteligenteNossaCasa.tsx"),
+    join(raiz, "apps", "site-imobiliaria", "src", "plataforma", "CompradorInteligenteGuimaraes.tsx"),
   ];
   const proibidos: [RegExp, string][] = [
     [/latenciaRede:\s*"18 ms"|"18 ms"/, "latência fixa de 18 ms"],

@@ -58,8 +58,8 @@ async function main() {
     await page.screenshot({ path: "/tmp/interacao_cliente_assinatura.png" });
   }
 
-  // 2. Testar /aplicativos - Alternar para Corretor e interagir com Casito IA
-  console.log("2. Testando /aplicativos -> Simulador -> Casito IA...");
+  // 2. Testar /aplicativos - Alternar para Corretor e interagir com Guimaraes IA
+  console.log("2. Testando /aplicativos -> Simulador -> Guimaraes IA...");
   await page.goto("http://127.0.0.1:4173/aplicativos", { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
 
@@ -67,14 +67,14 @@ async function main() {
   await tabSimulador.click();
   await page.waitForTimeout(600);
 
-  const btnAppCorretor = page.locator('button:has-text("Casa Nova Corretor + IA")').first();
+  const btnAppCorretor = page.locator('button:has-text("Guimarães Corretor + IA")').first();
   await btnAppCorretor.click();
   await page.waitForTimeout(600);
 
-  const btnCasito = page.locator('button:has-text("Casito IA")').first();
-  await btnCasito.click();
+  const btnGuimaraes = page.locator('button:has-text("Guimaraes IA")').first();
+  await btnGuimaraes.click();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: "/tmp/interacao_corretor_casito.png" });
+  await page.screenshot({ path: "/tmp/interacao_corretor_guimaraes.png" });
 
   // Testar Caixa & Locação
   const btnCaixa = page.locator('button:has-text("Caixa & Locação")').first();

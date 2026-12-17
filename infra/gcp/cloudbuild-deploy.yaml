@@ -1,4 +1,4 @@
-# Gera a imagem, implanta a revisão e promove o tráfego no serviço Casa Nova (us-central1).
+# Gera a imagem, implanta a revisão e promove o tráfego no serviço Guimarães (us-central1).
 steps:
   - name: gcr.io/cloud-builders/docker
     env: ["DOCKER_BUILDKIT=1"]
@@ -7,25 +7,25 @@ steps:
       - --build-arg
       - REVISAO=$COMMIT_SHA
       - -t
-      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/guimaraes-teste:$COMMIT_SHA
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/guimaraes-teste:$COMMIT_SHA
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
     args:
       - run
       - deploy
-      - casanova-teste
-      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - guimaraes-teste
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/guimaraes-teste:$COMMIT_SHA
       - --region=us-central1
       - --platform=managed
       - --memory=2Gi
       - --cpu=2
       - --no-use-http2
-      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes|GRUPO_REPOSITORIO=postgres|ASSINATURA_DIGITAL_NOVOS_ENVELOPES=1|CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1|RELEASE_SHA=$COMMIT_SHA|WHATSAPP_APP_SECRET=casanova_meta_secret_2026_prod|WHATSAPP_VERIFY_TOKEN=casanova_whatsapp_verify_token_2026|WHATSAPP_TOKEN_CASANOVA=casanova_token_ativo_meta_cloud_api|WAHA_URL=https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app|WAHA_SESSAO=casanova|USAR_WAHA=1
+      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes|GRUPO_REPOSITORIO=postgres|ASSINATURA_DIGITAL_NOVOS_ENVELOPES=1|CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1|RELEASE_SHA=$COMMIT_SHA|WHATSAPP_APP_SECRET=guimaraes_meta_secret_2026_prod|WHATSAPP_VERIFY_TOKEN=guimaraes_whatsapp_verify_token_2026|WHATSAPP_TOKEN_GUIMARAES=guimaraes_token_ativo_meta_cloud_api|WAHA_URL=https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app|WAHA_SESSAO=guimaraes|USAR_WAHA=1
       - --quiet
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
@@ -33,12 +33,12 @@ steps:
       - run
       - services
       - update-traffic
-      - casanova-teste
+      - guimaraes-teste
       - --region=us-central1
       - --update-tags=estudio-servidor=LATEST
       - --to-latest
       - --quiet
 images:
-  - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+  - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/guimaraes-teste:$COMMIT_SHA
 options:
   logging: CLOUD_LOGGING_ONLY

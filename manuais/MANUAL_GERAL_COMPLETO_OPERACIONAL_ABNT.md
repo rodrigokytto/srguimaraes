@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="/home/ubuntu/workspace/Imob_facil/manuais/assets/logo-casanova.png" width="220" alt="Casa Nova Imóveis" />
+<img src="/home/ubuntu/workspace/Imob_facil/manuais/assets/logo-guimaraes.png" width="220" alt="Guimarães Imóveis" />
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <img src="/home/ubuntu/workspace/Imob_facil/manuais/assets/logo-kytto.png" width="180" alt="Kytto Plataforma" />
 
 <br /><br />
 
-# CASA NOVA IMÓVEIS & EMPREENDIMENTOS
+# GUIMARÃES IMÓVEIS & EMPREENDIMENTOS
 ### RAYANNA RODRIGUES CASAGRANDE E CIA LTDA · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05
 ### EM PARCERIA TECNOLÓGICA COM KYTTO PLATAFORMA DE GESTÃO E IA
 
@@ -28,10 +28,10 @@
 
 # FOLHA DE ROSTO
 
-**CASA NOVA IMÓVEIS & EMPREENDIMENTOS**  
+**GUIMARÃES IMÓVEIS & EMPREENDIMENTOS**  
 *Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05*  
 *Sede Operacional: Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000*  
-*Portal Corporativo: [https://casanova.kytto.com.br](https://casanova.kytto.com.br)*
+*Portal Corporativo: [https://guimaraes.kytto.com.br](https://guimaraes.kytto.com.br)*
 
 <br />
 
@@ -43,11 +43,11 @@
 
 <div align="justify">
 
-**Natureza do Documento:** Manual Técnico Operacional elaborado em conformidade rigorosa com as normas da Associação Brasileira de Normas Técnicas (ABNT), destinado à padronização exaustiva e orientação à prova de erros para corretores, captadores, analistas de locação, analistas de crédito e gestores da **Casa Nova Imóveis**. O presente instrumento estabelece os procedimentos digitais para cadastro de acervo imobiliário, conferência registral de matrículas perante o 1º Ofício de Tangará da Serra/MT, registro de contas de concessionárias locais (ENERGISA e SAMAE), emissão de fichas oficiais A4 sem linhas pontilhadas de papel, redação automatizada de minutas contratuais por Inteligência Artificial jurídica, avaliação de capacidade orçamentária e risco de crédito locatício, coleta de assinaturas eletrônicas avançadas (Lei Federal nº 14.063/2020) com auditoria criptográfica Hash SHA-256 e custódia segura em nuvem (*Google Cloud Platform* / GCP Cloud Run).
+**Natureza do Documento:** Manual Técnico Operacional elaborado em conformidade rigorosa com as normas da Associação Brasileira de Normas Técnicas (ABNT), destinado à padronização exaustiva e orientação à prova de erros para corretores, captadores, analistas de locação, analistas de crédito e gestores da **Guimarães Imóveis**. O presente instrumento estabelece os procedimentos digitais para cadastro de acervo imobiliário, conferência registral de matrículas perante o 1º Ofício de Tangará da Serra/MT, registro de contas de concessionárias locais (ENERGISA e SAMAE), emissão de fichas oficiais A4 sem linhas pontilhadas de papel, redação automatizada de minutas contratuais por Inteligência Artificial jurídica, avaliação de capacidade orçamentária e risco de crédito locatício, coleta de assinaturas eletrônicas avançadas (Lei Federal nº 14.063/2020) com auditoria criptográfica Hash SHA-256 e custódia segura em nuvem (*Google Cloud Platform* / GCP Cloud Run).
 
 **Comitê Gestor e Responsáveis Técnicos:**  
 * **Diretoria Geral e Operações:** Rayanna Rodrigues Casagrande (CRECI/MT J 6949);  
-* **Coordenação Imobiliária e Captação:** Casa Nova Imóveis (Tangará da Serra - MT);  
+* **Coordenação Imobiliária e Captação:** Guimarães Imóveis (Tangará da Serra - MT);  
 * **Engenharia de Plataforma e Inteligência Artificial:** Kytto Tecnologia e Sistemas;  
 * **Assessoria Jurídica e Conformidade Imobiliária:** Homologação Legal e *Compliance*.
 
@@ -70,19 +70,19 @@ Para acesso imediato às ferramentas operacionais mencionadas ao longo deste man
 
 | Módulo / Funcionalidade Operacional | Endereço Eletrônico Oficial (URL de Produção) | Descrição do Acesso |
 | :--- | :--- | :--- |
-| **Portal Institucional Público** | [https://casanova.kytto.com.br](https://casanova.kytto.com.br) | Vitrine oficial de imóveis e consulta pública. |
-| **Acesso Restrito / Login da Plataforma** | [https://casanova.kytto.com.br/plataforma/login](https://casanova.kytto.com.br/plataforma/login) | Autenticação de corretores, captadores e gestores. |
-| **Painel Geral Administrativo** | [https://casanova.kytto.com.br/plataforma](https://casanova.kytto.com.br/plataforma) | Visão panorâmica dos negócios e tarefas diárias. |
-| **Gestão do Acervo de Imóveis** | [https://casanova.kytto.com.br/plataforma/imoveis](https://casanova.kytto.com.br/plataforma/imoveis) | Listagem, filtros e busca rápida de imóveis. |
-| **Cadastro de Novo Imóvel & Fichas** | [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo) | Formulário de captação e emissão de fichas A4. |
-| **Central de Contratos & Minutas com IA** | [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) | Geração de minutas jurídicas com guardrails. |
-| **Esteira de Análise de Crédito & Locação** | [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito) | Consulta de CPF, score, negativações e renda 3x. |
-| **Central de Atendimento (Servidor Kytto)** | [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento) | Mensageria multicanal integrada ao WhatsApp. |
-| **CRM Cliente 360** | [https://casanova.kytto.com.br/plataforma/clientes](https://casanova.kytto.com.br/plataforma/clientes) | Cadastro unificado de proprietários e compradores. |
-| **Ambiente de Assinatura Eletrônica** | [https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m) | Tela pública de assinatura para o cliente. |
-| **Verificador Público de Autenticidade** | [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura) | Validação jurídica com código ou arquivo PDF. |
-| **Painel Operacional ERP Resolve** | [https://casanova.kytto.com.br/plataforma/erp](https://casanova.kytto.com.br/plataforma/erp) | Ordens de serviço, manutenção e despachos. |
-| **Telemetria, Segurança e Diagnóstico** | [https://casanova.kytto.com.br/plataforma/telemetria](https://casanova.kytto.com.br/plataforma/telemetria) | Monitoramento de latência, SLAs e auditoria. |
+| **Portal Institucional Público** | [https://guimaraes.kytto.com.br](https://guimaraes.kytto.com.br) | Vitrine oficial de imóveis e consulta pública. |
+| **Acesso Restrito / Login da Plataforma** | [https://guimaraes.kytto.com.br/plataforma/login](https://guimaraes.kytto.com.br/plataforma/login) | Autenticação de corretores, captadores e gestores. |
+| **Painel Geral Administrativo** | [https://guimaraes.kytto.com.br/plataforma](https://guimaraes.kytto.com.br/plataforma) | Visão panorâmica dos negócios e tarefas diárias. |
+| **Gestão do Acervo de Imóveis** | [https://guimaraes.kytto.com.br/plataforma/imoveis](https://guimaraes.kytto.com.br/plataforma/imoveis) | Listagem, filtros e busca rápida de imóveis. |
+| **Cadastro de Novo Imóvel & Fichas** | [https://guimaraes.kytto.com.br/plataforma/imoveis/novo](https://guimaraes.kytto.com.br/plataforma/imoveis/novo) | Formulário de captação e emissão de fichas A4. |
+| **Central de Contratos & Minutas com IA** | [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas) | Geração de minutas jurídicas com guardrails. |
+| **Esteira de Análise de Crédito & Locação** | [https://guimaraes.kytto.com.br/plataforma/analise-credito](https://guimaraes.kytto.com.br/plataforma/analise-credito) | Consulta de CPF, score, negativações e renda 3x. |
+| **Central de Atendimento (Servidor Kytto)** | [https://guimaraes.kytto.com.br/plataforma/atendimento](https://guimaraes.kytto.com.br/plataforma/atendimento) | Mensageria multicanal integrada ao WhatsApp. |
+| **CRM Cliente 360** | [https://guimaraes.kytto.com.br/plataforma/clientes](https://guimaraes.kytto.com.br/plataforma/clientes) | Cadastro unificado de proprietários e compradores. |
+| **Ambiente de Assinatura Eletrônica** | [https://guimaraes.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://guimaraes.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m) | Tela pública de assinatura para o cliente. |
+| **Verificador Público de Autenticidade** | [https://guimaraes.kytto.com.br/verificar-assinatura](https://guimaraes.kytto.com.br/verificar-assinatura) | Validação jurídica com código ou arquivo PDF. |
+| **Painel Operacional ERP Resolve** | [https://guimaraes.kytto.com.br/plataforma/erp](https://guimaraes.kytto.com.br/plataforma/erp) | Ordens de serviço, manutenção e despachos. |
+| **Telemetria, Segurança e Diagnóstico** | [https://guimaraes.kytto.com.br/plataforma/telemetria](https://guimaraes.kytto.com.br/plataforma/telemetria) | Monitoramento de latência, SLAs e auditoria. |
 
 ---
 
@@ -92,7 +92,7 @@ Para acesso imediato às ferramentas operacionais mencionadas ao longo deste man
 * [LISTA DE TABELAS](#lista-de-tabelas)
 * [LISTA DE ABREVIATURAS E SIGLAS](#lista-de-abreviaturas-e-siglas)
 * [1. INTRODUÇÃO E DIRETRIZES ESTRATÉGICAS](#1-introdução-e-diretrizes-estratégicas)
-  * [1.1. Contexto e Transformação Digital da Casa Nova Imóveis](#11-contexto-e-transformação-digital-da-casa-nova-imóveis)
+  * [1.1. Contexto e Transformação Digital da Guimarães Imóveis](#11-contexto-e-transformação-digital-da-casa-nova-imóveis)
   * [1.2. Papel da Plataforma Tecnológica Kytto](#12-papel-da-plataforma-tecnológica-kytto)
   * [1.3. Marco Legal e Segurança Jurídica da Operação Digital](#13-marco-legal-e-segurança-jurídica-da-operação-digital)
 * [2. ARQUITETURA GERAL E ACESSO À PLATAFORMA](#2-arquitetura-geral-e-acesso-à-plataforma)
@@ -199,9 +199,9 @@ Para acesso imediato às ferramentas operacionais mencionadas ao longo deste man
 
 # 1. INTRODUÇÃO E DIRETRIZES ESTRATÉGICAS
 
-## 1.1. Contexto e Transformação Digital da Casa Nova Imóveis
+## 1.1. Contexto e Transformação Digital da Guimarães Imóveis
 
-A **Casa Nova Imóveis & Empreendimentos**, operada sob a razão social **Rayanna Rodrigues Casagrande e Cia Ltda** (CRECI/MT J 6949, CNPJ 07.804.150/0001-05), consolidou-se como referência no setor imobiliário e habitacional no município de Tangará da Serra e em todo o Estado de Mato Grosso. 
+A **Guimarães Imóveis & Empreendimentos**, operada sob a razão social **Rayanna Rodrigues Casagrande e Cia Ltda** (CRECI/MT J 6949, CNPJ 07.804.150/0001-05), consolidou-se como referência no setor imobiliário e habitacional no município de Tangará da Serra e em todo o Estado de Mato Grosso. 
 
 Com o crescimento contínuo das operações de compra, venda, lançamentos urbanos e administração de carteiras de locação residencial e comercial, o método tradicional baseado em documentos físicos de papel revelou-se um limitador operacional crítico. O fluxo legado caracterizava-se por:
 1. Formulários impressos com linhas sublinhadas preenchidas à mão, frequentemente sujeitas a caligrafias ilegíveis ou preenchimentos incompletos;
@@ -238,12 +238,12 @@ A substituição definitiva da papelada por uma plataforma web integrada de alta
 | **Auditabilidade Cartorária** | Pastas físicas sujeitas a extravio e deterioração | **Trilha de auditoria criptográfica e verificação pública** |
 
 <div align="center">
-<em>Fonte: Diretoria Executiva da Casa Nova Imóveis (2026).</em>
+<em>Fonte: Diretoria Executiva da Guimarães Imóveis (2026).</em>
 </div>
 
 ## 1.2. Papel da Plataforma Tecnológica Kytto
 
-A infraestrutura tecnológica da Casa Nova Imóveis é provida pela **Kytto**, englobando:
+A infraestrutura tecnológica da Guimarães Imóveis é provida pela **Kytto**, englobando:
 * Hospedagem escalável e resiliente no **Google Cloud Platform (GCP Cloud Run)** com certificados SSL/TLS de 256 bits;
 * Servidor de Mensageria Corporativa **Kytto (Servidor Kytto)**, responsável pelo disparo de links de assinatura, notificações de vencimento e atendimento conversacional via WhatsApp;
 * Motor de **Inteligência Artificial Jurídica**, que audita cláusulas, calcula retenções da Lei do Distrato e confere poderes de administração;
@@ -254,7 +254,7 @@ A infraestrutura tecnológica da Casa Nova Imóveis é provida pela **Kytto**, e
 Toda a arquitetura digital do sistema está respaldada na legislação brasileira vigente:
 
 * **Medida Provisória nº 2.200-2/2001 (Art. 10, § 2º):** Reconhece formalmente a validade de assinaturas eletrônicas realizadas por meios de comprovação de autoria e integridade aceitos pelas partes, mesmo fora da hierarquia ICP-Brasil;
-* **Lei Federal nº 14.063/2020:** Regulamenta as assinaturas eletrônicas em interações públicas e privadas, classificando o modelo da Casa Nova como **Assinatura Eletrônica Avançada** (vinculada de forma unívoca ao signatário mediante CPF, código OTP descartável enviado por canal autenticado, registro de IP, porta lógica, agente de usuário e carimbo temporal);
+* **Lei Federal nº 14.063/2020:** Regulamenta as assinaturas eletrônicas em interações públicas e privadas, classificando o modelo da Guimarães como **Assinatura Eletrônica Avançada** (vinculada de forma unívoca ao signatário mediante CPF, código OTP descartável enviado por canal autenticado, registro de IP, porta lógica, agente de usuário e carimbo temporal);
 * **Lei Federal nº 13.709/2018 (LGPD):** Estabelece as regras para coleta, tratamento e guarda de dados pessoais dos clientes e cônjuges. A plataforma adota termo formal com prazo regulamentar de **180 dias** para custódia de dados na fase pré-contratual;
 * **Código Civil Brasileiro (Lei nº 10.406/2002):** Em especial os Artigos 107 (liberdade de forma), 421 (função social dos contratos), 474 (cláusula resolutiva expressa), 653 e seguintes (mandato e poderes de representação) e 1.647 (outorga uxória obrigatória);
 * **Lei Federal nº 8.245/1991 (Lei do Inquilinato):** Rege as relações de locação urbana, modalidades de garantia e vistorias obrigatórias.
@@ -267,8 +267,8 @@ Toda a arquitetura digital do sistema está respaldada na legislação brasileir
 
 O acesso à plataforma corporativa é restrito aos colaboradores e parceiros autorizados mediante autenticação individual com controle de sessões ativas:
 
-* **URL Oficial de Acesso / Login:** [https://casanova.kytto.com.br/plataforma/login](https://casanova.kytto.com.br/plataforma/login)
-* **Ambiente Administrativo de Suporte:** [https://casanova.kytto.com.br/plataforma](https://casanova.kytto.com.br/plataforma)
+* **URL Oficial de Acesso / Login:** [https://guimaraes.kytto.com.br/plataforma/login](https://guimaraes.kytto.com.br/plataforma/login)
+* **Ambiente Administrativo de Suporte:** [https://guimaraes.kytto.com.br/plataforma](https://guimaraes.kytto.com.br/plataforma)
 
 <div align="center">
 <strong>Tabela 1 – Matriz de Responsabilidade e Acesso por Perfil Operacional</strong>
@@ -288,12 +288,12 @@ O acesso à plataforma corporativa é restrito aos colaboradores e parceiros aut
 ## 2.2. Visão Panorâmica dos Módulos do Sistema
 
 A plataforma organiza as operações imobiliárias em eixos funcionais acessíveis pelo menu lateral ou pela barra de comandos rápidos:
-1. **Acervo de Imóveis:** [https://casanova.kytto.com.br/plataforma/imoveis](https://casanova.kytto.com.br/plataforma/imoveis) – Gestão de propriedades para venda e locação;
-2. **Cliente 360 (CRM):** [https://casanova.kytto.com.br/plataforma/clientes](https://casanova.kytto.com.br/plataforma/clientes) – Base unificada de compradores, proprietários, fiadores e inquilinos;
-3. **Central de Contratos e Minutas:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) – Redação assistida por IA e homologação jurídica;
-4. **Análise de Crédito:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito) – Esteira de pontuação, verificação de renda e birôs de crédito;
-5. **Central de Atendimento:** [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento) – Mensageria multicanal integrada ao servidor Kytto (WhatsApp);
-6. **Telemetria e Auditoria:** [https://casanova.kytto.com.br/plataforma/telemetria](https://casanova.kytto.com.br/plataforma/telemetria) – Monitoramento de integridade, SLA operacional e segurança.
+1. **Acervo de Imóveis:** [https://guimaraes.kytto.com.br/plataforma/imoveis](https://guimaraes.kytto.com.br/plataforma/imoveis) – Gestão de propriedades para venda e locação;
+2. **Cliente 360 (CRM):** [https://guimaraes.kytto.com.br/plataforma/clientes](https://guimaraes.kytto.com.br/plataforma/clientes) – Base unificada de compradores, proprietários, fiadores e inquilinos;
+3. **Central de Contratos e Minutas:** [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas) – Redação assistida por IA e homologação jurídica;
+4. **Análise de Crédito:** [https://guimaraes.kytto.com.br/plataforma/analise-credito](https://guimaraes.kytto.com.br/plataforma/analise-credito) – Esteira de pontuação, verificação de renda e birôs de crédito;
+5. **Central de Atendimento:** [https://guimaraes.kytto.com.br/plataforma/atendimento](https://guimaraes.kytto.com.br/plataforma/atendimento) – Mensageria multicanal integrada ao servidor Kytto (WhatsApp);
+6. **Telemetria e Auditoria:** [https://guimaraes.kytto.com.br/plataforma/telemetria](https://guimaraes.kytto.com.br/plataforma/telemetria) – Monitoramento de integridade, SLA operacional e segurança.
 
 ---
 
@@ -304,14 +304,14 @@ A plataforma organiza as operações imobiliárias em eixos funcionais acessíve
 O processo de captação digital tem início no momento em que o corretor estabelece o contato com o proprietário ou visita o imóvel para avaliação técnica. O cadastro deve ser realizado diretamente no celular, tablet ou computador corporativo:
 
 **Passo 1:** Acesse a tela de cadastro de novos imóveis pelo endereço:  
-**URL:** [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo)
+**URL:** [https://guimaraes.kytto.com.br/plataforma/imoveis/novo](https://guimaraes.kytto.com.br/plataforma/imoveis/novo)
 
 <div align="center">
 <strong>Figura 1 – Tela Inicial de Cadastro de Imóvel e Dados Gerais do Acervo</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/01_novo_imovel_anuncio_dados_gerais.png" width="90%" alt="Cadastro de Imóvel e Dados Gerais" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ## 3.2. Identificação, Tipologia, Bairros e Claviculário de Chaves
@@ -345,7 +345,7 @@ Após salvar os dados da primeira aba, clique na aba **"2. Proprietários, Docum
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/02_aba_proprietarios_documentos_painel.png" width="90%" alt="Aba Proprietários e Documentos" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 * No campo **"Pessoa Vinculada no CRM Cliente 360"**, inicie a digitação do nome ou CPF do titular;
@@ -389,12 +389,12 @@ Ao clicar em qualquer um deles, o sistema abre o modal interativo com abas opera
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/01_modal_digitacao_campos_interativos.png" width="90%" alt="Digitação Interativa de Campos" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ## 4.2. Geração da Ficha Oficial A4 sem Linhas Vazias
 
-Ao concluir o preenchimento, o corretor clica na aba **"2. Ficha de Captação A4"**. A plataforma renderiza o documento timbrado oficial da Casa Nova Imóveis com formatação profissional de folha A4. 
+Ao concluir o preenchimento, o corretor clica na aba **"2. Ficha de Captação A4"**. A plataforma renderiza o documento timbrado oficial da Guimarães Imóveis com formatação profissional de folha A4. 
 
 Todos os campos digitados são aplicados em blocos estruturados e destacados, **eliminando qualquer traço, sublinhado vazio ou pontilhado próprio de formulários de papel**:
 
@@ -403,7 +403,7 @@ Todos os campos digitados são aplicados em blocos estruturados e destacados, **
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/02_modal_ficha_oficial_preenchida_sem_linhas.png" width="90%" alt="Ficha Oficial A4 sem Linhas Vazias" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ## 4.3. Particularidades Críticas da Ficha de Venda
@@ -413,7 +413,7 @@ Todos os campos digitados são aplicados em blocos estruturados e destacados, **
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/03_modal_checklist_venda_oficial.png" width="90%" alt="Checklist Oficial de Venda" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 Na captação para **Venda**, atente-se rigorosamente para:
@@ -430,7 +430,7 @@ Ao alternar para a aba **"Termo de Autorização"**, o instrumento com exclusivi
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/04_modal_autorizacao_venda_oficial.png" width="90%" alt="Termo de Autorização de Venda" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 * **Honorários de Venda:** Fixados no patamar de **5% (cinco por cento)** calculados sobre o valor global da alienação, com garantia de remuneração mesmo após o vencimento do prazo se o adquirente tiver sido apresentado pela imobiliária;
@@ -444,7 +444,7 @@ Ao alternar para a aba **"Termo de Autorização"**, o instrumento com exclusivi
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/05_modal_checklist_locacao_oficial.png" width="90%" alt="Checklist Oficial de Locação" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 O módulo de locação inclui três campos de conferência obrigatória e inegociável:
@@ -460,7 +460,7 @@ O módulo de locação inclui três campos de conferência obrigatória e inegoc
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/06_modal_autorizacao_locacao_oficial.png" width="90%" alt="Termo de Autorização de Locação" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 * **Honorários de Locação:** **50% (cinquenta por cento)** sobre o valor do primeiro mês de aluguel (taxa de intermediação) e **10% (dez por cento)** sobre os aluguéis subsequentes (taxa de administração);
@@ -473,14 +473,14 @@ O módulo de locação inclui três campos de conferência obrigatória e inegoc
 ## 5.1. Funcionamento da Central de Contratos em 1 Minuto
 
 A elaboração de minutas contratuais ocorre de forma autônoma na Central de Contratos da plataforma:  
-**URL Direta:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)
+**URL Direta:** [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas)
 
 <div align="center">
 <strong>Figura 9 – Central de Contratos e Minutas Automatizadas com IA Jurídica</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/08_central_contratos_imobiliaria.png" width="90%" alt="Central de Contratos e Minutas" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 O usuário seleciona a unidade de negócio (**Imobiliária** ou **Construtora**), escolhe o modelo homologado e preenche as variáveis da transação. O motor de IA Jurídica gera o contrato em menos de 60 segundos com cálculos monetários, prazos de vencimento e cláusulas de segurança.
@@ -508,7 +508,7 @@ A plataforma aplica filtros automáticos de conformidade que impedem a confecç�
 
 Para demonstrar a geração automatizada para treinamento da equipe, a plataforma disponibiliza ambiente de simulação com dados fictícios homologados:
 
-**Passo 1:** Acesse a Central de Contratos no link [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) e selecione o modo **"🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)"**;  
+**Passo 1:** Acesse a Central de Contratos no link [https://guimaraes.kytto.com.br/plataforma/contratos-minutas](https://guimaraes.kytto.com.br/plataforma/contratos-minutas) e selecione o modo **"🏢 Imobiliária (Guimaraes Imóveis · CRECI-MT J 6949)"**;  
 **Passo 2:** No campo **"Modelo de Minuta Jurídica Homologado"**, escolha `Promessa de Compra e Venda de Imóvel Urbano`;  
 **Passo 3:** Preencha os campos com os dados fictícios estruturados:
 * **Descrição / Matrícula:** `Lote 08, Quadra 15, Bairro Centro, Tangará da Serra/MT - Matrícula 45.892 (1º Ofício)`;
@@ -525,7 +525,7 @@ Para demonstrar a geração automatizada para treinamento da equipe, a plataform
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_abnt/figura_07_central_contratos_formulario_preenchido.png" width="90%" alt="Formulário Preenchido na Central de Contratos" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 **Passo 4:** Clique no botão com ícone de varinha mágica: **"Gerar Minuta Oficial em 1 Minuto (IMOBILIARIA)"**. O motor processa os dados, valida o e-mail e as qualificações e redige o contrato completo pronto para validação.
@@ -550,17 +550,17 @@ Toda minuta gerada passa por verificação instantânea antes de ser liberada pa
 
 ## 6.1. Política de Crédito e Critérios de Elegibilidade
 
-A política de crédito da Casa Nova Imóveis visa garantir a sustentabilidade dos repasses aos proprietários, prevenindo inadimplência e custos de cobrança judicial. 
+A política de crédito da Guimarães Imóveis visa garantir a sustentabilidade dos repasses aos proprietários, prevenindo inadimplência e custos de cobrança judicial. 
 
 A esteira de crédito está acessível em:  
-**URL:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito)
+**URL:** [https://guimaraes.kytto.com.br/plataforma/analise-credito](https://guimaraes.kytto.com.br/plataforma/analise-credito)
 
 <div align="center">
 <strong>Figura 11 – Painel de Dossiês e Fila do Módulo de Análise de Crédito</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/11_analise_credito_locacao.png" width="90%" alt="Painel de Análise de Crédito" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ## 6.2. Documentação Obrigatória do Pretendente e Fiador
@@ -583,7 +583,7 @@ Para abertura do dossiê de análise de crédito, o candidato à locação deve 
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_abnt/figura_12_analise_credito_novo_dossie.png" width="90%" alt="Abertura de Novo Dossiê de Crédito" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 **Passo 2:** Busque a pessoa no CRM ou digite o CPF para consulta automatizada;  
@@ -611,7 +611,7 @@ $$\text{Renda Líquida Mensal Mínima} \ge 3 \times (\text{Valor do Aluguel} + \
 | **Crítico / Inelegível** | Abaixo de 350 pts | Menor que $2,5\times$ | Protestos / Ação Despejo | **Reprovado.** |
 
 <div align="center">
-<em>Fonte: Comitê de Crédito Casa Nova Imóveis (2026).</em>
+<em>Fonte: Comitê de Crédito Guimarães Imóveis (2026).</em>
 </div>
 
 ## 6.5. Emissão do Dossiê Demonstrativo de Crédito Fictício
@@ -637,34 +637,34 @@ A plataforma executa a rotina criptográfica:
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/03_modal_link_assinatura_gerado.png" width="90%" alt="Link de Assinatura Gerado" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ## 7.2. Disparo do Link via WhatsApp Integrado (Servidor Kytto / Waha)
 
 O corretor não necessita copiar o link manualmente nem utilizar aplicativos externos desprotegidos. Clicando no atalho do WhatsApp, o sistema aciona a Central de Atendimento no endereço:  
-**URL:** [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento)
+**URL:** [https://guimaraes.kytto.com.br/plataforma/atendimento](https://guimaraes.kytto.com.br/plataforma/atendimento)
 
 <div align="center">
 <strong>Figura 14 – Disparo Automatizado do Link de Assinatura via Servidor Kytto (WhatsApp)</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/12_atendimento_whatsapp_envio_links.png" width="90%" alt="Envio de Links pelo WhatsApp" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 O cliente recebe a mensagem oficial timbrada contendo o link exclusivo de assinatura.
 
 ## 7.3. Experiência de Assinatura do Cliente pelo Celular
 
-Ao abrir o link no smartphone pelo endereço público (ex: [https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m)), o cliente visualiza o documento oficial completo:
+Ao abrir o link no smartphone pelo endereço público (ex: [https://guimaraes.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://guimaraes.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m)), o cliente visualiza o documento oficial completo:
 
 <div align="center">
 <strong>Figura 15 – Tela Pública de Assinatura Eletrônica pelo Cliente com Documento Timbrado</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/04_tela_assinatura_publica_cliente.png" width="90%" alt="Tela Pública de Assinatura" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 * **Passo 1:** O cliente faz a leitura integral das cláusulas contratuais;
@@ -681,7 +681,7 @@ Imediatamente após o clique, a plataforma fecha o envelope criptográfico e reg
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/05_documento_assinado_digitalmente_sucesso.png" width="90%" alt="Confirmação de Documento Assinado" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 São gravados no manifesto eletrônico do arquivo:
@@ -694,14 +694,14 @@ São gravados no manifesto eletrônico do arquivo:
 ## 7.5. Verificação Pública de Integridade e Autenticidade
 
 Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualquer terceiro pode acessar:  
-**URL Pública:** [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura)
+**URL Pública:** [https://guimaraes.kytto.com.br/verificar-assinatura](https://guimaraes.kytto.com.br/verificar-assinatura)
 
 <div align="center">
 <strong>Figura 17 – Página Pública de Validação e Conferência de Autenticidade</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/09_tela_verificar_assinatura_publica.png" width="90%" alt="Verificação de Assinatura" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ---
@@ -746,7 +746,7 @@ Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualqu
 | **15** | Link de assinatura compartilhado com o cliente via WhatsApp oficial e monitorado | `[ ✓ ] CONFERIDO` |
 
 <div align="center">
-<em>Fonte: Diretoria Operacional Casa Nova Imóveis (2026).</em>
+<em>Fonte: Diretoria Operacional Guimarães Imóveis (2026).</em>
 </div>
 
 ## 8.3. Checklist da Equipe de Locação Antes da Liberação de Chaves
@@ -762,7 +762,7 @@ Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualqu
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/10_cliente_360_lista_e_busca.png" width="90%" alt="CRM Cliente 360" />
 <br />
-<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+<em>Fonte: Guimarães Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
 ---
@@ -774,7 +774,7 @@ Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualqu
 ```text
 ========================================================================================
 INSTRUMENTO PARTICULAR DE COMPROMISSO DE VENDA E COMPRA DE IMÓVEL URBANO
-CONTRATO Nº NC-IMOB-2026-0894 · CASA NOVA IMÓVEIS & EMPREENDIMENTOS
+CONTRATO Nº NC-IMOB-2026-0894 · GUIMARÃES IMÓVEIS & EMPREENDIMENTOS
 ========================================================================================
 
 Pelo presente instrumento particular, de um lado:
@@ -796,7 +796,7 @@ domiciliado na Av. Brasil, nº 1.200, Bairro Jardim Europa, em Tangará da Serra
 Com a intermediação imobiliária exclusiva de:
 
 INTERMEDIADORA:
-RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS), pessoa jurídica de direito 
+RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES IMÓVEIS), pessoa jurídica de direito 
 privado, inscrita no CNPJ sob o nº 07.804.150/0001-05 e devidamente registrada no CRECI/MT 
 sob o nº J 6949, com sede na Rua Antônio Hortolani, nº 581-W, Centro, Tangará da Serra – MT;
 
@@ -856,7 +856,7 @@ LOCADOR(A):
 CARLOS EDUARDO DA SILVA, brasileiro, casado, engenheiro, CPF 028.914.851-40;
 
 ADMINISTRADORA / INTERMEDIADORA:
-CASA NOVA IMÓVEIS (RAYANNA RODRIGUES CASAGRANDE E CIA LTDA), CRECI/MT J 6949;
+GUIMARÃES IMÓVEIS (RAYANNA RODRIGUES CASAGRANDE E CIA LTDA), CRECI/MT J 6949;
 
 LOCATÁRIO(A):
 RODRIGO MENDES FERREIRA, brasileiro, solteiro, analista de sistemas, CPF 052.883.190-34, 
@@ -900,7 +900,7 @@ Fica eleito o Foro da Comarca de Tangará da Serra – MT.
 ```text
 ========================================================================================
 PARECER TÉCNICO DE ANÁLISE DE CRÉDITO E RISCO LOCATÍCIO
-DOSSIÊ Nº CR-2026-00389 · CASA NOVA IMÓVEIS & PLATAFORMA KYTTO
+DOSSIÊ Nº CR-2026-00389 · GUIMARÃES IMÓVEIS & PLATAFORMA KYTTO
 ========================================================================================
 
 1. DADOS CADASTRAIS DO PROPONENTE:
@@ -933,7 +933,7 @@ locação mediante:
 (B) Inclusão de coparticipante com renda adicional mínima de R$ 1.500,00/mês.
 
 Data do Parecer: 26 de Novembro de 2026
-Responsável Técnico: Mesa de Crédito Imobiliário · Casa Nova Imóveis
+Responsável Técnico: Mesa de Crédito Imobiliário · Guimarães Imóveis
 ========================================================================================
 ```
 

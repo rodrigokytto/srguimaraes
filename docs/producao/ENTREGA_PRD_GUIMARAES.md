@@ -31,14 +31,14 @@
 | Certificado TLS | emitido e válido (Let's Encrypt via Render) |
 | Redirecionamento | `http://` → `301` para `https://guimaraes.kytto.com.br` |
 
-## 3. Regra de Ouro — separação da Casa Nova
+## 3. Regra de Ouro — separação da Guimarães
 
 | Verificação | Resultado |
 |---|---|
-| `https://casanova.kytto.com.br` | 200, inalterado durante toda a operação |
-| DNS da Casa Nova | intocado (nenhum registro removido ou alterado) |
+| `https://guimaraes.kytto.com.br` | 200, inalterado durante toda a operação |
+| DNS da Guimarães | intocado (nenhum registro removido ou alterado) |
 | Dados de marca na Guimarães | site próprio `guimaraes` registrado no catálogo da API |
-| Ocorrências de "Casa Nova"/"casanova" no site público | zero no HTML e nos ativos servidos |
+| Ocorrências de "Guimarães"/"guimaraes" no site público | zero no HTML e nos ativos servidos |
 | Telefones/CREA exibidos | CREA-MT / CAU, telefones próprios da Guimarães |
 
 ## 4. Testes executados em produção (domínio oficial)
@@ -56,7 +56,7 @@
 | 8 | `GET /marcas/guimaraes/favicon.svg` | 200 |
 | 9 | `GET /trpc/imobiliaria.publico.site?site=guimaraes` | chave `guimaraes`, slogan oficial, contatos próprios |
 | 10 | Catálogo público da Guimarães | 6 empreendimentos próprios (venda, lançamento e terreno) |
-| 11 | `https://casanova.kytto.com.br` | 200 (Regra de Ouro) |
+| 11 | `https://guimaraes.kytto.com.br` | 200 (Regra de Ouro) |
 
 ## 5. O que a plataforma entrega em produção
 

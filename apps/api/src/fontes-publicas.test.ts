@@ -47,7 +47,7 @@ it("falha de rede não expõe mensagem interna e saúde não consulta fonte", as
     await app.close();
   }
 });
-const GATEWAY = "https://casanova-fontes-publicas-teste.a.run.app";
+const GATEWAY = "https://guimaraes-fontes-publicas-teste.a.run.app";
 it("autentica somente no conector privado e não envia token ao BCB", async () => {
   const fetcher = vi
     .fn<typeof fetch>()

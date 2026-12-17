@@ -7,11 +7,11 @@ try {
   if (process.env.ROTACAO_CONFIRMADA !== "1") throw new Error("Rotação não confirmada.");
   const etapa = process.env.ROTACAO_ETAPA;
   if (etapa !== "preparar" && etapa !== "concluir") throw new Error("Etapa inválida.");
-  const alvo = process.env.COPIA_CLOUDSQL ?? "gcp-projeto-casanova:us-central1:casanova-pg";
+  const alvo = process.env.COPIA_CLOUDSQL ?? "gcp-projeto-guimaraes:us-central1:guimaraes-pg";
   if (
     ![
-      "gcp-projeto-casanova:us-central1:casanova-pg",
-      "gcp-projeto-casanova:us-central1:casanova-restauro-mesa-20261022",
+      "gcp-projeto-guimaraes:us-central1:guimaraes-pg",
+      "gcp-projeto-guimaraes:us-central1:guimaraes-restauro-mesa-20261022",
     ].includes(alvo)
   )
     throw new Error("Alvo inválido.");
@@ -19,7 +19,7 @@ try {
     const v = process.env[nome];
     if (!v) throw new Error("Referência ausente.");
     const u = new URL(v.replace("@/", "@localhost/"));
-    if (u.searchParams.get("host") !== "/cloudsql/gcp-projeto-casanova:us-central1:casanova-pg")
+    if (u.searchParams.get("host") !== "/cloudsql/gcp-projeto-guimaraes:us-central1:guimaraes-pg")
       throw new Error("Origem inválida.");
     u.searchParams.set("host", `/cloudsql/${alvo}`);
     return u;
@@ -27,7 +27,11 @@ try {
   const original = ler("MIGRACAO_DATABASE_URL"),
     runtime = ler("RUNTIME_DATABASE_URL"),
     futura = ler("FUTURA_DATABASE_URL");
-  if (original.username !== "plataforma" || futura.username !== "plataforma" || runtime.username !== "casanova_runtime")
+  if (
+    original.username !== "plataforma" ||
+    futura.username !== "plataforma" ||
+    runtime.username !== "guimaraes_runtime"
+  )
     throw new Error("Papéis não autorizados.");
   if (!/^[a-f0-9]{64}$/.test(runtime.password) || !/^[a-f0-9]{64}$/.test(futura.password))
     throw new Error("Formato inválido.");
@@ -36,16 +40,16 @@ try {
     await pool.query("BEGIN");
     await pool.query("select pg_advisory_xact_lock(hashtextextended('plataforma:rotacao-mesa',0))");
     const existente = await pool.query(
-      "select shobj_description(oid,'pg_authid') as origem from pg_roles where rolname='casanova_runtime'",
+      "select shobj_description(oid,'pg_authid') as origem from pg_roles where rolname='guimaraes_runtime'",
     );
     if (existente.rows[0] && existente.rows[0].origem !== "mesa-credito-20261022")
       throw new Error("Papel existente fora desta operação.");
     if (!existente.rows[0]) {
       await pool.query(
-        `CREATE ROLE casanova_runtime LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '${runtime.password}'`,
+        `CREATE ROLE guimaraes_runtime LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '${runtime.password}'`,
       );
-      await pool.query("COMMENT ON ROLE casanova_runtime IS 'mesa-credito-20261022'");
-    } else await pool.query(`ALTER ROLE casanova_runtime PASSWORD '${runtime.password}'`);
+      await pool.query("COMMENT ON ROLE guimaraes_runtime IS 'mesa-credito-20261022'");
+    } else await pool.query(`ALTER ROLE guimaraes_runtime PASSWORD '${runtime.password}'`);
     for (const schema of [
       "core",
       "pessoas",
@@ -64,11 +68,11 @@ try {
     ]) {
       const r = await pool.query("select 1 from pg_namespace where nspname=$1", [schema]);
       if (!r.rowCount) continue;
-      await pool.query(`GRANT USAGE ON SCHEMA ${schema} TO casanova_runtime`);
-      await pool.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ${schema} TO casanova_runtime`);
-      await pool.query(`GRANT USAGE,SELECT,UPDATE ON ALL SEQUENCES IN SCHEMA ${schema} TO casanova_runtime`);
+      await pool.query(`GRANT USAGE ON SCHEMA ${schema} TO guimaraes_runtime`);
+      await pool.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ${schema} TO guimaraes_runtime`);
+      await pool.query(`GRANT USAGE,SELECT,UPDATE ON ALL SEQUENCES IN SCHEMA ${schema} TO guimaraes_runtime`);
     }
-    await pool.query("GRANT SELECT ON public.migracao_aplicada TO casanova_runtime");
+    await pool.query("GRANT SELECT ON public.migracao_aplicada TO guimaraes_runtime");
     await pool.query("COMMIT");
     verificacao = conectar(runtime.toString()).pool;
     const r = await verificacao.query(

@@ -85,7 +85,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const ehGuimaraes = ehGuimaraesConstrutora(site);
-  const nomeMarca = site.marca?.nome || "Casa Nova Imóveis";
+  const nomeMarca = site.marca?.nome || "Guimarães Construtora";
   const corPrimaria = ehGama ? "#065f46" : "#E0531A";
   const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
@@ -289,10 +289,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     {
       id: "atendimento" as Aba | "pwas",
       titulo: "Atendimento & Protocolos",
-      descricao: "Suporte direto com Casito e histórico de protocolos",
+      descricao: "Suporte direto com Guimaraes e histórico de protocolos",
       icone: "💬",
       grupo: "Serviços & Manutenção",
-      keywords: ["atendimento", "suporte", "casito", "duvidas", "protocolo", "falar", "ajuda"],
+      keywords: ["atendimento", "suporte", "guimaraes", "duvidas", "protocolo", "falar", "ajuda"],
     },
     {
       id: "acesso" as Aba | "pwas",
@@ -559,7 +559,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               <div className="portal-drawer-avatar">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</div>
               <div className="portal-drawer-usuario-info">
                 <strong>{painel.cliente.nome}</strong>
-                <span>{nomes[painel.cliente.papel] || "Cliente"} · Casa Nova Imóveis</span>
+                <span>{nomes[painel.cliente.papel] || "Cliente"} · Guimarães Construtora</span>
               </div>
             </div>
           )}
@@ -844,8 +844,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <a
-                  href="/downloads/CasaNovaCliente.apk"
-                  download="CasaNovaCliente.apk"
+                  href="/downloads/GuimaraesCliente.apk"
+                  download="GuimaraesCliente.apk"
                   className="portal-botao"
                   style={{
                     backgroundColor: corPrimaria,
@@ -1571,13 +1571,13 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       </div>
                       <div>
                         <h4 style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                          WhatsApp Oficial & IA Casito 24h
+                          WhatsApp Oficial & IA Guimaraes 24h
                         </h4>
                         <p style={{ margin: "0 0 6px", fontSize: "13px", color: "#475569" }}>
                           Atendimento instantâneo para 2ª via de boleto, dúvidas contratuais e triagem de reparos.
                         </p>
                         <a
-                          href="https://wa.me/5565996604681?text=Ol%C3%A1%20Casito%2C%20preciso%20de%20atendimento%20pelo%20Portal%20do%20Cliente%20Casa%20Nova"
+                          href="https://wa.me/5565996604681?text=Ol%C3%A1%20Guimaraes%2C%20preciso%20de%20atendimento%20pelo%20Portal%20do%20Cliente%20Casa%20Nova"
                           target="_blank"
                           rel="noreferrer"
                           style={{
@@ -1920,7 +1920,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     </div>
                   </section>
 
-                  {/* Painel do Financiamento Habitacional Soberano Casa Nova Corban */}
+                  {/* Painel do Financiamento Habitacional Soberano Guimarães Construtora Corban */}
                   {propostaCorbanAtiva && (
                     <section
                       className="portal-card"

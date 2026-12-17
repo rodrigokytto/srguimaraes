@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BUCKET=os.environ.get("BUCKET_MODELOS","avd-uisa-sistema-vision-casanova-gpu-modelos")
+BUCKET=os.environ.get("BUCKET_MODELOS","avd-uisa-sistema-vision-guimaraes-gpu-modelos")
 
 def requisicao(url,token,dados=None,metodo=None,cabecalhos=None):
     h={"Authorization":"Bearer "+token,**(cabecalhos or {})}

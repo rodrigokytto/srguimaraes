@@ -57,7 +57,7 @@ function frete(overrides: Partial<DadosFreteLoja> = {}): DadosFreteLoja {
     ...overrides,
   };
 }
-function sessao(permissoes: string[], tenantId = TENANT_A, site = "casanova"): Sessao {
+function sessao(permissoes: string[], tenantId = TENANT_A, site = "guimaraes"): Sessao {
   return { tenantId, usuarioId: contexto().ator, permissoes, site, expiraEm: Date.now() + 60_000, versaoUsuario: 1 };
 }
 
@@ -73,7 +73,7 @@ async function criarApp(repo = new RegistrosMemoria(), autorizacao = sessao(["fi
     agora,
     sessao: async (cabecalho) => (cabecalho === "Bearer teste" ? autorizacao : null),
     resolverSite: async (chave) => {
-      if (chave === "casanova") return siteA;
+      if (chave === "guimaraes") return siteA;
       if (chave === "guimaraes.kytto.com.br") return siteA;
       if (chave === "outra") return siteB;
       if (chave === "tenant-b") return siteC;
@@ -565,13 +565,13 @@ describe("rotas ERP e loja pública", () => {
     expect(criado.statusCode).toBe(201);
     const simulacao = await app.inject({
       method: "POST",
-      url: "/api/loja-resolve/cupons/simular?site=casanova",
+      url: "/api/loja-resolve/cupons/simular?site=guimaraes",
       payload: { codigo: "publico", valorPedidoCentavos: 1_000, freteCentavos: 100 },
     });
     expect(simulacao.statusCode).toBe(200);
     expect(simulacao.json()).toMatchObject({ valido: true, simulacao: true, cupom: { id: criado.json().cupom.id } });
     expect(JSON.stringify(simulacao.json())).not.toContain("tenantId");
     expect(JSON.stringify(simulacao.json())).not.toContain("totalEconomizadoCentavos");
-    expect((await app.inject({ url: "/api/loja-resolve/fretes?site=casanova" })).statusCode).toBe(200);
+    expect((await app.inject({ url: "/api/loja-resolve/fretes?site=guimaraes" })).statusCode).toBe(200);
   });
 });

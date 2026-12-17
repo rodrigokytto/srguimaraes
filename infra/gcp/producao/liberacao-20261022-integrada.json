@@ -2,12 +2,12 @@
   "data": "2026-10-22",
   "commitCodigo": "fed9f9f43dd33cfbbf89b864bda92e738a35ab5a",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "cloudBuild": {
     "id": "d6375587-e864-475c-ac3e-bcc0feb95fba",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:10c165db9485f1e4c0f810dff8bf76b854c2649bbf0032d1ab24f5d88936fa08",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:10c165db9485f1e4c0f810dff8bf76b854c2649bbf0032d1ab24f5d88936fa08",
   "ciCodigo": {
     "CI": 39843585476,
     "Qualidade": 39843585477,
@@ -33,11 +33,11 @@
     }
   },
   "publicacao": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-intfed9f9f",
+    "servico": "guimaraes-teste",
+    "revisao": "guimaraes-teste-intfed9f9f",
     "trafegoPercentual": 100,
-    "reversaoAplicacao": "casanova-teste-cred-fb98d6b",
-    "base": "casanova-pg",
+    "reversaoAplicacao": "guimaraes-teste-cred-fb98d6b",
+    "base": "guimaraes-pg",
     "migracoesNovas": 0,
     "segredosPreservados": true,
     "unicaVariavelAlterada": "IBGE_GATEWAY_URL",
@@ -47,9 +47,9 @@
     "ferramentasAgente": 14
   },
   "conectorRegional": {
-    "servico": "casanova-fontes-publicas",
+    "servico": "guimaraes-fontes-publicas",
     "regiao": "southamerica-east1",
-    "url": "https://casanova-fontes-publicas-108835006988.southamerica-east1.run.app",
+    "url": "https://guimaraes-fontes-publicas-108835006988.southamerica-east1.run.app",
     "semIdentidade": 403,
     "comIdentidade": 200,
     "municipiosObservados": 142,

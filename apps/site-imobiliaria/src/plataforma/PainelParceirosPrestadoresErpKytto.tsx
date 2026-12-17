@@ -92,7 +92,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
     const atualizado = atualizarStatusParceiro(
       id,
       "homologado_ativo",
-      "Homologação técnica aprovada pela coordenação do Grupo Casa Nova.",
+      "Homologação técnica aprovada pela coordenação do Grupo Guimarães Construtora.",
     );
     if (atualizado) {
       if (exibirToast) exibirToast(`Parceiro ${nome} HOMOLOGADO com sucesso! Notificação enviada.`);
@@ -217,7 +217,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                   borderRadius: "6px",
                 }}
               >
-                Resolve Casa Nova · Tangará da Serra (MT)
+                Resolve Guimarães · Tangará da Serra (MT)
               </span>
             </div>
             <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "13px" }}>
@@ -424,7 +424,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                       <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
                         <a
                           href={`https://wa.me/${telLimpo}?text=${encodeURIComponent(
-                            `Olá, ${p.nomeCompleto}! Aqui é da coordenação técnica da Resolve Casa Nova em Tangará da Serra sobre seu credenciamento ${p.protocolo}.`,
+                            `Olá, ${p.nomeCompleto}! Aqui é da coordenação técnica da Resolve Guimarães em Tangará da Serra sobre seu credenciamento ${p.protocolo}.`,
                           )}`}
                           target="_blank"
                           rel="noreferrer"
@@ -488,7 +488,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                         {p.percentualComissaoPrestador ?? 85}% repasse
                         <span style={{ fontSize: "11px", color: "#64748b", fontWeight: 500 }}>
                           {" "}
-                          ({100 - (p.percentualComissaoPrestador ?? 85)}% Casa Nova)
+                          ({100 - (p.percentualComissaoPrestador ?? 85)}% Guimarães Construtora)
                         </span>
                       </div>
                       <div style={{ fontSize: "11px", color: "#9a3412", marginTop: "2px" }}>
@@ -822,13 +822,13 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                       <span style={{ fontSize: "14px", fontWeight: 800, color: "#091e3a" }}>%</span>
                     </div>
                     <span style={{ fontSize: "11px", color: "#64748b" }}>
-                      Casa Nova retém {100 - formComissao}% de taxa operacional e seguro.
+                      Guimarães Construtora retém {100 - formComissao}% de taxa operacional e seguro.
                     </span>
                   </div>
 
                   <div>
                     <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
-                      Limite de Crédito Almoxarifado Casa Nova (R$) *
+                      Limite de Crédito Almoxarifado Guimarães Construtora (R$) *
                     </label>
                     <input
                       type="number"

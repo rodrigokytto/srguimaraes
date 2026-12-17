@@ -1,6 +1,6 @@
 import { avaliarCincoCsCredito } from "@plataforma/mod-credito/cinco-cs";
 import {
-  aprovarCreditoCasaNovaCorban,
+  aprovarCreditoGuimaraesCorban,
   criarPropostasPadraoTangara,
   enquadrarMcmv,
   gerarDossieProbatorioCorban,
@@ -142,9 +142,9 @@ export function PainelSegundoVotoColegiado() {
 
   const submeterVoto = () => {
     if (!p.aprovacaoCredito) {
-      aprovarCreditoCasaNovaCorban({
+      aprovarCreditoGuimaraesCorban({
         proposta: p,
-        analistaResponsavel: "Analista Sênior Corban Casa Nova",
+        analistaResponsavel: "Analista Sênior Corban Guimarães Construtora",
         parecerTecnico: "Aprovado em análise técnica com base no score 895 e capacidade de pagamento.",
       });
     }

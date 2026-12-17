@@ -5,7 +5,7 @@ import type { Sessao } from "./acesso.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 
 const TENANT = "00000000-0000-4000-8000-0000000000c1";
-const sessao = (permissoes: string[], site = "casanova"): Sessao => ({
+const sessao = (permissoes: string[], site = "guimaraes"): Sessao => ({
   tenantId: TENANT,
   usuarioId: "usuario-ficticio",
   permissoes,

@@ -58,7 +58,7 @@ export default function PortalFornecedor() {
     window.history.replaceState(null, "", window.location.pathname);
     let ativo = true;
     if (!acesso) {
-      setErro("Abra o link individual enviado por e-mail pela Casa Nova.");
+      setErro("Abra o link individual enviado por e-mail pela Guimarães Construtora.");
       return;
     }
     chamar<Painel>("acessar")
@@ -141,7 +141,7 @@ export default function PortalFornecedor() {
   const p = painel?.proposta;
   return (
     <main className="ci-container" style={{ maxWidth: 960, margin: "auto", padding: 24 }}>
-      <h1>Proposta para a Casa Nova</h1>
+      <h1>Proposta para a Guimarães Construtora</h1>
       <p>Convite individual. Não encaminhe seu link de acesso.</p>
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{mensagem || (ocupado ? "Processando…" : "")}</p>

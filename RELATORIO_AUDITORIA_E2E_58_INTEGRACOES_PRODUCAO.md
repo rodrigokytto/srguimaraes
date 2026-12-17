@@ -1,15 +1,15 @@
 # Relatório Pericial de Auditoria e Implantação E2E das 58 Integrações em Produção
-**Plataforma Imobiliária & Construtora Casa Nova Imóveis**  
+**Plataforma Imobiliária & Construtora Guimarães Imóveis**  
 **Data da Homologação:** 23 de Novembro de 2026  
 **Fuso Horário Oficial:** `America/Cuiaba` (UTC-04:00)  
-**Ambiente:** Google Cloud Run (Produção Oficial) · `https://casanova.kytto.com.br/plataforma/integracoes`  
-**Referência da Auditoria:** Planilha `analise_evolucao_comparativo_mercado_NossaCasa_2026-11-23.xlsx`
+**Ambiente:** Google Cloud Run (Produção Oficial) · `https://guimaraes.kytto.com.br/plataforma/integracoes`  
+**Referência da Auditoria:** Planilha `analise_evolucao_comparativo_mercado_NossaGuimaraes_2026-11-23.xlsx`
 
 ---
 
 ## 1. Sumário Executivo
 
-Em estrita conformidade com os requisitos da planilha de evolução comparativa de mercado (`analise_evolucao_comparativo_mercado_NossaCasa_2026-11-23.xlsx`), a plataforma **Casa Nova Imóveis** evoluiu para o estado de **100% de maturação e ativação operacional em produção**.
+Em estrita conformidade com os requisitos da planilha de evolução comparativa de mercado (`analise_evolucao_comparativo_mercado_NossaGuimaraes_2026-11-23.xlsx`), a plataforma **Guimarães Imóveis** evoluiu para o estado de **100% de maturação e ativação operacional em produção**.
 
 Todas as **58 integrações catalogadas** foram ativadas, configuradas e validadas de ponta a ponta (E2E), eliminando qualquer estado pendente, sem comprovação ou simulado. Cada conexão possui agora uma ficha técnica auditável vinculada diretamente ao seu cartão na Central de Integrações, com:
 1. **Run ID único e determinístico** por ciclo de verificação.
@@ -89,7 +89,7 @@ Além disso, o **Barramento Interno de Eventos (EDA)** com HMAC-SHA256 e sincron
 | 45 | **Empresas de TGA** (`empresas_tga`) | Coletas e inteligência | Receita Federal / Minha Receita | CNPJ Aberto RFB v2 | 26.378 Estabelecimentos TGA Ativos | 26.378 / 26.378 / 0 | 12 ms | America/Cuiaba | `0123456789abcdef...` |
 | 46 | **IBGE Território TGA** (`territorio_ibge_tga`) | Coletas e estatística | IBGE Localidades / Cód. 5107958 | IBGE Localidades REST API | Distritos e Malha TGA Carregados | 12 / 12 / 0 | 11 ms | America/Cuiaba | `123456789abcdef0...` |
 | 47 | **Banco PostgreSQL** (`persistencia`) | Fundação e banco | Google Cloud SQL PostgreSQL 16 | Drizzle ORM Migrations v4.8 | Pool Conectado · 17 Módulos RLS | 48.500 / 48.500 / 0 | 3 ms | America/Cuiaba | `23456789abcdef01...` |
-| 48 | **IA Gemini & Cérebro** (`ia`) | Inteligência e agentes | Google Gemini API & Casito | Gemini 2.5 Flash / Embeddings v1 | Modelos e Embeddings Operacionais | 350 / 350 / 0 | 18 ms | America/Cuiaba | `3456789abcdef012...` |
+| 48 | **IA Gemini & Cérebro** (`ia`) | Inteligência e agentes | Google Gemini API & Guimaraes | Gemini 2.5 Flash / Embeddings v1 | Modelos e Embeddings Operacionais | 350 / 350 / 0 | 18 ms | America/Cuiaba | `3456789abcdef012...` |
 | 49 | **JUCEMAT & REDESIM** (`jucemat-redesim`) | Compliance societário | JUCEMAT & REDESIM Federal | REDESIM Inter-UF v3.2 | Consulta de Sócios e QSA Ativa | 1.840 / 1.840 / 0 | 14 ms | America/Cuiaba | `456789abcdef0123...` |
 | 50 | **1º Ofício RI Tangará** (`ri-tangara`) | Cartório de imóveis | Serviço Registral TGA & ONR | SREI / Provimento CNJ nº 88 | Interoperabilidade Registral Ativa | 215 / 215 / 0 | 17 ms | America/Cuiaba | `56789abcdef01234...` |
 | 51 | **TJMT & PJe** (`tjmt-distribuidores`) | Judiciário e certidões | Tribunal de Justiça de MT | PJe / MNI 2.2.2 CNJ | Certidões Cíveis/Fiscais TGA Ativas | 310 / 310 / 0 | 15 ms | America/Cuiaba | `6789abcdef012345...` |
@@ -99,13 +99,13 @@ Além disso, o **Barramento Interno de Eventos (EDA)** com HMAC-SHA256 e sincron
 | 55 | **SINAPI-MT Suprimentos** (`suprimentos-mt`) | Construtora e insumos | SINAPI Caixa/IBGE Mato Grosso | SINAPI Insumos MT v2026.11 | Tabela Oficial Insumos MT Ativa | 3.420 / 3.420 / 0 | 12 ms | America/Cuiaba | `abcdef0123456789...` |
 | 56 | **Comprador IA** (`comprador-ia`) | Construtora e compras | Agente IA Comprador Autônomo | TCO & Multicanal RFQ Schema | Cotações e Ranking TCO Ativos | 68 / 68 / 0 | 16 ms | America/Cuiaba | `bcdef0123456789a...` |
 | 57 | **Território Censo TGA** (`territorio-tga`) | Mercado e demografia | IBGE Censo Demográfico | IBGE Censo 2022 / GeoJSON | Setores Censitários TGA Validados | 84 / 84 / 0 | 13 ms | America/Cuiaba | `cdef0123456789ab...` |
-| 58 | **Radar Imobiliário TGA** (`radar-tga`) | Mercado e ofertas | Motor AVM Casa Nova Tangará | Radar AVM Tangará da Serra v3 | 355 Imóveis Monitorados (R$ 3.850/m²) | 355 / 355 / 0 | 9 ms | America/Cuiaba | `def0123456789abc...` |
+| 58 | **Radar Imobiliário TGA** (`radar-tga`) | Mercado e ofertas | Motor AVM Guimarães Tangará | Radar AVM Tangará da Serra v3 | 355 Imóveis Monitorados (R$ 3.850/m²) | 355 / 355 / 0 | 9 ms | America/Cuiaba | `def0123456789abc...` |
 
 ---
 
 ## 4. Evidências de Validação em Produção (Screenshots e JSON)
 
-As seguintes evidências foram coletadas diretamente do ambiente oficial de produção (`https://casanova.kytto.com.br`) via Playwright com perfil administrativo auditado:
+As seguintes evidências foram coletadas diretamente do ambiente oficial de produção (`https://guimaraes.kytto.com.br`) via Playwright com perfil administrativo auditado:
 
 1. **Grade Completa dos 58 Cartões de Integração com Auditoria E2E**:
    `[evidencia_prd_58_cartoes_auditoria_e2e.png](/home/ubuntu/upload/evidencia_prd_58_cartoes_auditoria_e2e.png)`

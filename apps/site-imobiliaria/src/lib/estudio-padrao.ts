@@ -131,7 +131,7 @@ export function direcaoVisualEditorial(imagem: boolean, nomeMarca = "Guimarães 
 }
 
 /** Direção editorial explícita: aplicada somente pelo botão, preservando textos editados até essa ação. */
-export function direcaoVisualCasaNova(imagem: boolean) {
+export function direcaoVisualGuimaraes(imagem: boolean) {
   return direcaoVisualEditorial(imagem, "Guimarães Construtora");
 }
 

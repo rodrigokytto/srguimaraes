@@ -7,13 +7,13 @@ const safariIphone =
 describe("emAppNativo", () => {
   it("reconhece a casca Android oficial pelo user agent", () => {
     expect(
-      emAppNativo("Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile CasaNovaApp/br.com.kytto.casanova.clientes"),
+      emAppNativo("Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile GuimaraesApp/br.com.kytto.guimaraes.clientes"),
     ).toBe(true);
     expect(emAppNativo("Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36")).toBe(false);
   });
 
-  it("reconhece o app iOS pela ponte nativa casaNovaNative da WKWebView", () => {
-    const janela = { webkit: { messageHandlers: { casaNovaNative: { postMessage: () => undefined } } } };
+  it("reconhece o app iOS pela ponte nativa guimaraesNative da WKWebView", () => {
+    const janela = { webkit: { messageHandlers: { guimaraesNative: { postMessage: () => undefined } } } };
     expect(emAppNativo(safariIphone, janela)).toBe(true);
   });
 

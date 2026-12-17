@@ -311,7 +311,7 @@ it("captação usa assinatura própria, preserva versão e empresa e gera PDF fi
   const origem = { fichaId, versao: 3, empresaId, pessoaId };
   const entrada = {
     origem,
-    empresaNome: "Casa Nova Imóveis",
+    empresaNome: "Guimarães Imóveis",
     titulo: "Autorização de venda fictícia",
     texto: "Autorização fictícia de venda. Texto conferido para o ensaio sem efeito jurídico.",
     signatarios: [{ nome, cpf, papel: "proprietario", canal: "presencial" as const }],
@@ -354,8 +354,8 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   const cpf1 = gerarCpf();
   const cpf2 = gerarCpf();
   const res = await c.envelopes.criarEAssinar({
-    titulo: "Contrato de Fornecimento de Materiais - Construtora Nossa Casa",
-    empresaNome: "Construtora Nossa Casa",
+    titulo: "Contrato de Fornecimento de Materiais - Construtora Nossa Guimarães",
+    empresaNome: "Construtora Nossa Guimarães",
     texto:
       "CLÁUSULA PRIMEIRA - DO OBJETO\nFornecimento de Cimento CP-II-E-32 para o Residencial Tarumã em Tangará da Serra/MT.\n\nCLÁUSULA SEGUNDA - GARANTIA\nGarantia quinquenal conforme Art. 618 do Código Civil Brasileiro.",
     signatarios: [

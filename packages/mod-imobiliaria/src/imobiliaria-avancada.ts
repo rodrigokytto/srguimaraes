@@ -1,5 +1,5 @@
 /**
- * MOTOR AVANÇADO DA IMOBILIÁRIA CASA NOVA / KYTTO
+ * MOTOR AVANÇADO DA IMOBILIÁRIA GUIMARÃES / KYTTO
  * Módulo de Busca Vetorial Multicritério (Similaridade de Cosseno com Georreferenciamento),
  * Parser Semântico de Cadastro de Imóveis (Texto/Matrícula) e
  * Rede de Parcerias / Co-corretagem com Split de Comissão CRECI-MT.
@@ -312,7 +312,7 @@ export interface TermoParceriaCoCorretagem {
     percentualSplitPct: number; // Ex: 50%
   };
   comissaoTotalPct: number; // Padrão CRECI-MT: 6.0% urbano
-  taxaPlataformaCasanovaPct: number; // 0.5% a 1.0%
+  taxaPlataformaGuimaraesPct: number; // 0.5% a 1.0%
 }
 
 export interface ResultadoSplitParceria {
@@ -336,7 +336,7 @@ export function emitirTermoCoCorretagem(params: TermoParceriaCoCorretagem): Resu
   }
 
   const comissaoTotalCentavos = Math.round(params.valorTransacaoCentavos * (params.comissaoTotalPct / 100));
-  const retencaoPlataforma = Math.round(comissaoTotalCentavos * (params.taxaPlataformaCasanovaPct / 100));
+  const retencaoPlataforma = Math.round(comissaoTotalCentavos * (params.taxaPlataformaGuimaraesPct / 100));
   const saldoDistribuivel = comissaoTotalCentavos - retencaoPlataforma;
 
   const honorariosCaptador = Math.round(saldoDistribuivel * (params.corretorCaptador.percentualSplitPct / 100));
@@ -366,7 +366,7 @@ Comissão Total Pactuada: ${params.comissaoTotalPct}% (R$ ${(comissaoTotalCentav
    Nome: ${params.corretorVendedor.nome} | CRECI: ${params.corretorVendedor.creci}
    Participação: ${params.corretorVendedor.percentualSplitPct}% | Honorários Líquidos: R$ ${((honorariosVendedor - issqnVendedor) / 100).toFixed(2)}
 
-Assinado eletronicamente via Plataforma Casa Nova / Kytto.
+Assinado eletronicamente via Plataforma Guimarães / Kytto.
 Hash SHA-256: ${hashAutenticidadeSha256}
 `.trim();
 

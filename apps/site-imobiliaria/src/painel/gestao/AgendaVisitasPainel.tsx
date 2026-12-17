@@ -278,7 +278,7 @@ export function AgendaVisitasPainel() {
             horaInicio,
             horaFim,
             status: p.status === "visita_agendada" ? "confirmado" : "agendado",
-            observacoes: p.mensagem || "Visita solicitada pelo portal oficial Casa Nova.",
+            observacoes: p.mensagem || "Visita solicitada pelo portal oficial Guimarães Construtora.",
           });
         }
       }
@@ -440,7 +440,7 @@ export function AgendaVisitasPainel() {
     const icsConteudo = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Casa Nova Imoveis//Agenda de Visitas//PT-BR",
+      "PRODID:-//Guimarães Construtora Imoveis//Agenda de Visitas//PT-BR",
       "CALSCALE:GREGORIAN",
       "BEGIN:VEVENT",
       `SUMMARY:Visita ${visita.imovelCodigo} - ${visita.clienteNome}`,
@@ -565,7 +565,7 @@ export function AgendaVisitasPainel() {
               type="button"
               className={`agenda-btn-opcao ${template === "padrao" ? "ativo" : ""}`}
               onClick={() => setTemplate("padrao")}
-              title="Template oficial Casa Nova Imóveis & Kytto ERP"
+              title="Template oficial Guimarães Construtora & Kytto ERP"
             >
               <Layers size={14} />
               <span>Padrão</span>
@@ -967,7 +967,7 @@ export function AgendaVisitasPainel() {
               .map((v) => {
                 const whatsUrl = linkWhatsApp(
                   v.clienteTelefone,
-                  `Olá ${v.clienteNome}! Aqui é ${v.corretorNome} da Casa Nova Imóveis (CRECI J 6949). Confirmamos nossa visita hoje às ${v.horaInicio} no imóvel ${v.imovelCodigo} (${v.imovelEndereco}) em Tangará da Serra?`,
+                  `Olá ${v.clienteNome}! Aqui é ${v.corretorNome} da Guimarães Construtora (CRECI J 6949). Confirmamos nossa visita hoje às ${v.horaInicio} no imóvel ${v.imovelCodigo} (${v.imovelEndereco}) em Tangará da Serra?`,
                 );
 
                 return (

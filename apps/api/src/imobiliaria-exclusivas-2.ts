@@ -4,7 +4,7 @@
  *   metadados + SHA-256 quando não há armazenamento), leitura assistida pelo leitor de documentos da plataforma
  *   (sem leitor, preenchimento manual marcado `origem: "manual"`), checklist de certidões com validade, semáforo
  *   e relatório versionado com SHA-256 do conteúdo;
- * - E6 "Casa nova, vida nova" (pós-chave): na entrega das chaves, checklist de mudança para o cliente por link
+ * - E6 "Guimarães, vida nova" (pós-chave): na entrega das chaves, checklist de mudança para o cliente por link
  *   público (token guardado só como hash), lembretes de manutenção com o limite de contato do grupo e oferta
  *   da Resolve só com consentimento `compartilhamento_grupo`, abrindo a ordem pela mesma função da loja.
  *   Envio automático pelo canal oficial do grupo (WhatsApp pelo Servidor Kytto/WAHA, Cloud API da Meta como
@@ -269,7 +269,7 @@ export function canalPosChaveDoAmbiente(
       ? { token: env.PORTAL_WHATSAPP_META_TOKEN, numeroId, versao, modelo: env.IMOB_POS_CHAVE_META_MODELO }
       : null;
   return canalWhatsappPosChave({
-    waha: url && chave ? { url, chave, sessao: (env.WAHA_SESSAO ?? "").trim() || "casanova" } : null,
+    waha: url && chave ? { url, chave, sessao: (env.WAHA_SESSAO ?? "").trim() || "guimaraes" } : null,
     meta,
     empresaDoCanal,
   });
@@ -781,7 +781,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         posChave: semToken(p),
         ofertaResolve: await consentido(e.tenantId, e.empresaId, l),
         // O link aparece só aqui, uma vez; o servidor guarda apenas o hash.
-        link: `${url}/casa-nova/${token}?site=${encodeURIComponent(e.site)}`,
+        link: `${url}/guimaraes/${token}?site=${encodeURIComponent(e.site)}`,
       });
     }),
   );
@@ -1053,7 +1053,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
   };
   const tokenDe = (req: FastifyRequest) => ({
     token: param(req, "token"),
-    site: String((req.query as { site?: string }).site ?? "casanova"),
+    site: String((req.query as { site?: string }).site ?? "guimaraes"),
   });
   /** Consentimento lido na hora: revogação vale de imediato. */
   const ofertaPublica = async (tenant: string, empresa: string, p: PosChave) => {
@@ -1147,7 +1147,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
             descricao: nomes.get(s.codigo),
             quantidade: s.quantidade,
           })),
-          observacao: [`Pós-chave Casa Nova (${p.imovelCodigo}).`, b.observacao].filter(Boolean).join(" "),
+          observacao: [`Pós-chave Guimarães (${p.imovelCodigo}).`, b.observacao].filter(Boolean).join(" "),
           consentimento: true,
         },
         "imobiliaria",

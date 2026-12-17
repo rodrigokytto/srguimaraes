@@ -87,7 +87,7 @@ class Produtor:
             if os.environ.get('ESTUDIO_DADOS_GCS')=='1':
                 # Upload direto publica o objeto completo em uma operação. Truncate/rename
                 # no GCS FUSE pode remover o destino antes de publicar a nova versão.
-                bucket=os.environ.get('ESTUDIO_BUCKET_TRABALHOS','avd-uisa-sistema-vision-casanova-gpu-trabalhos')
+                bucket=os.environ.get('ESTUDIO_BUCKET_TRABALHOS','avd-uisa-sistema-vision-guimaraes-gpu-trabalhos')
                 if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,220}',bucket):raise ValueError('Bucket inválido')
                 if not self.token_gcs or time.time()>self.token_ate:
                     from modelos_locais import ModelosLocais
@@ -147,7 +147,7 @@ class Produtor:
                     entrada=modelo['vinculos'][k];p[entrada['no']]['inputs'][entrada['entrada']]=v
             semente=int(hashlib.sha256((d['id']+':'+chave).encode()).hexdigest()[:15],16)
             for no in p.values():
-                if 'filename_prefix'in no['inputs']:no['inputs']['filename_prefix']='casanova/'+d['id']+'/'+chave
+                if 'filename_prefix'in no['inputs']:no['inputs']['filename_prefix']='guimaraes/'+d['id']+'/'+chave
                 if 'seed'in no['inputs']:no['inputs']['seed']=semente
                 if 'noise_seed'in no['inputs']:no['inputs']['noise_seed']=semente
             if d['manifesto']['formato']!='vertical':
@@ -235,7 +235,7 @@ class Produtor:
             etapa(f'Animando cena {i+1} de {len(plano)}',round(30+50*i/len(plano)))
             if c['tipo']=='transformacao':
                 from montagem import transformar_fiel
-                relativo='casanova/'+d['id']+'/transformacao-fiel.mp4';destino=self.raiz/'output'/relativo;destino.parent.mkdir(parents=True,exist_ok=True)
+                relativo='guimaraes/'+d['id']+'/transformacao-fiel.mp4';destino=self.raiz/'output'/relativo;destino.parent.mkdir(parents=True,exist_ok=True)
                 if not destino.exists():transformar_fiel(input/nome,input/final,destino,c['segundos'],m['formato'])
                 arquivo=relativo;d['tarefas'][f'video-{i}']={'arquivo':arquivo,'modo':'geometria-preservada'};self.salvar(d)
             else:

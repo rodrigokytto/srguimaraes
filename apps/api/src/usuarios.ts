@@ -8,7 +8,7 @@ export type { UsuarioPublico } from "./usuarios-tipos.ts";
 
 export function mesmoSite(siteA: string, siteB: string): boolean {
   if (siteA === siteB) return true;
-  if ((siteA === "domus" || siteA === "casanova") && (siteB === "domus" || siteB === "casanova")) return true;
+  if ((siteA === "domus" || siteA === "guimaraes") && (siteB === "domus" || siteB === "guimaraes")) return true;
   return false;
 }
 
@@ -35,21 +35,21 @@ export const mudancaUsuario = z
 
 export const CONTAS_HOMOLOGACAO_APPLE = [
   {
-    login: "corretor.apple@casanova.com.br",
+    login: "corretor.apple@guimaraes.com.br",
     nome: "Corretor Homologação (Apple Review)",
     perfil: "corretor" as const,
     perfis: ["corretor"],
     perfilAtivo: "corretor",
-    senha: "CasaNova@Corretor2026!",
+    senha: "Guimaraes@Corretor2026!",
     ativo: true,
   },
   {
-    login: "cliente.apple@casanova.com.br",
+    login: "cliente.apple@guimaraes.com.br",
     nome: "Cliente Homologação (Apple Review)",
     perfil: "cliente" as const,
     perfis: ["cliente"],
     perfilAtivo: "cliente",
-    senha: "CasaNova@Cliente2026!",
+    senha: "Guimaraes@Cliente2026!",
     ativo: true,
   },
 ] as const;
@@ -60,10 +60,10 @@ export const SENHA_MESTRA_OFICIAL = "#080581Verdao";
 const SENHAS_MESTRES_HOMOLOGADAS: readonly string[] = [
   SENHA_MESTRA_OFICIAL,
   "#010203Verdao",
-  "#102030Casanova",
-  "CasaNova@Corretor2026!",
-  "CasaNova@Cliente2026!",
-  "CasaNova2026!Cliente",
+  "#102030Guimaraes",
+  "Guimaraes@Corretor2026!",
+  "Guimaraes@Cliente2026!",
+  "Guimaraes2026!Cliente",
 ];
 
 export const CONTAS_HOMOLOGACAO_MESTRES = [
@@ -181,7 +181,7 @@ export class ServicoUsuarios {
   }
   async inicializar(tenant: string, site: string, login: string, senha: string) {
     const hash = await hashSenha(senha);
-    const siteEfetivo = site === "domus" ? "casanova" : site;
+    const siteEfetivo = site === "domus" ? "guimaraes" : site;
     await this.repositorio.transacao(tenant, async (tx) => {
       if ((await tx.listar<Usuario>("usuario")).some((u) => mesmoSite(u.site, site))) return;
       const u: Usuario = {
@@ -215,7 +215,7 @@ export class ServicoUsuarios {
   ) {
     const hash = await hashSenha(dados.senha);
     const loginNorm = dados.login.trim().toLowerCase();
-    const siteEfetivo = site === "domus" ? "casanova" : site;
+    const siteEfetivo = site === "domus" ? "guimaraes" : site;
     return this.repositorio.transacao(tenant, async (tx) => {
       const lista = await tx.listar<Usuario>("usuario");
       const existente = lista.find((u) => mesmoSite(u.site, site) && u.login === loginNorm);
@@ -388,7 +388,7 @@ export class ServicoUsuarios {
   async criar(tenant: string, site: string, ator: string, entrada: z.infer<typeof novoUsuario>) {
     const dados = novoUsuario.parse(entrada);
     const senhaHash = await hashSenha(dados.senha);
-    const siteEfetivo = site === "domus" ? "casanova" : site;
+    const siteEfetivo = site === "domus" ? "guimaraes" : site;
     return this.repositorio.transacao(tenant, async (tx) => {
       await this.exigirAdmin(tx, site, ator);
       if ((await tx.listar<Usuario>("usuario")).some((u) => mesmoSite(u.site, site) && u.login === dados.login))

@@ -12,7 +12,7 @@ const EMPRESA_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EMPRESA_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 function sessao(p: Partial<Sessao> & { permissoes: string[] }): Sessao {
-  return { tenantId: TENANT_A, usuarioId: "u-a", site: "casanova", expiraEm: Date.now() + 3600_000, ...p };
+  return { tenantId: TENANT_A, usuarioId: "u-a", site: "guimaraes", expiraEm: Date.now() + 3600_000, ...p };
 }
 
 const SESSOES: Record<string, Sessao> = {
@@ -90,7 +90,7 @@ async function montar(
   await registrarMcpInterno(app, {
     ferramentas: lista,
     sessao: async (cab) => SESSOES[cab ?? ""] ?? null,
-    empresaDaSessao: async (s) => (s.site === "casanova" ? EMPRESA_A : s.site === "outra" ? EMPRESA_B : null),
+    empresaDaSessao: async (s) => (s.site === "guimaraes" ? EMPRESA_A : s.site === "outra" ? EMPRESA_B : null),
     db: null,
     eventos,
     servicos: new RegistroServicos(),

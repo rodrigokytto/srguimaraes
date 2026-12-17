@@ -1,6 +1,6 @@
 /**
  * Conectores e Gateways Oficiais para Correspondentes Bancários Imobiliários
- * Casa Nova Imóveis & Construtora · Correspondente Multibancos Soberano
+ * Guimarães Imóveis & Construtora · Correspondente Multibancos Soberano
  *
  * Até 26/11/2026 este arquivo também "consultava" SCR, Quod, CNDT, TJMT, PGFN, CNIB, SEFAZ-MT, TRF-1, CENPROT,
  * CENSEC, ONR, Datavalid e Open Finance, "transmitia" a proposta ao banco e "lia" documentos por OCR, sempre com
@@ -68,7 +68,7 @@ export interface ResultadoSimulacaoMultiBancosCorban {
 }
 
 /**
- * Catálogo e Barramento Oficial das APIs do Ecossistema Corban Casa Nova
+ * Catálogo e Barramento Oficial das APIs do Ecossistema Corban Guimarães
  */
 export class ServicoConectoresCorban {
   /**

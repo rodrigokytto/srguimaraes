@@ -1,4 +1,4 @@
-# Motor privado de produção Nossa Casa
+# Motor privado de produção Nossa Guimarães
 
 Serviço separado do aplicativo: ComfyUI em loopback, sem nós externos; proxy e produtor próprios, modelos oficiais Qwen Image Edit 2509 e Wan2.2 I2V com adaptação Lightning de quatro passos. Instalação por manifesto com revisões e SHA256 em `modelos.json`.
 

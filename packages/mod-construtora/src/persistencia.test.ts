@@ -118,9 +118,9 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
       dataHoraUtc: "2026-11-11T12:00:00.000Z",
       tokenCarimboTempoDerBase64: "dGVzdGU=",
     }));
-    vi.stubEnv("NOSSACASA_ACT_ENDPOINT", "https://act.example.com");
-    vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", "confiança fictícia");
-    vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", "1.2.3.4.5");
+    vi.stubEnv("NOSSA_GUIMARAES_ACT_ENDPOINT", "https://act.example.com");
+    vi.stubEnv("NOSSA_GUIMARAES_ACT_CONFIANCA_PEM", "confiança fictícia");
+    vi.stubEnv("NOSSA_GUIMARAES_ACT_POLITICA_OID", "1.2.3.4.5");
     try {
       const primeiro = await chamador(montar(), tenant, "comprador").compras.carimbarPedido({ id });
       const repetido = await chamador(montar(), tenant, "comprador").compras.carimbarPedido({ id });

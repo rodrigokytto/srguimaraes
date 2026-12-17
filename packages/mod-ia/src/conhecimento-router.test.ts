@@ -13,7 +13,7 @@ function preparar(repo: RepositorioRegistros = new RegistrosMemoria()) {
     rotas: [],
     precos: {},
     lerSegredo: async () => "",
-    resolverEmpresa: async (t, s) => (t === T && s === "casanova" ? { id: E, nome: "Empresa fictícia" } : null),
+    resolverEmpresa: async (t, s) => (t === T && s === "guimaraes" ? { id: E, nome: "Empresa fictícia" } : null),
   });
   const ctx = (p: string[]) => ({
     tenantId: T,
@@ -38,7 +38,7 @@ describe("Consulta documental pelos procedimentos", () => {
         throw new Error("TEXTO PRIVADO FICTÍCIO no erro SQL");
       },
     });
-    await expect(admin.conhecimento.buscar({ site: "casanova", consulta: "repasse" })).rejects.toMatchObject({
+    await expect(admin.conhecimento.buscar({ site: "guimaraes", consulta: "repasse" })).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
       message: "Operação documental indisponível. Tente novamente.",
     });
@@ -46,7 +46,7 @@ describe("Consulta documental pelos procedimentos", () => {
   it("exige gestão para cadastrar/aprovar e mantém busca como POST com fontes autorizadas", async () => {
     const { admin, leitor, m, ctx } = preparar();
     const entrada = {
-      site: "casanova",
+      site: "guimaraes",
       dados: {
         chave: randomUUID(),
         titulo: "Procedimento fictício",
@@ -57,22 +57,22 @@ describe("Consulta documental pelos procedimentos", () => {
     };
     await expect(leitor.conhecimento.registrar(entrada)).rejects.toMatchObject({ code: "FORBIDDEN" });
     const v = await admin.conhecimento.registrar(entrada);
-    expect(await leitor.conhecimento.buscar({ site: "casanova", consulta: "repasse" })).toMatchObject({ fontes: [] });
-    await admin.conhecimento.aprovar({ site: "casanova", id: v.id });
-    const r = await leitor.conhecimento.buscar({ site: "casanova", consulta: "repasse" });
+    expect(await leitor.conhecimento.buscar({ site: "guimaraes", consulta: "repasse" })).toMatchObject({ fontes: [] });
+    await admin.conhecimento.aprovar({ site: "guimaraes", id: v.id });
+    const r = await leitor.conhecimento.buscar({ site: "guimaraes", consulta: "repasse" });
     expect(r.fontes).toMatchObject([{ versaoId: v.id, pagina: 2 }]);
     await expect(
-      m.router.createCaller(ctx([])).conhecimento.buscar({ site: "casanova", consulta: "repasse" }),
+      m.router.createCaller(ctx([])).conhecimento.buscar({ site: "guimaraes", consulta: "repasse" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(leitor.conhecimento.buscar({ site: "outra", consulta: "repasse" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
     const ferramenta = m.modulo.ferramentas!.find((f) => f.nome === "ia_buscar_documentos")!;
-    await expect(ferramenta.executar(ctx([]), { site: "casanova", consulta: "repasse" })).rejects.toMatchObject({
+    await expect(ferramenta.executar(ctx([]), { site: "guimaraes", consulta: "repasse" })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
     expect(
-      await ferramenta.executar(ctx(["ia.documentos.ler"]), { site: "casanova", consulta: "repasse" }),
+      await ferramenta.executar(ctx(["ia.documentos.ler"]), { site: "guimaraes", consulta: "repasse" }),
     ).toMatchObject({ fontes: [{ versaoId: v.id }] });
   });
 });

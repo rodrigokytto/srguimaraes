@@ -1,7 +1,7 @@
 services:
   waha:
     image: devlikeapro/waha:latest
-    container_name: casanova-waha
+    container_name: guimaraes-waha
     restart: unless-stopped
     env_file:
       - .env

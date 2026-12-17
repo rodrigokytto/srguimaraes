@@ -43,8 +43,8 @@ async function run() {
     window.sessionStorage.setItem("painel-token", payload);
   });
 
-  console.log("Navegando para https://casanova.kytto.com.br/plataforma/consulta-cpf ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/consulta-cpf", {
+  console.log("Navegando para https://guimaraes.kytto.com.br/plataforma/consulta-cpf ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/consulta-cpf", {
     waitUntil: "networkidle",
     timeout: 60000,
   });

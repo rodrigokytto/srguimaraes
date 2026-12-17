@@ -1,6 +1,6 @@
 /* ==========================================================================
-   ECOSSISTEMA SAMSUNG GALAXY TAB & PWAs IPHONE · PADRÃO CASA NOVA IMÓVEIS
-   casanova.kytto.com.br/aplicativos
+   ECOSSISTEMA SAMSUNG GALAXY TAB & PWAs IPHONE · PADRÃO GUIMARÃES CONSTRUTORA
+   guimaraes.kytto.com.br/aplicativos
    Paleta Oficial: #E0531A (Azul Petróleo), #0B192C (Azul Petróleo Profundo),
    #0B192C (Azul Médio), #f4f7f8 (Névoa Suave), #ffffff (Superfície Limpa),
    #15803d (Verde Confirmação), #dce6e9 / #e2e8f0 (Linhas Neutras).
@@ -28,7 +28,7 @@
   margin: 0 auto;
 }
 
-/* --- Hero Institucional Casa Nova --- */
+/* --- Hero Institucional Guimarães Construtora --- */
 .samsung-hero {
   text-align: center;
   margin-bottom: 28px;
@@ -302,7 +302,7 @@
   font-weight: 700;
 }
 
-/* Header Interno Institucional Casa Nova */
+/* Header Interno Institucional Guimarães Construtora */
 .app-internal-header {
   padding: 18px 22px;
   display: flex;
@@ -424,7 +424,7 @@
   border-radius: 9999px;
 }
 
-/* Cards e Componentes Claros Casa Nova */
+/* Cards e Componentes Claros Guimarães Construtora */
 .emul-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -531,8 +531,8 @@
   border-color: #cbd5e1;
 }
 
-/* Painel Casito IA Claro */
-.casito-ai-box {
+/* Painel Guimaraes IA Claro */
+.guimaraes-ai-box {
   background: #f0f9ff;
   border: 1px solid #fed7aa;
   border-radius: 14px;
@@ -541,7 +541,7 @@
   color: #0b192c;
 }
 
-.casito-ai-box.emerald {
+.guimaraes-ai-box.emerald {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: #14532d;

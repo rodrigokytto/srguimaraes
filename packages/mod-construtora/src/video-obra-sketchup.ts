@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Pipeline de Vídeo 3D de Obra & Lançamento a partir de SketchUp (.skp) e BIM
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Decomposição de modelos 3D em 4 fases sequenciais de engenharia:

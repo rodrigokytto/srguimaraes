@@ -1,12 +1,12 @@
 {
-  "revisao": "casanova-teste-00076-mil",
+  "revisao": "guimaraes-teste-00076-mil",
   "telas": [
     {
       "conteudo": 1440,
       "largura": 1440,
       "rota": "/plataforma",
       "titulo": "Boa noite. Isto é o que pede atenção hoje.",
-      "versao": "casanova-teste-00076-mil"
+      "versao": "guimaraes-teste-00076-mil"
     },
     {
       "conteudo": 1440,
@@ -82,7 +82,7 @@
       "conteudo": 390,
       "largura": 390,
       "rota": "/plataforma",
-      "texto": "Menu\nBoa noite. Isto é o que pede atenção hoje.\n\nCasa Nova Imóveis: pedidos que esperam resposta, sugestões dos agentes para aprovar e o andamento de cada processo. Última rodada dos agentes há 36 min.\n\nAtualizar dados\nR",
+      "texto": "Menu\nBoa noite. Isto é o que pede atenção hoje.\n\nGuimarães Imóveis: pedidos que esperam resposta, sugestões dos agentes para aprovar e o andamento de cada processo. Última rodada dos agentes há 36 min.\n\nAtualizar dados\nR",
       "titulo": "Boa noite. Isto é o que pede atenção hoje."
     },
     {

@@ -13,7 +13,7 @@ import "./comprador-inteligente.css";
 import { CHAVE_PREFILL_MESA_COMPRAS, type PrefillMesaCompras } from "./KyttoIaImportarProjetoDetalhamento";
 
 const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
-const CompradorInteligentePrototipo = lazy(() => import("./CompradorInteligenteNossaCasa"));
+const CompradorInteligentePrototipo = lazy(() => import("./CompradorInteligenteGuimaraes"));
 const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
 const CompradorSemiAutonomoPainel = lazy(() => import("./CompradorSemiAutonomoPainel"));
 const CatalogoMateriaisBrasil = lazy(() => import("./CatalogoMateriaisBrasil"));

@@ -173,8 +173,8 @@ export function ModalFichaOficialAutorizacao({
       codigo: codEnv,
       titulo:
         tipoOperacao === "venda"
-          ? "Autorização para Venda de Imóvel com Exclusividade · Casa Nova Imóveis"
-          : "Autorização para Aluguel e Administração de Imóvel · Casa Nova Imóveis",
+          ? "Autorização para Venda de Imóvel com Exclusividade · Guimarães Construtora"
+          : "Autorização para Aluguel e Administração de Imóvel · Guimarães Construtora",
       estado: "enviado",
       paginas: 2,
       sha256Original: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -183,11 +183,11 @@ export function ModalFichaOficialAutorizacao({
         cpf: cpfProp,
         papel: tipoOperacao === "venda" ? "Proprietário(a) / Vendedor(a)" : "Locador(a) / Proprietário(a)",
         canal: "email",
-        emailMascarado: `${nomeProp.split(" ")[0]?.toLowerCase() || "cliente"}***@casanovaimoveistga.com.br`,
+        emailMascarado: `${nomeProp.split(" ")[0]?.toLowerCase() || "cliente"}***@srguimaraes.com.br`,
         estado: "pendente",
       },
       podeAssinar: true,
-      aguardando: ["Corretor Credenciado Casa Nova Imóveis"],
+      aguardando: ["Corretor Credenciado Guimarães Construtora"],
       signatarios: [
         {
           nome: nomeProp,
@@ -195,7 +195,7 @@ export function ModalFichaOficialAutorizacao({
           estado: "pendente",
         },
         {
-          nome: "Casa Nova Imóveis (CRECI/MT J 6949)",
+          nome: "Guimarães Construtora (CRECI/MT J 6949)",
           papel: "Intermediador / Administrador",
           estado: "assinado",
         },
@@ -203,7 +203,7 @@ export function ModalFichaOficialAutorizacao({
       consentimento: {
         versao: "2026.1",
         texto:
-          "Concordo com a autorização de comercialização da Casa Nova Imóveis (CRECI/MT J 6949), taxa de 5% de corretagem (venda) ou 50% 1º aluguel + 10% de administração mensal (locação), autorização de divulgação com fotos e placas, custódia de 180 dias de dados pela LGPD e foro da Comarca de Tangará da Serra/MT.",
+          "Concordo com a autorização de comercialização da Guimarães Construtora (CRECI/MT J 6949), taxa de 5% de corretagem (venda) ou 50% 1º aluguel + 10% de administração mensal (locação), autorização de divulgação com fotos e placas, custódia de 180 dias de dados pela LGPD e foro da Comarca de Tangará da Serra/MT.",
       },
       concluido: false,
       pdfPronto: true,
@@ -250,7 +250,7 @@ export function ModalFichaOficialAutorizacao({
     };
 
     try {
-      localStorage.setItem(`casanova_envelope_${token}`, JSON.stringify(envelopeCompleto));
+      localStorage.setItem(`guimaraes_envelope_${token}`, JSON.stringify(envelopeCompleto));
     } catch (e) {
       console.warn("Armazenamento local indisponível:", e);
     }
@@ -338,7 +338,7 @@ export function ModalFichaOficialAutorizacao({
                 Ficha Oficial & Assinatura Digital · {tipoOperacao === "venda" ? "VENDA" : "LOCAÇÃO"}
               </h2>
               <span style={{ fontSize: "12px", color: "#64748b" }}>
-                Acervo: <strong>{codigoSite}</strong> · CRECI/MT J 6949 · Casa Nova Imóveis
+                Acervo: <strong>{codigoSite}</strong> · CRECI/MT J 6949 · Guimarães Construtora
               </span>
             </div>
           </div>
@@ -1070,7 +1070,7 @@ export function ModalFichaOficialAutorizacao({
           {/* ========================================================= */}
           {abaAtiva === "ficha" && (
             <div
-              id="area-impressao-documento-casanova"
+              id="area-impressao-documento-guimaraes"
               style={{
                 maxWidth: "820px",
                 margin: "0 auto",
@@ -1099,7 +1099,7 @@ export function ModalFichaOficialAutorizacao({
                     CHECKLIST IMÓVEL PARA {tipoOperacao === "venda" ? "VENDA" : "LOCAÇÃO"}
                   </h1>
                   <span style={{ fontSize: "11px", color: "#475569" }}>
-                    CASA NOVA IMÓVEIS · Tangará da Serra/MT · CRECI/MT J 6949
+                    GUIMARÃES CONSTRUTORA · Tangará da Serra/MT · CRECI/MT J 6949
                   </span>
                 </div>
                 <div style={{ textAlign: "right", fontSize: "12px", fontWeight: 700 }}>
@@ -1341,7 +1341,7 @@ export function ModalFichaOficialAutorizacao({
                 }}
               >
                 <div>
-                  <strong>CAPTADOR:</strong> Corretor(a) Credenciado(a) Casa Nova
+                  <strong>CAPTADOR:</strong> Corretor(a) Credenciado(a) Guimarães Construtora
                 </div>
                 <div>
                   <strong>CONFERÊNCIA:</strong> Equipe de Contratos e Vistoria
@@ -1355,7 +1355,7 @@ export function ModalFichaOficialAutorizacao({
           {/* ========================================================= */}
           {abaAtiva === "autorizacao" && (
             <div
-              id="area-impressao-documento-casanova"
+              id="area-impressao-documento-guimaraes"
               style={{
                 maxWidth: "820px",
                 margin: "0 auto",
@@ -1400,10 +1400,10 @@ export function ModalFichaOficialAutorizacao({
                 <p style={{ margin: 0 }}>
                   Eu, <strong>{nomeProp}</strong>, portador(a) da cédula de identidade RG nº <strong>{rgProp}</strong> e
                   CPF nº <strong>{cpfProp}</strong>, autorizo a empresa{" "}
-                  <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS)</strong>, pessoa jurídica de
+                  <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES CONSTRUTORA)</strong>, pessoa jurídica de
                   direito privado, registrada junto ao CRECI/MT J 6949, devidamente inscrita no CNPJ sob o nº
-                  07.804.150/0001-05, endereço eletrônico contato@casanovaimoveistga.com.br, com sede à Rua Antônio
-                  Hortolani, nº 581 – W, Centro no município de Tangará da Serra – MT, CEP 78.300-000, a{" "}
+                  07.804.150/0001-05, endereço eletrônico contato@srguimaraes.com.br, com sede à Rua Antônio Hortolani,
+                  nº 581 – W, Centro no município de Tangará da Serra – MT, CEP 78.300-000, a{" "}
                   {tipoOperacao === "venda" ? "vender" : "locar e administrar"} o imóvel de minha propriedade localizado
                   em <strong>{enderecoFormatado}</strong>, nesta comarca, pelo valor de{" "}
                   <strong style={{ color: "#047857" }}>{valorFormatado}</strong>.
@@ -1454,10 +1454,10 @@ export function ModalFichaOficialAutorizacao({
                   <strong style={{ display: "block", marginBottom: "4px" }}>
                     Termo de Consentimento e Privacidade (LGPD - Lei 13.709/2018):
                   </strong>
-                  A Casa Nova Imóveis esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e
+                  A Guimarães Construtora esclarece que, devido à implantação da Lei Geral de Proteção de Dados (LGPD) e
                   suas normas determinadas no art. 6º desta lei, somos responsáveis pela forma e extensão do tratamento
                   dos seus dados pessoais coletados e mantidos em virtude da relação conosco. Ao assinar o presente
-                  TERMO DE AUTORIZAÇÃO, você consente e concorda que a Casa Nova Imóveis realize o tratamento desses
+                  TERMO DE AUTORIZAÇÃO, você consente e concorda que a Guimarães Construtora realize o tratamento desses
                   dados com a finalidade exclusiva de cadastro e execução dos serviços imobiliários, sendo certo que o
                   armazenamento das informações será pelo prazo regulamentar de 180 dias.
                 </div>
@@ -1486,7 +1486,7 @@ export function ModalFichaOficialAutorizacao({
                   </div>
                   <div>
                     <div style={{ borderTop: "1px solid #0f172a", paddingTop: "6px", fontWeight: 700 }}>
-                      CASA NOVA IMÓVEIS
+                      GUIMARÃES CONSTRUTORA
                     </div>
                     <span>CRECI/MT J 6949 · CNPJ 07.804.150/0001-05</span>
                   </div>
@@ -1622,7 +1622,7 @@ export function ModalFichaOficialAutorizacao({
 
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `Olá, ${nomeProp}! Segue o link seguro para assinatura digital da sua Autorização (${tipoOperacao.toUpperCase()}) da Casa Nova Imóveis: ${linkAssinatura}`,
+                      `Olá, ${nomeProp}! Segue o link seguro para assinatura digital da sua Autorização (${tipoOperacao.toUpperCase()}) da Guimarães Construtora: ${linkAssinatura}`,
                     )}`}
                     target="_blank"
                     rel="noreferrer"

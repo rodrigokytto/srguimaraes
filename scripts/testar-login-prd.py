@@ -9,8 +9,8 @@ def main():
         context = browser.new_context(viewport={"width": 1440, "height": 900}, locale="pt-BR")
         page = context.new_page()
 
-        print("1. Abrindo https://casanova.kytto.com.br/painel...")
-        page.goto("https://casanova.kytto.com.br/painel", wait_until="domcontentloaded")
+        print("1. Abrindo https://guimaraes.kytto.com.br/painel...")
+        page.goto("https://guimaraes.kytto.com.br/painel", wait_until="domcontentloaded")
         time.sleep(2)
 
         print("2. Preenchendo credenciais...")
@@ -18,7 +18,7 @@ def main():
         inputs = page.locator("input")
         if inputs.count() >= 2:
             inputs.nth(0).fill("admin")
-            inputs.nth(1).fill(os.environ.get("CASANOVA_ADMIN_PASSWORD", ""))
+            inputs.nth(1).fill(os.environ.get("GUIMARAES_ADMIN_PASSWORD", ""))
             time.sleep(0.5)
             page.locator("button:has-text('Entrar')").first.click()
             print("Botão Entrar clicado, aguardando resposta...")
@@ -28,7 +28,7 @@ def main():
         page.screenshot(path="/home/ubuntu/upload/prd_pos_login.png")
 
         print("3. Navegando para o ERP Almoxarifado...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=materiais_reparo", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_almoxarifado_completo.png")
         print("Screenshot Almoxarifado Completo salvo!")
@@ -56,7 +56,7 @@ def main():
             print("Screenshot Tabela Hidráulica salvo!")
 
         print("6. Navegando para Ordens de Serviço (OS 360)...")
-        page.goto("https://casanova.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=ordens_servico", wait_until="domcontentloaded")
+        page.goto("https://guimaraes.kytto.com.br/plataforma/erp?area=resolve_servicos&tab=ordens_servico", wait_until="domcontentloaded")
         time.sleep(3)
         page.screenshot(path="/home/ubuntu/upload/prd_os_workspace.png")
 

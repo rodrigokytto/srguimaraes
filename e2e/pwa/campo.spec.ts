@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 const senha = "Senha-ficticia-rascunho-123";
 test.beforeEach(async ({ page, request }) => {
   const r = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(r.ok()).toBe(true);
   await page.addInitScript(
@@ -64,7 +64,7 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Pessoa Fictícia Offline");
   await context.setOffline(true);
   await page.goto("/campo-offline.html");
-  await expect(page.getByRole("heading", { name: "Casa Nova · campo sem internet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Guimarães · campo sem internet" })).toBeVisible();
   await page.getByLabel("Senha do rascunho", { exact: true }).fill("Senha-errada-ficticia");
   await page.getByRole("button", { name: /^Abrir rascunho 1/ }).click();
   await expect(page.getByRole("status")).toContainText("Confira a senha");
@@ -77,7 +77,7 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   await page.getByRole("button", { name: "Guardar alterações protegidas", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Alterações protegidas guardadas");
   await page.goto("/plataforma/captacao"); // Navegação sem rede devolve somente a página offline, sem CRM em cache.
-  await expect(page.getByRole("heading", { name: "Casa Nova · campo sem internet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Guimarães · campo sem internet" })).toBeVisible();
   await context.setOffline(false);
   await page.goto("/plataforma/captacao");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
@@ -134,7 +134,7 @@ async function quantidadeRascunhos(page: Page) {
   return page.evaluate(
     () =>
       new Promise<number>((resolve, reject) => {
-        const r = indexedDB.open("casanova-cofre", 2);
+        const r = indexedDB.open("guimaraes-cofre", 2);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("rascunhos", "readonly"),

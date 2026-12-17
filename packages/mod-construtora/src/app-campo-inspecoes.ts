@@ -3,7 +3,7 @@ import { calcularHashSha256Canonico } from "./hash-canonico.ts";
 
 /**
  * Módulo de App de Campo e Inspeções da Construtora (Offline-First / PBQP-H)
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades de canteiro:
  * - Ficha de Verificação de Serviços (FVS) e Materiais (FVM) segundo PBQP-H SiAC;

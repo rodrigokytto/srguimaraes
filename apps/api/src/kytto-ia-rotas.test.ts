@@ -13,7 +13,7 @@ const sessaoEngenharia: Sessao = {
   empresaId: E1,
   usuarioId: "rodrigo.goncalves@kytto.com.br",
   permissoes: ["*", "construtora.ler", "construtora.orcar", "construtora.planejar"],
-  site: "casanova",
+  site: "guimaraes",
   expiraEm: Date.now() + 3_600_000,
 };
 

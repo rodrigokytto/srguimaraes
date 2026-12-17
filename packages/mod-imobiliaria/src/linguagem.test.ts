@@ -1,16 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { acervoCasaNova } from "./demo.ts";
+import { acervoGuimaraes } from "./demo.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { indicadoresMercado } from "./mercado.ts";
 import { buscarImoveis } from "./regras.ts";
 
-const bairros = ["Jardim Itália", "Parque do Bosque", "Vila Alta III", "Vila Alta", "Jardim Rio Preto", "Centro", "Jardim Tarumã", "Tarumã"];
+const bairros = [
+  "Jardim Itália",
+  "Parque do Bosque",
+  "Vila Alta III",
+  "Vila Alta",
+  "Jardim Rio Preto",
+  "Centro",
+  "Jardim Tarumã",
+  "Tarumã",
+];
 
 describe("busca do jeito da pessoa", () => {
   it("casa, quartos, item, bairro e teto", () => {
     const r = interpretarBusca("Quero uma casa 3 quartos com piscina no jardim italia até 800 mil", bairros);
-    expect(r.filtros).toMatchObject({ finalidade: "venda", tipos: ["casa", "casa_condominio", "sobrado"], quartosMin: 3, caracteristicas: ["Piscina"], bairros: ["Jardim Itália"], precoMax: 800000 });
-    expect(r.entendido.map((e) => e.rotulo)).toEqual(expect.arrayContaining(["Comprar", "Casa", "3+ quartos", "Piscina", "Jardim Itália", "Até R$ 800 mil"]));
+    expect(r.filtros).toMatchObject({
+      finalidade: "venda",
+      tipos: ["casa", "casa_condominio", "sobrado"],
+      quartosMin: 3,
+      caracteristicas: ["Piscina"],
+      bairros: ["Jardim Itália"],
+      precoMax: 800000,
+    });
+    expect(r.entendido.map((e) => e.rotulo)).toEqual(
+      expect.arrayContaining(["Comprar", "Casa", "3+ quartos", "Piscina", "Jardim Itália", "Até R$ 800 mil"]),
+    );
   });
 
   it("aluguel em reais, apartamento, garagem", () => {
@@ -19,9 +37,17 @@ describe("busca do jeito da pessoa", () => {
   });
 
   it("faixa de preço, milhão e área rural em hectares", () => {
-    expect(interpretarBusca("entre 300 e 500 mil", bairros).filtros).toMatchObject({ finalidade: "venda", precoMin: 300000, precoMax: 500000 });
+    expect(interpretarBusca("entre 300 e 500 mil", bairros).filtros).toMatchObject({
+      finalidade: "venda",
+      precoMin: 300000,
+      precoMax: 500000,
+    });
     expect(interpretarBusca("casa até 1,2 milhão", bairros).filtros.precoMax).toBe(1200000);
-    expect(interpretarBusca("chácara com rio 5 hectares", bairros).filtros).toMatchObject({ tipos: ["chacara"], areaMin: 50000, caracteristicas: ["Água na propriedade"] });
+    expect(interpretarBusca("chácara com rio 5 hectares", bairros).filtros).toMatchObject({
+      tipos: ["chacara"],
+      areaMin: 50000,
+      caracteristicas: ["Água na propriedade"],
+    });
   });
 
   it("nome de bairro não vira filtro de item nem de quartos", () => {
@@ -38,14 +64,16 @@ describe("busca do jeito da pessoa", () => {
 });
 
 describe("preço do m² no bairro", () => {
-  const acervo = acervoCasaNova();
+  const acervo = acervoGuimaraes();
   const m = indicadoresMercado(acervo);
 
   it("só compara com amostra suficiente e o sinal bate com a mediana", () => {
     expect(m.size).toBeGreaterThan(40);
     for (const ind of m.values()) {
       expect(ind.amostra).toBeGreaterThanOrEqual(4);
-      expect(Math.sign(ind.precoM2 - ind.medianaBairro) === Math.sign(ind.diferencaPct) || Math.abs(ind.diferencaPct) <= 1).toBe(true);
+      expect(
+        Math.sign(ind.precoM2 - ind.medianaBairro) === Math.sign(ind.diferencaPct) || Math.abs(ind.diferencaPct) <= 1,
+      ).toBe(true);
     }
   });
 

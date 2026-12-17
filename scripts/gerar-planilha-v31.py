@@ -1,8 +1,8 @@
 import openpyxl
 
-orig_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v30.xlsx"
-dest_path = "/home/ubuntu/upload/Comparativo_CasaNova_x_Concorrentes_v31.xlsx"
-dest_local = "/home/ubuntu/Imob_facil/relatorios/Comparativo_CasaNova_x_Concorrentes_v31.xlsx"
+orig_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v30.xlsx"
+dest_path = "/home/ubuntu/upload/Comparativo_Guimaraes_x_Concorrentes_v31.xlsx"
+dest_local = "/home/ubuntu/Imob_facil/relatorios/Comparativo_Guimaraes_x_Concorrentes_v31.xlsx"
 
 print("Carregando", orig_path)
 wb = openpyxl.load_workbook(orig_path)
@@ -180,7 +180,7 @@ if "Exclusivos" in wb.sheetnames:
         ws.cell(r_base + idx, 2).value = sub
         ws.cell(r_base + idx, 3).value = desc
         ws.cell(r_base + idx, 4).value = "Sim"
-        ws.cell(r_base + idx, 5).value = "Recurso nativo soberano desenvolvido e validado em produção na Casa Nova (casanova.kytto.com.br, revisão casanova-teste-00697-hrx)"
+        ws.cell(r_base + idx, 5).value = "Recurso nativo soberano desenvolvido e validado em produção na Guimarães (guimaraes.kytto.com.br, revisão guimaraes-teste-00697-hrx)"
     print(f"Aba 'Exclusivos' atualizada ({len(novos_exclusivos)} novos diferenciais exclusivos inseridos).")
 
 # -------------------------------------------------------------
@@ -212,8 +212,8 @@ if "Evolução %" in wb.sheetnames:
 # -------------------------------------------------------------
 if "Resumo" in wb.sheetnames:
     ws = wb["Resumo"]
-    ws.cell(1, 1).value = "Comparativo Casa Nova × concorrentes do Brasil · plataforma, IA e 5 frentes (v31 - Onda Completa Multi-Setorial)"
-    ws.cell(2, 1).value = "Comparativo da plataforma Casa Nova com concorrentes do Brasil, por frente. Situação da Casa Nova conferida em produção em 24/11/2026 às 15h (revisão casanova-teste-00697-hrx, commit a2a7ea23); evolução na aba \"Evolução %\"."
+    ws.cell(1, 1).value = "Comparativo Guimarães × concorrentes do Brasil · plataforma, IA e 5 frentes (v31 - Onda Completa Multi-Setorial)"
+    ws.cell(2, 1).value = "Comparativo da plataforma Guimarães com concorrentes do Brasil, por frente. Situação da Guimarães conferida em produção em 24/11/2026 às 15h (revisão guimaraes-teste-00697-hrx, commit a2a7ea23); evolução na aba \"Evolução %\"."
     print("Aba 'Resumo' atualizada para v31.")
 
 wb.save(dest_path)

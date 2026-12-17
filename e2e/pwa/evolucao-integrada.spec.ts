@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const sessao = await login.json();
@@ -15,13 +15,13 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
   context,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     }),
     { token } = await login.json(),
     headers = { authorization: `Bearer ${token}` };
   const enviado = await request.post("/trpc/imobiliaria.publico.enviarPedido", {
     data: {
-      site: "casanova",
+      site: "guimaraes",
       tipo: "contato",
       nome: "Pessoa fictícia do ensaio de seleção",
       telefone: "(65) 99999-0019",
@@ -32,7 +32,7 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
   expect(enviado.ok()).toBe(true);
   const protocolo = (await enviado.json()).result.data.protocolo;
   const pedidos = await request.get(
-    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
+    `/trpc/imobiliaria.admin.pedidos.listar?input=${encodeURIComponent(JSON.stringify({ site: "guimaraes" }))}`,
     { headers },
   );
   expect(pedidos.ok()).toBe(true);

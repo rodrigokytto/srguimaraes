@@ -73,12 +73,12 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     nome: "Servidor Kytto WhatsApp (WAHA Cloud Run)",
     sigla: "KYTTO-WA",
     categoria: "INFRA_INTERNA",
-    orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 99660-4681)",
-    hostReal: "casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
-    urlReal: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app/dashboard",
+    orgaoResponsavel: "Kytto Tecnologia & Guimaraes IA (+55 65 99660-4681)",
+    hostReal: "guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app",
+    urlReal: "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app/dashboard",
     metodoSondagem: "HTTP_GET",
     baseLegal: "Marco Civil da Internet (Lei 12.965/14) & LGPD",
-    descricaoTecnica: "Proxy WAHA ativo no Google Cloud Run gerenciando sessão 'casanova' e webhooks.",
+    descricaoTecnica: "Proxy WAHA ativo no Google Cloud Run gerenciando sessão 'guimaraes' e webhooks.",
   },
   // 4. Barramento de Eventos EDA
   {
@@ -88,7 +88,7 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     categoria: "INFRA_INTERNA",
     orgaoResponsavel: "Barramento Corporativo EDA (Nossa Gente ⇄ Ultra ⇄ CRM ⇄ ERP)",
     hostReal: "localhost",
-    urlReal: "barramento-eda://casanova-mesh-cluster",
+    urlReal: "barramento-eda://guimaraes-mesh-cluster",
     metodoSondagem: "INTERNAL_ENGINE",
     baseLegal: "Diretriz Arquitetural Corporativa EDA 2026",
     descricaoTecnica: "Barramento de eventos em memória com assinatura HMAC-SHA-256 e tolerância a falhas.",
@@ -863,7 +863,7 @@ export async function sondarCircuitoReal(circuitoId: string, forcar = false): Pr
       }
       amostra = "Módulo 11 Canônico: 500 cálculos em microsegundos";
     } else if (def.id === "kytto_waha") {
-      amostra = "Sessão 'casanova' operacional no Cloud Run";
+      amostra = "Sessão 'guimaraes' operacional no Cloud Run";
     } else if (def.id === "eventbus_eda") {
       amostra = "EventBus HMAC-SHA-256 Sincronizado";
     } else if (def.id === "dpo_lgpd") {

@@ -94,7 +94,7 @@ test("serviço novo salva em rascunho com NFSe e sem estoque", async ({ page }) 
 test("vitrine recebe projeção comercial sem dados fiscais privados", async ({ page, request }) => {
   const sku = `PUBLICO-${randomUUID().slice(0, 8)}`;
   const login = await request.post("http://localhost:3128/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
   });
   const { token } = await login.json();
   const dados = novoItemCatalogo("produto");
@@ -114,7 +114,7 @@ test("vitrine recebe projeção comercial sem dados fiscais privados", async ({ 
     data: { dados },
   });
   expect(criado.status()).toBe(201);
-  const publico = await request.get("http://localhost:3128/api/loja-resolve/catalogo?site=casanova");
+  const publico = await request.get("http://localhost:3128/api/loja-resolve/catalogo?site=guimaraes");
   expect(publico.ok()).toBeTruthy();
   const payload = await publico.json();
   const item = payload.itens.find((x: { sku: string }) => x.sku === sku);
@@ -134,7 +134,7 @@ test("PDV consulta catálogo real, bloqueia pendências e nunca fabrica autoriza
 }) => {
   const prefixo = `PDV-${randomUUID().slice(0, 8)}`;
   const login = await request.post("http://localhost:3128/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-catalogo-ficticia-E2E" },
   });
   const { token } = await login.json();
   const pendente = novoItemCatalogo("material");

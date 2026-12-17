@@ -29,7 +29,7 @@ COPY vendor/modelos.tsv ./vendor/modelos.tsv
 COPY apps/api/migrations/acesso ./migrations/acesso
 COPY packages/mod-leiloes/migrations ./migrations/leiloes
 COPY apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=guimaraes IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

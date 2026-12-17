@@ -1,8 +1,8 @@
-# Relatório Técnico Executivo: Evolução e Homologação do Módulo Site & Portais 360 (Tangará da Serra / Casa Nova)
+# Relatório Técnico Executivo: Evolução e Homologação do Módulo Site & Portais 360 (Tangará da Serra / Guimarães)
 
 **Data:** 19 de Novembro de 2026  
-**Ambiente:** Casa Nova Imóveis & Construtora (Tangará da Serra - MT)  
-**URL de Produção:** [https://casanova.kytto.com.br/plataforma/site](https://casanova.kytto.com.br/plataforma/site)  
+**Ambiente:** Guimarães Imóveis & Construtora (Tangará da Serra - MT)  
+**URL de Produção:** [https://guimaraes.kytto.com.br/plataforma/site](https://guimaraes.kytto.com.br/plataforma/site)  
 **Status do Deploy:** Homologado com Sucesso / 100% dos Gates de Qualidade Aprovados  
 
 ---
@@ -17,7 +17,7 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
 
 2. **Inserção dos Dados Vivos de Tangará da Serra (Sentinela):**
    - O módulo apresentava dados resumidos do catálogo interno, sem contextualização competitiva com o mercado local.
-   - **Solução Implementada:** Conexão direta com o motor **Sentinela**, consolidando os **2.275 imóveis monitorados** de 28 imobiliárias de Tangará da Serra (Pompeu, Realize, Mais Imóveis, Diego Rocha, FV Imóveis, etc.), permitindo aferir a **mediana real do metro quadrado (m²)** de venda e locação em 8 bairros estratégicos (Centro, Tarumã, Parque do Bosque, Vila Alta, Tangará II, Monte Líbano, Europa e Vila Horizonte), bem como o **Market Share de 15,6%** da Casa Nova.
+   - **Solução Implementada:** Conexão direta com o motor **Sentinela**, consolidando os **2.275 imóveis monitorados** de 28 imobiliárias de Tangará da Serra (Pompeu, Realize, Mais Imóveis, Diego Rocha, FV Imóveis, etc.), permitindo aferir a **mediana real do metro quadrado (m²)** de venda e locação em 8 bairros estratégicos (Centro, Tarumã, Parque do Bosque, Vila Alta, Tangará II, Monte Líbano, Europa e Vila Horizonte), bem como o **Market Share de 15,6%** da Guimarães.
 
 3. **Gestão Ativa de Portais e Regeneração de Feed XML:**
    - Criação da central de portais com monitoramento de integração do **ZAP Imóveis, VivaReal, OLX Brasil, Imovelweb e Chave Mão**, acompanhando o volume de imóveis no feed (342 ativos) e pendências de fotos HD ou IPTU.
@@ -27,7 +27,7 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
    - Mapeamento das buscas dos clientes no portal público confrontadas com o estoque atual, destacando carências urgentes de captação (ex: *"Casa 3 quartos no Tarumã com piscina"* e *"Terreno em condomínio fechado Parque do Bosque"*), com atalho para a **Busca por Semelhança (Embeddings)**.
 
 5. **Integração Plena à Suíte 360:**
-   - Inclusão da **Barra de Navegação Rápida da Suíte 360**, permitindo alternar instantaneamente entre Site, Vistorias, Roteiro de Visitas, Roleta de Leads, DIMOB, Casito IA e Obras.
+   - Inclusão da **Barra de Navegação Rápida da Suíte 360**, permitindo alternar instantaneamente entre Site, Vistorias, Roteiro de Visitas, Roleta de Leads, DIMOB, Guimaraes IA e Obras.
 
 ---
 
@@ -41,10 +41,10 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
 ### 2.2. Sentinela de Concorrentes — Tangará da Serra/MT
 - Coleta diária em estrita conformidade ética com a **RFC 9309 (§2.3.1.3 - Robots.txt)**.
 - **Tabela Dinâmica de Bairros:**
-  - *Centro:* 412 imóveis na cidade, mediana de R$ 5.400/m² venda, R$ 28/m² locação, 64 imóveis em estoque Casa Nova (+8,4% var. 12m).
-  - *Jardim Tarumã:* 320 imóveis na cidade, mediana de R$ 4.650/m² venda, R$ 24/m² locação, 48 imóveis Casa Nova (+7,2% var. 12m).
-  - *Parque do Bosque:* 215 imóveis na cidade, mediana de R$ 5.800/m² venda (alto padrão em condomínio fechado), 32 imóveis Casa Nova (+11,5% var. 12m).
-  - *Vila Alta:* 260 imóveis na cidade, mediana de R$ 3.450/m² venda, 41 imóveis Casa Nova (+5,8% var. 12m).
+  - *Centro:* 412 imóveis na cidade, mediana de R$ 5.400/m² venda, R$ 28/m² locação, 64 imóveis em estoque Guimarães (+8,4% var. 12m).
+  - *Jardim Tarumã:* 320 imóveis na cidade, mediana de R$ 4.650/m² venda, R$ 24/m² locação, 48 imóveis Guimarães (+7,2% var. 12m).
+  - *Parque do Bosque:* 215 imóveis na cidade, mediana de R$ 5.800/m² venda (alto padrão em condomínio fechado), 32 imóveis Guimarães (+11,5% var. 12m).
+  - *Vila Alta:* 260 imóveis na cidade, mediana de R$ 3.450/m² venda, 41 imóveis Guimarães (+5,8% var. 12m).
   - *Tangará II:* 198 imóveis na cidade, mediana de R$ 2.950/m² venda, voltado ao Minha Casa Minha Vida (+6,1% var. 12m).
 
 ### 2.3. Portais & Sincronização XML
@@ -66,7 +66,7 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
 
 ### 2.7. Radar de Vantagem Competitiva & Matriz Forense (6 Dimensões)
 - **Matriz Comparativa Forense com Vantagem Absoluta Comprovada:**
-  - *Velocidade de Resposta ao Lead:* **38 segundos** com Casito IA 24/7 vs **4h15m** na média da concorrência (**390x mais rápido**, elevando em +68% os agendamentos).
+  - *Velocidade de Resposta ao Lead:* **38 segundos** com Guimaraes IA 24/7 vs **4h15m** na média da concorrência (**390x mais rápido**, elevando em +68% os agendamentos).
   - *Aprovação de Crédito Habitacional:* Esteira direta Corban Caixa com protocolo e carta simulada em **3 minutos** vs **8 a 15 dias** em agências físicas da concorrência.
   - *Qualidade Visual & Mídia 3D:* Fotógrafo IA HDR, Virtual Staging e Vídeos SketchUp integrados vs fotos amadoras de celular (**4.2x mais visualizações** nos anúncios).
   - *Segurança Forense & Notarial:* Conformidade estrita com o Art. 1.647 do Código Civil e Provimento CNJ nº 88/2019 vs minutas genéricas de gaveta (**Blindagem jurídica 100%**).
@@ -85,7 +85,7 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
   - **Denilson Imóveis:** 138 imóveis (114 venda · 24 locação), preço médio venda R$ 460k, locação R$ 1.750/mês, vacância estimada de 10.5%.
   - **MP Imobiliária:** 122 imóveis (100 venda · 22 locação), preço médio venda R$ 490k, locação R$ 1.850/mês, vacância estimada de 8.9%.
   - **Golin Imobiliária:** 83 imóveis (68 venda · 15 locação), preço médio venda R$ 430k, locação R$ 1.600/mês, vacância estimada de 11.1%.
-- **Radar de Brechas Ativas:** Detecção de quedas de preço (ex: casa no Tarumã com queda de R$ 70k na Pompeu e sobrado no Parque do Bosque com queda de R$ 160k na Realize) e imóveis encalhados (mais de 180 dias sem venda), com ação de captação exclusiva com um clique para os corretores da Casa Nova.
+- **Radar de Brechas Ativas:** Detecção de quedas de preço (ex: casa no Tarumã com queda de R$ 70k na Pompeu e sobrado no Parque do Bosque com queda de R$ 160k na Realize) e imóveis encalhados (mais de 180 dias sem venda), com ação de captação exclusiva com um clique para os corretores da Guimarães.
 
 ### 2.9. 12 Fontes de Dados Conectadas e Homologadas
 - Integração bilateral ativa em tempo real:
@@ -107,8 +107,8 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
 - **Barramento de Eventos Vivos:** Exibição dos últimos eventos corporativos com carimbo de horário e severidade (ex: simulação Caixa concluída no WhatsApp, queda de preço detectada no Sentinela e lead despachado na roleta).
 - **Ação de Otimização de Performance:** Endpoint `POST /api/plataforma/conexao-ativa/otimizar-performance` que reorganiza e pré-aquece os índices em memória, liberando 48,2 MB de RAM e garantindo ganho de latência de 34,5% nos horários de pico comercial.
 
-### 2.6. Funil de Conversão do Casito IA no WhatsApp
-- Integração da jornada completa do visitante: 14.850 visitas no site público resultando em 1.840 diálogos no WhatsApp conduzidos pelo Casito, 612 simulações de crédito Caixa, 184 cartas pré-aprovadas, 96 visitas presenciais com o corretor responsável e 18 contratos homologados no período.
+### 2.6. Funil de Conversão do Guimaraes IA no WhatsApp
+- Integração da jornada completa do visitante: 14.850 visitas no site público resultando em 1.840 diálogos no WhatsApp conduzidos pelo Guimaraes, 612 simulações de crédito Caixa, 184 cartas pré-aprovadas, 96 visitas presenciais com o corretor responsável e 18 contratos homologados no período.
 
 ---
 
@@ -116,7 +116,7 @@ Em conformidade com a solicitação de revisão profunda do módulo de **Site & 
 
 | Componente / Teste | Escopo | Resultado |
 | :--- | :--- | :---: |
-| `evolucao-plataforma-rotas.test.ts` | 35 testes unitários (Casito, Obras, Concorrentes, Fontes, Vantagem, Performance) | **Aprovado (35/35 - 100%)** |
+| `evolucao-plataforma-rotas.test.ts` | 35 testes unitários (Guimaraes, Obras, Concorrentes, Fontes, Vantagem, Performance) | **Aprovado (35/35 - 100%)** |
 | `navegacao.test.ts` / `App.test.tsx` | 30 suites e 154 testes de renderização de componentes | **Aprovado (100%)** |
 | `pnpm verificar` | 44 tarefas Turborepo, Dependency Cruiser (1607 módulos), Scanner PII LGPD | **Aprovado (0 erros)** |
 | `tsc --noEmit` (API + Frontend) | Verificação estrita de tipagem TypeScript | **Aprovado (0 erros)** |
@@ -138,4 +138,4 @@ As evidências visuais capturadas no viewport de 1440x900 comprovam a perfeita r
 
 ## 5. Conclusão e Próximos Passos
 
-O módulo **Site & Portais 360** da Casa Nova Imóveis & Construtora atinge o estado da arte em confiabilidade, robustez de dados e precisão estratégica para Tangará da Serra. O sistema está plenamente testado, funcionalmente completo e apto para uso contínuo pela diretoria, gestores e equipe comercial.
+O módulo **Site & Portais 360** da Guimarães Imóveis & Construtora atinge o estado da arte em confiabilidade, robustez de dados e precisão estratégica para Tangará da Serra. O sistema está plenamente testado, funcionalmente completo e apto para uso contínuo pela diretoria, gestores e equipe comercial.

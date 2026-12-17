@@ -47,7 +47,7 @@ export function Grafo() {
   const siteEfetivo =
     typeof window !== "undefined" &&
     (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-      ? localStorage.getItem("site_selecionado") || "casanova"
+      ? localStorage.getItem("site_selecionado") || "guimaraes"
       : SITE;
   const r = useCarregar(() => api.imobiliaria.admin.plataforma.grafo.query({ site: siteEfetivo }), [siteEfetivo]);
   const [visiveis, setVisiveis] = useState<Set<string>>(new Set(PADRAO_VISIVEL));

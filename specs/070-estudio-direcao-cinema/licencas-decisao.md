@@ -11,8 +11,8 @@ no restante da plataforma e não amplia a exceção anterior de Agent Framework/
 
 ## Artefato abrangido
 
-- Serviço privado: `casanova-estudio-gpu`, projeto `avd-uisa-sistema-vision`, região `us-central1`.
-- Imagem preservada: `casanova-estudio-gpu@sha256:c20d9aa39d5442f63623097a26f4db4f77aebae515c47a654f6901e4f8ca4626`.
+- Serviço privado: `guimaraes-estudio-gpu`, projeto `avd-uisa-sistema-vision`, região `us-central1`.
+- Imagem preservada: `guimaraes-estudio-gpu@sha256:c20d9aa39d5442f63623097a26f4db4f77aebae515c47a654f6901e4f8ca4626`.
 - Código próprio atualizado por versão imutável no bucket privado, com hashes e geração dos objetos.
 - ComfyUI fixado no Dockerfile em `fd7639f477050e5c25b68fc38a9c2a6b6d988211`.
 - O Dockerfile copia o LICENSE para `/app/licencas/ComfyUI-GPL-3.0.txt`; sua presença no artefato deve ser

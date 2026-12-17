@@ -63,7 +63,7 @@ export function registrarPasskeys(
     origem &&
     (origem.href !== `${origem.origin}/` || (origem.protocol !== "https:" && origem.hostname !== "localhost"))
   ) {
-    throw new Error("CASANOVA_PASSKEY_ORIGEM deve ser uma origem HTTPS sem caminho.");
+    throw new Error("GUIMARAES_PASSKEY_ORIGEM deve ser uma origem HTTPS sem caminho.");
   }
   const ativa = !!origem && (deps.repo.modo === "postgres" || origem.hostname === "localhost");
   const rpID = origem?.hostname ?? "";
@@ -123,7 +123,7 @@ export function registrarPasskeys(
     );
     if (minhas.length >= 8) return reply.code(409).send({ erro: "Remova uma passkey antes de cadastrar outra." });
     const options = await generateRegistrationOptions({
-      rpName: "Casa Nova",
+      rpName: "Guimarães",
       rpID,
       userName: atual.login,
       userID: new TextEncoder().encode(atual.id),

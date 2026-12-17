@@ -1,6 +1,6 @@
 /**
  * Motor de Descoberta, Qualificação e Prospecção Preditiva de Clientes Potenciais
- * Casa Nova Imóveis & Construtora - Tangará da Serra e Região MT
+ * Guimarães Imóveis & Construtora - Tangará da Serra e Região MT
  *
  * Mapeia e qualifica potenciais compradores e investidores por segmento socioeconômico,
  * cruzando renda estimada, patrimônio, faixa de crédito habitacional e afinidade com o acervo.
@@ -42,7 +42,7 @@ export interface ClientePotencialQualificado {
     scoreAfinidadePct: number;
   }>;
   origemSinalizacao: string;
-  statusProspeccao: "novo_descoberto" | "em_contato_casito" | "visita_agendada" | "mesa_credito";
+  statusProspeccao: "novo_descoberto" | "em_contato_guimaraes" | "visita_agendada" | "mesa_credito";
   sugestaoAcaoImediata: string;
   cnpjEmpresa?: string;
   razaoSocial?: string;
@@ -84,7 +84,7 @@ export interface EventoSincronizacaoEda {
   idEvento: string;
   topico: string;
   timestamp: string;
-  origem: "CONSULTA360" | "NOSSA_CASA";
+  origem: "CONSULTA360" | "NOSSA_GUIMARAES";
   destino: "NOSSA_GENTE" | "ULTRA" | "AMBOS";
   tenantId: string;
   hashSha256: string;
@@ -373,7 +373,7 @@ export class MotorProspeccaoClientesIa {
   }
 
   /**
-   * Despacha evento de sincronização interna EDA entre Casa Nova, Nossa Gente e Ultra
+   * Despacha evento de sincronização interna EDA entre Guimarães, Nossa Gente e Ultra
    * Priorizando a abordagem por evento interno com idempotência via hash SHA-256 e recibo
    */
   public static sincronizarPorEventoInterno(
@@ -417,9 +417,9 @@ export class MotorProspeccaoClientesIa {
       idEvento,
       topico: "interno.imobiliaria.prospeccao.cliente_qualificado",
       timestamp,
-      origem: "NOSSA_CASA",
+      origem: "NOSSA_GUIMARAES",
       destino: "AMBOS",
-      tenantId: "casanova-ultra-tga",
+      tenantId: "guimaraes-ultra-tga",
       hashSha256,
       payload,
       reciboUltra: {

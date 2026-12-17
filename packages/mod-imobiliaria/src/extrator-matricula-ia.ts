@@ -1,6 +1,6 @@
 /**
  * Motor de Extração de Matrículas e Documentos Imobiliários por IA
- * Casa Nova Imóveis & Construtora
+ * Guimarães Imóveis & Construtora
  *
  * Realiza a leitura estruturada de certidões de matrícula (Livro 2 - Registro Geral),
  * identificando cadeia dominial, ônus reais (alienação fiduciária, penhoras)
@@ -56,7 +56,7 @@ export class ExtratorMatriculaIa {
       try {
         const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
-        const prompt = `Você é um perito notarial imobiliário da Casa Nova Imóveis em Mato Grosso.
+        const prompt = `Você é um perito notarial imobiliário da Guimarães Imóveis em Mato Grosso.
 Analise a certidão de matrícula imobiliária a seguir e extraia os dados estruturados no formato JSON estrito:
 {
   "numeroMatricula": string (apenas dígitos),

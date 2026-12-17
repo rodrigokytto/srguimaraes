@@ -2,8 +2,8 @@ import { z } from "zod";
 import { sha256Hex } from "./sha256.ts";
 
 /**
- * Módulo de Mensageria Bancária & Hub FinTech (FinWay, FinLabel & Assinatura e Formalização Digital Casa Nova Inspired).
- * Padroniza a esteira de financiamento imobiliário e conecta a Casa Nova diretamente aos
+ * Módulo de Mensageria Bancária & Hub FinTech (FinWay, FinLabel & Assinatura e Formalização Digital Guimarães Inspired).
+ * Padroniza a esteira de financiamento imobiliário e conecta a Guimarães diretamente aos
  * 6 principais bancos do Brasil + Finaya Hub.
  */
 
@@ -14,7 +14,7 @@ export const INSTITUICOES_FINANCIAMENTO = [
   "santander",
   "bb",
   "inter",
-  "casanova_corban",
+  "guimaraes_corban",
   "finaya",
 ] as const;
 
@@ -127,10 +127,10 @@ export const TABELA_BANCOS_FINANCIAMENTO: Record<CodigoBancoFinanciamento, Perfi
     seloDestaque: "100% Digital via App",
     corPrimaria: "#FF7A00",
   },
-  casanova_corban: {
-    codigo: "casanova_corban",
-    nome: "Casa Nova Corban",
-    nomeCurto: "Casa Nova Corban",
+  guimaraes_corban: {
+    codigo: "guimaraes_corban",
+    nome: "Guimarães Corban",
+    nomeCurto: "Guimarães Corban",
     canalOficial: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
     taxaReferenciaAnual: 9.85,
     taxaMinimaAnual: 8.95,
@@ -139,14 +139,14 @@ export const TABELA_BANCOS_FINANCIAMENTO: Record<CodigoBancoFinanciamento, Perfi
     prazoMaximoMeses: 420,
     indexadorPrincipal: "TR",
     diferencial:
-      "Correspondente oficial Casa Nova: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
+      "Correspondente oficial Guimarães: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
     seloDestaque: "Melhor Taxa Garantida",
     corPrimaria: "#10B981",
   },
   finaya: {
     codigo: "finaya",
-    nome: "Casa Nova Corban",
-    nomeCurto: "Casa Nova Corban",
+    nome: "Guimarães Corban",
+    nomeCurto: "Guimarães Corban",
     canalOficial: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
     taxaReferenciaAnual: 9.85,
     taxaMinimaAnual: 8.95,
@@ -155,7 +155,7 @@ export const TABELA_BANCOS_FINANCIAMENTO: Record<CodigoBancoFinanciamento, Perfi
     prazoMaximoMeses: 420,
     indexadorPrincipal: "TR",
     diferencial:
-      "Correspondente oficial Casa Nova: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
+      "Correspondente oficial Guimarães: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
     seloDestaque: "Melhor Taxa Garantida",
     corPrimaria: "#10B981",
   },
@@ -217,7 +217,7 @@ const arred = (v: number) => Math.round(v * 100) / 100;
  */
 export function calcularSimulacaoMultiBancos(
   entrada: EntradaSimulacaoMultiBancos,
-  marcaSite = "Casa Nova Imóveis",
+  marcaSite = "Guimarães Imóveis",
   telefoneWhatsApp = "5565999990000",
 ): ResultadoSimulacaoMultiBancos {
   const e = entradaSimulacaoMultiBancosSchema.parse(entrada);
@@ -306,7 +306,7 @@ export function calcularSimulacaoMultiBancos(
         `• Prazo: ${prazo} meses (${prazo / 12} anos) - ${e.sistema.toUpperCase()}\n` +
         `• 1ª Parcela estimada: R$ ${primeiraParcela.toLocaleString("pt-BR")}\n` +
         `• Taxa de Referência: ${taxaAnual}% a.a.\n\n` +
-        `Gostaria de solicitar a aprovação deste crédito pelo canal oficial de mensageria da Casa Nova!`,
+        `Gostaria de solicitar a aprovação deste crédito pelo canal oficial de mensageria da Guimarães!`,
     );
 
     const whatsappLink = `https://wa.me/${telefoneWhatsApp}?text=${textoWhatsApp}`;
@@ -356,7 +356,7 @@ export function calcularSimulacaoMultiBancos(
 }
 
 /**
- * Geração de Dossiê Probatório e Formalização Digital (Assinatura e Formalização Digital Casa Nova Inspired).
+ * Geração de Dossiê Probatório e Formalização Digital (Assinatura e Formalização Digital Guimarães Inspired).
  * Cria um registro auditável com hash SHA-256 e termos regulatórios para a esteira de crédito.
  */
 export interface DossieProbatorioFinSignature {
@@ -411,7 +411,7 @@ export function gerarDossieProbatorioFinSignature(dados: {
   const hashSha256 = sha256Hex(payloadBase);
 
   const termoScr =
-    "Autorizo expressamente a Casa Nova Imóveis & Construtora e as instituições financeiras parceiras " +
+    "Autorizo expressamente a Guimarães Imóveis & Construtora e as instituições financeiras parceiras " +
     "a consultar minhas informações de crédito constantes do Sistema de Informações de Crédito (SCR) " +
     "gerido pelo Banco Central do Brasil (BACEN), em conformidade com a Resolução CMN nº 5.037/2022.";
 
@@ -440,7 +440,7 @@ export function gerarDossieProbatorioFinSignature(dados: {
       {
         evento: "captura_proposta_fintech",
         timestampUtc: agora,
-        origem: "portal_casanova_mensageria",
+        origem: "portal_guimaraes_mensageria",
       },
       {
         evento: "emissao_hash_finsignature",
@@ -467,7 +467,7 @@ export function gerarNotificacaoMensageriaCliente(dados: {
   valorFinanciadoFormatado: string;
   marcaImobiliaria?: string;
 }): { titulo: string; mensagemWhatsApp: string } {
-  const marca = dados.marcaImobiliaria ?? "Casa Nova Imóveis";
+  const marca = dados.marcaImobiliaria ?? "Guimarães Imóveis";
 
   const statusTexto: Record<string, { titulo: string; texto: string; emoji: string }> = {
     enviado: {

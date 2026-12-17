@@ -5,7 +5,7 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   request,
 }, info) => {
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBe(true);
   await page.addInitScript(

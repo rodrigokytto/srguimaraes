@@ -186,7 +186,11 @@ export class AsaasConsulta implements AdaptadorCobranca {
   async emitir(pedido: PedidoEmissao, referencia: string): Promise<CobrancaExterna> {
     const r = await this.chamar(`${this.base}/payments`, {
       method: "POST",
-      headers: { access_token: this.token, "content-type": "application/json", "User-Agent": "NossaCasa-Portal/0.1" },
+      headers: {
+        access_token: this.token,
+        "content-type": "application/json",
+        "User-Agent": "NossaGuimaraes-Portal/0.1",
+      },
       body: JSON.stringify({
         customer: pedido.clienteExterno,
         billingType: pedido.forma,
@@ -215,7 +219,7 @@ export class AsaasConsulta implements AdaptadorCobranca {
   }
   private async get(caminho: string) {
     const r = await this.chamar(`${this.base}${caminho}`, {
-      headers: { access_token: this.token, "User-Agent": "NossaCasa-Portal/0.1" },
+      headers: { access_token: this.token, "User-Agent": "NossaGuimaraes-Portal/0.1" },
       signal: AbortSignal.timeout(10000),
       redirect: "error",
     });

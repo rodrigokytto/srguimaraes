@@ -30,7 +30,7 @@ describe("consulta de número na Graph API da Meta", () => {
           JSON.stringify({
             id: "105928374619283",
             display_phone_number: "+55 65 99999-9999",
-            verified_name: "Casa Nova Empreendimentos Imobiliários",
+            verified_name: "Guimarães Empreendimentos Imobiliários",
             quality_rating: "GREEN",
             code_verification_status: "VERIFIED",
           }),
@@ -44,7 +44,7 @@ describe("consulta de número na Graph API da Meta", () => {
     });
 
     expect(res.ok).toBe(true);
-    expect(res.dados?.verified_name).toBe("Casa Nova Empreendimentos Imobiliários");
+    expect(res.dados?.verified_name).toBe("Guimarães Empreendimentos Imobiliários");
     expect(res.dados?.quality_rating).toBe("GREEN");
   });
 

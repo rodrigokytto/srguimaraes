@@ -9,7 +9,7 @@ test.describe("Consulta cadastral sem acesso comercial", () => {
 
   test("visão geral preserva vínculo e consentimento da ótica sem exigir acesso ao CRM", async ({ page, request }) => {
     const login = await request.post("/painel/entrar", {
-      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+      data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
     });
     const sessao = await login.json();
     const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
@@ -93,7 +93,7 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
   request,
 }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json();
   await page.addInitScript(
@@ -183,7 +183,7 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
 
 test("perfil importado permite inclusão explícita no CRM sem expor marcas de origem", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   const sessao = await login.json();
   const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {

@@ -8,8 +8,8 @@ try {
   const copia = process.env.COPIA_CLOUDSQL;
   let destino = original;
   if (copia) {
-    const origem = "/cloudsql/gcp-projeto-casanova:us-central1:casanova-pg";
-    if (copia !== "gcp-projeto-casanova:us-central1:casanova-restauro-mesa-20261022" || !original.includes(origem))
+    const origem = "/cloudsql/gcp-projeto-guimaraes:us-central1:guimaraes-pg";
+    if (copia !== "gcp-projeto-guimaraes:us-central1:guimaraes-restauro-mesa-20261022" || !original.includes(origem))
       throw new Error("Cópia não autorizada.");
     destino = original.replace(origem, `/cloudsql/${copia}`);
   }

@@ -254,11 +254,11 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp", "/whatsapp-fila"],
   },
   {
-    label: "Atendimento IA Casito",
+    label: "Atendimento IA Guimaraes",
     icon: MessageCircle,
     path: "/atendimento-ia",
     permissao: "canais.ler",
-    outrosCaminhos: ["/casito", "/mascote"],
+    outrosCaminhos: ["/guimaraes", "/mascote"],
   },
 
   // Crédito e financeiro › Crédito
@@ -334,7 +334,7 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/leads-consorcio", "/plataforma/consorcios/leads"],
   },
   // =========================================================================
-  // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
+  // ERP KYTTO MULTI-MÓDULO & RESOLVE GUIMARÃES (Árvore Completa Agro-Open / Kytto)
   // =========================================================================
   // Visão Geral & Hoje
   {
@@ -462,16 +462,16 @@ export const NAV_SECTIONS: NavSection[] = [
       "/loja-resolve1",
       "/loja-resolve2",
       "/portal-parceiro",
-      "/resolve-casanova",
-      "/resolve_casanova",
+      "/resolve-guimaraes",
+      "/resolve_guimaraes",
       "/portal-parceiro",
       "/resolve/parceiro",
       "/parceiro-resolve",
       "/plataforma/loja-resolve",
       "/plataforma/loja",
       "/plataforma/loja-publica",
-      "/plataforma/resolve-casanova",
-      "/plataforma/resolve_casanova",
+      "/plataforma/resolve-guimaraes",
+      "/plataforma/resolve_guimaraes",
       "/portal-parceiro",
       "/resolve/parceiro",
       "/parceiro-resolve",
@@ -1197,7 +1197,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Guimaraes"],
   },
   {
     label: "Crédito",

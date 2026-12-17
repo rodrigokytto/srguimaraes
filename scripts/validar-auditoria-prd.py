@@ -2,7 +2,7 @@ import json
 import urllib.request
 import urllib.error
 
-BASE_URL = "https://casanova.kytto.com.br"
+BASE_URL = "https://guimaraes.kytto.com.br"
 
 testes = [
     {
@@ -50,9 +50,9 @@ testes = [
         "descricao": "Não pode aceitar comprovante vazio ou aprovar sem login"
     },
     {
-        "nome": "Catálogo Público Resolve Casa Nova",
+        "nome": "Catálogo Público Resolve Guimarães",
         "metodo": "GET",
-        "url": f"{BASE_URL}/api/publico/resolve/catalogo?site=casanova",
+        "url": f"{BASE_URL}/api/publico/resolve/catalogo?site=guimaraes",
         "esperado": [200],
         "descricao": "Loja pública deve responder com catálogo de serviços"
     },

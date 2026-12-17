@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AnalisadorPropostasIa } from "./analisador-propostas-ia.ts";
 import { ArmazenamentoSeguroArquivos } from "./armazenamento-seguro-dados.ts";
-import { obterCurvaSObrasCasaNova } from "./dossie-executivo-compras.ts";
+import { obterCurvaSObrasGuimaraes } from "./dossie-executivo-compras.ts";
 import { ServicoGestaoFinanceiraMedicoes } from "./gestao-financeira-medicoes-cnd.ts";
 import { RepositorioCotacoesRfq } from "./integracao-marketplaces-regionais.ts";
 import { RepositorioPedidosCompra } from "./pedidos-compra.ts";
@@ -44,7 +44,7 @@ describe("Auditoria Executiva Guimarães Construtora & Engenharia · Elevação 
     expect(ServicoGestaoFinanceiraMedicoes.auditarCnds("11.222.333/0001-81").regular).toBe(false);
 
     // Curva S & Dossiê (Onda 10)
-    expect(obterCurvaSObrasCasaNova()).toEqual([]);
+    expect(obterCurvaSObrasGuimaraes()).toEqual([]);
   });
 
   it("2. Dados operacionais reais (sem sufixos demo/teste rfq-demo, prop-demo, req-01)", async () => {

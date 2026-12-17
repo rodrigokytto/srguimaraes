@@ -103,12 +103,12 @@ test("liquidação do portal gera recibo pelo vínculo cadastral sem duplicaçã
   );
   const ref = randomUUID().slice(0, 8);
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const headers = { authorization: `Bearer ${(await login.json()).token}`, "x-portal-request": "1" };
   const admin = async (caminho: string, data: unknown) => {
-    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
+    const r = await request.post(`/api/gestao-portal${caminho}?site=guimaraes`, { headers, data });
     expect(r.ok(), await r.text()).toBe(true);
     return r.json();
   };

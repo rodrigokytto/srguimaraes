@@ -16,14 +16,14 @@ import { ServicoResolve } from "./resolve-servidor.ts";
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const OUTRO = "22222222-2222-4222-8222-222222222222";
 const site = async (chave: string) =>
-  chave === "casanova"
+  chave === "guimaraes"
     ? { tenantId: TENANT, empresaId: "emp-a" }
     : chave === "outra"
       ? { tenantId: OUTRO, empresaId: "emp-b" }
       : null;
 const sessao = async (cab?: string) =>
   cab === "Bearer a"
-    ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "casanova", expiraEm: 0 }
+    ? { tenantId: TENANT, usuarioId: "u-a", permissoes: ["portal.gerenciar"], site: "guimaraes", expiraEm: 0 }
     : cab === "Bearer b"
       ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
       : null;
@@ -49,7 +49,7 @@ async function cenario(transferir?: TransferenciaPix["transferir"]) {
     tipo: "parceiro",
   });
   const o = await servico.abrirPedido({
-    site: "casanova",
+    site: "guimaraes",
     nome: fakerPT_BR.person.fullName(),
     telefone: "65900002222",
     endereco: "Rua de Teste, 2",
@@ -114,20 +114,20 @@ describe("Parâmetros e repasses da Resolve", () => {
     const semAsaas = await cenario();
     await semAsaas.parametros.salvar(TENANT, "emp-a", "u-a", { taxaPlataformaPct: 25, issRetidoPct: null });
     await expect(
-      semAsaas.op.pagarRepasse(TENANT, "emp-a", "u-a", semAsaas.protocolo, { forma: "pix_asaas" }, "casanova"),
+      semAsaas.op.pagarRepasse(TENANT, "emp-a", "u-a", semAsaas.protocolo, { forma: "pix_asaas" }, "guimaraes"),
     ).rejects.toMatchObject({ status: 503 });
 
     const transferir = vi.fn(async () => ({ id: "tra_1", situacao: "PENDING" }));
     const { op, parametros, protocolo, tecnicoId, lancar } = await cenario(transferir);
     await parametros.salvar(TENANT, "emp-a", "u-a", { taxaPlataformaPct: 25, issRetidoPct: null });
     await expect(
-      op.pagarRepasse(TENANT, "emp-a", "u-a", protocolo, { forma: "pix_asaas" }, "casanova"),
+      op.pagarRepasse(TENANT, "emp-a", "u-a", protocolo, { forma: "pix_asaas" }, "guimaraes"),
     ).rejects.toMatchObject({ status: 409 }); // sem chave Pix do parceiro
     await op.configRepasse(TENANT, "emp-a", { tecnicoId, percentual: 70, chavePix: "parceiro@exemplo.com.br" });
-    const reg = await op.pagarRepasse(TENANT, "emp-a", "u-a", protocolo, { forma: "pix_asaas" }, "casanova");
+    const reg = await op.pagarRepasse(TENANT, "emp-a", "u-a", protocolo, { forma: "pix_asaas" }, "guimaraes");
     expect(reg).toMatchObject({ situacao: "solicitada", referencia: "tra_1", valorCentavos: 14000 });
     expect(transferir).toHaveBeenCalledWith(
-      expect.objectContaining({ valorCentavos: 14000, referenciaExterna: `resolve-repasse:casanova:${protocolo}` }),
+      expect.objectContaining({ valorCentavos: 14000, referenciaExterna: `resolve-repasse:guimaraes:${protocolo}` }),
     );
     expect(lancar).not.toHaveBeenCalled();
     let r = await op.repasses(TENANT, "emp-a");
@@ -146,7 +146,7 @@ describe("Parâmetros e repasses da Resolve", () => {
       percentual: 70,
       chavePix: "+5565900003333",
     });
-    await falha.op.pagarRepasse(TENANT, "emp-a", "u-a", falha.protocolo, { forma: "pix_asaas" }, "casanova");
+    await falha.op.pagarRepasse(TENANT, "emp-a", "u-a", falha.protocolo, { forma: "pix_asaas" }, "guimaraes");
     expect(await falha.op.avisoTransferencia(TENANT, "emp-a", falha.protocolo, "tra_2", "TRANSFER_FAILED")).toBe(
       "falhou",
     );
@@ -167,7 +167,7 @@ describe("Parâmetros e repasses da Resolve", () => {
       valorCentavos: 1234,
       chavePix: "parceiro@exemplo.com.br",
       descricao: "Repasse",
-      referenciaExterna: "resolve-repasse:casanova:RES-2026-000001",
+      referenciaExterna: "resolve-repasse:guimaraes:RES-2026-000001",
     });
     expect(r).toEqual({ id: "tra_9", situacao: "PENDING" });
     const [u, init] = requisitar.mock.calls[0] as unknown as [string, RequestInit];

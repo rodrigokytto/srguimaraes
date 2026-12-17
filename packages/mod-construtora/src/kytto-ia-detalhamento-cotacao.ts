@@ -4490,7 +4490,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
 
   return {
     id: `KYTTO-PROJ-${Date.now().toString().slice(-6)}`,
-    tenantId: "tenant-casanova",
+    tenantId: "tenant-guimaraes",
     empresaId: "empresa-construtora",
     nomeProjeto: params.nomeProjeto,
     obraDestino: params.obraDestino || `${params.nomeProjeto} - Canteiro ${cidade}/${uf}`,

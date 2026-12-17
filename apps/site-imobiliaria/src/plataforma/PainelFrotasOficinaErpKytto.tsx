@@ -46,7 +46,7 @@ const VEICULOS_PADRAO: VeiculoFrota[] = [
     marca: "Fiat",
     ano: 2023,
     motoristaResponsavel: "Valdir Pereira (Equipe 01)",
-    setorAlocacao: "Resolve Casa Nova · Obras e Reparos",
+    setorAlocacao: "Resolve Guimarães · Obras e Reparos",
     kmAtual: 42150,
     kmUltimaRevisao: 40000,
     kmProximaRevisao: 50000,

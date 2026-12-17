@@ -14,4 +14,4 @@ Pedido: concluir desenvolvimento e preparar deploy de produção sem prejudicar 
 
 ## Limites
 
-Não publicar produção nesta solicitação de preparação. Não alterar o serviço casanova-teste nem suas fotos, segredos, banco ou agenda. Sem merge automático. Desenvolvimento dos demais módulos e integrações externas permanece identificado por capacidade real no produto; nenhuma simulação de banco é apresentada como homologação.
+Não publicar produção nesta solicitação de preparação. Não alterar o serviço guimaraes-teste nem suas fotos, segredos, banco ou agenda. Sem merge automático. Desenvolvimento dos demais módulos e integrações externas permanece identificado por capacidade real no produto; nenhuma simulação de banco é apresentada como homologação.

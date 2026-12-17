@@ -4,16 +4,16 @@ import {
   consultarCobrancaCliente,
   consultarObraCliente,
   consultarOsCliente,
-  iaKyttoCasanova,
+  iaKyttoGuimaraes,
   REPOSITORIO_CONTRATOS_POSVENDA,
   REPOSITORIO_OBRAS_POSVENDA,
   REPOSITORIO_OS_POSVENDA,
 } from "./index.ts";
 
-// Desde 26/11/2026 o pós-venda do Casito não traz contratos, obras nem ordens de serviço escritos no código, e o bot
+// Desde 26/11/2026 o pós-venda do Guimaraes não traz contratos, obras nem ordens de serviço escritos no código, e o bot
 // não envia boleto nem Pix: a cobrança real fica na Área do cliente, emitida pelo banco.
 
-describe("Pós-venda do Casito sem dado de exemplo", () => {
+describe("Pós-venda do Guimaraes sem dado de exemplo", () => {
   it("os repositórios começam vazios", () => {
     expect(REPOSITORIO_CONTRATOS_POSVENDA.size).toBe(0);
     expect(REPOSITORIO_OBRAS_POSVENDA.size).toBe(0);
@@ -56,11 +56,11 @@ describe("Pós-venda do Casito sem dado de exemplo", () => {
     }
   });
 
-  describe("Atendimento do Casito", () => {
+  describe("Atendimento do Guimaraes", () => {
     it("pedido de 2ª via leva à Área do cliente, sem boleto nem Pix na conversa", async () => {
-      const res = await iaKyttoCasanova.processarMensagem({
+      const res = await iaKyttoGuimaraes.processarMensagem({
         telefoneCliente: "+5565900000101",
-        mensagem: "Olá Casito! Pode me passar a 2ª via do boleto do aluguel e a chave Pix?",
+        mensagem: "Olá Guimaraes! Pode me passar a 2ª via do boleto do aluguel e a chave Pix?",
         nomeCliente: "Pessoa Fictícia",
       });
       expect(res.acaoDeterminada).toBe("pos_venda_area_cliente");
@@ -69,7 +69,7 @@ describe("Pós-venda do Casito sem dado de exemplo", () => {
     });
 
     it("pedido de manutenção registra protocolo e diz que a equipe combina visita e orçamento", async () => {
-      const res = await iaKyttoCasanova.processarMensagem({
+      const res = await iaKyttoGuimaraes.processarMensagem({
         telefoneCliente: "+5565900000102",
         mensagem: "O registro da cozinha começou a vazar muita água e preciso de encanador urgente!",
         nomeCliente: "Pessoa",
@@ -81,7 +81,7 @@ describe("Pós-venda do Casito sem dado de exemplo", () => {
     });
 
     it("pergunta de obra sem cadastro não inventa andamento", async () => {
-      const res = await iaKyttoCasanova.processarMensagem({
+      const res = await iaKyttoGuimaraes.processarMensagem({
         telefoneCliente: "+5565900000103",
         mensagem: "Como está o andamento da construção da minha casa no Buritis?",
         nomeCliente: "Pessoa",

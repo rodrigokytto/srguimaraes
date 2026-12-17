@@ -45,7 +45,7 @@ it("consulta regional exige tenant, permissão e empresa resolvida e não coleta
     repositorio: new RepositorioMemoriaLeiloes(),
     mercado,
     agora,
-    resolverEmpresaMercado: async (t, site) => (site === "casanova" ? { id: t === T ? E : E2 } : null),
+    resolverEmpresaMercado: async (t, site) => (site === "guimaraes" ? { id: t === T ? E : E2 } : null),
   });
   const caller = (tenantId: string | null, permissoes: string[]) =>
     m.router.createCaller({
@@ -56,18 +56,21 @@ it("consulta regional exige tenant, permissão e empresa resolvida e não coleta
       eventos: new BarramentoMemoria(),
       servicos: new RegistroServicos(),
     });
-  await expect(caller(null, []).mercado.regional({ site: "casanova" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-  await expect(caller(T, ["crm.comercial.ler"]).mercado.regional({ site: "casanova" })).rejects.toMatchObject({
+  await expect(caller(null, []).mercado.regional({ site: "guimaraes" })).rejects.toMatchObject({
+    code: "UNAUTHORIZED",
+  });
+  await expect(caller(T, ["crm.comercial.ler"]).mercado.regional({ site: "guimaraes" })).rejects.toMatchObject({
     code: "FORBIDDEN",
   });
   await expect(caller(T, ["integracoes.ler"]).mercado.regional({ site: "outro" })).rejects.toMatchObject({
     code: "NOT_FOUND",
   });
   expect(
-    (await caller(T, ["integracoes.ler"]).mercado.regional({ site: "casanova" })).indicadores.anunciosExternosRecentes,
+    (await caller(T, ["integracoes.ler"]).mercado.regional({ site: "guimaraes" })).indicadores.anunciosExternosRecentes,
   ).toBe(1);
   expect(
-    (await caller(T2, ["integracoes.ler"]).mercado.regional({ site: "casanova" })).indicadores.anunciosExternosRecentes,
+    (await caller(T2, ["integracoes.ler"]).mercado.regional({ site: "guimaraes" })).indicadores
+      .anunciosExternosRecentes,
   ).toBe(0);
   expect(coletar).not.toHaveBeenCalled();
 });

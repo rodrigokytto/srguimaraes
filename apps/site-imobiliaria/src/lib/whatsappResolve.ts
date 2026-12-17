@@ -2,7 +2,7 @@ import { fetchAutenticado } from "./api";
 import { reais } from "./formato";
 import { type AgendamentoOsResolve, atualizarStatusWhatsappOs } from "./resolveStorage";
 
-export const WHATSAPP_OFICIAL_CASITO = "5565996604681";
+export const WHATSAPP_OFICIAL_GUIMARAES = "5565996604681";
 
 export interface RespostaEnvioWhatsResolve {
   sucesso: boolean;
@@ -61,12 +61,12 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
     ? `🚨 *MODALIDADE EMERGENCIAL ATIVADA:* Plantão 24h acionado com chegada estimada em até 1 hora no local!\n\n`
     : "";
   const tituloHeader = isEmergencial
-    ? `🚨 *RESOLVE CASA NOVA · ATENDIMENTO EMERGENCIAL EM ATÉ 1 HORA* 🚨\n\n`
-    : `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n`;
+    ? `🚨 *RESOLVE GUIMARÃES · ATENDIMENTO EMERGENCIAL EM ATÉ 1 HORA* 🚨\n\n`
+    : `*RESOLVE GUIMARÃES · AGENDAMENTO CONFIRMADO* 🛠️\n\n`;
 
   return (
     tituloHeader +
-    `Olá, *${os.clienteNome}*! Seu chamado foi agendado com sucesso no sistema da *Resolve Casa Nova* (Tangará da Serra - MT).\n\n` +
+    `Olá, *${os.clienteNome}*! Seu chamado foi agendado com sucesso no sistema da *Resolve Guimarães* (Tangará da Serra - MT).\n\n` +
     avisoUrgencia +
     `📋 *Ordem de Serviço:* ${os.numeroOs}\n` +
     `🔖 *Protocolo de Rastreio:* ${os.protocolo}\n` +
@@ -84,7 +84,7 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
       : `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n`) +
     `🔍 *Acompanhe em tempo real pelo link:*\n` +
     `https://guimaraes.kytto.com.br/loja-resolve?rastreio=${os.protocolo}\n\n` +
-    `🤖 *Atendimento IA Casito ativo neste WhatsApp (+55 65 99660-4681):*\n` +
+    `🤖 *Atendimento IA Guimaraes ativo neste WhatsApp (+55 65 99660-4681):*\n` +
     `Responda diretamente aqui:\n` +
     `• *1* — Confirmar quem irá receber o técnico no local\n` +
     `• *2* — Acompanhar o deslocamento do técnico em tempo real\n` +
@@ -108,7 +108,7 @@ export function formatarMensagemPrestadorWhats(os: AgendamentoOsResolve): string
   const linkMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoCompleto)}`;
 
   return (
-    `*NOVA OS ALOCADA · CASA NOVA RESOLVE* 👷‍♂️⚡\n\n` +
+    `*NOVA OS ALOCADA · GUIMARÃES RESOLVE* 👷‍♂️⚡\n\n` +
     `Olá, *${nomeTecnico}*! Você foi escalado para uma nova ordem de serviço em Tangará da Serra.\n\n` +
     `📋 *OS:* ${os.numeroOs}\n` +
     `🔖 *Protocolo:* ${os.protocolo}\n` +
@@ -142,7 +142,7 @@ export function formatarMensagemCentralWhats(os: AgendamentoOsResolve): string {
     `📅 *Data/Horário:* ${dataFormatada} às ${os.slotHorario}\n` +
     `👨‍🔧 *Técnico Escalado:* ${os.tecnicoAlocado?.nome || "Lucas Silveira"} (Viatura: ${os.tecnicoAlocado?.veiculo || "Saveiro"})\n` +
     `💰 *Valor:* ${reais(os.valorTotal)} · Pagamento: ${os.modalidadePagamento.toUpperCase()}\n\n` +
-    `OS sincronizada com sucesso no ERP Casa Nova e no rastreador ao vivo.`
+    `OS sincronizada com sucesso no ERP Guimarães Construtora e no rastreador ao vivo.`
   );
 }
 
@@ -172,7 +172,7 @@ export function formatarMensagemLembreteMatinalWhats(os: AgendamentoOsResolve): 
 
   return (
     `*BOM DIA! CONFIRMAÇÃO DE ATENDIMENTO HOJE* ☀️🛠️\n\n` +
-    `Olá, *${os.clienteNome}*! A equipe técnica da *Resolve Casa Nova* informa que seu atendimento presencial está programado para *HOJE* (${dataFormatada}):\n\n` +
+    `Olá, *${os.clienteNome}*! A equipe técnica da *Resolve Guimarães* informa que seu atendimento presencial está programado para *HOJE* (${dataFormatada}):\n\n` +
     `📋 *OS:* ${os.numeroOs} · *Protocolo:* ${os.protocolo}\n` +
     `⏰ *Janela de Chegada:* ${os.slotHorario}\n` +
     `📍 *Local:* ${os.endereco}${os.numero ? `, Nº ${os.numero}` : ""} (${os.bairro})\n` +
@@ -241,7 +241,7 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
  * Dispara notificações WhatsApp para TODOS os envolvidos no agendamento:
  * 1. Cliente
  * 2. Prestador de Serviço (Técnico Alocado / Parceiro)
- * 3. Central de Operações & Plantão Casa Nova
+ * 3. Central de Operações & Plantão Guimarães Construtora
  * 4. Almoxarifado de Peças & Insumos
  */
 export async function dispararWhatsappMultiplosDestinatarios(
@@ -255,7 +255,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
   const msgPrestador = formatarMensagemPrestadorWhats(os);
   const linkPrestador = gerarLinkWhatsApp(telPrestador, msgPrestador);
 
-  const telCentral = WHATSAPP_OFICIAL_CASITO;
+  const telCentral = WHATSAPP_OFICIAL_GUIMARAES;
   const msgCentral = formatarMensagemCentralWhats(os);
   const linkCentral = gerarLinkWhatsApp(telCentral, msgCentral);
 

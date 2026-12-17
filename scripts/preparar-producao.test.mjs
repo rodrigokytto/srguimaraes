@@ -21,7 +21,7 @@ const config = () => ({
 });
 test("preserva piloto e exige configuração verificável", () => {
   for (const alteracao of [
-    { servico: "casanova-teste" },
+    { servico: "guimaraes-teste" },
     { imagem: "imagem:latest" },
     { servicoExistente: false },
     { dadosRevisados: false },

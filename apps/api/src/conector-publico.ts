@@ -7,7 +7,7 @@ export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetc
     const url = new URL(gatewayUrl);
     if (
       url.protocol !== "https:" ||
-      !/^casanova-fontes-publicas-[a-z0-9.-]+\.run\.app$/.test(url.hostname) ||
+      !/^guimaraes-fontes-publicas-[a-z0-9.-]+\.run\.app$/.test(url.hostname) ||
       url.username ||
       url.password ||
       url.pathname !== "/" ||

@@ -270,12 +270,12 @@
     },
     {
       "pacote": "graphrag",
-      "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/NOTICE-NOSSACASA",
+      "arquivo": "graphrag-3.3.0+nossaguimaraes.1.dist-info/NOTICE-NOSSA_GUIMARAES",
       "sha256": "f84b7b223994511bf186ea99c4cac1c436a146c08a79eaca3f4b768872e4ee62"
     },
     {
       "pacote": "graphrag",
-      "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/licenses/LICENSE",
+      "arquivo": "graphrag-3.3.0+nossaguimaraes.1.dist-info/licenses/LICENSE",
       "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
     {

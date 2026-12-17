@@ -7,7 +7,7 @@ test("empresas de TGA: coleta explícita, filtros, grafo e exclusão sem criar p
 }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente instalação local isolada.");
   const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(resposta.ok()).toBeTruthy();
   const sessao = await resposta.json();
@@ -17,7 +17,7 @@ test("empresas de TGA: coleta explícita, filtros, grafo e exclusão sem criar p
   );
   await request.post("/trpc/integracoes.coletas.alterar", {
     headers: { authorization: `Bearer ${sessao.token}` },
-    data: { site: "casanova", id: "empresas_tga", habilitado: false, confirmado: true },
+    data: { site: "guimaraes", id: "empresas_tga", habilitado: false, confirmado: true },
   });
   await page.goto("/plataforma/integracoes#prospeccao");
   const painel = page.locator("#prospeccao");
@@ -38,7 +38,7 @@ test("empresas de TGA: coleta explícita, filtros, grafo e exclusão sem criar p
   const token = sessao.token;
   const habilitar = await request.post("/trpc/integracoes.coletas.alterar", {
     headers: { authorization: `Bearer ${token}` },
-    data: { site: "casanova", id: "empresas_tga", habilitado: true, confirmado: true },
+    data: { site: "guimaraes", id: "empresas_tga", habilitado: true, confirmado: true },
   });
   expect(habilitar.ok()).toBeTruthy();
   await painel.getByRole("button", { name: "Continuar coleta", exact: true }).click();

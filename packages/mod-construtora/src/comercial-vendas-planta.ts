@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo Comercial de Vendas na Planta, Simulação e Carteira de Recebíveis
- * Casa Nova Engenharia & Construção
+ * Guimarães Engenharia & Construção
  *
  * Funcionalidades:
  * - Estruturação de Tabela de Vendas na Planta (Ato / Sinal, Mensais, Intermediárias / Balões, Saldo de Chaves);

@@ -92,8 +92,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     "todos" | "whatsapp" | "visitas" | "propostas" | "novos" | "autonomos"
   >("todos");
   const [drawerPedido, setDrawerPedido] = useState<Pedido | null>(null);
-  const [modalCasitoLead, setModalCasitoLead] = useState<Pedido | null>(null);
-  const [disparandoCasito, setDisparandoCasito] = useState(false);
+  const [modalGuimaraesLead, setModalGuimaraesLead] = useState<Pedido | null>(null);
+  const [disparandoGuimaraes, setDisparandoGuimaraes] = useState(false);
   const [disparosRealizados, setDisparosRealizados] = useState<Record<string, string>>({});
 
   // Estados de Clientes (Integração Base 360, Governança LGPD e Cadência Autônoma Real)
@@ -211,7 +211,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   );
   const [codigoImovelVistoria, setCodigoImovelVistoria] = useState<string>("AP-102 Manancial");
 
-  // Estados da Régua Multi-Etapas de Cadência Autônoma do Casito (D+0 a D+15)
+  // Estados da Régua Multi-Etapas de Cadência Autônoma do Guimaraes (D+0 a D+15)
   const [etapaCadenciaAtiva, setEtapaCadenciaAtiva] = useState<number>(1);
   const [clienteFocoCadencia, setClienteFocoCadencia] = useState<{ id: string; nome: string; imovel?: string } | null>(
     null,
@@ -368,9 +368,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     await atualizar(p, novoStatus, complemento);
   };
 
-  // Disparo Autônomo do Casito para um Lead
-  const executarAcaoCasito = async (lead: Pedido, tipoAcao: "followup" | "tour" | "visita") => {
-    setDisparandoCasito(true);
+  // Disparo Autônomo do Guimaraes para um Lead
+  const executarAcaoGuimaraes = async (lead: Pedido, tipoAcao: "followup" | "tour" | "visita") => {
+    setDisparandoGuimaraes(true);
     setErro("");
     try {
       const acoesNomes = {
@@ -384,7 +384,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         await api.imobiliaria.admin.pedidos.agendarAcao.mutate({
           site: SITE,
           id: lead.id,
-          descricao: `Casito IA: ${acoesNomes[tipoAcao]} enviado via WhatsApp Oficial`,
+          descricao: `Guimaraes IA: ${acoesNomes[tipoAcao]} enviado via WhatsApp Oficial`,
           prazo: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         });
       } catch {}
@@ -399,13 +399,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         [lead.id]: `${acoesNomes[tipoAcao]} disparado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
       }));
 
-      setAviso(`Casito AI executou ${acoesNomes[tipoAcao]} com sucesso para ${lead.nome}!`);
-      setModalCasitoLead(null);
+      setAviso(`Guimaraes AI executou ${acoesNomes[tipoAcao]} com sucesso para ${lead.nome}!`);
+      setModalGuimaraesLead(null);
       r.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
-      setDisparandoCasito(false);
+      setDisparandoGuimaraes(false);
     }
   };
 
@@ -461,7 +461,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     intervaloMinimoHoras: 48,
   };
   const nomeEmpresaAlvo = {
-    imobiliaria: "Casa Nova Imobiliária",
+    imobiliaria: "Guimarães Construtora Imobiliária",
     construtora: "Guimarães Construtora & Engenharia",
     otica: "Ótica do Grupo",
   }[empresaProspeccao];
@@ -476,7 +476,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         escopo: escopoCadencia,
         tamanhoLote: tamanhoLoteCadencia,
         empresaTipo: empresaProspeccao,
-        canal: "cadencia_casito",
+        canal: "cadencia_guimaraes",
         modo: modoOperacao,
         template: templateCadencia,
       });
@@ -559,7 +559,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       await api.pessoas.clientes.prospeccao.registrarAbordagem.mutate({
         pessoaId,
         empresaTipo: empresaProspeccao,
-        canal: opcoesAbordagem?.canal ?? "whatsapp_casito",
+        canal: opcoesAbordagem?.canal ?? "whatsapp_guimaraes",
         resumo: opcoesAbordagem?.resumo,
       });
       setAviso(
@@ -693,12 +693,12 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   };
 
-  // Gerador dinâmico de texto da Cadência Multi-Etapas do Casito
+  // Gerador dinâmico de texto da Cadência Multi-Etapas do Guimaraes
   const obterTextoEtapaCadencia = (etapa: number, nomeCliente: string, imovelNome: string) => {
     const primeiroNome = nomeCliente.split(" ")[0] || "Cliente";
     switch (etapa) {
       case 1:
-        return `Olá, ${primeiroNome}! Aqui é o Casito, assistente inteligente da ${nomeEmpresaAlvo} em Tangará da Serra. Identificamos seu interesse imobiliário e separamos opções sob medida para você. Você busca comprar ou investir?`;
+        return `Olá, ${primeiroNome}! Aqui é o Guimaraes, assistente inteligente da ${nomeEmpresaAlvo} em Tangará da Serra. Identificamos seu interesse imobiliário e separamos opções sob medida para você. Você busca comprar ou investir?`;
       case 2:
         return `Oi, ${primeiroNome}! Com base no seu perfil, nossa IA selecionou a melhor oportunidade da semana: *${imovelNome}*. Veja fotos, vídeo e detalhes em: https://guimaraes.kytto.com.br/imovel/destaque`;
       case 3:
@@ -809,7 +809,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           numeroNfse: 228,
           prestador: {
             cnpj: "11.222.333/0001-81",
-            razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+            razaoSocial: "GUIMARÃES GESTAO IMOBILIARIA LTDA",
             inscricaoMunicipal: "123456",
             endereco: "Avenida Brasil, 500, Centro",
             municipio: "Tangará da Serra",
@@ -848,7 +848,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           dadosPartes: {
             pagador: {
               documento: "111.222.333-44",
-              nome: clienteFocoCadencia?.nome || "Comprador Imóvel Casa Nova",
+              nome: clienteFocoCadencia?.nome || "Comprador Imóvel Guimarães Construtora",
             },
             recebedorPrincipal: {
               documento: "999.888.777-66",
@@ -859,7 +859,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             },
             corretorImobiliario: {
               documento: "11.222.333/0001-81",
-              nome: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+              nome: "GUIMARÃES GESTAO IMOBILIARIA LTDA",
               creci: "CRECI-MT 12345-J",
               percentualComissao: Number(percComissaoSimulacao) || 6,
               banco: "104 - Caixa Econômica Federal",
@@ -871,7 +871,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       } else if (abaCalculadoraRfb === "certidoes_cnd") {
         const cnd = await api.fiscal.certidoes.emitirDossie.mutate({
           documento: documentoCndConsulta || "11.222.333/0001-81",
-          nomeOuRazaoSocial: clienteFocoCadencia?.nome || "CASA NOVA GESTAO IMOBILIARIA LTDA",
+          nomeOuRazaoSocial: clienteFocoCadencia?.nome || "GUIMARÃES GESTAO IMOBILIARIA LTDA",
           finalidade: "financiamento_caixa",
         });
         setResultadoDossieCnd(cnd);
@@ -928,7 +928,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           tipoVistoria: tipoVistoriaIa,
           codigoImovel: codigoImovelVistoria || "AP-102 Manancial",
           enderecoImovel: "Rua das Rosas, 45 - Residencial Manancial, Tangará da Serra/MT",
-          locatarioOuProprietario: clienteFocoCadencia?.nome || "Cliente Casa Nova",
+          locatarioOuProprietario: clienteFocoCadencia?.nome || "Cliente Guimarães Construtora",
         });
         setResultadoVistoriaIa(vistoria);
       } else {
@@ -1023,11 +1023,11 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     agenda: "Agenda de visitas",
   }[modo];
   const subtitulo = {
-    funil: "Funil comercial integrado ao Casito AI com piloto automático, drag & drop e ações rápidas de WhatsApp.",
+    funil: "Funil comercial integrado ao Guimaraes AI com piloto automático, drag & drop e ações rápidas de WhatsApp.",
     clientes: totaisBase
       ? `Base unificada do Cliente 360 (${totaisBase.pessoasAtivas.toLocaleString("pt-BR")} pessoas ativas consolidadas de ${totaisBase.cadastros.toLocaleString("pt-BR")} cadastros em ${totaisBase.empresas} empresas do grupo, com ${totaisBase.perfisOuro.toLocaleString("pt-BR")} Perfis Ouro).`
       : "Base unificada da imobiliária integrada ao Cliente 360 do grupo com governança de consentimento LGPD e limite de contatos.",
-    agenda: "Preferências de visita e horários reservados pela equipe de corretores e pelo Casito AI.",
+    agenda: "Preferências de visita e horários reservados pela equipe de corretores e pelo Guimaraes AI.",
   }[modo];
 
   return (
@@ -1071,20 +1071,20 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       {leadHistorico && <ModalHistoricoMovimentacoes pedido={leadHistorico} aoFechar={() => setLeadHistorico(null)} />}
 
       {/* =====================================================================
-          BARRA DO PILOTO AUTOMÁTICO CASITO AI (EM MODO FUNIL OU CLIENTES)
+          BARRA DO PILOTO AUTOMÁTICO GUIMARAES AI (EM MODO FUNIL OU CLIENTES)
           ===================================================================== */}
       {modo === "funil" && (
-        <div className="barra-autonomia-casito">
+        <div className="barra-autonomia-guimaraes">
           <div className="barra-autonomia-info">
             <div className="barra-autonomia-icone">
               <Bot size={22} />
             </div>
             <div className="barra-autonomia-texto">
-              <strong>Piloto Automático Casito IA: {pilotoAutomatico ? "ATIVADO" : "PAUSADO"}</strong>
+              <strong>Piloto Automático Guimaraes IA: {pilotoAutomatico ? "ATIVADO" : "PAUSADO"}</strong>
               <span>
                 {pilotoAutomatico
                   ? "Atendimento 24/7 ativo no WhatsApp Oficial (+55 65 99660-4681) · Cadência de 12 min · Silêncio 21h-08h"
-                  : "Operação manual · Casito aguardando comandos do corretor para disparos de qualificação"}
+                  : "Operação manual · Guimaraes aguardando comandos do corretor para disparos de qualificação"}
               </span>
             </div>
           </div>
@@ -1097,8 +1097,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 setPilotoAutomatico(novo);
                 setAviso(
                   novo
-                    ? "Piloto Automático Casito ATIVADO para todas as etapas."
-                    : "Piloto Automático Casito em modo manual.",
+                    ? "Piloto Automático Guimaraes ATIVADO para todas as etapas."
+                    : "Piloto Automático Guimaraes em modo manual.",
                 );
               }}
             >
@@ -1244,7 +1244,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               className={`pilula-filtro ${filtroRapido === "whatsapp" ? "ativa" : ""}`}
               onClick={() => setFiltroRapido("whatsapp")}
             >
-              <MessageCircle size={13} /> WhatsApp / Casito ({pedidos.filter((p) => p.origem === "whatsapp").length})
+              <MessageCircle size={13} /> WhatsApp / Guimaraes ({pedidos.filter((p) => p.origem === "whatsapp").length})
             </button>
             <button
               type="button"
@@ -1367,7 +1367,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       const isDragging = arrastandoId === p.id;
                       const telNumeros = (p.telefone || "").replace(/\D/g, "");
                       const msgWhats = encodeURIComponent(
-                        `Olá, ${p.nome}! Sou o corretor da Casa Nova Imóveis. Gostaria de dar andamento ao seu atendimento sobre o imóvel ${p.imovelCodigo || "em Tangará da Serra"}. Podemos conversar?`,
+                        `Olá, ${p.nome}! Sou o corretor da Guimarães Construtora. Gostaria de dar andamento ao seu atendimento sobre o imóvel ${p.imovelCodigo || "em Tangará da Serra"}. Podemos conversar?`,
                       );
                       const disparoStatus = disparosRealizados[p.id];
 
@@ -1462,16 +1462,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             {p.imovelCodigo ? `Ref. ${p.imovelCodigo}` : "Interesse geral Tangará"}
                           </p>
 
-                          {/* BADGES AUTÔNOMOS DO CASITO */}
+                          {/* BADGES AUTÔNOMOS DO GUIMARAES */}
                           {pilotoAutomatico && (
                             <div className={`badge-ia-autonomo ${p.status === "visita_agendada" ? "visita" : ""}`}>
                               <Zap size={11} />
-                              {p.status === "novo" && "Casito: Qualificando no WhatsApp"}
-                              {p.status === "em_atendimento" && "Casito: Tour e fotos enviados"}
-                              {p.status === "visita_agendada" && "Casito: Lembrete pré-visita agendado"}
-                              {p.status === "proposta" && "Casito: Aguardando aceite da proposta"}
-                              {p.status === "ganho" && "Casito: Pós-venda e satisfação"}
-                              {p.status === "perdido" && "Casito: Reativação em 15 dias"}
+                              {p.status === "novo" && "Guimaraes: Qualificando no WhatsApp"}
+                              {p.status === "em_atendimento" && "Guimaraes: Tour e fotos enviados"}
+                              {p.status === "visita_agendada" && "Guimaraes: Lembrete pré-visita agendado"}
+                              {p.status === "proposta" && "Guimaraes: Aguardando aceite da proposta"}
+                              {p.status === "ganho" && "Guimaraes: Pós-venda e satisfação"}
+                              {p.status === "perdido" && "Guimaraes: Reativação em 15 dias"}
                             </div>
                           )}
 
@@ -1511,14 +1511,14 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
                           {/* AÇÕES RÁPIDAS NO PRÓPRIO CARD */}
                           <div className="gestao-lead-acoes">
-                            {/* BOTÃO ACIONAR CASITO IA */}
+                            {/* BOTÃO ACIONAR GUIMARAES IA */}
                             <button
                               type="button"
-                              className="btn-acionar-casito"
-                              title="Disparar ação autônoma do Casito AI"
-                              onClick={() => setModalCasitoLead(p)}
+                              className="btn-acionar-guimaraes"
+                              title="Disparar ação autônoma do Guimaraes AI"
+                              onClick={() => setModalGuimaraesLead(p)}
                             >
-                              <Zap size={12} /> Casito IA
+                              <Zap size={12} /> Guimaraes IA
                             </button>
 
                             {telNumeros && (
@@ -1531,7 +1531,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                   origem: "funil_card",
                                 })}
                                 className="gestao-btn-whatsapp"
-                                title="Abrir e iniciar conversa monitorada no WhatsApp Oficial (Casito IA)"
+                                title="Abrir e iniciar conversa monitorada no WhatsApp Oficial (Guimaraes IA)"
                               >
                                 <MessageCircle size={13} /> WhatsApp
                               </Link>
@@ -1621,9 +1621,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             />
           )}
 
-          {/* MODAL DE DISPARO RÁPIDO DO CASITO IA */}
-          {modalCasitoLead && (
-            <div className="modal-casito-backdrop" role="dialog" aria-modal="true" aria-label="Acionar Casito IA">
+          {/* MODAL DE DISPARO RÁPIDO DO GUIMARAES IA */}
+          {modalGuimaraesLead && (
+            <div className="modal-guimaraes-backdrop" role="dialog" aria-modal="true" aria-label="Acionar Guimaraes IA">
               <button
                 type="button"
                 style={{
@@ -1635,10 +1635,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   border: 0,
                   cursor: "default",
                 }}
-                onClick={() => setModalCasitoLead(null)}
+                onClick={() => setModalGuimaraesLead(null)}
                 aria-label="Fechar modal"
               />
-              <div className="modal-casito-conteudo">
+              <div className="modal-guimaraes-conteudo">
                 <div
                   style={{
                     display: "flex",
@@ -1652,24 +1652,24 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       <Bot size={20} />
                     </div>
                     <div>
-                      <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#183b3d" }}>Acionar Casito IA</h3>
-                      <span style={{ fontSize: "0.78rem", color: "#607982" }}>Para: {modalCasitoLead.nome}</span>
+                      <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#183b3d" }}>Acionar Guimaraes IA</h3>
+                      <span style={{ fontSize: "0.78rem", color: "#607982" }}>Para: {modalGuimaraesLead.nome}</span>
                     </div>
                   </div>
-                  <button type="button" className="drawer-fechar" onClick={() => setModalCasitoLead(null)}>
+                  <button type="button" className="drawer-fechar" onClick={() => setModalGuimaraesLead(null)}>
                     <X size={18} />
                   </button>
                 </div>
 
                 <p style={{ fontSize: "0.84rem", color: "#3a565e", marginBottom: "14px", lineHeight: 1.4 }}>
-                  Escolha qual ação autônoma o Casito deve executar pelo WhatsApp Oficial (+55 65 99660-4681):
+                  Escolha qual ação autônoma o Guimaraes deve executar pelo WhatsApp Oficial (+55 65 99660-4681):
                 </p>
 
                 <button
                   type="button"
-                  className="opcao-casito-card"
-                  disabled={disparandoCasito}
-                  onClick={() => executarAcaoCasito(modalCasitoLead, "followup")}
+                  className="opcao-guimaraes-card"
+                  disabled={disparandoGuimaraes}
+                  onClick={() => executarAcaoGuimaraes(modalGuimaraesLead, "followup")}
                 >
                   <MessageCircle size={20} color="#E0531A" style={{ marginTop: "2px", flexShrink: 0 }} />
                   <div>
@@ -1684,9 +1684,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
                 <button
                   type="button"
-                  className="opcao-casito-card"
-                  disabled={disparandoCasito}
-                  onClick={() => executarAcaoCasito(modalCasitoLead, "tour")}
+                  className="opcao-guimaraes-card"
+                  disabled={disparandoGuimaraes}
+                  onClick={() => executarAcaoGuimaraes(modalGuimaraesLead, "tour")}
                 >
                   <Video size={20} color="#059669" style={{ marginTop: "2px", flexShrink: 0 }} />
                   <div>
@@ -1695,16 +1695,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     </strong>
                     <span style={{ fontSize: "0.78rem", color: "#607982" }}>
                       Dispara link do tour interativo de 1min sem sair de casa do imóvel{" "}
-                      {modalCasitoLead.imovelCodigo || "em Tangará"}.
+                      {modalGuimaraesLead.imovelCodigo || "em Tangará"}.
                     </span>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  className="opcao-casito-card"
-                  disabled={disparandoCasito}
-                  onClick={() => executarAcaoCasito(modalCasitoLead, "visita")}
+                  className="opcao-guimaraes-card"
+                  disabled={disparandoGuimaraes}
+                  onClick={() => executarAcaoGuimaraes(modalGuimaraesLead, "visita")}
                 >
                   <CalendarDays size={20} color="#2563eb" style={{ marginTop: "2px", flexShrink: 0 }} />
                   <div>
@@ -1717,7 +1717,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   </div>
                 </button>
 
-                {disparandoCasito && (
+                {disparandoGuimaraes && (
                   <p
                     style={{
                       textAlign: "center",
@@ -1727,14 +1727,14 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       fontWeight: 600,
                     }}
                   >
-                    Enviando instrução para o motor do Casito…
+                    Enviando instrução para o motor do Guimaraes…
                   </p>
                 )}
               </div>
             </div>
           )}
 
-          {/* DRAWER LATERAL DE DETALHES DO PEDIDO COM CHAT CASITO */}
+          {/* DRAWER LATERAL DE DETALHES DO PEDIDO COM CHAT GUIMARAES */}
           {drawerPedido && (
             <div className="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Detalhes do Pedido">
               <button
@@ -1816,23 +1816,23 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     </div>
                   </div>
 
-                  {/* HISTÓRICO DE MENSAGENS / CONVERSA COM CASITO AI */}
+                  {/* HISTÓRICO DE MENSAGENS / CONVERSA COM GUIMARAES AI */}
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ color: "#607982", fontSize: "0.78rem", fontWeight: 700 }}>
-                        Conversa no WhatsApp Oficial (Casito AI):
+                        Conversa no WhatsApp Oficial (Guimaraes AI):
                       </span>
                       <span style={{ fontSize: "0.70rem", color: "#059669", fontWeight: 600 }}>Bot Conectado</span>
                     </div>
-                    <div className="chat-casito-container">
-                      <div className="balao-conversa casito">
+                    <div className="chat-guimaraes-container">
+                      <div className="balao-conversa guimaraes">
                         <div className="balao-topo">
-                          <strong>Casito (Mascote Casa Nova)</strong>
+                          <strong>Guimaraes (Mascote Guimarães)</strong>
                           <span>16:40</span>
                         </div>
                         <div>
-                          Olá, {drawerPedido.nome.split(" ")[0]}! 🏡✨ Sou o Casito, consultor da Casa Nova Imóveis em
-                          Tangará da Serra. Vi seu interesse no imóvel{" "}
+                          Olá, {drawerPedido.nome.split(" ")[0]}! 🏡✨ Sou o Guimaraes, consultor da Guimarães
+                          Construtora em Tangará da Serra. Vi seu interesse no imóvel{" "}
                           {drawerPedido.imovelCodigo || "da nossa carteira"}. Como posso te ajudar hoje?
                         </div>
                       </div>
@@ -1848,9 +1848,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       )}
 
                       {drawerPedido.visita && (
-                        <div className="balao-conversa casito">
+                        <div className="balao-conversa guimaraes">
                           <div className="balao-topo">
-                            <strong>Casito (Mascote Casa Nova)</strong>
+                            <strong>Guimaraes (Mascote Guimarães)</strong>
                             <span>16:43</span>
                           </div>
                           <div>
@@ -1949,7 +1949,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   }}
                 >
                   {[
-                    { id: "imobiliaria" as const, nome: "Casa Nova Imobiliária", icone: "🏢" },
+                    { id: "imobiliaria" as const, nome: "Guimarães Construtora Imobiliária", icone: "🏢" },
                     { id: "construtora" as const, nome: "Guimarães Construtora & Engenharia", icone: "🏗️" },
                     { id: "otica" as const, nome: "Ótica do Grupo", icone: "👓" },
                   ].map((emp) => {
@@ -2006,7 +2006,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   }}
                 >
                   <Zap size={14} />
-                  <span>Cadência Casito</span>
+                  <span>Cadência Guimaraes</span>
                   <span
                     style={{
                       background: "#b45309",
@@ -2211,7 +2211,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               })}
             </div>
 
-            {/* PAINEL RETRÁTIL DE CADÊNCIA AUTÔNOMA DO CASITO */}
+            {/* PAINEL RETRÁTIL DE CADÊNCIA AUTÔNOMA DO GUIMARAES */}
             {painelCadenciaAberto && (
               <div
                 style={{
@@ -2235,7 +2235,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 >
                   <div>
                     <strong style={{ color: "#92400e", fontSize: "13px" }}>
-                      ⚡ Configuração da Cadência Autônoma Casito & Dry-Run LGPD ({nomeEmpresaAlvo})
+                      ⚡ Configuração da Cadência Autônoma Guimaraes & Dry-Run LGPD ({nomeEmpresaAlvo})
                     </strong>
                     <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#78350f" }}>
                       Simule o impacto e a conformidade antes de gravar qualquer contato ativo na linha do tempo.
@@ -2300,7 +2300,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   </select>
 
                   <select
-                    aria-label="Roteiro de abordagem do Casito"
+                    aria-label="Roteiro de abordagem do Guimaraes"
                     value={templateCadencia}
                     onChange={(e) =>
                       setTemplateCadencia(
@@ -2372,7 +2372,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   </button>
                 </div>
 
-                {/* RÉGUA VISUAL MULTI-ETAPAS DA CADÊNCIA AUTÔNOMA DO CASITO (D+0 A D+15) */}
+                {/* RÉGUA VISUAL MULTI-ETAPAS DA CADÊNCIA AUTÔNOMA DO GUIMARAES (D+0 A D+15) */}
                 <div
                   style={{ background: "#ffffff", borderRadius: "10px", padding: "14px", border: "1px solid #fde68a" }}
                 >
@@ -2388,7 +2388,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       style={{ fontSize: "12px", color: "#92400e", display: "flex", alignItems: "center", gap: "6px" }}
                     >
                       <Sparkles size={14} color="#d97706" />
-                      Régua de Abordagem Multicanal do Casito IA (5 Etapas):
+                      Régua de Abordagem Multicanal do Guimaraes IA (5 Etapas):
                     </strong>
                     <span style={{ fontSize: "11px", color: "#b45309", fontWeight: 600 }}>
                       Intervalo anti-fadiga: 48h entre disparos
@@ -2464,7 +2464,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
                         <Bot size={13} color="#15803d" />
-                        <strong style={{ fontSize: "11px", color: "#15803d" }}>Casito IA · {nomeEmpresaAlvo}</strong>
+                        <strong style={{ fontSize: "11px", color: "#15803d" }}>Guimaraes IA · {nomeEmpresaAlvo}</strong>
                       </div>
                       <p style={{ margin: "0 0 6px" }}>
                         {obterTextoEtapaCadencia(
@@ -2906,7 +2906,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     const emails = dadosP.identidades.filter((i) => i.tipo === "email");
                     const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
                     const cidade = dadosP.pessoa.campos.cidade?.valor;
-                    const textoProspeccao = `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`;
+                    const textoProspeccao = `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Guimaraes da Guimarães Construtora em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`;
                     const urlWhatsapp = gerarRotaConversaMonitorada({
                       telefone: primeiroTel,
                       nome: dadosP.pessoa.nome,
@@ -3046,7 +3046,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             }}
                           >
                             <Sparkles size={12} color="#d97706" />
-                            <span>⚡ Cadência Casito</span>
+                            <span>⚡ Cadência Guimaraes</span>
                           </button>
 
                           <button
@@ -3169,7 +3169,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             onClick={() =>
                               abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
                                 urlWhatsapp,
-                                canal: "whatsapp_casito",
+                                canal: "whatsapp_guimaraes",
                               })
                             }
                             style={{
@@ -3185,10 +3185,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               alignItems: "center",
                               gap: "4px",
                             }}
-                            title={gov.permitida ? "Disparar WhatsApp Casito" : gov.bloqueios.join(" · ")}
+                            title={gov.permitida ? "Disparar WhatsApp Guimaraes" : gov.bloqueios.join(" · ")}
                           >
                             <MessageCircle size={12} />
-                            <span>WhatsApp Casito</span>
+                            <span>WhatsApp Guimaraes</span>
                           </button>
 
                           <button
@@ -3630,7 +3630,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 {[
                                   {
                                     id: "imobiliaria" as const,
-                                    rotulo: "Casa Nova Imobiliária",
+                                    rotulo: "Guimarães Construtora Imobiliária",
                                     info: dadosP.prospeccaoPorEmpresa?.imobiliaria,
                                   },
                                   {
@@ -5384,7 +5384,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         }}
                       >
                         <span style={{ fontSize: "11px", color: "#64748b" }}>
-                          2. Casa Nova Imóveis (Honorários Líquidos):
+                          2. Guimarães Construtora (Honorários Líquidos):
                         </span>
                         <strong style={{ display: "block", fontSize: "14px", color: "#2563eb" }}>
                           R${" "}
@@ -6442,7 +6442,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   <span>Elaborar Proposta Comercial Imobiliária</span>
                 </h3>
                 <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
-                  Cliente: <strong style={{ color: "#0f172a" }}>{propostaPessoaNome}</strong> · Casa Nova Imobiliária
+                  Cliente: <strong style={{ color: "#0f172a" }}>{propostaPessoaNome}</strong> · Guimarães Construtora
+                  Imobiliária
                 </p>
               </div>
               <button
@@ -6952,7 +6953,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   <span>Agendar Visita com a Equipe</span>
                 </h3>
                 <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
-                  Cliente: <strong style={{ color: "#0f172a" }}>{visitaPessoaNome}</strong> · Casa Nova Imobiliária
+                  Cliente: <strong style={{ color: "#0f172a" }}>{visitaPessoaNome}</strong> · Guimarães Construtora
+                  Imobiliária
                 </p>
               </div>
               <button
@@ -7083,7 +7085,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     }}
                   >
                     <option value="Kytto Consultoria Imobiliária (Corretor Plantão)">
-                      Corretor Plantão (Kytto / Casa Nova)
+                      Corretor Plantão (Kytto / Guimarães Construtora)
                     </option>
                     <option value="Mariana Souza (CRECI 12345/MT)">Mariana Souza (CRECI 12345/MT)</option>
                     <option value="Carlos Eduardo (CRECI 98765/MT)">Carlos Eduardo (CRECI 98765/MT)</option>
@@ -7140,7 +7142,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   onChange={(e) => setVisitaLembreteWhatsapp(e.target.checked)}
                   style={{ accentColor: "#2563eb" }}
                 />
-                <span>Enviar confirmação e lembrete automático no WhatsApp do cliente (Casito IA)</span>
+                <span>Enviar confirmação e lembrete automático no WhatsApp do cliente (Guimaraes IA)</span>
               </label>
             </div>
 

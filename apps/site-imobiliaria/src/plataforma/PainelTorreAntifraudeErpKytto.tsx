@@ -32,7 +32,7 @@ interface LogAuditoria {
 }
 
 export const PainelTorreAntifraudeErpKytto: React.FC<PainelTorreAntifraudeProps> = ({
-  empresaAtivaId: _empresaAtivaId = "emp-casanova",
+  empresaAtivaId: _empresaAtivaId = "emp-guimaraes",
   exibirToast,
 }) => {
   const [toleranciaTaraPct, setToleranciaTaraPct] = useState<number>(2.5);

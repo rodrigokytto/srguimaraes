@@ -6,7 +6,7 @@ import "./grupo.css";
 export function TelemetriaCircuitosPage() {
   return (
     <div className="grupo-pagina" style={{ maxWidth: 1440, margin: "0 auto", paddingBottom: 40 }}>
-      {/* BARRA SUPERIOR DE NAVEGAÇÃO E BREADCRUMBS NO PADRÃO CASA NOVA */}
+      {/* BARRA SUPERIOR DE NAVEGAÇÃO E BREADCRUMBS NO PADRÃO GUIMARÃES */}
       <div
         style={{
           display: "flex",

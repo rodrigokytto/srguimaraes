@@ -97,7 +97,7 @@ export function AssinarDocumento() {
       .then(setDados)
       .catch((e: Error) => {
         try {
-          const salvo = localStorage.getItem(`casanova_envelope_${token}`);
+          const salvo = localStorage.getItem(`guimaraes_envelope_${token}`);
           if (salvo) {
             setDados(JSON.parse(salvo) as Abertura);
             setErro("");
@@ -107,8 +107,8 @@ export function AssinarDocumento() {
             const ehVenda = token.includes("venda");
             const envelopePadrao: Abertura = {
               titulo: ehVenda
-                ? "Autorização para Venda de Imóvel com Exclusividade · Casa Nova Imóveis"
-                : "Autorização para Aluguel e Administração de Imóvel · Casa Nova Imóveis",
+                ? "Autorização para Venda de Imóvel com Exclusividade · Guimarães Construtora"
+                : "Autorização para Aluguel e Administração de Imóvel · Guimarães Construtora",
               codigo: `NC-AUT-${new Date().getFullYear()}-0042`,
               estado: "enviado",
               paginas: 2,
@@ -117,15 +117,15 @@ export function AssinarDocumento() {
                 nome: "Carlos Eduardo da Silva",
                 papel: ehVenda ? "Proprietário(a) / Vendedor(a)" : "Locador(a) / Proprietário(a)",
                 canal: "email",
-                emailMascarado: "carlos***@casanovaimoveistga.com.br",
+                emailMascarado: "carlos***@srguimaraes.com.br",
                 estado: "pendente",
               },
               podeAssinar: true,
-              aguardando: ["Corretor Credenciado Casa Nova Imóveis"],
+              aguardando: ["Corretor Credenciado Guimarães Construtora"],
               signatarios: [
                 { nome: "Carlos Eduardo da Silva", papel: ehVenda ? "Vendedor(a)" : "Locador(a)", estado: "pendente" },
                 {
-                  nome: "Casa Nova Imóveis (CRECI/MT J 6949)",
+                  nome: "Guimarães Construtora (CRECI/MT J 6949)",
                   papel: "Intermediador / Administrador",
                   estado: "assinado",
                 },
@@ -186,7 +186,7 @@ export function AssinarDocumento() {
         await chamar(`${base}/assinar`, { cpf, codigo, aceite: true });
       } catch (err) {
         try {
-          const chave = `casanova_envelope_${token}`;
+          const chave = `guimaraes_envelope_${token}`;
           const salvo = localStorage.getItem(chave);
           const atual = salvo ? JSON.parse(salvo) : d;
           if (atual) {
@@ -252,15 +252,15 @@ export function AssinarDocumento() {
                     : "AUTORIZAÇÃO PARA ALUGUEL E ADMINISTRAÇÃO DE IMÓVEL"}
                 </h2>
                 <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700 }}>
-                  RAYANNA RODRIGUES CASAGRANDE E CIA LTDA · CASA NOVA IMÓVEIS · CRECI/MT J 6949
+                  RAYANNA RODRIGUES CASAGRANDE E CIA LTDA · GUIMARÃES CONSTRUTORA · CRECI/MT J 6949
                 </span>
               </div>
               <p>
                 Eu, <strong>{d.dadosDocumento.nomeProp || d.voce.nome}</strong>, portador(a) do RG nº{" "}
                 <strong>{d.dadosDocumento.rgProp || "SSP/MT"}</strong> e CPF nº{" "}
                 <strong>{d.dadosDocumento.cpfProp || "000.000.000-00"}</strong>, autorizo a empresa{" "}
-                <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS)</strong>, pessoa jurídica de direito
-                privado inscrita no CNPJ sob o nº 07.804.150/0001-05 e CRECI/MT J 6949, a{" "}
+                <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (GUIMARÃES CONSTRUTORA)</strong>, pessoa jurídica de
+                direito privado inscrita no CNPJ sob o nº 07.804.150/0001-05 e CRECI/MT J 6949, a{" "}
                 {d.dadosDocumento.tipoOperacao === "venda" ? "vender" : "locar e administrar"} o imóvel de minha
                 propriedade situado em <strong>{d.dadosDocumento.enderecoImovel || "Tangará da Serra - MT"}</strong>{" "}
                 pelo valor de{" "}
@@ -462,7 +462,7 @@ export function VerificarAssinatura() {
       } else setR(await chamar<Verificacao>(url));
     } catch (e) {
       try {
-        const chaves = Object.keys(localStorage).filter((k) => k.startsWith("casanova_envelope_"));
+        const chaves = Object.keys(localStorage).filter((k) => k.startsWith("guimaraes_envelope_"));
         for (const k of chaves) {
           const env = JSON.parse(localStorage.getItem(k) || "{}");
           if (env.codigo === codigo.trim() || env.id === codigo.trim()) {
@@ -475,7 +475,7 @@ export function VerificarAssinatura() {
               sha256Final: env.sha256Original || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
               seloIcp: {
                 titular: "RAYANNA RODRIGUES CASAGRANDE E CIA LTDA",
-                emissor: "Casa Nova Imóveis CRECI-MT J 6949",
+                emissor: "Guimarães Construtora CRECI-MT J 6949",
                 validoAte: "2027-12-31",
               },
               cadeiaIntegra: true,

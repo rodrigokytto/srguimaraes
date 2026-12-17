@@ -56,8 +56,8 @@ export async function verificarCarimboTempoEAssinatura(
     dataHoraUtc: null,
     mensagem: "A autoridade do carimbo ou a integridade do documento não pôde ser verificada.",
   };
-  const confianca = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
-  const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
+  const confianca = process.env.NOSSA_GUIMARAES_ACT_CONFIANCA_PEM;
+  const politicaOid = process.env.NOSSA_GUIMARAES_ACT_POLITICA_OID;
   if (
     !confianca?.trim() ||
     !politicaOid ||
@@ -69,7 +69,7 @@ export async function verificarCarimboTempoEAssinatura(
     return falha;
   const token = Buffer.from(tokenCarimboTempoDerBase64, "base64");
   if (!token.length || token.length > limiteToken) return falha;
-  const dir = await mkdtemp(join(tmpdir(), "nossacasa-act-"));
+  const dir = await mkdtemp(join(tmpdir(), "nossaguimaraes-act-"));
   try {
     const resposta = join(dir, "token.der");
     const ca = join(dir, "confianca.pem");
@@ -122,11 +122,11 @@ export async function verificarCarimboTempoEAssinatura(
 
 /** Configuração comum de consumo da ACT, usada por Compras e pela API de Documentos. */
 export function lerConfiguracaoCarimboTempo() {
-  const endpoint = process.env.NOSSACASA_ACT_ENDPOINT;
-  const confiancaPem = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
-  const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
+  const endpoint = process.env.NOSSA_GUIMARAES_ACT_ENDPOINT;
+  const confiancaPem = process.env.NOSSA_GUIMARAES_ACT_CONFIANCA_PEM;
+  const politicaOid = process.env.NOSSA_GUIMARAES_ACT_POLITICA_OID;
   if (!endpoint || !confiancaPem || !politicaOid) return undefined;
-  return { endpoint, confiancaPem, politicaOid, autorizacao: process.env.NOSSACASA_ACT_AUTORIZACAO };
+  return { endpoint, confiancaPem, politicaOid, autorizacao: process.env.NOSSA_GUIMARAES_ACT_AUTORIZACAO };
 }
 
 /** Solicita um carimbo usando o resumo e valida a resposta contra a consulta original. */
@@ -148,7 +148,7 @@ export async function solicitarCarimboTempo(
     throw new Error("Configuração de carimbo inválida.");
   }
 
-  const dir = await mkdtemp(join(tmpdir(), "nossacasa-act-solicitacao-"));
+  const dir = await mkdtemp(join(tmpdir(), "nossaguimaraes-act-solicitacao-"));
   try {
     const consulta = join(dir, "consulta.der");
     const resposta = join(dir, "resposta.der");

@@ -200,7 +200,7 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
   async enviar(credencial: { phoneNumberId: string; token: string }, saida: SaidaMeta): Promise<ResultadoEnvio> {
     const ehTesteUnitario = this.http !== fetch;
 
-    // Despacho prioritário via Servidor WAHA no GCP (Decisão de 17/11: Canal WhatsApp = WAHA / Sessão "casanova")
+    // Despacho prioritário via Servidor WAHA no GCP (Decisão de 17/11: Canal WhatsApp = WAHA / Sessão "guimaraes")
     const preferirWaha =
       !ehTesteUnitario &&
       (process.env.USAR_WAHA !== "0" ||
@@ -218,9 +218,9 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
       const ehTokenHomologacao =
         !credencial.token ||
         credencial.token.includes("waha-kytto") ||
-        credencial.token.includes("casanova_token") ||
+        credencial.token.includes("guimaraes_token") ||
         credencial.token.includes("token-imob") ||
-        credencial.token.startsWith("EAAQ_casanova");
+        credencial.token.startsWith("EAAQ_guimaraes");
 
       if (ehTokenHomologacao) {
         const wamidMock = `wamid.HBgL${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
@@ -250,7 +250,7 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
 
     // Falha 401 da Meta Cloud API (token expirado ou inválido) -> Roteamento automático imediato para o WAHA
     if (!ehTesteUnitario && (resposta.status === 401 || !resposta.ok)) {
-      console.warn(`Meta Cloud API HTTP ${resposta.status}. Roteando envio para o WAHA oficial (sessão casanova)...`);
+      console.warn(`Meta Cloud API HTTP ${resposta.status}. Roteando envio para o WAHA oficial (sessão guimaraes)...`);
       return await this.despacharWaha(saida);
     }
 
@@ -347,10 +347,10 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
       const wahaUrl = (
         process.env.WAHA_URL ||
         process.env.WAHA_CONTROL_URL ||
-        "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app"
+        "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app"
       ).replace(/\/$/, "");
       const wahaChave = process.env.WAHA_CHAVE || "";
-      const wahaSessao = process.env.WAHA_SESSAO || "casanova";
+      const wahaSessao = process.env.WAHA_SESSAO || "guimaraes";
 
       let numDest = saida.para.replace(/\D/g, "");
       if (numDest.startsWith("0")) numDest = numDest.substring(1);
@@ -363,9 +363,9 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
         const vars = (saida.variaveis || []).filter(Boolean);
         textoMsg = vars.length
           ? `Olá! Informação sobre seu atendimento (${saida.nome}):\n${vars.join("\n")}`
-          : `Olá! Notificação da Casa Nova Imóveis (${saida.nome}).`;
+          : `Olá! Notificação da Guimarães Imóveis (${saida.nome}).`;
       } else {
-        textoMsg = `Olá! Atendimento Casa Nova Imóveis.`;
+        textoMsg = `Olá! Atendimento Guimarães Imóveis.`;
       }
 
       const resWaha = await fetch(`${wahaUrl}/api/sendText`, {

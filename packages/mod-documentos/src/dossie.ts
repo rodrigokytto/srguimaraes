@@ -341,7 +341,7 @@ const autorizacao = (rotulo: string): ItemChecklist => ({
   porque: "Gerada pela plataforma com os dados validados e enviada para assinatura.",
 });
 
-/** Itens de cada jornada, a partir das fichas de captação da Casa Nova (venda e locação). */
+/** Itens de cada jornada, a partir das fichas de captação da Guimarães (venda e locação). */
 const fichaCaptacao: ItemChecklist = {
   chave: "ficha",
   rotulo: "Ficha de captação preenchida (papel ou foto)",
@@ -1406,7 +1406,7 @@ export function avaliarHomologacaoContratual100(
 export function minutaContratoLocacaoCompleta(
   parecer: ParecerHomologacaoContratual100,
   imobiliaria: { nome: string; creci: string; cnpj?: string; endereco?: string } = {
-    nome: "Casa Nova Imóveis & Construtora Ltda",
+    nome: "Guimarães Imóveis & Construtora Ltda",
     creci: "CRECI J 6949",
     cnpj: "18.349.921/0001-44",
     endereco: "Av. Brasil, nº 1.250 - Centro, Tangará da Serra - MT",
@@ -1432,7 +1432,7 @@ export function minutaContratoLocacaoCompleta(
     "",
     "DAS PARTES CONTRATANTES:",
     "",
-    "1. LOCADORA: CASA NOVA PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste ato representada por sua procuradora com poderes expressos.",
+    "1. LOCADORA: GUIMARÃES PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste ato representada por sua procuradora com poderes expressos.",
     "",
     `2. LOCATÁRIO(A) E CÔNJUGE (OUTORGA CONJUGAL - ART. 1.647 DO CÓDIGO CIVIL):`,
     `${qualificacaoLocatario}.`,
@@ -1469,7 +1469,7 @@ export function minutaContratoLocacaoCompleta(
     `Tangará da Serra - MT, ${dataHoje}.`,
     "",
     "___________________________________________________",
-    "LOCADORA: CASA NOVA PARTICIPAÇÕES LTDA",
+    "LOCADORA: GUIMARÃES PARTICIPAÇÕES LTDA",
     "",
     "___________________________________________________",
     `LOCATÁRIO(A): ${d.locatarioNome}`,

@@ -70,7 +70,7 @@ export interface Integracao {
   dominios: string[];
   baseLegal: string;
   automatico: boolean;
-  // Auditoria E2E em conformidade com analise_evolucao_comparativo_mercado_NossaCasa_2026-11-23.xlsx
+  // Auditoria E2E em conformidade com analise_evolucao_comparativo_mercado_NossaGuimaraes_2026-11-23.xlsx
   runId?: string;
   provedor?: string;
   versaoSchema?: string;
@@ -915,13 +915,13 @@ export function criarModuloIntegracoes(config: Config) {
     "brasilapi-cnpj": () =>
       resumir(
         dadosPublicos.cnpj("47960950000121"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `CNPJ 47960950000121: ${d.razaoSocial} (${d.situacao})`,
       ),
     "brasilapi-cep": () =>
       resumir(
         dadosPublicos.cep("78300000"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `CEP 78300000: ${d.cidade}/${d.estado}`,
       ),
     "brasilapi-ddd": () =>
@@ -969,7 +969,7 @@ export function criarModuloIntegracoes(config: Config) {
     "ibge-populacao": () =>
       resumir(
         dadosPublicos.populacao("5107958"),
-        (d) => 1,
+        (_d) => 1,
         (d) => `${d.municipio}: ${d.habitantes} habitantes (${d.ano})`,
       ),
     "ibge-malha": () =>
@@ -987,7 +987,7 @@ export function criarModuloIntegracoes(config: Config) {
     "bcb-ptax": () =>
       resumir(
         dadosPublicos.ptax(agora()),
-        (d) => 1,
+        (_d) => 1,
         (d) => `PTAX compra ${d.cotacaoCompra} / venda ${d.cotacaoVenda}`,
       ),
     "awesomeapi-cambio": () =>

@@ -62,7 +62,7 @@ d6577759c2b048f3ab3cc0356594ce18a2bfcd77:scripts/validar-telemetria-administraca
 
 # B12 (30/11/2026): SEGREDOS REAIS no histórico (valor de fallback escrito no código). O código atual não tem mais
 # o valor fixo (só lê do ambiente), mas o histórico não é reescrito: a entrada abaixo só registra a decisão.
-# Rotação pendente, responsável: operação Kytto/CasaNova. Não remova estes comentários até a rotação ser confirmada.
+# Rotação pendente, responsável: operação Kytto/Guimaraes. Não remova estes comentários até a rotação ser confirmada.
 # rotacionar: chave da API do WAHA (WAHA_API_KEY, fallback de 64 hex em apps/api/src/portal.ts)
 1bf80dbaa5c92c3b9c03d550a765d523cfa4fbde:apps/api/src/portal.ts:generic-api-key:244
 # rotacionar: chave da API do WAHA (fallback de WAHA_API_KEY/WAHA_CHAVE_MESTRA em apps/api/src/imobiliaria-operacao.ts)

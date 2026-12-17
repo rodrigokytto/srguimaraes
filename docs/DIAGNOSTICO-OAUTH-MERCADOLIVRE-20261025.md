@@ -14,7 +14,7 @@ A consulta operacional usou somente horários, métodos, status e duração dos 
 
 ## Configuração já publicada
 
-Revisão `casanova-teste-00124-dif`, imagem `sha256:691d06d1e9a9533acdcc2d7947694dee2f975831fdd51bdb663aeb65e40a6a42`, backup `1792946906605` concluído. Somente duas referências de segredo foram acrescentadas, com leitura explicitamente autorizada à identidade de execução, limitada a esses dois recursos. Nenhum valor de credencial integra este documento. Reversão dessa publicação: `casanova-teste-00122-dad`.
+Revisão `guimaraes-teste-00124-dif`, imagem `sha256:691d06d1e9a9533acdcc2d7947694dee2f975831fdd51bdb663aeb65e40a6a42`, backup `1792946906605` concluído. Somente duas referências de segredo foram acrescentadas, com leitura explicitamente autorizada à identidade de execução, limitada a esses dois recursos. Nenhum valor de credencial integra este documento. Reversão dessa publicação: `guimaraes-teste-00122-dad`.
 
 ## Validação necessária da correção
 

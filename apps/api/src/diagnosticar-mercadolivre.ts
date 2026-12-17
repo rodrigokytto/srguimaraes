@@ -15,8 +15,8 @@ async function executar() {
     !process.env.MERCADO_LIVRE_CLIENT_ID
   )
     throw Error("Diagnóstico privado não confirmado.");
-  const site = await imobiliaria.repositorio.resolverSite("casanova");
-  if (site?.chave !== "casanova") throw Error("Instalação não confirmada.");
+  const site = await imobiliaria.repositorio.resolverSite("guimaraes");
+  if (site?.chave !== "guimaraes") throw Error("Instalação não confirmada.");
   const token = await oauthMercadoLivre.credencial(site.tenantId);
   const d = await diagnosticarAplicacaoMercadoLivre(process.env.MERCADO_LIVRE_CLIENT_ID, token);
   console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.metadados", ...d }));

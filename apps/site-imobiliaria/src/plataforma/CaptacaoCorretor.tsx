@@ -29,7 +29,7 @@ export default function CaptacaoCorretor() {
       <ProtecaoSaida pendente={!!documentoInicial} />
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">Casa Nova · atendimento em campo</span>
+          <span className="grupo-eyebrow">Guimarães Construtora · atendimento em campo</span>
           <h1>{central ? "Central do corretor" : "Captação pelo celular"}</h1>
           <p>
             {central

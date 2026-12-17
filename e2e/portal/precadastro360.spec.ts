@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("pré-cadastro próprio permite conferir e abrir a ficha sem duplicar clientes", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript(

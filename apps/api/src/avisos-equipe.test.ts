@@ -282,7 +282,7 @@ describe("avisos à equipe configurados na plataforma", () => {
         origem: "plataforma",
         utilizavel: true,
         certificado: {
-          titular: "CASA NOVA IMOBILIARIA LTDA",
+          titular: "GUIMARÃES IMOBILIARIA LTDA",
           documentoTitular: "31.442.890/0001-92",
           emissor: "AC SOLUTI Multipla v5",
           validoAte: expiraEm12Dias,
@@ -344,7 +344,7 @@ describe("avisos à equipe configurados na plataforma", () => {
     const deliberado = await s.alertas.deliberarPedidoLgpd(T, E, "lgpd-901", {
       status: "atendido",
       parecerDpo: "Solicitação atendida integralmente pelo DPO com entrega do relatório assinado.",
-      deliberadoPor: "dpo@casanova.com.br",
+      deliberadoPor: "dpo@guimaraes.com.br",
     });
     expect(deliberado.pedido).not.toBeNull();
     expect(deliberado.pedido?.status).toBe("atendido");
@@ -357,7 +357,7 @@ it("credenciais globais valem só para a empresa vinculada e fixam a sessão", a
   const s = criarServicoAvisos({
     repositorio: new RegistrosMemoria(),
     segredo: SEGREDO,
-    env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "chave-global", WAHA_SESSAO: "casanova" },
+    env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "chave-global", WAHA_SESSAO: "guimaraes" },
     escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
     requisitar,
   });
@@ -369,9 +369,9 @@ it("credenciais globais valem só para a empresa vinculada e fixam a sessão", a
     config({ waha: { url: "https://waha.exemplo.com.br", sessao: "outra-sessao" } }),
     "gestor",
   );
-  expect((await s.servico.consultar(T, E)).waha?.sessao).toBe("casanova");
+  expect((await s.servico.consultar(T, E)).waha?.sessao).toBe("guimaraes");
   await s.servico.waha(T, E, "status");
-  expect(String(requisitar.mock.calls[0]?.[0])).toContain("/sessions/casanova");
+  expect(String(requisitar.mock.calls[0]?.[0])).toContain("/sessions/guimaraes");
   expect(await s.notificador.canais()).toEqual([]);
 });
 it("não leva chave guardada do WAHA para um novo domínio", async () => {

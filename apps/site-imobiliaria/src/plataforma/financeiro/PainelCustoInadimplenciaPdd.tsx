@@ -200,7 +200,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
   const handleAbrirDisparoWpp = (tit: any) => {
     setTituloParaDisparo(tit);
     setMensagemWppPreview(
-      `Olá, ${tit.cliente}! Constatamos pendência no valor atualizado de R$ ${tit.valorAtualizado.toFixed(2)} referente ao contrato ${tit.contrato} (${tit.imovel}). Para pagar agora via Pix sem fila, utilize nossa chave Pix Copia e Cola instantânea: 00020126580014br.gov.bcb.pix013614285912000180520400005303986540${tit.valorAtualizado.toFixed(2)}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`,
+      `Olá, ${tit.cliente}! Constatamos pendência no valor atualizado de R$ ${tit.valorAtualizado.toFixed(2)} referente ao contrato ${tit.contrato} (${tit.imovel}). Para pagar agora via Pix sem fila, utilize nossa chave Pix Copia e Cola instantânea: 00020126580014br.gov.bcb.pix013614285912000180520400005303986540${tit.valorAtualizado.toFixed(2)}5802BR5925GUIMARÃES NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`,
     );
     setModalDisparoWpp(true);
   };

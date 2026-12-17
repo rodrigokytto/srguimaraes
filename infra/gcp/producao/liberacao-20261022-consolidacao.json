@@ -4,14 +4,14 @@
   "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
   "registroAnteriorPreservado": "infra/gcp/producao/liberacao-20261022-auditoria-original.json",
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "urlPrincipal": "https://nossaguimaraes.kytto.com.br/plataforma?locale=pt-BR",
   "cloudBuild": {
     "id": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/guimaraes-producao@sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
   "backup": {
-    "instancia": "casanova-pg",
+    "instancia": "guimaraes-pg",
     "id": "1792710141853",
     "status": "SUCCESSFUL",
     "restauracaoEnsaiada": false
@@ -23,27 +23,27 @@
     "aplicadas": [
       "core/0003_consentimento_empresa.sql",
       "leiloes/0005_mercado_regional.sql",
-      "leiloes/0006_mercado_casanova_rls.sql"
+      "leiloes/0006_mercado_guimaraes_rls.sql"
     ],
-    "execucoes": ["casanova-unificada-migrar-xkcxt", "casanova-unificada-migrar-j2f5h"],
+    "execucoes": ["guimaraes-unificada-migrar-xkcxt", "guimaraes-unificada-migrar-j2f5h"],
     "verificadasAtuais": 30,
     "ensaioPostgres16SemBypassRls": true,
     "segundaExecucaoEnsaio": 0,
     "arquivosAplicadosAlterados": false
   },
   "permissoes": {
-    "papel": "casanova_runtime",
-    "execucao": "casanova-unificada-permissoes-7q9j6",
+    "papel": "guimaraes_runtime",
+    "execucao": "guimaraes-unificada-permissoes-7q9j6",
     "runtimeSemDDL": true
   },
   "dominio": {
-    "execucao": "casanova-unificada-dominio-gzw25",
+    "execucao": "guimaraes-unificada-dominio-gzw25",
     "demaisConfiguracoesPreservadas": true
   },
   "candidata": {
-    "revisao": "casanova-teste-00070-fen",
+    "revisao": "guimaraes-teste-00070-fen",
     "tag": "unificada",
-    "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma",
+    "url": "https://unificada---guimaraes-teste-nedqnqyahq-uc.a.run.app/plataforma",
     "prontidaoPersistente": true,
     "modulos": [
       "core",
@@ -67,10 +67,10 @@
     "trafegoPercentualAntesDaPromocao": 0
   },
   "publicacao": {
-    "revisaoPromovida": "casanova-teste-00070-fen",
+    "revisaoPromovida": "guimaraes-teste-00070-fen",
     "trafegoAlteradoPorEstaEntrega": true,
-    "revisaoAtual100": "casanova-teste-00070-fen",
-    "reversao": "casanova-teste-00066-bul",
+    "revisaoAtual100": "guimaraes-teste-00070-fen",
+    "reversao": "guimaraes-teste-00066-bul",
     "motivoPendente": null,
     "conferidaDominioPrincipal": true,
     "homologacaoDesktopCelular": true,

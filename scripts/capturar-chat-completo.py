@@ -9,12 +9,12 @@ async def main():
             device_scale_factor=2
         )
 
-        token_payload = '{"token":"operador-demo-casanova-2026","expiraEm":9999999999999}'
+        token_payload = '{"token":"operador-demo-guimaraes-2026","expiraEm":9999999999999}'
         await context.add_init_script(f"""
             try {{
                 localStorage.setItem('painel-token', '{token_payload}');
                 sessionStorage.setItem('painel-token', '{token_payload}');
-                localStorage.setItem('site_selecionado', 'casanova');
+                localStorage.setItem('site_selecionado', 'guimaraes');
                 localStorage.setItem('wa_fila_empresa', 'construtora');
             }} catch(e) {{}}
         """)
@@ -34,7 +34,7 @@ async def main():
             # Digita uma mensagem no textarea
             textarea = page.locator(".wa-composer textarea")
             if await textarea.count() > 0:
-                await textarea.fill("Olá Rodrigo! Conforme alinhamos em nosso roteiro de visitas da Construtora Casa Nova em Tangará da Serra, o projeto executivo de 174m² com financiamento na Caixa Econômica Federal já está aprovado pela engenharia.")
+                await textarea.fill("Olá Rodrigo! Conforme alinhamos em nosso roteiro de visitas da Construtora Guimarães em Tangará da Serra, o projeto executivo de 174m² com financiamento na Caixa Econômica Federal já está aprovado pela engenharia.")
                 await asyncio.sleep(1)
 
                 # Clica em enviar

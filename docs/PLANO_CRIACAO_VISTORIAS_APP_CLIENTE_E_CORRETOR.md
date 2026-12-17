@@ -1,5 +1,5 @@
 # Plano Executivo de Engenharia & Produto: Vistorias Digitais de Locação
-## Plataforma Casa Nova Imóveis (`casanova.kytto.com.br/plataforma`)
+## Plataforma Guimarães Imóveis (`guimaraes.kytto.com.br/plataforma`)
 ### Análise de Auditoria do Anexo e Especificação dos Módulos para o App do Corretor e App do Cliente
 
 ---
@@ -40,16 +40,16 @@ No anexo submetido à auditoria (`Clipboard_0_B368526C.html`), foi apontado o se
 ## 2. Especificação e Plano de Criação: App do Corretor (Vistoria de Campo)
 
 ### 2.1 Visão Geral e Arquitetura
-O App do Corretor/Vistoriador operará tanto no formato **PWA Responsivo Mobile** (acessível pelo navegador do celular e instalável na tela inicial) quanto no **APK Android Samsung Galaxy Tab / Smartphone** (`br.com.kytto.casanova.corretor`), compilado com suporte nativo a hardware (câmera de alta resolução, GPS de precisão e armazenamento local).
+O App do Corretor/Vistoriador operará tanto no formato **PWA Responsivo Mobile** (acessível pelo navegador do celular e instalável na tela inicial) quanto no **APK Android Samsung Galaxy Tab / Smartphone** (`br.com.kytto.guimaraes.corretor`), compilado com suporte nativo a hardware (câmera de alta resolução, GPS de precisão e armazenamento local).
 
 ```
 +---------------------------------------------------------------------------------+
-|                         APP CASA NOVA CORRETOR & VISTORIADOR                     |
+|                         APP GUIMARÃES CORRETOR & VISTORIADOR                     |
 |                                                                                 |
 |  [1. Seleção / Agenda]   ->   [2. Medidores Energisa/SAMAE] -> [3. Claviculário]|
 |  Contrato LOC-2026-CS1042     OCR Foto kWh e m³                Chaves e Controles|
 |                                                                                 |
-|  [4. Cômodo a Cômodo]    ->   [5. Casito IA Pericial]       -> [6. Assinatura]  |
+|  [4. Cômodo a Cômodo]    ->   [5. Guimaraes IA Pericial]       -> [6. Assinatura]  |
 |  Câmera + Watermark GPS       Parecer Descritivo e De-Para     Touch / PAdES    |
 +---------------------------------------------------------------------------------+
                                        |
@@ -70,7 +70,7 @@ O App do Corretor/Vistoriador operará tanto no formato **PWA Responsivo Mobile*
 * **Energisa MT (Eletricidade):**
   * Guia de enquadramento da câmera com máscara retangular sobre o visor do relógio medidor.
   * Captura fotográfica de alta nitidez.
-  * Extração automatizada via OCR (Casito Visão) da Unidade Consumidora (UC) e da leitura atual em kWh.
+  * Extração automatizada via OCR (Guimaraes Visão) da Unidade Consumidora (UC) e da leitura atual em kWh.
   * Validação com histórico de faturamento para evitar erros de digitação.
 * **SAMAE Tangará da Serra (Água e Esgoto):**
   * Captura guiada do mostrador do hidrômetro.
@@ -96,7 +96,7 @@ O App do Corretor/Vistoriador operará tanto no formato **PWA Responsivo Mobile*
   6. *Instalações Elétricas & Hidráulicas:* Teste de tomadas (voltagem 110V/220V), interruptores, lâmpadas, pressão de torneiras, vazão de ralos e ausência de gotejamento em vasos sanitários.
 * **Câmera Mobile Nativa & Carimbo Pericial Indelével (Watermark):**
   * Cada foto tirada recebe carimbo nos pixels inferiores contendo:
-    `[CASA NOVA IMÓVEIS] PROTOCOLO: VIST-2026-TGA-0142 | DATA: 18/11/2026 14:32:10 UTC-4 | GPS: -14.6228, -57.4912 Tangará da Serra/MT | VISTORIADOR: Rodrigo Gonçalves (CRECI J 6949)`
+    `[GUIMARÃES IMÓVEIS] PROTOCOLO: VIST-2026-TGA-0142 | DATA: 18/11/2026 14:32:10 UTC-4 | GPS: -14.6228, -57.4912 Tangará da Serra/MT | VISTORIADOR: Rodrigo Gonçalves (CRECI J 6949)`
   * Compressão automática no cliente para JPEG progressivo (máximo 1.2 MB por foto, resolução Full HD 1920x1080), preservando nitidez de trincas sem sobrecarregar o upload.
 * **Marcação Touch de Avarias:**
   * O corretor pode desenhar círculos ou setas diretamente na foto para destacar uma avaria específica (ex: lascado no rodapé ou mancha de infiltração).
@@ -119,11 +119,11 @@ O App do Corretor/Vistoriador operará tanto no formato **PWA Responsivo Mobile*
 ## 3. Especificação e Plano de Criação: App do Cliente (Inquilino & Proprietário)
 
 ### 3.1 Visão Geral e Arquitetura
-O App do Cliente funciona de forma integrada ao **Portal do Cliente Casa Nova** (`casanova.kytto.com.br/cliente`), otimizado para celulares e computadores, com autenticação segura via código de acesso, biometria/passkey ou link seguro enviado por WhatsApp.
+O App do Cliente funciona de forma integrada ao **Portal do Cliente Guimarães** (`guimaraes.kytto.com.br/cliente`), otimizado para celulares e computadores, com autenticação segura via código de acesso, biometria/passkey ou link seguro enviado por WhatsApp.
 
 ```
 +---------------------------------------------------------------------------------+
-|                       PORTAL & APP DO CLIENTE CASA NOVA                         |
+|                       PORTAL & APP DO CLIENTE GUIMARÃES                         |
 |                                                                                 |
 |   [VISÃO DO INQUILINO]                                  [VISÃO DO PROPRIETÁRIO] |
 |   * Notificação de Laudo Concluído                      * Histórico Patrimonial |
@@ -137,8 +137,8 @@ O App do Cliente funciona de forma integrada ao **Portal do Cliente Casa Nova** 
 ### 3.2 Experiência do Locatário (Inquilino)
 
 #### A. Notificação Imediata Multicanal
-* Assim que o corretor finaliza o laudo no campo, o sistema dispara notificação Push e mensagem WhatsApp oficial da Casa Nova:
-  > *"Olá, [Nome do Locatário]! A vistoria de entrada do seu novo lar (Imóvel CS1042) foi concluída pelo vistoriador Rodrigo Gonçalves (CRECI J 6949). Acesse o link seguro para conferir o laudo com fotos, verificar os medidores de água e luz e validar o documento: https://casanova.kytto.com.br/cliente/vistorias/vis-1042"*
+* Assim que o corretor finaliza o laudo no campo, o sistema dispara notificação Push e mensagem WhatsApp oficial da Guimarães:
+  > *"Olá, [Nome do Locatário]! A vistoria de entrada do seu novo lar (Imóvel CS1042) foi concluída pelo vistoriador Rodrigo Gonçalves (CRECI J 6949). Acesse o link seguro para conferir o laudo com fotos, verificar os medidores de água e luz e validar o documento: https://guimaraes.kytto.com.br/cliente/vistorias/vis-1042"*
 
 #### B. Visualizador Pericial Interativo no Celular
 * **Galeria de Fotos com Zoom:** O inquilino visualiza cada cômodo com carrossel tátil, podendo aplicar zoom pericial para verificar o estado das paredes, portas e pisos.
@@ -153,7 +153,7 @@ O App do Cliente funciona de forma integrada ao **Portal do Cliente Casa Nova** 
   * O inquilino digita a descrição da divergência (ex: *"Identifiquei um risco no espelho da tomada da suíte que não estava no laudo"*).
   * O apontamento é transmitido imediatamente para a plataforma da imobiliária.
 * **Triagem e Deferimento:**
-  * A equipe da Casa Nova analisa a foto enviada pelo inquilino.
+  * A equipe da Guimarães analisa a foto enviada pelo inquilino.
   * Se deferida, a foto e a nota do inquilino são incorporadas como **Termo Aditivo de Vistoria de Entrada**, resguardando o inquilino na devolução futura do imóvel.
 
 #### D. Assinatura Digital PAdES no Smartphone
@@ -172,9 +172,9 @@ O App do Cliente funciona de forma integrada ao **Portal do Cliente Casa Nova** 
   * Vistorias Periódicas (se contratadas);
   * Laudo de Saída e Desocupação.
 
-#### B. Comparativo de Saída com Orçamento Automático "Resolve Casa Nova"
+#### B. Comparativo de Saída com Orçamento Automático "Resolve Guimarães"
 * Na devolução das chaves, o proprietário recebe o laudo comparativo "De-Para" com os itens não-conformes destacados em vermelho/amarelo.
-* O sistema conecta diretamente com a tabela de serviços da **Resolve Casa Nova** (marcenaria, pintura, elétrica, hidráulica) e gera uma estimativa de custos para reparação das avarias causadas pelo locatário.
+* O sistema conecta diretamente com a tabela de serviços da **Resolve Guimarães** (marcenaria, pintura, elétrica, hidráulica) e gera uma estimativa de custos para reparação das avarias causadas pelo locatário.
 * Com 1 clique, o proprietário aprova a retenção do valor da caução ou o envio do dossiê para a seguradora do Seguro-Fiança.
 
 ---
@@ -312,5 +312,5 @@ Para alterar em definitivo o status na planilha de auditoria de **"Parcial"** pa
 
 ---
 **Responsável Técnico:** Rodrigo Gonçalves (CRECI J 6949)  
-**Plataforma:** Casa Nova Imóveis & Construtora (`casanova.kytto.com.br`)  
+**Plataforma:** Guimarães Imóveis & Construtora (`guimaraes.kytto.com.br`)  
 **Documento Técnico Interno:** `docs/PLANO_CRIACAO_VISTORIAS_APP_CLIENTE_E_CORRETOR.md`

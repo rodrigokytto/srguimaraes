@@ -157,7 +157,7 @@ describe("publicação direta nas redes (Instagram e Página do Facebook)", () =
     const r = await solicitar(m.app, {
       rede: "instagram",
       formato: "imagem",
-      legenda: "Casa nova no centro",
+      legenda: "Guimarães no centro",
       midias: [imagem()],
     });
     expect(r.statusCode).toBe(202);
@@ -179,7 +179,7 @@ describe("publicação direta nas redes (Instagram e Página do Facebook)", () =
 
     const criar = m.graph.chamadas.find((c) => c.metodo === "POST" && c.url.pathname.endsWith(`${IG}/media`));
     expect(criar?.corpo.get("image_url")).toBe(imagem().url);
-    expect(criar?.corpo.get("caption")).toBe("Casa nova no centro");
+    expect(criar?.corpo.get("caption")).toBe("Guimarães no centro");
     expect(criar?.autorizacao).toBe(`Bearer ${tokenIg}`);
     expect(criar?.url.search).not.toContain(tokenIg);
     const lista = await m.app.inject({ method: "GET", url: `${BASE}/publicacoes`, headers: auth(EMP_A) });
@@ -277,7 +277,7 @@ describe("publicação direta nas redes (Instagram e Página do Facebook)", () =
       rede: "facebook",
       formato: "texto",
       legenda: "Visite o site",
-      link: "https://casanova.exemplo.com.br/imovel/1",
+      link: "https://guimaraes.exemplo.com.br/imovel/1",
     });
     for (const i of await m.caixa.listar(T, true, "pendente"))
       await m.caixa.decidir(T, i.id, "aprovar", "usuario-gerente", "");
@@ -288,7 +288,7 @@ describe("publicação direta nas redes (Instagram e Página do Facebook)", () =
     expect(foto?.autorizacao).toBe(`Bearer ${tokenPagina}`);
     const feed = m.graph.chamadas.find((c) => c.url.pathname.endsWith("/feed"));
     expect(feed?.corpo.get("message")).toBe("Visite o site");
-    expect(feed?.corpo.get("link")).toBe("https://casanova.exemplo.com.br/imovel/1");
+    expect(feed?.corpo.get("link")).toBe("https://guimaraes.exemplo.com.br/imovel/1");
     const lista = await m.servico.listar(T, EMP_A);
     expect(lista.map((p) => p.estado)).toEqual(["publicado", "publicado"]);
     expect(lista.map((p) => p.idExterno).sort()).toEqual([`${PAGINA}_300000000000001`, `${PAGINA}_300000000000002`]);

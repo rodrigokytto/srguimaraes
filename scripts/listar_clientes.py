@@ -4,7 +4,7 @@ import urllib.parse
 
 req = urllib.request.Request(
     "http://localhost:3108/painel/entrar",
-    data=json.dumps({"site": "casanova", "usuario": "admin", "senha": "Senha-equipe-ficticia-E2E"}).encode(),
+    data=json.dumps({"site": "guimaraes", "usuario": "admin", "senha": "Senha-equipe-ficticia-E2E"}).encode(),
     headers={"Content-Type": "application/json"}
 )
 res = urllib.request.urlopen(req)

@@ -6,7 +6,7 @@ describe("Módulo Integrador BIM / IFC & Quantity Takeoff (QTO) SINAPI", () => {
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
-FILE_NAME('PROJETO_CASA_TARUMA_REV03.ifc','2026-11-17T10:00:00',('Eng. Marcos Almeida'),('Casa Nova Engenharia'),'Autodesk Revit 2026','Revit','CREA-MT');
+FILE_NAME('PROJETO_CASA_TARUMA_REV03.ifc','2026-11-17T10:00:00',('Eng. Marcos Almeida'),('Guimarães Engenharia'),'Autodesk Revit 2026','Revit','CREA-MT');
 FILE_SCHEMA(('IFC4'));
 ENDSEC;
 DATA;

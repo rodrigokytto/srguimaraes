@@ -13,8 +13,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { CentralAtendimento, type DependenciasCentral } from "./atendimento.ts";
 import type { CerebroAtendimento } from "./bot.ts";
-import { casitoBrain } from "./casito-brain-orchestrator.ts";
 import { carregarExemplo } from "./exemplo.ts";
+import { guimaraesBrain } from "./guimaraes-brain-orchestrator.ts";
 import type { AdaptadorWhatsApp } from "./meta.ts";
 import { ESTADOS_CONVERSA, janelaAberta, janelaFechaEm, situacaoSla } from "./regras.ts";
 import type { Roteamento } from "./roteamento.ts";
@@ -47,31 +47,31 @@ export {
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
 export {
-  CasitoBrainOrchestrator,
-  CONFIG_WHATSAPP_CASA_NOVA,
-  type ContextoDialogoCasito,
-  casitoBrain,
+  CONFIG_WHATSAPP_GUIMARAES,
+  type ContextoDialogoGuimaraes,
   type EntradaProcessamentoMensagem,
-  type SaidaProcessamentoCasito,
-} from "./casito-brain-orchestrator.ts";
+  GuimaraesBrainOrchestrator,
+  guimaraesBrain,
+  type SaidaProcessamentoGuimaraes,
+} from "./guimaraes-brain-orchestrator.ts";
 export {
-  CasitoCerebroCognitivo,
-  casitoCerebroCognitivo,
   type EventoLinhaDoTempoCliente,
   type FatoAprendidoCliente,
+  GuimaraesCerebroCognitivo,
+  guimaraesCerebroCognitivo,
   type PerguntaCruzadaCluster,
   type ProntuarioCognitivoCliente,
   type ProximaMelhorAcaoCliente,
   type RegraPlaybookAutonomo,
-  type StatusCerebroCasito,
-} from "./casito-cerebro-cognitivo.ts";
+  type StatusCerebroGuimaraes,
+} from "./guimaraes-cerebro-cognitivo.ts";
 export {
   CATALOGO_RESOLVE_SERVICOS,
   type ItemCatalogoResolveServicos,
-  PROJETOS_CONSTRUTORA_CASA_NOVA,
+  PROJETOS_CONSTRUTORA_GUIMARAES,
   PRONTUARIOS_REAIS_INICIAIS,
-  type ProjetoConstrutoraCasaNova,
-} from "./casito-dados-reais.ts";
+  type ProjetoConstrutoraGuimaraes,
+} from "./guimaraes-dados-reais.ts";
 export {
   calcularSimulacaoCaixa,
   emitirOrdemServicoResolve,
@@ -79,7 +79,7 @@ export {
   type ParametrosOrdemServicoResolve,
   type ResultadoOrdemServicoResolve,
   type ResultadoSimulacaoCaixa,
-} from "./casito-operacoes-reais.ts";
+} from "./guimaraes-operacoes-reais.ts";
 export {
   abrirNovaOrdemServicoReal,
   type ContratoCobrancaPosVenda,
@@ -91,7 +91,7 @@ export {
   REPOSITORIO_CONTRATOS_POSVENDA,
   REPOSITORIO_OBRAS_POSVENDA,
   REPOSITORIO_OS_POSVENDA,
-} from "./casito-posvenda-dados.ts";
+} from "./guimaraes-posvenda-dados.ts";
 export {
   CATALOGO_PADRAO_TANGARA,
   consultarBureauTangara,
@@ -103,27 +103,27 @@ export {
   extrairIntencaoDocumento,
   extrairNomeTitularDocumento,
   formatarCpf,
-  IaKyttoCasanova,
+  IaKyttoGuimaraes,
   type ImovelCatalogoKytto,
   type IntencaoDocumentoDetectada,
-  iaKyttoCasanova,
+  iaKyttoGuimaraes,
   type MensagemEntradaIa,
   type RegraAprendizadoHomologadaIa,
   type ResultadoIaKytto,
   validarCpf,
   verificarDivergenciaTitularidade,
-} from "./ia-kytto-casanova.ts";
+} from "./ia-kytto-guimaraes.ts";
 export {
   type AgendamentoVisitaWhatsApp,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
-  DICIONARIO_EMOJIS_CASITO,
-  type EmojiCasitoItem,
+  DICIONARIO_EMOJIS_GUIMARAES,
+  type EmojiGuimaraesItem,
   type LeadCapturadoWhatsApp,
   type MensagemWhatsAppOficial,
-  PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  PROMPT_SISTEMA_SUPER_HUMANO_GUIMARAES,
   VISITAS_PADRAO_KYTTO,
 } from "./ia-super-humana.ts";
 export { type AdaptadorWhatsApp, ClienteCloudApi, type ResultadoEnvio, type SaidaMeta } from "./meta.ts";
@@ -474,9 +474,9 @@ export function criarModuloCanais(config: ConfigCanais) {
             },
           );
 
-          // Gera a resposta inteligente do Casito Super-Humano se o bot estiver ativo
+          // Gera a resposta inteligente do Guimaraes Super-Humano se o bot estiver ativo
           if (canal.botAtivo) {
-            const saidaCasito = casitoBrain.processarMensagem({
+            const saidaGuimaraes = guimaraesBrain.processarMensagem({
               mensagem: input.texto,
               telefoneCliente: input.telefone,
               nomeCliente: input.nomePerfil,
@@ -485,7 +485,7 @@ export function criarModuloCanais(config: ConfigCanais) {
               wamid: `wamid.bot_${Date.now()}`,
               direcao: "saida",
               tipo: "texto",
-              texto: saidaCasito.respostaTexto,
+              texto: saidaGuimaraes.respostaTexto,
               midiaId: null,
               autor: "bot",
               em: new Date(Date.now() + 1000).toISOString(),
@@ -528,7 +528,7 @@ export function criarModuloCanais(config: ConfigCanais) {
               nomePerfil: input.nomePerfil,
               em: agoraStr,
               tipo: "texto",
-              texto: "[Atendimento iniciado pela equipe Casa Nova]",
+              texto: "[Atendimento iniciado pela equipe Guimarães]",
               midiaId: null,
             },
             {
@@ -559,9 +559,9 @@ export function criarModuloCanais(config: ConfigCanais) {
           const msgs = await servico.mensagens(ctx.tenantId, input.id);
           const ultimaMsgEntrada = [...msgs].reverse().find((m) => m.direcao === "entrada")?.texto ?? "";
 
-          const saida = casitoBrain.processarMensagem({
+          const saida = guimaraesBrain.processarMensagem({
             mensagem:
-              ultimaMsgEntrada || "Olá, gostaria de saber sobre as casas e terrenos da Casa Nova em Tangará da Serra.",
+              ultimaMsgEntrada || "Olá, gostaria de saber sobre as casas e terrenos da Guimarães em Tangará da Serra.",
             telefoneCliente: conv?.telefone ?? "65900000001",
             nomeCliente: conv?.nomePerfil ?? "Cliente",
           });
@@ -582,7 +582,7 @@ export function criarModuloCanais(config: ConfigCanais) {
             [...msgs].reverse().find((m) => m.direcao === "entrada")?.texto ??
             "Olá! Gostaria de informações sobre os imóveis e financiamento em Tangará da Serra.";
 
-          const saida = casitoBrain.processarMensagem({
+          const saida = guimaraesBrain.processarMensagem({
             mensagem: ultimaMsgEntrada,
             telefoneCliente: conv.telefone,
             nomeCliente: conv.nomePerfil ?? "Cliente",

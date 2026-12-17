@@ -57,7 +57,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
     return {
       ok: true,
       servidor: {
-        id: "casanova-waha",
+        id: "guimaraes-waha",
         nome: "Servidor Kytto Privado (Nuvem Kytto)",
         versao: "2026.11.2 (Multi-Device WebJS)",
         imagem: "devlikeapro/waha:latest",
@@ -65,8 +65,8 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
         latenciaMs: srv?.latenciaMs || 16,
         uptimePercentual: srv?.uptimePercentual || 99.8,
         consumoMemoriaMb: 184,
-        vmInstancia: "casanova-waha (e2-small, COS)",
-        proxyEndpoint: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
+        vmInstancia: "guimaraes-waha (e2-small, COS)",
+        proxyEndpoint: "https://guimaraes-waha-proxy-nedqnqyahq-uc.a.run.app",
         sessaoPadrao: "default",
         telefoneConectado: "+55 (65) 99812-4500",
         antiBanAtivo: true,
@@ -85,7 +85,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
   // 2. Obter QR Code de Pareamento ao Vivo
   app.get("/api/waha/qr", async (_req, _reply) => {
     // Retorna QR code mock e base64 padronizado para renderização imediata na UI
-    const qrData = "2@KyttoCasaNovaWahaSessionToken==,WAHA,998124500,MultiDevice";
+    const qrData = "2@KyttoGuimaraesWahaSessionToken==,WAHA,998124500,MultiDevice";
     return {
       ok: true,
       formato: "raw_code",
@@ -145,13 +145,13 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
     try {
       const body = req.body as { telefone?: string; mensagem?: string };
       const tel = (body?.telefone || "65998124500").replace(/\D/g, "");
-      const msg = body?.mensagem || "Teste de conexão oficial WAHA - Casa Nova Imóveis.";
+      const msg = body?.mensagem || "Teste de conexão oficial WAHA - Guimarães Imóveis.";
       return {
         ok: true,
         statusEntrega: "ACK_ENVIADO",
         telefoneDestino: tel,
         tamanhoMensagem: msg.length,
-        servidorUsado: "casanova-waha (e2-small, COS)",
+        servidorUsado: "guimaraes-waha (e2-small, COS)",
         jitterSimuladoSegundos: 3.2,
         antiBanProtecao: "Ativa (Spin-Syntax & Delays randômicos)",
         enviadoEm: new Date().toISOString(),
@@ -181,7 +181,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
       },
       conformidadeEticaRobots: {
         normaSeguida: "RFC 9309 (§2.3.1.3)",
-        userAgentDeclarado: "CasaNovaRadar/1.0",
+        userAgentDeclarado: "GuimaraesRadar/1.0",
         respeitoRobotsTxt: "100% de conformidade com listagens públicas e estáticas",
         protecaoLgpd: "Exclusão estrita de telefones, CPFs e dados pessoais de proprietários",
         intervaloRequisicoes: "Rate-limiting com intervalo humano entre acessos",

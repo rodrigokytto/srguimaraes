@@ -48,10 +48,10 @@ export default function ModalCheckoutPagamentos({
   valorTotal,
   ordemServicoId,
   numeroOs = "OS-2026-NOVA",
-  clienteNome = "Cliente Resolve Casa Nova",
+  clienteNome = "Cliente Resolve Guimarães",
   clienteTelefone = "(65) 99988-1234",
   clienteCpfCnpj = "",
-  descricaoServico = "Reparos e Serviços Gerais",
+  descricaoServico: _descricaoServico = "Reparos e Serviços Gerais",
   aoConcluirPagamento,
 }: ModalCheckoutPagamentosProps) {
   const [formaAtiva, setFormaAtiva] = useState<FormaPagamentoId>("pix");
@@ -202,7 +202,7 @@ export default function ModalCheckoutPagamentos({
 
   const enviarLinkWhatsapp = () => {
     const linkPagamento = `https://guimaraes.kytto.com.br/pagamento/${numeroOs}?valor=${valorTotal}`;
-    const msg = `Olá, *${clienteNome}*! Segue o link seguro para pagamento da sua Ordem de Serviço *${numeroOs}* da Resolve Casa Nova:
+    const msg = `Olá, *${clienteNome}*! Segue o link seguro para pagamento da sua Ordem de Serviço *${numeroOs}* da Resolve Guimarães:
 
 💰 *Valor Total:* ${reais(valorTotal)}
 ⚡ *Pix com 5% de Desconto:* ${reais(valorComDescontoPix)}
@@ -259,7 +259,7 @@ Qualquer dúvida, estamos à disposição no plantão!`;
             <ShieldCheck size={26} color="#38bdf8" />
             <div>
               <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 800 }}>
-                Checkout & Meios de Pagamento · Resolve Casa Nova
+                Checkout & Meios de Pagamento · Resolve Guimarães
               </h2>
               <p style={{ margin: 0, fontSize: "12px", color: "#FED7AA" }}>
                 {numeroOs} · {clienteNome} · {reais(valorTotal)}

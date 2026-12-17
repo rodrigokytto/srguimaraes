@@ -5,7 +5,7 @@ const dimobMock: ParametrosDimobAnual = {
   anoCalendario: 2026,
   empresa: {
     cnpj: "12.345.678/0001-90",
-    razaoSocial: "Casa Nova Imobiliária e Construtora Ltda",
+    razaoSocial: "Guimarães Imobiliária e Construtora Ltda",
     responsavelCpf: "111.222.333-44",
     municipio: "Tangará da Serra",
     uf: "MT",

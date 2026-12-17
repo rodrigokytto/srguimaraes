@@ -1,6 +1,6 @@
 import { BarramentoMemoria, type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
-import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteGuimaraes } from "./demo.ts";
 import { criarModuloImobiliaria, EVENTOS_IMOBILIARIA } from "./index.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { DadosImovel } from "./tipos.ts";
@@ -8,7 +8,7 @@ import type { DadosImovel } from "./tipos.ts";
 const agora = new Date("2026-10-21T12:00:00Z");
 
 function montar() {
-  const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
+  const repo = new RepositorioMemoria({ sites: [siteGuimaraes()], imoveis: imoveisDemonstracao(agora) });
   let n = 0;
   const imob = criarModuloImobiliaria({
     repositorio: repo,
@@ -41,7 +41,7 @@ function montar() {
 }
 
 const pedidoBase = {
-  site: "casanova",
+  site: "guimaraes",
   nome: "Mariana Alves",
   telefone: "(65) 99999-1234",
   consentimentoContato: true as const,
@@ -51,19 +51,19 @@ describe("site público", () => {
   it("prévia natural respeita filtros anteriores e sua contagem é a da aplicação", async () => {
     const { visitante } = montar();
     const previa = await visitante.publico.entender({
-      site: "casanova",
+      site: "guimaraes",
       texto: "casa com 3 quartos",
       filtrosBase: { finalidade: "venda", precoMax: 800000, texto: "texto anterior", pagina: 3 },
     });
     expect(previa.filtros).toMatchObject({ finalidade: "venda", precoMax: 800000, quartosMin: 3 });
     expect(previa.filtros.texto).toBeUndefined();
     expect(previa.filtros.pagina).toBeUndefined();
-    const aplicado = await visitante.publico.buscar({ site: "casanova", filtros: previa.filtros });
+    const aplicado = await visitante.publico.buscar({ site: "guimaraes", filtros: previa.filtros });
     expect(aplicado.total).toBe(previa.total);
   });
   it("resolve o site pelo domínio e não expõe token nem ids internos", async () => {
     const { visitante } = montar();
-    const site = await visitante.publico.site({ site: "www.casanovaimoveistga.com.br" });
+    const site = await visitante.publico.site({ site: "www.guimaraesimoveistga.com.br" });
     expect(site.marca.nome).toBe("Guimarães Construtora");
     const oficial = await visitante.publico.site({ site: "guimaraes.kytto.com.br" });
     expect(oficial).toEqual(site);
@@ -75,11 +75,11 @@ describe("site público", () => {
   it("detalhe conta visualização e traz similares; rascunho não abre", async () => {
     const { visitante, repo } = montar();
     const antes = [...repo.imoveis.values()].find((i) => i.codigo === "CA2615")!.visualizacoes;
-    const r = await visitante.publico.detalhe({ site: "casanova", chave: "ca2615" });
+    const r = await visitante.publico.detalhe({ site: "guimaraes", chave: "ca2615" });
     expect(r.imovel.codigo).toBe("CA2615");
     expect(r.similares.length).toBeGreaterThan(0);
     expect([...repo.imoveis.values()].find((i) => i.codigo === "CA2615")!.visualizacoes).toBe(antes + 1);
-    await expect(visitante.publico.detalhe({ site: "casanova", chave: "SO2710" })).rejects.toThrow(/não encontrado/);
+    await expect(visitante.publico.detalhe({ site: "guimaraes", chave: "SO2710" })).rejects.toThrow(/não encontrado/);
   });
 
   it("pedido de visita: normaliza telefone, gera protocolo e publica evento", async () => {
@@ -144,7 +144,7 @@ describe("site público", () => {
       taxaAnual: 10,
       capacidadeCivilDeclarada: true,
     };
-    const r = await visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados });
+    const r = await visitante.publico.preAnalisarCompra({ site: "guimaraes", imovel: i.slug, dados });
     expect(r.valorImovel).toBe(i.precoVenda);
     expect(r.financiamentoInformado).toBe(false);
     expect(r.aprovacaoBancaria).toBe(false);
@@ -161,7 +161,7 @@ describe("site público", () => {
     ).rejects.toThrow("pré-análise exige");
     i.status = "reservado";
     await repo.salvarImovel(i);
-    await expect(visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados })).rejects.toThrow(
+    await expect(visitante.publico.preAnalisarCompra({ site: "guimaraes", imovel: i.slug, dados })).rejects.toThrow(
       "indisponível",
     );
   });
@@ -230,17 +230,17 @@ describe("painel da imobiliária", () => {
       tipo: "encomenda",
       encomenda: { finalidade: "venda", tipos: ["apartamento"], precoMax: 400000 },
     });
-    const { imovel, validacao } = await equipe.admin.imoveis.salvar({ site: "casanova", dados: novo });
+    const { imovel, validacao } = await equipe.admin.imoveis.salvar({ site: "guimaraes", dados: novo });
     expect(imovel.codigo).toBe("AP2711");
     expect(imovel.bairro).toBe("Centro");
     expect(imovel.uf).toBe("MT");
     expect(imovel.status).toBe("rascunho");
     expect(validacao.ok).toBe(true);
-    const r = await equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" });
+    const r = await equipe.admin.imoveis.alterarStatus({ site: "guimaraes", id: imovel.id, status: "publicado" });
     expect(r.encomendasCompativeis).toBe(1);
     expect(r.imovel.publicadoEm).toEqual(agora);
     expect(recebidos.map((e) => e.tipo)).toContain(EVENTOS_IMOBILIARIA.encomendaCompativel);
-    const busca = await visitante.publico.buscar({ site: "casanova", filtros: { texto: "AP2711" } });
+    const busca = await visitante.publico.buscar({ site: "guimaraes", filtros: { texto: "AP2711" } });
     expect(busca.itens[0]?.codigo).toBe("AP2711");
   });
 
@@ -256,24 +256,24 @@ describe("painel da imobiliária", () => {
         ambientes: [{ nome: "Sala", area: 20, descricao: "Integrada" }],
       },
     };
-    const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados });
-    await equipe.admin.imoveis.salvar({ site: "casanova", id: imovel.id, dados: novo });
-    const salvo = await equipe.admin.imoveis.obter({ site: "casanova", id: imovel.id });
+    const { imovel } = await equipe.admin.imoveis.salvar({ site: "guimaraes", dados });
+    await equipe.admin.imoveis.salvar({ site: "guimaraes", id: imovel.id, dados: novo });
+    const salvo = await equipe.admin.imoveis.obter({ site: "guimaraes", id: imovel.id });
     expect(salvo.imovel.videos?.[0]?.titulo).toBe("Visita detalhada");
     expect(salvo.imovel.fichaDetalhada).toMatchObject({ elevador: false, andar: 0 });
-    await equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" });
-    const publico = await visitante.publico.detalhe({ site: "casanova", chave: salvo.imovel.codigo });
+    await equipe.admin.imoveis.alterarStatus({ site: "guimaraes", id: imovel.id, status: "publicado" });
+    const publico = await visitante.publico.detalhe({ site: "guimaraes", chave: salvo.imovel.codigo });
     expect(publico.imovel.videos).toHaveLength(1);
     expect(publico.imovel).not.toHaveProperty("enderecoPrivado");
     await expect(
       equipe.admin.imoveis.salvar({
-        site: "casanova",
+        site: "guimaraes",
         id: imovel.id,
         dados: { ...novo, videos: [{ titulo: "Inválido", url: "javascript:alert(1)", ordem: 0 }] },
       }),
     ).rejects.toThrow();
     const limpo = await equipe.admin.imoveis.salvar({
-      site: "casanova",
+      site: "guimaraes",
       id: imovel.id,
       dados: { ...novo, videos: [] },
     });
@@ -282,30 +282,30 @@ describe("painel da imobiliária", () => {
 
   it("não publica imóvel sem foto", async () => {
     const { equipe } = montar();
-    const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados: { ...novo, fotos: [] } });
+    const { imovel } = await equipe.admin.imoveis.salvar({ site: "guimaraes", dados: { ...novo, fotos: [] } });
     await expect(
-      equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" }),
+      equipe.admin.imoveis.alterarStatus({ site: "guimaraes", id: imovel.id, status: "publicado" }),
     ).rejects.toThrow(/foto/);
   });
 
   it("isola clientes e respeita permissões", async () => {
     const { outroCliente, semPermissao, visitante } = montar();
-    await expect(outroCliente.admin.imoveis.listar({ site: "casanova" })).rejects.toThrow(/outro cliente/);
-    await expect(semPermissao.admin.imoveis.salvar({ site: "casanova", dados: novo })).rejects.toThrow(/Permissão/);
-    await expect(visitante.admin.resumo({ site: "casanova" })).rejects.toThrow(/sessão|Tenant/);
-    expect((await semPermissao.admin.imoveis.listar({ site: "casanova" })).length).toBeGreaterThan(10);
+    await expect(outroCliente.admin.imoveis.listar({ site: "guimaraes" })).rejects.toThrow(/outro cliente/);
+    await expect(semPermissao.admin.imoveis.salvar({ site: "guimaraes", dados: novo })).rejects.toThrow(/Permissão/);
+    await expect(visitante.admin.resumo({ site: "guimaraes" })).rejects.toThrow(/sessão|Tenant/);
+    expect((await semPermissao.admin.imoveis.listar({ site: "guimaraes" })).length).toBeGreaterThan(10);
   });
 
   it("resumo mostra pendências e pedidos; pedido muda de status", async () => {
     const { visitante, equipe } = montar();
     await visitante.publico.enviarPedido({ ...pedidoBase, tipo: "interesse", imovel: "CA2634" });
-    const resumo = await equipe.admin.resumo({ site: "casanova" });
+    const resumo = await equipe.admin.resumo({ site: "guimaraes" });
     expect(resumo.pedidosNovos).toBe(1);
     expect(resumo.pendentesPublicacao.map((p) => p.codigo)).toContain("SO2710");
     expect(resumo.imoveisPorStatus.publicado).toBeGreaterThan(10);
-    const [pedido] = await equipe.admin.pedidos.listar({ site: "casanova" });
+    const [pedido] = await equipe.admin.pedidos.listar({ site: "guimaraes" });
     const atualizado = await equipe.admin.pedidos.atualizar({
-      site: "casanova",
+      site: "guimaraes",
       id: pedido!.id,
       status: "em_atendimento",
       observacoesInternas: "Confirmar sábado às 9h",
@@ -315,17 +315,17 @@ describe("painel da imobiliária", () => {
 
   it("importa feed VRSync mantendo os códigos antigos e sem duplicar", async () => {
     const { equipe, imob } = montar();
-    const xml = (await imob.http.feedVrsync("casanova", "demo-feed"))!;
+    const xml = (await imob.http.feedVrsync("guimaraes", "demo-feed"))!;
     const outro = xml.replaceAll("CA2615", "CA9001").replaceAll("AP2690", "909090");
-    const r = await equipe.admin.imoveis.importarVrsync({ site: "casanova", xml: outro });
+    const r = await equipe.admin.imoveis.importarVrsync({ site: "guimaraes", xml: outro });
     expect(r.criados).toBe(2);
     expect(r.ignorados).toBeGreaterThan(10);
-    const lista = await equipe.admin.imoveis.listar({ site: "casanova", texto: "CA9001" });
+    const lista = await equipe.admin.imoveis.listar({ site: "guimaraes", texto: "CA9001" });
     expect(lista[0]?.codigo).toBe("CA9001");
     expect(lista[0]?.status).toBe("rascunho");
-    const numerico = await equipe.admin.imoveis.listar({ site: "casanova", texto: "909090" });
+    const numerico = await equipe.admin.imoveis.listar({ site: "guimaraes", texto: "909090" });
     expect(numerico[0]?.codigo).toBe("909090");
-    const repetido = await equipe.admin.imoveis.importarVrsync({ site: "casanova", xml: outro });
+    const repetido = await equipe.admin.imoveis.importarVrsync({ site: "guimaraes", xml: outro });
     expect(repetido.criados).toBe(0);
   });
 });
@@ -333,9 +333,9 @@ describe("painel da imobiliária", () => {
 describe("rotas HTTP e ferramentas de agente", () => {
   it("feed exige token; sitemap lista os imóveis visíveis", async () => {
     const { imob } = montar();
-    expect(await imob.http.feedVrsync("casanova", "errado")).toBeNull();
-    expect(await imob.http.feedVrsync("casanova", "demo-feed")).toContain("<ListingDataFeed");
-    const sitemap = (await imob.http.sitemap("casanovaimoveistga.com.br"))!;
+    expect(await imob.http.feedVrsync("guimaraes", "errado")).toBeNull();
+    expect(await imob.http.feedVrsync("guimaraes", "demo-feed")).toContain("<ListingDataFeed");
+    const sitemap = (await imob.http.sitemap("guimaraesimoveistga.com.br"))!;
     expect(sitemap).toContain("/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2615");
     expect(sitemap).not.toContain("so2710");
   });
@@ -352,7 +352,7 @@ describe("rotas HTTP e ferramentas de agente", () => {
     };
     const busca = imob.modulo.ferramentas!.find((f) => f.nome === "imobiliaria_buscar_imoveis")!;
     const r = (await busca.executar(ctx, {
-      site: "casanova",
+      site: "guimaraes",
       filtros: { finalidade: "aluguel", precoMax: 2000 },
     })) as { total: number; imoveis: { link: string }[] };
     expect(r.total).toBeGreaterThan(2);
@@ -360,7 +360,7 @@ describe("rotas HTTP e ferramentas de agente", () => {
     const visita = imob.modulo.ferramentas!.find((f) => f.nome === "imobiliaria_registrar_visita")!;
     expect(visita.efeitoColateral).toBe(true);
     await visita.executar(ctx, {
-      site: "casanova",
+      site: "guimaraes",
       imovel: "AP2690",
       nome: "Carlos",
       telefone: "65 99988-7766",
@@ -374,7 +374,7 @@ describe("rotas HTTP e ferramentas de agente", () => {
 it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou duplicação de evento", async () => {
   const { imob, repo, visitante, recebidos } = montar();
   await visitante.publico.enviarPedido({ ...pedidoBase, nome: "Cliente fictício histórico", tipo: "contato" });
-  const site = (await repo.resolverSite("casanova"))!;
+  const site = (await repo.resolverSite("guimaraes"))!;
   expect(await imob.http.reconciliarLeads(site.tenantId, site.empresaId)).toEqual({
     recebidos: 1,
     contatosEnviados: 0,
@@ -386,7 +386,7 @@ it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou dup
 it("reconciliação não quebra quando o pedido muda sem mudar a data de atualização", async () => {
   const { imob, repo, visitante, recebidos } = montar();
   await visitante.publico.enviarPedido({ ...pedidoBase, nome: "Cliente fictício", tipo: "contato" });
-  const site = (await repo.resolverSite("casanova"))!;
+  const site = (await repo.resolverSite("guimaraes"))!;
   await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
   const lead = [...repo.leads.values()][0]!;
   repo.leads.set(lead.id, { ...lead, nome: "Cliente fictício corrigido" });
@@ -402,7 +402,7 @@ it("reconciliação não quebra quando o pedido muda sem mudar a data de atualiz
 
 it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async () => {
   const { visitante, repo } = montar();
-  const entrada = { site: "casanova", filtros: { tipos: ["casa" as const] } };
+  const entrada = { site: "guimaraes", filtros: { tipos: ["casa" as const] } };
   const eventoId = "10000000-0000-4000-a000-000000000001";
   await Promise.all([
     visitante.publico.registrarBusca({ ...entrada, eventoId }),
@@ -415,14 +415,14 @@ it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async 
 it("mapa público cobre o recorte além da página e nunca devolve campos privados", async () => {
   const { visitante } = montar();
   const filtros = { tipos: ["casa" as const], porPagina: 1 };
-  const lista = await visitante.publico.buscar({ site: "casanova", filtros });
-  const mapa = await visitante.publico.mapaResultados({ site: "casanova", filtros });
+  const lista = await visitante.publico.buscar({ site: "guimaraes", filtros });
+  const mapa = await visitante.publico.mapaResultados({ site: "guimaraes", filtros });
   expect(mapa.totalRecorte).toBe(lista.total);
   expect(mapa.itens.length).toBeGreaterThanOrEqual(lista.itens.length);
   expect(JSON.stringify(mapa)).not.toContain("enderecoPrivado");
   expect(JSON.stringify(mapa)).not.toContain("proprietarioPessoaId");
   const vazio = await visitante.publico.mapaResultados({
-    site: "casanova",
+    site: "guimaraes",
     filtros,
     area: { sul: 0, oeste: 0, norte: 1, leste: 1 },
   });
@@ -432,7 +432,7 @@ it("mapa público cobre o recorte além da página e nunca devolve campos privad
 describe("busca cadastral de imóveis", () => {
   it("localiza o código no acervo autorizado e retorna somente os campos de seleção", async () => {
     const { equipe, visitante, outroCliente } = montar();
-    const entrada = { site: "casanova", texto: "ca2615" };
+    const entrada = { site: "guimaraes", texto: "ca2615" };
     const resultado = await equipe.admin.imoveis.opcoes(entrada);
     expect(resultado[0]).toMatchObject({ codigo: "CA2615" });
     expect(Object.keys(resultado[0]!).sort()).toEqual(["bairro", "cidade", "codigo", "id", "status", "titulo"]);

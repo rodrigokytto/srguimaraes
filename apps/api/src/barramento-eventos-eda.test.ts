@@ -18,14 +18,14 @@ describe("barramento-eventos-eda-rotas", () => {
   it("valida schema de despacho com sucesso", () => {
     const dados = {
       tipo: "CLIENTE_360_QUALIFICADO",
-      origem: "casanova_imoveis" as const,
+      origem: "guimaraes_imoveis" as const,
       destino: "ultra_construtora" as const,
       aggregateId: "cpf_00000000000",
       payload: { poderCompra: 935000 },
     };
     const validado = schemaDespachoEventoEda.parse(dados);
     expect(validado.tipo).toBe("CLIENTE_360_QUALIFICADO");
-    expect(validado.origem).toBe("casanova_imoveis");
+    expect(validado.origem).toBe("guimaraes_imoveis");
     expect(validado.destino).toBe("ultra_construtora");
   });
 
@@ -40,7 +40,7 @@ describe("barramento-eventos-eda-rotas", () => {
       url: "/api/eda/eventos/despachar",
       payload: {
         tipo: "DILIGENCIA_IMOBILIARIA_HOMOLOGADA",
-        origem: "casanova_imoveis",
+        origem: "guimaraes_imoveis",
         destino: "ultra_construtora",
         aggregateId: "matr_41280_tga",
         idempotencyKey: "test-idem-001",
@@ -61,7 +61,7 @@ describe("barramento-eventos-eda-rotas", () => {
       url: "/api/eda/eventos/despachar",
       payload: {
         tipo: "DILIGENCIA_IMOBILIARIA_HOMOLOGADA",
-        origem: "casanova_imoveis",
+        origem: "guimaraes_imoveis",
         destino: "ultra_construtora",
         idempotencyKey: "test-idem-001",
         payload: { matricula: 41280 },

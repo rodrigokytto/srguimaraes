@@ -41,8 +41,8 @@ async function testar() {
     window.sessionStorage.setItem("painel-token", payload);
   });
 
-  console.log("1. Acessando https://casanova.kytto.com.br/plataforma/parcerias ...");
-  await page.goto("https://casanova.kytto.com.br/plataforma/parcerias", {
+  console.log("1. Acessando https://guimaraes.kytto.com.br/plataforma/parcerias ...");
+  await page.goto("https://guimaraes.kytto.com.br/plataforma/parcerias", {
     waitUntil: "networkidle",
     timeout: 60000,
   });
@@ -86,7 +86,7 @@ async function testar() {
     await btnRoteiro.click();
     await page.waitForTimeout(2000);
 
-    const modalTitulo = await page.locator("h2:has-text('Roteiro de Abordagem')").innerText();
+    const modalTitulo = await page.locator("h2:has-text('Roteiro de Abordagem')").textContent();
     console.log("7. Título do Modal aberto:", modalTitulo);
 
     // Testar alternância de tom para Investidores Agro

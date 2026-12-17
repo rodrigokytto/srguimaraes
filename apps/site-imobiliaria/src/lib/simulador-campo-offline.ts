@@ -1,6 +1,6 @@
 /**
  * Biblioteca de Cálculos e Simulações Offline para Corretor e Gestor de Campo
- * Casa Nova Imóveis - Tangará da Serra / MT
+ * Guimarães Construtora - Tangará da Serra / MT
  * Suporta Tabela SAC, Tabela PRICE, Garantias Locatícias e Validações de Campo
  */
 
