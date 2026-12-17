@@ -39,7 +39,127 @@ export interface ResultadoDadosPublicos<T = unknown> {
   ack?: string;
   /** Tempo medido da chamada real. */
   latenciaEfetivaMs?: number;
+  /** Fonte reserva que respondeu quando a principal recusou (ex.: limite por IP do servidor). */
+  reserva?: string;
+  /** Motivo da recusa da fonte principal quando a reserva respondeu. */
+  recusaPrincipal?: string;
 }
+
+interface FonteReserva<T> {
+  nome: string;
+  url: string;
+  validar: (x: unknown) => T;
+  headers?: Record<string, string>;
+}
+
+type Cambio = Record<string, { compra: number; venda: number; maximo: number; minimo: number; em: string }>;
+type Tempo = {
+  atual: { temperaturaC: number | null; chuvaMm: number | null; ventoKmh: number | null };
+  dias: {
+    data: string;
+    maximaC: number | null;
+    minimaC: number | null;
+    chuvaMm: number | null;
+    chanceChuva: number | null;
+  }[];
+};
+
+/** Reserva de câmbio (ExchangeRate-API aberta, base USD, sem chave) quando a AwesomeAPI limita o IP do servidor. */
+function reservaCambio(pares: string[]): FonteReserva<Cambio>[] {
+  return [
+    {
+      nome: "open-er-api",
+      url: "https://open.er-api.com/v6/latest/USD",
+      validar: validar((x) => {
+        if (!obj(x) || x.result !== "success" || !obj(x.rates)) return null;
+        const rates = x.rates as Record<string, unknown>;
+        const taxa = (c = "") => (typeof rates[c] === "number" ? (rates[c] as number) : null);
+        const usd = taxa("USD");
+        if (!usd) return null;
+        const saida: Cambio = {};
+        for (const par of pares) {
+          const [de, para] = par.split("-");
+          const a = taxa(de);
+          const b = taxa(para);
+          if (!a || !b) continue;
+          const v = Math.round((b / a) * 10000) / 10000;
+          saida[`${de}${para}`] = {
+            compra: v,
+            venda: v,
+            maximo: v,
+            minimo: v,
+            em: String(x.time_last_update_utc ?? ""),
+          };
+        }
+        return Object.keys(saida).length > 0 ? saida : null;
+      }),
+    },
+  ];
+}
+
+/** Reserva de previsão (MET Norway, dados abertos sem chave) quando o Open-Meteo limita o IP do servidor. */
+function reservaTempo(latitude: number, longitude: number, dias: number): FonteReserva<Tempo>[] {
+  return [
+    {
+      nome: "met-no",
+      url: `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}`,
+      headers: { "user-agent": UA_MET },
+      validar: validar((x) => {
+        if (!obj(x) || !obj(x.properties) || !Array.isArray(x.properties.timeseries)) return null;
+        const pontos = x.properties.timeseries.filter(obj);
+        if (pontos.length === 0) return null;
+        const sub = (v: unknown, k: string): unknown => (obj(v) ? v[k] : undefined);
+        const detalhes = (p: Record<string, unknown> | undefined) => {
+          if (!p) return {};
+          const d = sub(sub(p.data, "instant"), "details");
+          return obj(d) ? d : {};
+        };
+        const chuva = (p: Record<string, unknown>): number | null => {
+          const bloco = sub(p.data, "next_1_hours") ?? sub(p.data, "next_6_hours");
+          const d = sub(bloco, "details");
+          return obj(d) && typeof d.precipitation_amount === "number" ? d.precipitation_amount : null;
+        };
+        // Tangará da Serra/MT usa UTC-4 o ano todo (sem horário de verão).
+        const diaLocal = (t: string) => new Date(Date.parse(t) - 4 * 3_600_000).toISOString().slice(0, 10);
+        const ponto0 = pontos[0];
+        if (!ponto0) return null;
+        const primeiro = detalhes(ponto0);
+        const atual = {
+          temperaturaC: typeof primeiro.air_temperature === "number" ? primeiro.air_temperature : null,
+          chuvaMm: chuva(ponto0),
+          ventoKmh: typeof primeiro.wind_speed === "number" ? Math.round(primeiro.wind_speed * 36) / 10 : null,
+        };
+        const porDia = new Map<string, { max: number | null; min: number | null; chuva: number | null }>();
+        for (const p of pontos) {
+          const dia = diaLocal(String(p.time ?? ""));
+          const t = detalhes(p).air_temperature;
+          const c = chuva(p);
+          const e = porDia.get(dia) ?? { max: null, min: null, chuva: null };
+          if (typeof t === "number") {
+            e.max = e.max === null ? t : Math.max(e.max, t);
+            e.min = e.min === null ? t : Math.min(e.min, t);
+          }
+          if (c !== null) e.chuva = (e.chuva ?? 0) + c;
+          porDia.set(dia, e);
+        }
+        const lista = [...porDia.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .slice(0, dias)
+          .map(([data, e]) => ({
+            data,
+            maximaC: e.max,
+            minimaC: e.min,
+            chuvaMm: e.chuva === null ? null : Math.round(e.chuva * 10) / 10,
+            chanceChuva: null,
+          }));
+        return lista.length > 0 ? { atual, dias: lista } : null;
+      }),
+    },
+  ];
+}
+
+/** Identificação exigida pela MET Norway (dados abertos de previsão, sem chave). */
+const UA_MET = "KyttoGuimaraesIntegracoes/1.0 (https://guimaraes.kytto.com.br)";
 
 export interface OpcoesDadosPublicos {
   requisitar?: typeof fetch;
@@ -89,6 +209,8 @@ export const FONTES_DADOS_PUBLICOS_ABERTAS: Readonly<Record<string, readonly str
   "economia.awesomeapi.com.br": ["/json/last/"],
   "api.open-meteo.com": ["/v1/forecast"],
   "geocoding-api.open-meteo.com": ["/v1/search"],
+  "open.er-api.com": ["/v6/latest/"],
+  "api.met.no": ["/weatherapi/locationforecast/2.0/compact"],
 };
 
 /** Verdadeiro quando o endereço é de uma fonte pública fixa (proteção contra requisição arbitrária do servidor). */
@@ -122,6 +244,25 @@ export class DadosPublicos {
     fonte: FonteDadosPublicos,
     url: string,
     validarResposta: (x: unknown) => T,
+    reservas: FonteReserva<T>[] = [],
+  ): Promise<ResultadoDadosPublicos<T>> {
+    const principal = await this.tentar(fonte, url, validarResposta);
+    if (principal.ok || reservas.length === 0) return principal;
+    const recusa = principal.erro ?? "Fonte indisponível";
+    const erros: string[] = [];
+    for (const reserva of reservas) {
+      const r = await this.tentar(fonte, reserva.url, reserva.validar, reserva.headers);
+      if (r.ok) return { ...r, reserva: reserva.nome, recusaPrincipal: recusa.slice(0, 200) };
+      erros.push(`${reserva.nome}: ${r.erro ?? "sem resposta"}`);
+    }
+    return { ...principal, erro: `${recusa} | reserva ${erros.join(" | ")}`.slice(0, 300) };
+  }
+
+  private async tentar<T>(
+    fonte: FonteDadosPublicos,
+    url: string,
+    validarResposta: (x: unknown) => T,
+    headers?: Record<string, string>,
   ): Promise<ResultadoDadosPublicos<T>> {
     const consultadoEm = this.agora().toISOString();
     const inicio = performance.now();
@@ -131,7 +272,7 @@ export class DadosPublicos {
     }
     try {
       const r = await this.requisitar(url, {
-        headers: { accept: "application/json", "user-agent": UA },
+        headers: { accept: "application/json", "user-agent": UA, ...headers },
         redirect: "follow",
         signal: AbortSignal.timeout(this.prazoMs),
       });
@@ -471,6 +612,7 @@ export class DadosPublicos {
         if (Object.keys(saida).length === 0) return null;
         return saida;
       }),
+      reservaCambio(pares),
     );
   }
 
@@ -510,6 +652,7 @@ export class DadosPublicos {
           })),
         };
       }),
+      reservaTempo(latitude, longitude, d),
     );
   }
 

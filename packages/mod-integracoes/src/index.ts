@@ -882,6 +882,8 @@ export function criarModuloIntegracoes(config: Config) {
       ack?: string;
       registros?: number;
       latenciaEfetivaMs?: number;
+      reserva?: string;
+      recusaPrincipal?: string;
       dados: T | null;
     }>,
     contar: (d: T) => number,
@@ -900,7 +902,9 @@ export function criarModuloIntegracoes(config: Config) {
     return {
       ok: true,
       registros: contar(r.dados),
-      detalhe: texto(r.dados),
+      detalhe: r.reserva
+        ? `${texto(r.dados)} (via reserva ${r.reserva}; fonte principal recusou: ${r.recusaPrincipal ?? "motivo não informado"})`
+        : texto(r.dados),
       latenciaMs: r.latenciaEfetivaMs ?? 0,
       ack: r.ack ?? "HTTP 200",
     };
