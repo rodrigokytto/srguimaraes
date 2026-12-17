@@ -4,6 +4,7 @@
     ".": {
       "entry": [
         "e2e/**/*.spec.ts",
+        "apps/app-campo-web/www/app.js",
         "scripts/*.mjs",
         "scripts/*.ts",
         "playwright.prd.config.ts",
@@ -54,7 +55,8 @@
         "src/importar-cliente360.ts",
         "src/importar-uisa-operacional.ts",
         "src/importar-otica.ts",
-        "src/otica-isolamento-rotas.ts"
+        "src/otica-isolamento-rotas.ts",
+        "src/semear-guimaraes-real.ts"
       ],
       "ignoreDependencies": ["sharp"]
     },

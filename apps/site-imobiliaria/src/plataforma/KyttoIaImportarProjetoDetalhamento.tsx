@@ -2109,6 +2109,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Exportar CSV Técnico
   function exportarCsv() {
     if (!projetoAtual) return;
+    const { id: idExecucao, itens, nomeProjeto } = projetoAtual;
     const cabecalho = [
       "Código SINAPI",
       "Etapa",
@@ -2124,6 +2125,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Total Item R$",
       "Fornecedor Cotado",
       "Prazo (Dias)",
+      "ID da execução",
     ].join(";");
 
     const celulaCsv = (valor: string | number | null | undefined) => {
@@ -2132,7 +2134,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       return `"${seguro.replaceAll('"', '""')}"`;
     };
 
-    const linhas = projetoAtual.itens.map((i) =>
+    const linhas = itens.map((i) =>
       [
         i.codigoSinapi,
         i.etapaNome,
@@ -2148,6 +2150,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         (i.totalGeralItemCentavos / 100).toFixed(2),
         i.fornecedorCotado,
         i.prazoEntregaDias,
+        idExecucao,
       ]
         .map(celulaCsv)
         .join(";"),
@@ -2157,7 +2160,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Lista_Tecnica_BOM_Guimaraes_${projetoAtual.nomeProjeto.replace(/\s+/g, "_")}.csv`;
+    a.download = `Lista_Tecnica_BOM_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
