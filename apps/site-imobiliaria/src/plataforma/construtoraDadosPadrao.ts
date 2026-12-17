@@ -245,7 +245,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 0 ? 100 : 0,
-      situacao: (pctObra > 0 ? "concluida" : "a_iniciar"),
+      situacao: pctObra > 0 ? "concluida" : "a_iniciar",
     },
     {
       id: t2Id,
@@ -258,7 +258,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 20 ? 100 : pctObra > 0 ? 60 : 0,
-      situacao: (pctObra > 20 ? "concluida" : pctObra > 0 ? "em_andamento" : "a_iniciar"),
+      situacao: pctObra > 20 ? "concluida" : pctObra > 0 ? "em_andamento" : "a_iniciar",
     },
     {
       id: t3Id,
@@ -271,7 +271,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 40 ? 55 : 0,
-      situacao: (pctObra > 40 ? "em_andamento" : "a_iniciar"),
+      situacao: pctObra > 40 ? "em_andamento" : "a_iniciar",
     },
     {
       id: t4Id,
