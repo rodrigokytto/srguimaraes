@@ -3384,7 +3384,7 @@ export default function EstudioVideos() {
                           type="button"
                           onClick={() => {
                             const registro =
-                              marca.marca.registro || (marca.chave === "casanova" ? "CRECI J 6949" : "CREA-MT / CAU");
+                              marca.marca.creci || (marca.chave === "casanova" ? "CRECI J 6949" : "CREA-MT / CAU");
                             const hashtagMarca =
                               marca.chave === "casanova" ? "#CasaNovaImoveis" : "#GuimaraesConstrutora";
                             const chamadaPadrao =
