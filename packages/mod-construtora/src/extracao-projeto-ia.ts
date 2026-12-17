@@ -29,6 +29,10 @@ export interface LinhaProjetoExtraida {
 export interface ResultadoExtracaoProjeto {
   itens: LinhaProjetoExtraida[];
   areaConstruidaM2?: number;
+  /** Área do terreno lida do projeto (carimbo/quadro de áreas); ausente se o projeto não informa. */
+  areaTerrenoM2?: number;
+  /** Quantidade de itens cuja quantidade foi corrigida na revisão de coerência técnica. */
+  itensCorrigidosCoerencia?: number;
   numeroPavimentos?: number;
   padrao?:
     | "economico"
@@ -255,6 +259,7 @@ const esquemaItens = {
   properties: {
     tipoImovel: { type: "string" },
     areaConstruidaM2: { type: "number" },
+    areaTerrenoM2: { type: "number" },
     numeroPavimentos: { type: "integer" },
     padrao: {
       type: "string",
@@ -303,6 +308,7 @@ const esquemaItens = {
 const respostaIaSchema = z.object({
   tipoImovel: z.string().optional(),
   areaConstruidaM2: z.number().positive().optional(),
+  areaTerrenoM2: z.number().positive().optional(),
   numeroPavimentos: z.number().int().positive().optional(),
   padrao: z
     .enum(["mcmv", "medio_padrao", "alto_padrao", "luxo", "super_luxo", "top_luxo", "economico", "padrao", "premium"])
@@ -387,7 +393,8 @@ Regras:
 - Não invente disciplinas ausentes; não inclua carimbos, legendas, logotipos, nomes de clientes ou textos sem relação com o orçamento.
 - LISTA DETALHADA: entre 80 e 250 itens. Cada linha é UM insumo distinto (ex.: tubo PVC 25 mm, conexões PVC 25 mm, registro de gaveta, eletroduto corrugado 25 mm, cabo flexível 2,5 mm², disjuntor 20 A, caixa 4x2, rejunte, argamassa colante, chapisco, vergas, telha, cumeeira, madeiramento, prego, parafuso, cal, areia, brita, tinta, selador, massa acrílica, rolo, fita) — nunca junte insumos diferentes numa só linha. Para cada serviço especificado, decomponha nos insumos e serviços que o compõem.
 - Etapa de cada item, exatamente um destes nomes: Serviços Preliminares, Movimento de Terra, Fundação, Estrutura, Alvenaria, Cobertura, Hidrossanitário, Elétrica, Impermeabilização, Revestimentos, Pisos, Louças e Metais, Esquadrias, Pintura, Serviços Complementares. Cubra as 15 etapas (quantidades pequenas quando a obra não tiver a disciplina).
-- Informe tipoImovel, areaConstruidaM2 (total construída), numeroPavimentos, padrao (mcmv, medio_padrao, alto_padrao, luxo, super_luxo, top_luxo), resumoProjeto (2-3 frases) e observacoes (premissas, lacunas do projeto).
+- Informe tipoImovel, areaConstruidaM2 (total construída = área de cada pavimento × número de pavimentos; use o quadro de áreas/carimbo quando existir), areaTerrenoM2 SOMENTE quando o projeto escrever a área do terreno (carimbo, quadro de áreas, memorial) — se não estiver escrito, omita o campo, nunca estime; numeroPavimentos, padrao (mcmv, medio_padrao, alto_padrao, luxo, super_luxo, top_luxo), resumoProjeto (2-3 frases) e observacoes (premissas, lacunas do projeto).
+- Antes de responder, confira a coerência das quantidades com a área construída (referências típicas de residência de 2 pavimentos): aço CA total 40-100 kg/m²; concreto usinado 0,35-0,8 m³/m²; área de telhado 1,0-1,3 m²/m² (área de laje + beirais); blocos cerâmicos de 9x19x39 cerca de 25-45 unidades/m² construída (parede de ~2,5 m de altura nos dois pavimentos); pisos internos + perda de até 15% não podem passar de 1,15 × área construída (área externa/piscina só se o projeto indicar); estrutura metálica de telhado 15-30 kg por m² de telhado. Se o seu cálculo ficar fora da faixa, recalcule e registre a memória no campo observacao. Não infle nem deflate para "caber" na faixa: a faixa é conferência.
 Responda SOMENTE com o JSON do esquema.`;
 
 function partesDoArquivo(a: ArquivoProjetoEntrada): { part: Record<string, unknown>; bytes: number } | null {
@@ -525,6 +532,61 @@ function extrairJson(texto: string): unknown {
   }
 }
 
+export interface DesvioCoerencia {
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  faixaTexto: string;
+}
+
+/** Faixas típicas por m² construído (residência de 2 pavimentos, alto padrão), em unidades do item. */
+function faixaDoItem(i: LinhaProjetoExtraida): { min: number; max: number; texto: string } | null {
+  const d = i.descricao
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  const u = i.unidade
+    .toLowerCase()
+    .replace(/\u00b2/g, "2")
+    .replace(/\u00b3/g, "3");
+  const kg = (min: number, max: number, texto: string) =>
+    u === "kg" ? { min, max, texto } : u === "t" ? { min: min / 1000, max: max / 1000, texto } : null;
+  const m2 = (min: number, max: number, texto: string) => (u === "m2" ? { min, max, texto } : null);
+  if (/aco|barra/.test(d) && /ca-|ca\d|nervurado|armad/.test(d)) return kg(30, 110, "aço CA 30 a 110 kg/m²");
+  if (/concreto/.test(d) && u === "m3") return { min: 0.25, max: 0.9, texto: "concreto 0,25 a 0,90 m³/m²" };
+  if (/telha|cobertura|termoacustica|fibrocimento/.test(d)) return m2(1.0, 1.35, "telhado 1,00 a 1,35 m²/m²");
+  if (/porcelanato|piso|ceramica|revestimento|paviment/.test(d))
+    return m2(0.5, 1.15, "pisos 0,50 a 1,15 m²/m² (com perda)");
+  if (/bloco|tijolo|tijolinho/.test(d)) {
+    if (/milheiro|mil/.test(u)) return { min: 0.025, max: 0.048, texto: "blocos 25 a 48 un/m² (milheiros)" };
+    if (u === "un") return { min: 25, max: 48, texto: "blocos 25 a 48 un/m²" };
+  }
+  if (/metalica|estrutura met/.test(d)) return kg(10, 40, "estrutura metálica 10 a 40 kg/m²");
+  return null;
+}
+
+/** Aponta itens cuja quantidade por m² construído fica fora da faixa técnica típica. */
+export function auditarCoerencia(itens: LinhaProjetoExtraida[], areaM2: number): DesvioCoerencia[] {
+  if (!(areaM2 > 0)) return [];
+  const grupos = new Map<string, { soma: number; min: number; max: number; itens: LinhaProjetoExtraida[] }>();
+  for (const i of itens) {
+    const f = faixaDoItem(i);
+    if (!f) continue;
+    const g = grupos.get(f.texto) ?? { soma: 0, min: f.min, max: f.max, itens: [] };
+    g.soma += i.quantidade;
+    g.itens.push(i);
+    grupos.set(f.texto, g);
+  }
+  const desvios: DesvioCoerencia[] = [];
+  for (const [texto, g] of grupos) {
+    const q = g.soma / areaM2;
+    if (q < g.min || q > g.max)
+      for (const i of g.itens)
+        desvios.push({ descricao: i.descricao, unidade: i.unidade, quantidade: i.quantidade, faixaTexto: texto });
+  }
+  return desvios;
+}
+
 export interface EntradaExtracaoProjeto {
   arquivos: ArquivoProjetoEntrada[];
   contexto?: string;
@@ -596,10 +658,13 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
       .split(",")
       .map((m) => m.trim())
       .filter(Boolean);
-  const alvos: Array<{ modelo: string; chamar: (timeoutMs: number) => Promise<string | null> }> = [];
+  const alvos: Array<{
+    modelo: string;
+    chamar: (timeoutMs: number, p?: Array<Record<string, unknown>>) => Promise<string | null>;
+  }> = [];
   if (apiKey) {
     for (const m of entrada.modelos ?? lista(process.env.EXTRACAO_IA_MODELOS, "gemini-2.5-flash,gemini-2.0-flash")) {
-      alvos.push({ modelo: m, chamar: (t) => chamarGeminiJson(apiKey, m, partes, t) });
+      alvos.push({ modelo: m, chamar: (t, p = partes) => chamarGeminiJson(apiKey, m, p, t) });
     }
   }
   if (vertex) {
@@ -608,7 +673,7 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
       `${process.env.IA_MODELO_VERTEX ?? "gemini-3.5-flash"},gemini-3-flash,gemini-2.5-flash`,
     );
     for (const m of modelosVertex) {
-      alvos.push({ modelo: m, chamar: (t) => chamarVertexJson(vertex.projeto, vertex.regiao, m, partes, t) });
+      alvos.push({ modelo: m, chamar: (t, p = partes) => chamarVertexJson(vertex.projeto, vertex.regiao, m, p, t) });
     }
   }
   const erros: string[] = [];
@@ -669,14 +734,66 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
     if (!mapa.has(chave)) mapa.set(chave, d);
   }
 
+  // Revisão de coerência técnica: quantidades fora da faixa típica por m² são recalculadas pela IA.
+  const area = r.areaConstruidaM2;
+  let itensCorrigidosCoerencia = 0;
+  const observacoes = [...r.observacoes];
+  if (area && area > 0 && mapa.size > 0) {
+    const desvios = auditarCoerencia([...mapa.values()], area);
+    if (desvios.length > 0 && alvos.length > 0) {
+      const listaDesvios = desvios
+        .map(
+          (d) =>
+            `- ${d.descricao} (${d.unidade}): quantidade informada ${d.quantidade} · faixa técnica ${d.faixaTexto}`,
+        )
+        .join("\n");
+      const partesRevisao: Array<Record<string, unknown>> = [
+        {
+          text: `${PROMPT_SISTEMA}\n\n=== REVISÃO DE COERÊNCIA TÉCNICA ===\nProjeto: ${r.resumoProjeto}\nÁrea construída: ${area} m² · pavimentos: ${r.numeroPavimentos ?? "não informado"}.\nItens com quantidade fora da faixa técnica típica:\n${listaDesvios}\nReveja cada item listado, recalculando a quantidade com memória técnica coerente (dimensões do projeto, área construída e perda usual). Responda com o JSON do esquema contendo SOMENTE os itens corrigidos (descricao idêntica à listada, unidade idêntica, quantidade corrigida e observacao com a memória de cálculo).`,
+        },
+      ];
+      for (const alvo of alvos) {
+        try {
+          const texto = await alvo.chamar(Math.min(entrada.timeoutMs ?? 240_000, 120_000), partesRevisao);
+          if (!texto) throw new Error("resposta vazia");
+          const rv = respostaIaSchema.safeParse(extrairJson(texto));
+          if (!rv.success) throw new Error("formato inválido");
+          for (const it of rv.data.itens) {
+            const un = normalizarUnidadeIa(it.unidade);
+            const chave = `${normalizar(it.descricao)}|${un}`;
+            const atual = mapa.get(chave);
+            if (atual && Math.abs(atual.quantidade - it.quantidade) > 0.0001 && it.quantidade > 0) {
+              mapa.set(chave, {
+                ...atual,
+                quantidade: Math.round(it.quantidade * 1000) / 1000,
+                observacao: `Revisada na conferência de coerência: ${it.observacao ?? `antes ${atual.quantidade}`}`,
+              });
+              itensCorrigidosCoerencia++;
+            }
+          }
+          break;
+        } catch (err) {
+          console.warn("[Revisão de coerência]", (err as Error).message);
+        }
+      }
+      observacoes.push(
+        itensCorrigidosCoerencia > 0
+          ? `${itensCorrigidosCoerencia} item(ns) fora da faixa técnica típica por m² foram recalculados na revisão de coerência (veja observacao de cada item).`
+          : `${desvios.length} item(ns) ficaram fora da faixa técnica típica por m² e não puderam ser revistos agora; confira a cotação.`,
+      );
+    }
+  }
+
   return {
     itens: [...mapa.values()],
     areaConstruidaM2: r.areaConstruidaM2,
+    ...(r.areaTerrenoM2 ? { areaTerrenoM2: r.areaTerrenoM2 } : {}),
+    itensCorrigidosCoerencia,
     numeroPavimentos: r.numeroPavimentos,
     padrao: r.padrao as ResultadoExtracaoProjeto["padrao"],
     tipoImovel: r.tipoImovel,
     resumo: r.resumoProjeto,
-    observacoes: r.observacoes,
+    observacoes,
     modeloUtilizado: modeloUsado,
     arquivosLidos,
     arquivosIgnorados,

@@ -109,7 +109,7 @@ describe("extração do projeto pela IA", () => {
       padrao: "medio_padrao",
       resumoProjeto: "Residência térrea de 120 m² com 3 quartos.",
       itens: [
-        { descricao: "Concreto usinado fck 25 MPa", unidade: "m³", quantidade: 18 },
+        { descricao: "Concreto usinado fck 25 MPa", unidade: "m³", quantidade: 34 },
         { descricao: "Aço CA-50 10 mm (barra 12 m)", unidade: "un", quantidade: 60 },
         { descricao: "Concreto usinado fck 25 MPa", unidade: "m³", quantidade: 2 },
       ],
@@ -133,7 +133,7 @@ describe("extração do projeto pela IA", () => {
     expect(r.areaConstruidaM2).toBe(120);
     expect(r.padrao).toBe("medio_padrao");
     expect(r.itens).toHaveLength(2);
-    expect(r.itens.find((i) => i.descricao.startsWith("Concreto"))?.quantidade).toBe(20);
+    expect(r.itens.find((i) => i.descricao.startsWith("Concreto"))?.quantidade).toBe(36);
     expect(r.modeloUtilizado).toBe("gemini-2.5-flash");
     expect(r.arquivosLidos).toEqual(["projeto.pdf"]);
   });

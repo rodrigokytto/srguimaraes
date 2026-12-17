@@ -3146,6 +3146,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             cidadeDestino: z.string().max(120).optional(),
             ufDestino: z.string().max(2).optional(),
             areaConstruidaM2: z.number().positive().optional(),
+            areaTerrenoM2: z.number().positive().optional(),
             numeroPavimentos: z.number().int().positive().optional(),
             padraoConstrucao: z
               .enum([
@@ -3206,6 +3207,9 @@ Gere um parecer executivo de alto nível profissional contendo:
             cidadeDestino: input.cidadeDestino,
             ufDestino: input.ufDestino,
             areaConstruidaM2: input.areaConstruidaM2 ?? extracao.areaConstruidaM2,
+            ...((input.areaTerrenoM2 ?? extracao.areaTerrenoM2)
+              ? { areaTerrenoM2: input.areaTerrenoM2 ?? extracao.areaTerrenoM2 }
+              : {}),
             numeroPavimentos: input.numeroPavimentos ?? extracao.numeroPavimentos,
             padraoConstrucao: input.padraoConstrucao ?? extracao.padrao,
             tipoImovel: extracao.tipoImovel,
