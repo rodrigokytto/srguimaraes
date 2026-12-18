@@ -11,6 +11,8 @@ regexes = [
   '''subempreiteiro''',
   # Nome de chave do localStorage no navegador, sem valor secreto
   '''guimaraes_obras_sinapi_v5''',
+  # CNPJ público da BrasilAPI usado no teste de defesa contra SSRF
+  '''47960950000121''',
 ]
 
 [[allowlists]]
