@@ -122,6 +122,7 @@ import {
   atualizarMarcaModeloItemProjeto,
   configurarRepositorioKyttoIaDetalhamento,
   cotarProjetoEm34LocaisAsync,
+  executarComOrcamentoBase,
   executarDetalhamentoCotacaoKyttoIa,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
@@ -3178,71 +3179,73 @@ Gere um parecer executivo de alto nível profissional contendo:
         )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          let extracao: Awaited<ReturnType<typeof extrairProjetoComIa>>;
-          try {
-            extracao = await extrairProjetoComIa({
-              arquivos: input.arquivos,
-              contexto: input.contexto,
+          const chave = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+          return executarComOrcamentoBase(ctx.tenantId, e.id, chave, async () => {
+            let extracao: Awaited<ReturnType<typeof extrairProjetoComIa>>;
+            try {
+              extracao = await extrairProjetoComIa({
+                arquivos: input.arquivos,
+                contexto: input.contexto,
+                nomeProjeto: input.nomeProjeto,
+              });
+            } catch (err) {
+              if (err instanceof ExtracaoProjetoSemIaError)
+                throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+              throw err;
+            }
+            const ext = (input.arquivos[0]?.nome ?? "").toLowerCase().split(".").pop();
+            const formatoArquivo =
+              ext === "ifc"
+                ? "IFC"
+                : ext === "dwg" || ext === "dxf"
+                  ? "DWG"
+                  : ext === "pdf"
+                    ? "PDF_MEMORIAL"
+                    : "PDF_MEMORIAL";
+            return executarDetalhamentoQuantitativosReais({
               nomeProjeto: input.nomeProjeto,
+              obraDestino:
+                input.obraDestino ??
+                `${input.nomeProjeto} - Canteiro ${input.cidadeDestino ?? "Tangará da Serra"}/${input.ufDestino ?? "MT"}`,
+              cidadeDestino: input.cidadeDestino,
+              ufDestino: input.ufDestino,
+              areaConstruidaM2: input.areaConstruidaM2 ?? extracao.areaConstruidaM2,
+              ...((input.areaTerrenoM2 ?? extracao.areaTerrenoM2)
+                ? { areaTerrenoM2: input.areaTerrenoM2 ?? extracao.areaTerrenoM2 }
+                : {}),
+              numeroPavimentos: input.numeroPavimentos ?? extracao.numeroPavimentos,
+              padraoConstrucao: input.padraoConstrucao ?? extracao.padrao,
+              tipoImovel: extracao.tipoImovel,
+              formatoArquivo,
+              nomeArquivoOrigem: extracao.arquivosLidos.join(", "),
+              arquivosAnexos: extracao.arquivosLidos.map((nome, i) => ({
+                id: `IA-${i + 1}`,
+                nomeArquivo: nome,
+                tipoDisciplina: /estrut|calc|fund/i.test(nome)
+                  ? ("ESTRUTURAL" as const)
+                  : /hidr|sanit|esgoto/i.test(nome)
+                    ? ("HIDRAULICO" as const)
+                    : /elet|telec|solar/i.test(nome)
+                      ? ("ELETRICO" as const)
+                      : /memo|descr|espec/i.test(nome)
+                        ? ("MEMORIAL_DESCRITIVO" as const)
+                        : ("ARQUITETONICO" as const),
+                tamanhoBytes: 0,
+                formato: (nome.toLowerCase().split(".").pop() ?? "").toUpperCase(),
+                dataUpload: new Date().toLocaleDateString("pt-BR"),
+                resumoExtracao: "Lido pela IA",
+              })),
+              tamanhoBytes: input.arquivos.reduce(
+                (a, f) => a + (f.base64 ? Math.floor((f.base64.length * 3) / 4) : (f.texto?.length ?? 0)),
+                0,
+              ),
+              linhas: extracao.itens.map((i) => ({ ...i, codigo: i.codigo })),
+              resumoIa: extracao.resumo,
+              modeloIa: extracao.modeloUtilizado,
+              observacoesIa: [...extracao.observacoes, ...extracao.arquivosIgnorados.map((a) => `Ignorado: ${a}`)],
+              arquivosLidos: extracao.arquivosLidos,
             });
-          } catch (err) {
-            if (err instanceof ExtracaoProjetoSemIaError)
-              throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
-            throw err;
-          }
-          const ext = (input.arquivos[0]?.nome ?? "").toLowerCase().split(".").pop();
-          const formatoArquivo =
-            ext === "ifc"
-              ? "IFC"
-              : ext === "dwg" || ext === "dxf"
-                ? "DWG"
-                : ext === "pdf"
-                  ? "PDF_MEMORIAL"
-                  : "PDF_MEMORIAL";
-          const projeto = executarDetalhamentoQuantitativosReais({
-            nomeProjeto: input.nomeProjeto,
-            obraDestino:
-              input.obraDestino ??
-              `${input.nomeProjeto} - Canteiro ${input.cidadeDestino ?? "Tangará da Serra"}/${input.ufDestino ?? "MT"}`,
-            cidadeDestino: input.cidadeDestino,
-            ufDestino: input.ufDestino,
-            areaConstruidaM2: input.areaConstruidaM2 ?? extracao.areaConstruidaM2,
-            ...((input.areaTerrenoM2 ?? extracao.areaTerrenoM2)
-              ? { areaTerrenoM2: input.areaTerrenoM2 ?? extracao.areaTerrenoM2 }
-              : {}),
-            numeroPavimentos: input.numeroPavimentos ?? extracao.numeroPavimentos,
-            padraoConstrucao: input.padraoConstrucao ?? extracao.padrao,
-            tipoImovel: extracao.tipoImovel,
-            formatoArquivo,
-            nomeArquivoOrigem: extracao.arquivosLidos.join(", "),
-            arquivosAnexos: extracao.arquivosLidos.map((nome, i) => ({
-              id: `IA-${i + 1}`,
-              nomeArquivo: nome,
-              tipoDisciplina: /estrut|calc|fund/i.test(nome)
-                ? ("ESTRUTURAL" as const)
-                : /hidr|sanit|esgoto/i.test(nome)
-                  ? ("HIDRAULICO" as const)
-                  : /elet|telec|solar/i.test(nome)
-                    ? ("ELETRICO" as const)
-                    : /memo|descr|espec/i.test(nome)
-                      ? ("MEMORIAL_DESCRITIVO" as const)
-                      : ("ARQUITETONICO" as const),
-              tamanhoBytes: 0,
-              formato: (nome.toLowerCase().split(".").pop() ?? "").toUpperCase(),
-              dataUpload: new Date().toLocaleDateString("pt-BR"),
-              resumoExtracao: "Lido pela IA",
-            })),
-            tamanhoBytes: input.arquivos.reduce(
-              (a, f) => a + (f.base64 ? Math.floor((f.base64.length * 3) / 4) : (f.texto?.length ?? 0)),
-              0,
-            ),
-            linhas: extracao.itens.map((i) => ({ ...i, codigo: i.codigo })),
-            resumoIa: extracao.resumo,
-            modeloIa: extracao.modeloUtilizado,
-            observacoesIa: [...extracao.observacoes, ...extracao.arquivosIgnorados.map((a) => `Ignorado: ${a}`)],
-            arquivosLidos: extracao.arquivosLidos,
           });
-          return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, projeto);
         }),
       // Padrões construtivos do orçamento: valor do m² com pesquisa de mercado (acervo + web), editável pelo admin.
       padroesOrcamento: router({
