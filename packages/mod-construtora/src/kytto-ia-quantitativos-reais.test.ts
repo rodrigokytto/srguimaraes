@@ -77,6 +77,20 @@ describe("importação real de quantitativos", () => {
     expect(p.parecerGeralKyttoIa).toContain("PLANILHA DE QUANTITATIVOS");
   });
 
+  it("converte o preço por kg para a unidade do catálogo sem reduzir o valor da compra", () => {
+    const projeto = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Compra de cimento",
+      linhas: [
+        { codigo: "88628", descricao: "Cimento Portland", unidade: "kg", quantidade: 50, precoUnitarioCentavos: 70 },
+      ],
+    });
+    expect(projeto.itens[0]).toMatchObject({
+      unidade: "saco 50kg",
+      quantidadeLiquidaProjeto: 1,
+      precoUnitarioCentavos: 3500,
+    });
+  });
+
   it("rejeita planilha sem colunas de descrição/quantidade", () => {
     const r = lerQuantitativosDeTabela([
       ["a", "b"],
