@@ -269,11 +269,15 @@ const reais = (centavos: number) => formatarMoedaCentavos(centavos);
 
 function textoQuantitativos(itens: DetalhesProjeto["itens"]) {
   const total = itens.reduce((soma, item) => soma + item.totalGeralItemCentavos, 0);
+  const semPreco = itens.filter((item) => item.precoUnitarioCentavos <= 0).length;
   return [
-    `Total dos ${itens.length} itens exportados no CSV: ${reais(total)}.`,
+    semPreco
+      ? `Subtotal dos ${itens.length - semPreco} itens com preço: ${reais(total)}. ${semPreco} itens a cotar.`
+      : `Total dos ${itens.length} itens exportados no CSV: ${reais(total)}.`,
     "Itens sujeitos à conferência de fonte, unidade e quantidade.",
     ...itens.map(
-      (item) => `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade} · ${reais(item.totalGeralItemCentavos)}`,
+      (item) =>
+        `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade} · ${item.precoUnitarioCentavos > 0 ? reais(item.totalGeralItemCentavos) : "A cotar"}`,
     ),
   ].join("\n");
 }
@@ -2114,7 +2118,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   }
 
   // Exportar CSV Técnico
-  function exportarCsv() {
+  function exportarCsv(apenasPendentes = false) {
     if (!projetoAtual || !resultadoImportadoValido) return;
     const { id: idExecucao, itens, nomeProjeto } = projetoAtual;
     const cabecalho = [
@@ -2133,6 +2137,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Fornecedor Cotado",
       "Prazo (Dias)",
       "ID da execução",
+      "Situação do preço",
     ].join(";");
 
     const celulaCsv = (valor: string | number | null | undefined) => {
@@ -2141,33 +2146,36 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       return `"${seguro.replaceAll('"', '""')}"`;
     };
 
-    const linhas = itens.map((i) =>
-      [
-        i.codigoSinapi,
-        i.etapaNome,
-        i.classeCurvaAbc,
-        i.descricao,
-        i.unidade,
-        i.quantidadeLiquidaProjeto,
-        `${i.perdaTecnicaPercentual}%`,
-        i.quantidadeFinal,
-        i.marcaAtual,
-        i.modeloAtual,
-        (i.precoUnitarioCentavos / 100).toFixed(2),
-        (i.totalGeralItemCentavos / 100).toFixed(2),
-        i.fornecedorCotado,
-        i.prazoEntregaDias,
-        idExecucao,
-      ]
-        .map(celulaCsv)
-        .join(";"),
-    );
+    const linhas = itens
+      .filter((item) => !apenasPendentes || item.precoUnitarioCentavos <= 0)
+      .map((i) =>
+        [
+          i.codigoSinapi,
+          i.etapaNome,
+          i.classeCurvaAbc,
+          i.descricao,
+          i.unidade,
+          i.quantidadeLiquidaProjeto,
+          `${i.perdaTecnicaPercentual}%`,
+          i.quantidadeFinal,
+          i.marcaAtual,
+          i.modeloAtual,
+          i.precoUnitarioCentavos > 0 ? (i.precoUnitarioCentavos / 100).toFixed(2) : "",
+          i.precoUnitarioCentavos > 0 ? (i.totalGeralItemCentavos / 100).toFixed(2) : "",
+          i.fornecedorCotado,
+          i.prazoEntregaDias,
+          idExecucao,
+          i.precoUnitarioCentavos > 0 ? "Com preço" : "A cotar",
+        ]
+          .map(celulaCsv)
+          .join(";"),
+      );
 
     const blob = new Blob([`\uFEFF${[cabecalho, ...linhas].join("\n")}`], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Lista_Tecnica_BOM_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}_${idExecucao}.csv`;
+    a.download = `${apenasPendentes ? "Pendencias_Cotacao" : "Lista_Tecnica_BOM"}_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}_${idExecucao}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2225,6 +2233,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         })
       | null
   )?.diagnosticoQuantitativos;
+
+  const itensSemPreco = projetoAtual?.itens.filter((item) => item.precoUnitarioCentavos <= 0).length ?? 0;
 
   return (
     <div className="kytto-ia-container">
@@ -3419,7 +3429,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 As áreas escritas na prancha somam <strong>46,35 m²</strong>, enquanto o carimbo declara{" "}
                 <strong>48,00 m²</strong>. Mantive a diferença de <strong>1,65 m² em aberto</strong>. O memorial usa as
                 áreas identificadas (46,35 m²) para calcular os pisos e deixa fundação, estrutura e instalações para
-                medição com os projetos complementares (48,00 m²). Orçamento habitacional validado conforme SINAPI-MT.
+                medição com os projetos complementares (48,00 m²).
               </p>
 
               <div
@@ -3461,7 +3471,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
                     Orçamento Habitacional
                   </div>
-                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#059669" }}>Validado (40 itens)</div>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#059669" }}>
+                    {projetoAtual.itens.length} itens levantados
+                  </div>
                   <div style={{ fontSize: "11px", color: "#059669" }}>Padrão MCMV / SINAPI-MT</div>
                 </div>
               </div>
@@ -3558,26 +3570,40 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div className="kytto-grid-kpis">
             <div className="kytto-kpi-card">
               <span className="kytto-kpi-rotulo">
-                {piscinaSegregada ? "Custo Total Geral (Com Piscina)" : "Custo Direto Total"}
+                {itensSemPreco > 0
+                  ? "Subtotal dos itens com preço"
+                  : piscinaSegregada
+                    ? "Custo Total Geral (Com Piscina)"
+                    : "Custo Direto Total"}
               </span>
               <span className="kytto-kpi-valor destaque">
                 {reais(projetoAtual.resumoFinanceiro.totalGeralCentavos)}
               </span>
               <span className="kytto-kpi-sub">
                 <CheckCircle2 size={13} />
-                {piscinaSegregada
-                  ? "Coberto: R$ 2.037.000,00 + Piscina: R$ 85.000,00"
-                  : `Economia estimada: ${reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}`}
+                {itensSemPreco > 0
+                  ? `${itensSemPreco} itens aguardando cotação`
+                  : piscinaSegregada
+                    ? "Coberto: R$ 2.037.000,00 + Piscina: R$ 85.000,00"
+                    : `Economia estimada: ${reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}`}
               </span>
             </div>
 
             <div className="kytto-kpi-card">
               <span className="kytto-kpi-rotulo">
-                {piscinaSegregada ? "Custo Médio / m² Coberto" : "Custo Médio / m²"}
+                {itensSemPreco > 0
+                  ? "Subtotal por m²"
+                  : piscinaSegregada
+                    ? "Custo Médio / m² Coberto"
+                    : "Custo Médio / m²"}
               </span>
               <span className="kytto-kpi-valor">{reais(projetoAtual.resumoFinanceiro.custoPorM2Centavos)} / m²</span>
               <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
-                {piscinaSegregada ? "420 m² cobertos (piscina orçada à parte)" : "Referência CUB-MT Sinduscon"}
+                {itensSemPreco > 0
+                  ? "Itens com preço da execução"
+                  : piscinaSegregada
+                    ? "420 m² cobertos (piscina orçada à parte)"
+                    : "Referência CUB-MT Sinduscon"}
               </span>
             </div>
 
@@ -4759,11 +4785,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <button
               type="button"
               className="kytto-btn-secundario"
-              onClick={exportarCsv}
+              onClick={() => exportarCsv()}
               disabled={!resultadoImportadoValido || carregando || lendoArquivos}
             >
               <Download size={15} /> Exportar Planilha CSV
             </button>
+            {itensSemPreco > 0 && resultadoImportadoValido && (
+              <button type="button" className="kytto-btn-secundario" onClick={() => exportarCsv(true)}>
+                Baixar itens a cotar ({itensSemPreco})
+              </button>
+            )}
             <button type="button" className="kytto-btn-cobre" onClick={enviarParaMesaCompras}>
               <ShoppingCart size={15} /> Enviar BOM para a Mesa de Compras
             </button>

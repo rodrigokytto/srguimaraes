@@ -530,10 +530,9 @@ function obterIndiceCatalogoMt() {
   return catalogoMtIndex;
 }
 
-function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
+function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boolean): ModeloBaseInsumo {
   const etapa = classificarEtapa(item.descricao, item.categoria);
-  const precoBase = item.precoReferenciaCentavos || 100;
-  const precoRef = Math.max(precoBase, 1);
+  const precoRef = Math.max(item.precoReferenciaCentavos ?? 0, 0);
   const marcas =
     item.marcasHomologadas && item.marcasHomologadas.length > 0
       ? item.marcasHomologadas
@@ -557,59 +556,79 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
     pesoUnitarioKg: tipoItem === "SERVICO" ? 0 : 1,
     volumeUnitarioM3: tipoItem === "SERVICO" ? 0 : 0.005,
     parecerKyttoIa: "Insumo técnico calibrado com fornecedores homologados de Tangará da Serra e Polo Cuiabá.",
-    opcoesMarcas: [
-      {
-        marca: marca1,
-        modelo: item.especificacaoTecnica || item.descricao,
-        padrao: "padrao",
-        precoBaseCentavos: precoRef,
-        fornecedorNome: "Fornecedores Regionais MT (Tangará da Serra / Cuiabá)",
-        localidade: "Tangará da Serra - MT",
-        cnpj: "03.456.789/0001-88",
-        prazoDias: 3,
-        freteUnitarioCentavos: Math.round(precoRef * 0.035),
-        tipoFrete: "CIF",
-        modal: "Transporte Rodoviário Regional MT",
-        especificacao: item.especificacaoTecnica || item.descricao,
-        garantiaMeses: 60,
-        abnt: "Conforme Norma ABNT NBR",
-        vantagem: "Preço oficial de referência SINAPI-MT com estoque regional",
-      },
-      {
-        marca: marca2,
-        modelo: `${marca2} Linha Profissional`,
-        padrao: "premium",
-        precoBaseCentavos: Math.round(precoRef * 1.15),
-        fornecedorNome: `Distribuidor Autorizado ${marca2} MT`,
-        localidade: "Cuiabá / Tangará da Serra - MT",
-        cnpj: "07.891.234/0001-15",
-        prazoDias: 3,
-        freteUnitarioCentavos: Math.round(precoRef * 0.04),
-        tipoFrete: "CIF",
-        modal: "Transporte Dedicado Regional MT",
-        especificacao: `Linha Premium ${marca2} com certificação ABNT`,
-        garantiaMeses: 120,
-        abnt: "Certificação de Qualidade ABNT / PBQP-H",
-        vantagem: `Alta durabilidade e garantia estendida ${marca2}`,
-      },
-      {
-        marca: marca3,
-        modelo: `${marca3} Linha Econômica`,
-        padrao: "economico",
-        precoBaseCentavos: Math.round(precoRef * 0.9),
-        fornecedorNome: "Atacado de Materiais de Construção MT",
-        localidade: "Tangará da Serra - MT",
-        cnpj: "04.567.890/0001-79",
-        prazoDias: 2,
-        freteUnitarioCentavos: Math.round(precoRef * 0.03),
-        tipoFrete: "CIF",
-        modal: "Frota Própria",
-        especificacao: `Padrão Econômico Homologado ${marca3}`,
-        garantiaMeses: 36,
-        abnt: "Conforme ABNT",
-        vantagem: "Menor custo unitário mantendo conformidade técnica",
-      },
-    ],
+    opcoesMarcas: somenteReferencia
+      ? [
+          {
+            marca: "Referência de catálogo",
+            modelo: item.descricao,
+            padrao: "padrao",
+            precoBaseCentavos: precoRef,
+            fornecedorNome: "Fornecedor a cotar",
+            localidade: "MT",
+            cnpj: "",
+            prazoDias: 0,
+            freteUnitarioCentavos: 0,
+            tipoFrete: "FOB",
+            modal: "A cotar",
+            especificacao: item.descricao,
+            garantiaMeses: 0,
+            abnt: "A conferir",
+            vantagem: "Referência de custo para estimativa preliminar",
+          },
+        ]
+      : [
+          {
+            marca: marca1,
+            modelo: item.especificacaoTecnica || item.descricao,
+            padrao: "padrao",
+            precoBaseCentavos: precoRef,
+            fornecedorNome: "Fornecedores Regionais MT (Tangará da Serra / Cuiabá)",
+            localidade: "Tangará da Serra - MT",
+            cnpj: "03.456.789/0001-88",
+            prazoDias: 3,
+            freteUnitarioCentavos: Math.round(precoRef * 0.035),
+            tipoFrete: "CIF",
+            modal: "Transporte Rodoviário Regional MT",
+            especificacao: item.especificacaoTecnica || item.descricao,
+            garantiaMeses: 60,
+            abnt: "Conforme Norma ABNT NBR",
+            vantagem: "Preço oficial de referência SINAPI-MT com estoque regional",
+          },
+          {
+            marca: marca2,
+            modelo: `${marca2} Linha Profissional`,
+            padrao: "premium",
+            precoBaseCentavos: Math.round(precoRef * 1.15),
+            fornecedorNome: `Distribuidor Autorizado ${marca2} MT`,
+            localidade: "Cuiabá / Tangará da Serra - MT",
+            cnpj: "07.891.234/0001-15",
+            prazoDias: 3,
+            freteUnitarioCentavos: Math.round(precoRef * 0.04),
+            tipoFrete: "CIF",
+            modal: "Transporte Dedicado Regional MT",
+            especificacao: `Linha Premium ${marca2} com certificação ABNT`,
+            garantiaMeses: 120,
+            abnt: "Certificação de Qualidade ABNT / PBQP-H",
+            vantagem: `Alta durabilidade e garantia estendida ${marca2}`,
+          },
+          {
+            marca: marca3,
+            modelo: `${marca3} Linha Econômica`,
+            padrao: "economico",
+            precoBaseCentavos: Math.round(precoRef * 0.9),
+            fornecedorNome: "Atacado de Materiais de Construção MT",
+            localidade: "Tangará da Serra - MT",
+            cnpj: "04.567.890/0001-79",
+            prazoDias: 2,
+            freteUnitarioCentavos: Math.round(precoRef * 0.03),
+            tipoFrete: "CIF",
+            modal: "Frota Própria",
+            especificacao: `Padrão Econômico Homologado ${marca3}`,
+            garantiaMeses: 36,
+            abnt: "Conforme ABNT",
+            vantagem: "Menor custo unitário mantendo conformidade técnica",
+          },
+        ],
   };
 }
 
@@ -638,7 +657,11 @@ export function casarCatalogo(
     const indice = obterIndiceCatalogoMt();
     const porCodMt = indice.find((e) => e.codigoCaixa === codigo);
     if (porCodMt && correspondeDescricao(porCodMt.termosDescricao, porCodMt.unidade)) {
-      return { base: modeloBaseDeItemCatalogoMt(porCodMt.item), metodo: "codigo", similaridade: 1 };
+      return {
+        base: modeloBaseDeItemCatalogoMt(porCodMt.item, codigoSugeridoPorIa),
+        metodo: "codigo",
+        similaridade: 1,
+      };
     }
   }
   if (t.size > 0) {
@@ -715,7 +738,7 @@ export function casarCatalogo(
 
   if (melhorMt && melhorScoreMt >= 0.35 && unidadeOk) {
     return {
-      base: modeloBaseDeItemCatalogoMt(melhorMt),
+      base: modeloBaseDeItemCatalogoMt(melhorMt, codigoSugeridoPorIa),
       metodo: "descricao",
       similaridade: Math.min(1, melhorScoreMt),
     };
@@ -865,12 +888,12 @@ export function executarDetalhamentoQuantitativosReais(
         base.etapa === "ELETRICA");
 
     let precoUnitarioCentavos = escolhida?.precoUnitarioCentavos ?? 0;
-    if (ehAcabamento && cfgPadrao && cfgPadrao.fatorAcabamento !== 1) {
+    if (!params.modeloIa && ehAcabamento && cfgPadrao && cfgPadrao.fatorAcabamento !== 1) {
       precoUnitarioCentavos = Math.round(precoUnitarioCentavos * cfgPadrao.fatorAcabamento);
     }
     // Preço informado na planilha (compra real) prevalece sobre a referência.
     if (l.precoUnitarioCentavos && l.precoUnitarioCentavos > 0)
-      precoUnitarioCentavos = Math.round(l.precoUnitarioCentavos * fatorUnidade);
+      precoUnitarioCentavos = Math.round(l.precoUnitarioCentavos / fatorUnidade);
     if (precoUnitarioCentavos <= 0) semPreco++;
 
     const freteUnit = escolhida?.freteUnitarioCentavos ?? 0;
