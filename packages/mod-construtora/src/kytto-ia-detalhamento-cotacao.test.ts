@@ -3,6 +3,7 @@ import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
   cotarProjetoEm34LocaisAsync,
+  executarComOrcamentoBase,
   executarDetalhamentoCotacaoKyttoIa,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
@@ -12,6 +13,30 @@ import {
 } from "./kytto-ia-detalhamento-cotacao.ts";
 
 describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", () => {
+  it("reusa o primeiro orçamento da mesma entrada em execuções distintas e preserva a base após edições", async () => {
+    const tenant = "11111111-1111-4111-8111-111111111111";
+    const empresa = "22222222-2222-4222-8222-222222222222";
+    const calcular = async () =>
+      executarDetalhamentoCotacaoKyttoIa({ nomeProjeto: "Casa de teste", areaConstruidaM2: 48 });
+    const primeira = await executarComOrcamentoBase(tenant, empresa, "prancha-48", calcular);
+    await salvarProjetoDetalhamentoAsync(tenant, empresa, { ...primeira, itens: [] });
+    const repetida = await executarComOrcamentoBase(
+      tenant,
+      empresa,
+      "prancha-48",
+      async (): ReturnType<typeof calcular> => {
+        throw new Error("A mesma entrada não deve consultar a IA de novo");
+      },
+    );
+    expect(repetida.id).not.toBe(primeira.id);
+    expect(repetida.itens).toEqual(primeira.itens);
+    expect(repetida.resumoFinanceiro).toEqual(primeira.resumoFinanceiro);
+    const outro = await executarComOrcamentoBase(tenant, empresa, "prancha-alterada", async () =>
+      executarDetalhamentoCotacaoKyttoIa({ nomeProjeto: "Casa ampliada", areaConstruidaM2: 64 }),
+    );
+    expect(outro.areaConstruidaM2).toBe(64);
+  });
+
   it("deve processar projeto de engenharia com detalhamento completo por 15 etapas, materiais, serviços e Curva ABC", () => {
     const projeto = executarDetalhamentoCotacaoKyttoIa({
       nomeProjeto: "Residencial Tarumã - Casa 12",

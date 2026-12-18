@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   ARQUIVOS_PDF_CHALE_DAS_MAES,
   type ArquivoPdfExecutivoKyttoIa,
@@ -4838,6 +4838,30 @@ export async function salvarProjetoDetalhamentoAsync(
     await tx.salvar("kytto_ia_projetos_detalhamento", projeto.id, eUuid, projeto);
   });
   return projeto;
+}
+
+/** Guarda a primeira estimativa de cada entrada, separada das versões editáveis da obra. */
+export async function executarComOrcamentoBase<T extends ProjetoDetalhamentoKyttoIa>(
+  tenantId: string,
+  empresaId: string,
+  chave: string,
+  calcular: () => Promise<T>,
+): Promise<T> {
+  const tenant = normalizarTenantUuid(tenantId);
+  const empresa = normalizarEmpresaUuid(empresaId);
+  if (!empresa) throw new Error("Empresa inválida para o orçamento base.");
+  const tipoBase = "kytto_ia_orcamento_base_v1";
+  const idBase = `${empresa}:${chave}`;
+  const baseExistente = await repoKyttoIaDetalhamento.transacao(tenant, (tx) => tx.obter<T>(tipoBase, idBase, empresa));
+  // A chamada externa fica fora da transação. Na disputa, prevalece o primeiro resultado gravado.
+  const calculado = baseExistente ?? (await calcular());
+  return repoKyttoIaDetalhamento.transacao(tenant, async (tx) => {
+    const base = await tx.obter<T>(tipoBase, idBase, empresa);
+    if (!base) await tx.salvar(tipoBase, idBase, empresa, calculado);
+    const execucao = { ...(base ?? calculado), id: `KYTTO-QT-${randomUUID()}` };
+    await tx.salvar("kytto_ia_projetos_detalhamento", execucao.id, empresa, execucao);
+    return execucao;
+  });
 }
 
 export async function obterProjetoDetalhamentoAsync(

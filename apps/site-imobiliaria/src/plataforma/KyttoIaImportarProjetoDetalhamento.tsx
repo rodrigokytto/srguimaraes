@@ -1235,10 +1235,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 });
 
       setProjetoAtual(resultado);
-      // Dados reais do projeto lido pela IA passam a mandar no nome, área e padrão da obra.
-      if (resultado?.nomeProjeto) setNomeObra(resultado.nomeProjeto);
-      if (resultado?.areaConstruidaM2) setAreaM2(resultado.areaConstruidaM2);
-      if (resultado?.padraoConstrucao) setPadraoSelecionado(resultado.padraoConstrucao as PadraoImovel);
+      // Mantenha os parâmetros da análise separados dos valores inferidos no resultado.
+      if (arquivosProjetoIa.length === 0 || planilha?.linhas.length) {
+        if (resultado.nomeProjeto) setNomeObra(resultado.nomeProjeto);
+        if (resultado.areaConstruidaM2) setAreaM2(resultado.areaConstruidaM2);
+        if (resultado.padraoConstrucao) setPadraoSelecionado(resultado.padraoConstrucao as PadraoImovel);
+      }
       const diagRes = (
         resultado as DetalhesProjeto & {
           diagnosticoQuantitativos?: {

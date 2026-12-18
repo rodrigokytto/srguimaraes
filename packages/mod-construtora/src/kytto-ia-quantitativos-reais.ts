@@ -502,6 +502,7 @@ let catalogoMtIndex: Array<{
   codigoCaixa: string;
   tokens: Set<string>;
   numeros: Set<string>;
+  termosDescricao: Set<string>;
   unidade: string;
 }> | null = null;
 
@@ -522,6 +523,7 @@ function obterIndiceCatalogoMt() {
       codigoCaixa: (item.codigoCaixa || "").replace(/\D/g, ""),
       tokens: new Set(toks),
       numeros: new Set(nums),
+      termosDescricao: tokens(item.descricao),
       unidade: (item.unidade || "un").toLowerCase().trim(),
     };
   });
@@ -612,28 +614,39 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
 }
 
 /** Casa a linha da planilha com o catálogo mestre (código SINAPI exato ou similaridade de descrição). */
-export function casarCatalogo(linha: Pick<LinhaQuantitativoLida, "codigo" | "descricao" | "unidade">): {
+export function casarCatalogo(
+  linha: Pick<LinhaQuantitativoLida, "codigo" | "descricao" | "unidade">,
+  codigoSugeridoPorIa = false,
+): {
   base?: ModeloBaseInsumo;
   metodo: "codigo" | "descricao" | "nenhum";
   similaridade: number;
 } {
+  const t = tokens(linha.descricao);
+  function correspondeDescricao(candidato: Set<string>, unidade: string): boolean {
+    if (!codigoSugeridoPorIa) return true;
+    if (!unidadesCompativeis(linha.unidade, unidade) || t.size === 0) return false;
+    // Um código sugerido pela IA pode apontar para um produto completamente diferente.
+    return [...t].every((termo) => candidato.has(termo)) && (t.size >= 2 || candidato.size === t.size);
+  }
   const codigo = (linha.codigo || "").replace(/\D/g, "");
   if (codigo) {
     const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
-    if (porCodigo) return { base: porCodigo, metodo: "codigo", similaridade: 1 };
+    if (porCodigo && correspondeDescricao(tokens(porCodigo.descricao), porCodigo.unidade))
+      return { base: porCodigo, metodo: "codigo", similaridade: 1 };
 
     const indice = obterIndiceCatalogoMt();
     const porCodMt = indice.find((e) => e.codigoCaixa === codigo);
-    if (porCodMt) {
+    if (porCodMt && correspondeDescricao(porCodMt.termosDescricao, porCodMt.unidade)) {
       return { base: modeloBaseDeItemCatalogoMt(porCodMt.item), metodo: "codigo", similaridade: 1 };
     }
   }
-  const t = tokens(linha.descricao);
   if (t.size > 0) {
     let melhor: ModeloBaseInsumo | undefined;
     let melhorScore = 0;
     for (const b of CATALOGO_MESTRE_INSUMOS_KYTTO_IA) {
       const tb = tokens(b.descricao);
+      if (!correspondeDescricao(tb, b.unidade)) continue;
       let inter = 0;
       for (const x of t) if (tb.has(x)) inter++;
       let score = inter / t.size;
@@ -664,6 +677,7 @@ export function casarCatalogo(linha: Pick<LinhaQuantitativoLida, "codigo" | "des
   let melhorScoreMt = 0;
 
   for (const entry of indice) {
+    if (!correspondeDescricao(entry.termosDescricao, entry.unidade)) continue;
     let inter = 0;
     let extraDim = 0;
     for (const token of qToks) {
@@ -793,7 +807,7 @@ export function executarDetalhamentoQuantitativosReais(
   let semPreco = 0;
 
   const itens: ItemMaterialDetalhamento[] = params.linhas.map((l, idx) => {
-    const casamento = casarCatalogo(l);
+    const casamento = casarCatalogo(l, Boolean(params.modeloIa));
     const u = normalizarUnidade(l.unidade);
     // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
     // não usar o preço do catálogo, pois o custo sairia fora da realidade.
@@ -872,7 +886,7 @@ export function executarDetalhamentoQuantitativosReais(
         base?.tipoItem ?? (/\bservico|mao de obra|mão de obra|execucao/i.test(l.descricao) ? "SERVICO" : "MATERIAL"),
       etapa,
       etapaNome: ETAPAS_OBRA_NOMES[etapa],
-      codigoSinapi: l.codigo || base?.codigoSinapi || "",
+      codigoSinapi: (params.modeloIa ? base?.codigoSinapi : l.codigo || base?.codigoSinapi) || "",
       ncm: base?.ncm ?? "",
       descricao: l.descricao,
       especificacaoProjeto: escolhida?.especificacaoTecnica ?? l.descricao,
