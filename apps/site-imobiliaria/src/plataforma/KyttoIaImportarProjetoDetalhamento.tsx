@@ -159,7 +159,8 @@ const MIME_IMAGEM_PDF: Record<string, string> = {
   gif: "image/gif",
 };
 export const LIMITE_ARQUIVO_IA_BYTES = 14 * 1024 * 1024;
-export const LIMITE_TOTAL_IA_BYTES = 18 * 1024 * 1024;
+// A codificação base64 expande os arquivos; reserve espaço para JSON dentro dos 20 MiB do servidor.
+export const LIMITE_TOTAL_IA_BYTES = 14 * 1024 * 1024;
 
 function extensao(nome: string): string {
   return (nome.toLowerCase().split(".").pop() ?? "").trim();
@@ -1019,8 +1020,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         if (ehPlanilha(f.name)) {
           resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";
         } else if (f.size > LIMITE_ARQUIVO_IA_BYTES || bytesIa + f.size > LIMITE_TOTAL_IA_BYTES) {
-          resumo = "Não enviado à IA: excede 14 MB por arquivo / 18 MB no total. Exporte uma versão menor.";
-          avisosLeitura.push(`${f.name} excede o limite de tamanho da leitura por IA.`);
+          resumo = "Leitura indisponível: os anexos ultrapassam 14 MiB de entrada. Envie uma versão menor.";
+          avisosLeitura.push(`${f.name} excede o limite de 14 MiB da análise.`);
         } else {
           const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
           if (conteudo) {
@@ -1153,6 +1154,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       const arquivosProjetoIa = arquivos
         .map((a) => conteudosIa.current[a.id])
         .filter((c): c is ConteudoArquivoIa => Boolean(c));
+      if (arquivosProjetoIa.length > 12) {
+        throw new Error("A análise aceita até 12 arquivos de projeto. Remova os excedentes e tente novamente.");
+      }
       const especificacoesTexto =
         `MEMORIAL E ESPECIFICAÇÕES TÉCNICAS DO CLIENTE:\n` +
         `• Padrão da Edificação: ${padraoSelecionado.toUpperCase()}\n` +
