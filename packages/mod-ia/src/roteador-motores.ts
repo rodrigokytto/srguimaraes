@@ -222,7 +222,7 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "POLLINATIONS_API_KEY",
     envModelo: "IA_MODELO_POLLINATIONS",
     modeloPadrao: "openai",
-    modelosReserva: ["openai"],
+    modelosReserva: ["openai-fast", "mistral"],
     semChave: true,
     politica: "externo",
     ondeObter:
