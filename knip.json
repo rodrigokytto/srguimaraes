@@ -11,11 +11,11 @@
         "playwright.catalogo.config.ts",
         "playwright.corban.config.ts",
         "playwright.evidencias.config.ts",
-        "testar_guimaraes_regras.mjs",
         "playwright.app-campo.config.ts"
       ],
       "ignoreDependencies": ["license-checker-rseidelsohn", "playwright", "pg"],
-      "ignoreBinaries": ["pg_config", "gcloud"]
+      "ignoreBinaries": ["pg_config", "gcloud"],
+      "ignore": ["apps/app-campo-web/www/**"]
     },
     "apps/site-imobiliaria": {
       "ignore": [
@@ -54,7 +54,8 @@
         "src/importar-cliente360.ts",
         "src/importar-uisa-operacional.ts",
         "src/importar-otica.ts",
-        "src/otica-isolamento-rotas.ts"
+        "src/otica-isolamento-rotas.ts",
+        "src/semear-guimaraes-real.ts"
       ],
       "ignoreDependencies": ["sharp"]
     },
