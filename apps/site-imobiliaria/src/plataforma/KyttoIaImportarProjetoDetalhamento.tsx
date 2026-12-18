@@ -75,6 +75,7 @@ import {
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
 } from "./kytto-ia-projeto/catalogoPerguntasESugestoesIa";
 import { abrirDossieCompletoPdf, exportarDossieMestreWord } from "./kytto-ia-projeto/exportadorDocumentosObra";
+import { baixarArquivoExecucao } from "./kytto-ia-projeto/exportarExecucao";
 import { type DocumentoProjetoGerado, gerarCadernosProjetosPadrao } from "./kytto-ia-projeto/geradorCadernosProjetosIa";
 import { gerarProjetoDetalhamentoReal } from "./kytto-ia-projeto/geradorProjetoReal";
 import KyttoIaAssistentePerguntas from "./kytto-ia-projeto/KyttoIaAssistentePerguntas";
@@ -158,7 +159,8 @@ const MIME_IMAGEM_PDF: Record<string, string> = {
   gif: "image/gif",
 };
 export const LIMITE_ARQUIVO_IA_BYTES = 14 * 1024 * 1024;
-export const LIMITE_TOTAL_IA_BYTES = 18 * 1024 * 1024;
+// A codificação base64 expande os arquivos; reserve espaço para JSON dentro dos 20 MiB do servidor.
+export const LIMITE_TOTAL_IA_BYTES = 14 * 1024 * 1024;
 
 function extensao(nome: string): string {
   return (nome.toLowerCase().split(".").pop() ?? "").trim();
@@ -263,6 +265,17 @@ const PADROES_CONFIG: InfoPadrao[] = [
 ];
 
 const reais = (centavos: number) => formatarMoedaCentavos(centavos);
+
+function textoQuantitativos(itens: DetalhesProjeto["itens"]) {
+  const total = itens.reduce((soma, item) => soma + item.totalGeralItemCentavos, 0);
+  return [
+    `Total dos ${itens.length} itens exportados no CSV: ${reais(total)}.`,
+    "Itens sujeitos à conferência de fonte, unidade e quantidade.",
+    ...itens.map(
+      (item) => `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade} · ${reais(item.totalGeralItemCentavos)}`,
+    ),
+  ].join("\n");
+}
 
 // Constante com as 15 Fases Canônicas da Engenharia Civil
 const ETAPAS_CANONICAS_LISTA = [
@@ -545,7 +558,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       dataUpload: new Date().toLocaleDateString("pt-BR"),
       resumoExtracao:
         pacoteAtivoDef.id === "PROJ-CASA-POPULAR-48"
-          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com pendência de medição in loco (+1,65 m²)."
+          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com 1,65 m² de diferença entre o carimbo e as áreas indicadas."
           : "Modelo BIM IFC R03 executivo 420 m² lido com sucesso. 4 disciplinas compatibilizadas sem interferências críticas. Piscina de 32 m² orçada separadamente em anexo de lazer.",
     },
   ]);
@@ -608,8 +621,29 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setDocumentosCadernos((prev) => [novoDoc, ...prev]);
   };
 
-  // Sincronização inteligente dos 22 cadernos técnicos com as marcas e parâmetros da obra
+  const temAnexoImportado = arquivos.some((arquivo) => /^arq-\d+-/.test(arquivo.id));
+  const cadernosDaExecucao = temAnexoImportado
+    ? documentosCadernos.filter((caderno) => projetoAtual && caderno.id.startsWith(`${projetoAtual.id}-`))
+    : documentosCadernos;
+  const resultadoImportadoValido = !temAnexoImportado || cadernosDaExecucao.some((caderno) => caderno.codigo === "BOM");
+
+  async function baixarCadernosDaExecucao(formato: "docx" | "pdf") {
+    if (!projetoAtual || !resultadoImportadoValido) return;
+    const cadernos = cadernosDaExecucao.map((caderno) => {
+      if (caderno.codigo !== "BOM") return caderno;
+      const metadados = caderno.conteudoMarkdown.split("\n\n").slice(0, 5).join("\n\n");
+      return { ...caderno, conteudoMarkdown: `${metadados}\n\n${textoQuantitativos(projetoAtual.itens)}` };
+    });
+    try {
+      await baixarArquivoExecucao(cadernos, formato, projetoAtual.nomeProjeto, projetoAtual.id);
+    } catch {
+      setErro(`Não foi possível baixar o arquivo ${formato.toUpperCase()}. Tente novamente.`);
+    }
+  }
+
+  // Os modelos de demonstração só acompanham edições dos pacotes predefinidos.
   useEffect(() => {
+    if (temAnexoImportado) return;
     setDocumentosCadernos((cadernosAtuais) => {
       const novosCadernos = gerarCadernosProjetosPadrao({
         nomeObra: projetoAtual?.nomeProjeto || nomeObra || pacoteAtivoDef.nome,
@@ -631,6 +665,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       return [...avulsos, ...novosCadernos];
     });
   }, [
+    temAnexoImportado,
     marcaAco,
     marcaCimento,
     marcaTubos,
@@ -792,7 +827,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       dataUpload: new Date().toLocaleDateString("pt-BR"),
       resumoExtracao:
         def.id === "PROJ-CASA-POPULAR-48"
-          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com pendência de medição in loco (+1,65 m²)."
+          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com 1,65 m² de diferença entre o carimbo e as áreas indicadas."
           : "Modelo BIM IFC R03 executivo 420 m² lido com sucesso. 4 disciplinas compatibilizadas sem interferências críticas. Piscina de 32 m² orçada separadamente em anexo de lazer.",
     };
     setArquivos([anexoEntrada]);
@@ -871,10 +906,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   }
 
   async function alternarPacoteIndependente(novoId: string) {
-    if (carregando || novoId === pacoteAtivoId) return;
+    if (carregando || lendoArquivos || (novoId === pacoteAtivoId && !temAnexoImportado)) return;
 
     // 1. Salva o estado atual do pacote que está sendo desativado
-    if (projetoAtual) {
+    if (projetoAtual && !temAnexoImportado) {
       salvarEstadoPacote(pacoteAtivoId, {
         projetoAtual,
         nomeObra,
@@ -908,6 +943,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
     setProjetoAtual(null);
     setDocumentosCadernos([]);
+    conteudosIa.current = {};
+    setPlanilha(null);
+    setMetaDoPacote(true);
+    setPadraoDoPacote(true);
     setPacoteAtivoId(novoId);
     salvarIdPacoteAtivo(novoId);
 
@@ -950,10 +989,14 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Adicionar arquivos via drag-and-drop ou seleção
   async function handleAdicionarArquivos(files: FileList | null) {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || lendoArquivos || carregando) return;
     // Copia a FileList: o input é limpo logo após o onChange e o FileList vivo fica vazio durante os awaits.
     const lista = Array.from(files);
     setAvisoPlanilha(null);
+    setErro(null);
+    setSucesso(null);
+    setProjetoAtual(null);
+    setDocumentosCadernos([]);
     setLendoArquivos(true);
     try {
       const novos: ArquivoAnexoUI[] = [];
@@ -977,8 +1020,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         if (ehPlanilha(f.name)) {
           resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";
         } else if (f.size > LIMITE_ARQUIVO_IA_BYTES || bytesIa + f.size > LIMITE_TOTAL_IA_BYTES) {
-          resumo = "Não enviado à IA: excede 14 MB por arquivo / 18 MB no total. Exporte uma versão menor.";
-          avisosLeitura.push(`${f.name} excede o limite de tamanho da leitura por IA.`);
+          resumo = "Leitura indisponível: os anexos ultrapassam 14 MiB de entrada. Envie uma versão menor.";
+          avisosLeitura.push(`${f.name} excede o limite de 14 MiB da análise.`);
         } else {
           const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
           if (conteudo) {
@@ -1019,60 +1062,38 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           }
         }
       }
-      // Projeto enviado pelo utilizador substitui o anexo de demonstração do pacote ativo.
-      const temProjeto = novos.some((a) => !ehPlanilha(a.nomeArquivo) && Boolean(conteudosIa.current[a.id]));
-      if (temProjeto) {
-        const idsNovos = new Set(novos.map((a) => a.id));
-        for (const k of Object.keys(conteudosIa.current)) if (!idsNovos.has(k)) delete conteudosIa.current[k];
-        if (metaDoPacote) {
-          setNomeObra("");
-          setAreaM2(undefined);
-          setPavimentos(undefined);
-          setMetaDoPacote(false);
-        }
-        // Auditoria por disciplina e pendências refletem o projeto enviado, não o pacote homologado.
-        const docEnviado = novos
-          .filter((a) => conteudosIa.current[a.id])
-          .map((a) => a.nomeArquivo)
-          .join(", ");
-        setStatusDisciplinas((prev) =>
-          prev.map((d) => ({
-            ...d,
-            documentoEntrada: docEnviado,
-            status: "PRELIMINAR" as const,
-            observacao:
-              "Projeto lido pela IA (plantas/carimbo); pranchas executivas completas confirmam os detalhes na cotação.",
-          })),
-        );
-        setDocumentosFaltantes([]);
-        setPendenciaMedicao(undefined);
+      if (metaDoPacote) {
+        setNomeObra("");
+        setAreaM2(undefined);
+        setPavimentos(undefined);
+        setMetaDoPacote(false);
       }
-      setArquivos((prev) =>
-        temProjeto ? [...prev.filter((a) => ehPlanilha(a.nomeArquivo)), ...novos] : [...prev, ...novos],
-      );
-      if (files?.[0]) {
-        const primeiro = files[0];
-        const nomeSugerido = nomeObra || primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-        if (!nomeObra) setNomeObra(nomeSugerido);
-        // Com projeto lido pela IA a área vem do próprio projeto; 1840 m² só para envios sem projeto legível.
-        const areaBase = areaM2 || (temProjeto ? 0 : 1840.0);
-        if (!areaM2 && !temProjeto) setAreaM2(1840.0);
-        if (areaBase > 0)
-          setDocumentosCadernos(
-            gerarCadernosProjetosPadrao({
-              nomeObra: nomeSugerido,
-              areaConstruidaM2: areaBase,
-              cidade: cidadeDestino,
-              marcaAco,
-              marcaCimento,
-              marcaTubos,
-              marcaLoucas,
-              marcaPisos,
-              marcaTintas,
-              marcaEletrica,
-            }),
+      setMarcasAprovadas(false);
+      setPendenciaMedicao(undefined);
+      setPiscinaSegregada(undefined);
+      const anexosDaAnalise = [...arquivos.filter((arquivo) => /^arq-\d+-/.test(arquivo.id)), ...novos];
+      setArquivos(anexosDaAnalise);
+      const disciplinas = [
+        ["Arquitetura", "ARQUITETONICO", "Planta cotada, cortes, fachadas e implantação"],
+        ["Estrutural", "ESTRUTURAL", "Projeto estrutural, fundações e detalhamento de armaduras"],
+        ["Hidrossanitário", "HIDRAULICO", "Projeto hidrossanitário e isométricos"],
+        ["Elétrico", "ELETRICO", "Projeto elétrico, diagrama unifilar e quadro de cargas"],
+        ["Geotecnia (Sondagem SPT)", null, "Laudo de sondagem e parecer geotécnico"],
+      ] as const;
+      setStatusDisciplinas(
+        disciplinas.map(([disciplina, tipo, pendencia]) => {
+          const candidatos = anexosDaAnalise.filter(
+            (arquivo) => arquivo.tipoDisciplina === tipo && conteudosIa.current[arquivo.id],
           );
-      }
+          return {
+            disciplina,
+            status: candidatos.length ? ("PRELIMINAR" as const) : ("PENDENTE" as const),
+            documentoEntrada: candidatos.map((arquivo) => arquivo.nomeArquivo).join(", ") || "Não identificado",
+            observacao: `Conferência técnica obrigatória: ${pendencia}.`,
+          };
+        }),
+      );
+      setDocumentosFaltantes(disciplinas.map(([, , pendencia]) => pendencia));
       if (avisosLeitura.length > 0) setAvisoPlanilha(avisosLeitura.join(" "));
       if (novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
         const lidos = novos.filter((n) => conteudosIa.current[n.id]).length;
@@ -1101,13 +1122,20 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   );
 
   function removerArquivo(id: string) {
+    const removido = arquivos.find((arquivo) => arquivo.id === id);
+    if (removido && ehPlanilha(removido.nomeArquivo) && planilha?.nome.startsWith(removido.nomeArquivo)) {
+      setPlanilha(null);
+    }
     delete conteudosIa.current[id];
+    setProjetoAtual(null);
+    setDocumentosCadernos([]);
     setArquivos((prev) => prev.filter((a) => a.id !== id));
   }
 
   // Executar processamento completo com KyttoIA aplicando marcas e parâmetros do cliente
   async function processarProjetoIa(e?: FormEvent) {
     if (e) e.preventDefault();
+    if (carregando) return;
 
     if (lendoArquivos) {
       setErro("Aguarde a leitura dos arquivos terminar (alguns segundos) e clique em Processar novamente.");
@@ -1117,6 +1145,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       setCarregando(true);
       setErro(null);
       setSucesso(null);
+      setProjetoAtual(null);
+      setDocumentosCadernos([]);
 
       const totalBytes = arquivos.reduce((acc, a) => acc + a.tamanhoBytes, 0) || 15_000_000;
       const principal = arquivos[0]?.nomeArquivo || `${nomeObra.replace(/\s+/g, "_")}.ifc`;
@@ -1124,6 +1154,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       const arquivosProjetoIa = arquivos
         .map((a) => conteudosIa.current[a.id])
         .filter((c): c is ConteudoArquivoIa => Boolean(c));
+      if (arquivosProjetoIa.length > 12) {
+        throw new Error("A análise aceita até 12 arquivos de projeto. Remova os excedentes e tente novamente.");
+      }
       const especificacoesTexto =
         `MEMORIAL E ESPECIFICAÇÕES TÉCNICAS DO CLIENTE:\n` +
         `• Padrão da Edificação: ${padraoSelecionado.toUpperCase()}\n` +
@@ -1187,51 +1220,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   tamanhoBytes: totalBytes,
                 });
 
-      // Aplica as marcas escolhidas aos itens do projeto se houver opção disponível compatível
-      if (resultado?.itens) {
-        resultado.itens.forEach((item) => {
-          const desc = item.descricao.toLowerCase();
-          let marcaAlvo = "";
-          if (desc.includes("aço") || desc.includes("armadura") || desc.includes("ca-50") || desc.includes("tela")) {
-            marcaAlvo = marcaAco;
-          } else if (desc.includes("cimento") || desc.includes("concreto")) {
-            marcaAlvo = marcaCimento;
-          } else if (
-            desc.includes("tubo") ||
-            desc.includes("conexão") ||
-            desc.includes("pvc") ||
-            desc.includes("esgoto")
-          ) {
-            marcaAlvo = marcaTubos;
-          } else if (
-            desc.includes("bacia") ||
-            desc.includes("cuba") ||
-            desc.includes("torneira") ||
-            desc.includes("metal")
-          ) {
-            marcaAlvo = marcaLoucas;
-          } else if (desc.includes("porcelanato") || desc.includes("cerâmica") || desc.includes("piso")) {
-            marcaAlvo = marcaPisos;
-          } else if (desc.includes("tinta") || desc.includes("massa") || desc.includes("impermeab")) {
-            marcaAlvo = marcaTintas;
-          }
-
-          if (marcaAlvo && item.opcoesDisponiveis && item.opcoesDisponiveis.length > 0) {
-            const opcaoCompativel = item.opcoesDisponiveis.find((op) =>
-              op.marca.toLowerCase().includes(marcaAlvo.toLowerCase()),
-            );
-            if (opcaoCompativel) {
-              item.opcaoSelecionadaId = opcaoCompativel.id;
-              item.marcaAtual = opcaoCompativel.marca;
-              item.modeloAtual = opcaoCompativel.modelo;
-              item.precoUnitarioCentavos = opcaoCompativel.precoUnitarioCentavos;
-              item.fornecedorCotado = opcaoCompativel.fornecedorNome;
-              item.totalGeralItemCentavos = item.quantidadeFinal * opcaoCompativel.precoUnitarioCentavos;
-            }
-          }
-        });
-      }
-
       setProjetoAtual(resultado);
       // Dados reais do projeto lido pela IA passam a mandar no nome, área e padrão da obra.
       if (resultado?.nomeProjeto) setNomeObra(resultado.nomeProjeto);
@@ -1250,6 +1238,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       const fontes =
         diagRes?.arquivosLidos?.join(", ") ||
         (planilha?.linhas.length ? planilha.nome : "Sem leitura confirmada de prancha");
+      if (arquivosProjetoIa.length > 0 && !planilha?.linhas.length && !diagRes?.arquivosLidos?.length) {
+        throw new Error("O processamento não confirmou a leitura da prancha. Envie novamente e tente processar.");
+      }
       const revisao = new Date().toISOString();
       const cabecalho = [
         "# Estudo preliminar — revisão técnica pendente",
@@ -1258,7 +1249,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         `Fonte: ${fontes}`,
         `Execução: ${resultado.id}`,
       ].join("\n\n");
-      const itens = resultado.itens.map((item) => `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade}`);
       const documentos = [
         [
           "ARQ",
@@ -1267,12 +1257,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           [diagRes?.resumoIa, ...(diagRes?.observacoesIa ?? [])].filter(Boolean).join("\n\n") ||
             "Quadro de áreas e vãos a conferir na prancha.",
         ],
-        [
-          "BOM",
-          "PLANEJAMENTO",
-          "Quantitativos e orçamento preliminar",
-          ["Itens sujeitos à conferência de fonte, unidade e quantidade.", ...itens].join("\n"),
-        ],
+        ["BOM", "PLANEJAMENTO", "Quantitativos e orçamento preliminar", textoQuantitativos(resultado.itens)],
         [
           "REV",
           "CONFORMIDADE",
@@ -1303,7 +1288,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         planilha && planilha.linhas.length > 0
           ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
           : diagRes?.modeloIa
-            ? `Projeto lido pela IA (${diagRes.modeloIa}): ${resultado?.itens?.length ?? 0} itens de materiais e serviços compõem a lista de "${nomeObra.trim() || nomeDeArquivo(arquivosProjetoIa[0]!.nome)}".`
+            ? `Projeto lido pela IA (${diagRes.modeloIa}): ${resultado?.itens?.length ?? 0} itens de materiais e serviços compõem a lista de "${resultado.nomeProjeto}".`
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
@@ -1319,6 +1304,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   async function alterarPadraoGlobal(novoPadrao: PadraoImovel) {
     setPadraoDoPacote(false);
     setPadraoSelecionado(novoPadrao);
+    if (temAnexoImportado) {
+      setProjetoAtual(null);
+      setDocumentosCadernos([]);
+      return;
+    }
 
     // 1. Caso especial: usuário seleciona MCMV estando na Casa Pátio ou em 420m²
     // Alterna inteligentemente para o estudo homologado "Casa Popular Habitacional (MCMV - 48 m²)"
@@ -2108,7 +2098,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Exportar CSV Técnico
   function exportarCsv() {
-    if (!projetoAtual) return;
+    if (!projetoAtual || !resultadoImportadoValido) return;
     const { id: idExecucao, itens, nomeProjeto } = projetoAtual;
     const cabecalho = [
       "Código SINAPI",
@@ -2160,7 +2150,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Lista_Tecnica_BOM_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}.csv`;
+    a.download = `Lista_Tecnica_BOM_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}_${idExecucao}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2436,7 +2426,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     </div>
                     <div>
                       <span style={{ color: "#64748b", display: "block" }}>Custo Estimado:</span>
-                      <strong style={{ color: "#0b192c" }}>{reais(pct.resumoFinanceiro.custoTotalCentavos)}</strong>
+                      <strong style={{ color: "#0b192c" }}>
+                        {reais(
+                          (estaAtivo && !temAnexoImportado && projetoAtual?.resumoFinanceiro.totalGeralCentavos) ||
+                            pct.resumoFinanceiro.custoTotalCentavos,
+                        )}
+                      </strong>
                     </div>
                     <div>
                       <span style={{ color: "#64748b", display: "block" }}>Arquivo de Entrada:</span>
@@ -2871,22 +2866,34 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           </div>
         )}
 
-        {projetoAtual && documentosCadernos.length > 0 && !carregando && (
+        {projetoAtual && cadernosDaExecucao.length > 0 && !carregando && !lendoArquivos && (
           <div className="kytto-acao-processar-container" id="kytto-documentos-gerados">
-            <span>{documentosCadernos.length} cadernos disponíveis para revisão</span>
+            <span>{cadernosDaExecucao.length} cadernos disponíveis para revisão</span>
             <button
               type="button"
               className="kytto-btn-secundario"
               onClick={() =>
-                abrirDossieCompletoPdf(documentosCadernos, projetoAtual.nomeProjeto, projetoAtual.areaConstruidaM2)
+                temAnexoImportado
+                  ? void baixarCadernosDaExecucao("pdf")
+                  : abrirDossieCompletoPdf(
+                      cadernosDaExecucao,
+                      projetoAtual.nomeProjeto,
+                      projetoAtual.areaConstruidaM2,
+                      cidadeDestino,
+                      projetoAtual.id,
+                    )
               }
             >
-              Imprimir ou salvar em PDF
+              {temAnexoImportado ? "Baixar cadernos em PDF" : "Imprimir ou salvar em PDF"}
             </button>
             <button
               type="button"
               className="kytto-btn-secundario"
-              onClick={() => exportarDossieMestreWord(documentosCadernos, projetoAtual.nomeProjeto)}
+              onClick={() =>
+                temAnexoImportado
+                  ? void baixarCadernosDaExecucao("docx")
+                  : exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)
+              }
             >
               Baixar cadernos em Word
             </button>
@@ -3235,7 +3242,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         {arquivos.length > 0 && !projetoAtual && (
           <div style={{ marginTop: "24px" }}>
             <KyttoIaGeradorCadernosProjetos
-              documentos={documentosCadernos}
+              documentos={cadernosDaExecucao}
               nomeObra={nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
               areaConstruidaM2={areaM2 || 1840.0}
               onAtualizarDocumento={handleAtualizarDocumentoCaderno}
@@ -3306,7 +3313,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       </section>
 
       {/* SEÇÃO 3: Painel Executivo & Lista Técnica (BOM) */}
-      {projetoAtual && (
+      {projetoAtual && resultadoImportadoValido && !lendoArquivos && !carregando && (
         <section className="kytto-card">
           <div className="kytto-card-header">
             <div>
@@ -3457,7 +3464,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <div style={{ marginTop: "10px" }}>
                 <details style={{ fontSize: "12px", color: "#78350f" }}>
                   <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                    Ver discriminação dos 6 ambientes somados na prancha (46,35 m²)
+                    Ver discriminação das áreas indicadas na prancha (46,35 m²)
                   </summary>
                   <div
                     style={{
@@ -3769,8 +3776,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               >
                 <CheckCircle2 size={16} />
                 <span>
-                  <strong>Acervo Completo:</strong> Todos os projetos complementares, modelos BIM IFC e laudos
-                  necessários estão disponíveis e validados sem pendências.
+                  <strong>Pendências registradas:</strong> Nenhuma nesta lista. Confira os documentos por disciplina
+                  antes de aprovar o projeto.
                 </span>
               </div>
             )}
@@ -3875,7 +3882,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   gap: "6px",
                 }}
               >
-                <FileText size={14} /> Cadernos Técnicos Word/PDF ({documentosCadernos.length})
+                <FileText size={14} /> Cadernos Técnicos Word/PDF ({cadernosDaExecucao.length})
               </button>
             </div>
           </div>
@@ -3940,7 +3947,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   fontWeight: 700,
                 }}
               >
-                {documentosCadernos.length} Projetos
+                {cadernosDaExecucao.length} Cadernos
               </span>
             </button>
             <button
@@ -4312,7 +4319,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           {abaResultado === "cadernos" && (
             <div id="kytto-cadernos-ancora">
               <KyttoIaGeradorCadernosProjetos
-                documentos={documentosCadernos}
+                documentos={cadernosDaExecucao}
                 nomeObra={projetoAtual.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
                 areaConstruidaM2={projetoAtual.areaConstruidaM2 || areaM2 || 1840.0}
                 onAtualizarDocumento={handleAtualizarDocumentoCaderno}
@@ -4743,7 +4750,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
           {/* Rodapé de Ações */}
           <div className="kytto-rodape-acoes">
-            <button type="button" className="kytto-btn-secundario" onClick={exportarCsv}>
+            <button
+              type="button"
+              className="kytto-btn-secundario"
+              onClick={exportarCsv}
+              disabled={!resultadoImportadoValido || carregando || lendoArquivos}
+            >
               <Download size={15} /> Exportar Planilha CSV
             </button>
             <button type="button" className="kytto-btn-cobre" onClick={enviarParaMesaCompras}>

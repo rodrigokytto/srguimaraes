@@ -45,8 +45,8 @@ describe("KyttoIaImportarProjetoDetalhamento & Pacotes Independentes", () => {
       </MemoryRouter>,
     );
 
-    // Pendência de medição in loco (49,65 m² vs 48,00 m²)
-    expect(html).toContain("49,65 m²");
+    expect(html).toContain("46,35 m²");
+    expect(html).not.toContain("49,65 m²");
     expect(html).toContain("+1,65 m²");
     expect(html).toContain("Pendência de Medição");
     expect(html).toContain("Memorial_Descritivo_Casa_Popular_48m2_R01.pdf");

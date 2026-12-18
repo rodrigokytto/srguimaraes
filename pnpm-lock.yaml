@@ -203,6 +203,9 @@ importers:
       '@trpc/client':
         specifier: ^11.4.0
         version: 11.19.0(@trpc/server@11.19.0(typescript@5.9.3))(typescript@5.9.3)
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       graphology:
         specifier: 0.26.0
         version: 0.26.0(graphology-types@0.24.8)
@@ -227,6 +230,9 @@ importers:
       openskp:
         specifier: 1.4.0
         version: 1.4.0
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       pdfjs-dist:
         specifier: 5.4.624
         version: 5.4.624
