@@ -222,7 +222,7 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "POLLINATIONS_API_KEY",
     envModelo: "IA_MODELO_POLLINATIONS",
     modeloPadrao: "openai",
-    modelosReserva: ["openai"],
+    modelosReserva: ["openai-fast"],
     semChave: true,
     politica: "externo",
     ondeObter:
@@ -898,7 +898,7 @@ export class RoteadorMotores {
       testadosDeVerdade: testados.length,
       aprovados,
       reprovados: testados.length - aprovados,
-      semCredencial: resultados.filter((r) => /Sem /.test(r.erro ?? "")).length,
+      semCredencial: resultados.filter((r) => /Sem (chave|endereço|cota)/.test(r.erro ?? "")).length,
       resultados,
     };
   }
@@ -924,6 +924,8 @@ export function resumirErro(e: unknown): string {
   const causa = (e as { cause?: { message?: string } })?.cause?.message;
   const texto = [msg, causa].filter(Boolean).join(" — ").trim();
   if (!texto) return "Fornecedor recusou sem detalhe (geralmente falta de crédito, cota ou permissão do token).";
+  if (/free.?limit|payment required|\b402\b/i.test(texto))
+    return `Sem cota gratuita do fornecedor agora: ${texto.slice(0, 300)}`;
   if (/purchase pre-?paid|credits|billing|quota|rate.?limit|429/i.test(texto))
     return `Fornecedor sem crédito ou cota: ${texto.slice(0, 300)}`;
   if (/401|403|invalid.?api.?key|unauthor|authentication/i.test(texto))
@@ -931,6 +933,8 @@ export function resumirErro(e: unknown): string {
   if (/timeout|aborted|timed out/i.test(texto)) return `Tempo esgotado (${texto.slice(0, 200)})`;
   if (/fetch failed|ENOTFOUND|ECONNREFUSED|EAI_AGAIN/i.test(texto))
     return `Servidor inalcançável da nuvem: ${texto.slice(0, 200)}`;
+  if (/invalid model or alias/i.test(texto))
+    return `Instabilidade do fornecedor (alias de modelo quebrado no provedor): ${texto.slice(0, 300)}`;
   if (/404|not found|model/i.test(texto)) return `Modelo ou endereço não encontrado: ${texto.slice(0, 300)}`;
   return texto.slice(0, 400);
 }

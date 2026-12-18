@@ -1,0 +1,21 @@
+# Configuração do gitleaks para o Guimarães. Estende as regras padrão e só exclui falsos positivos
+# já revisados, um a um, com o motivo.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Falsos positivos revisados no valor capturado (não são segredos)"
+regexTarget = "match"
+regexes = [
+  # Natureza do insumo SINAPI "subempreiteiro" lida como chave genérica
+  '''subempreiteiro''',
+  # Nome de chave do localStorage no navegador, sem valor secreto
+  '''guimaraes_obras_sinapi_v5''',
+  # CNPJ público da BrasilAPI usado no teste de defesa contra SSRF
+  '''47960950000121''',
+]
+
+[[allowlists]]
+description = "Linhas com dados públicos de teste (CNPJ da BrasilAPI num domínio falso de teste de SSRF)"
+regexTarget = "line"
+regexes = ['''evil\.invalid''']

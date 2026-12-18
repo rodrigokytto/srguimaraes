@@ -78,4 +78,5 @@ jobs:
       upload-sarif: false
       fail-on-vuln: true
       scan-args: |-
+        --config=osv-scanner.toml
         --lockfile=pnpm-lock.yaml

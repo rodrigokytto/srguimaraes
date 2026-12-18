@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface ItemCatalogoBrasil {
   id: string;
@@ -70,6 +71,9 @@ export function carregarCatalogoBrasil(): ItemCatalogoBrasil[] {
   if (catalogoBrasilCache && catalogoBrasilCache.length > 0) return catalogoBrasilCache;
   try {
     const caminhos = [
+      // Resolvido a partir do proprio pacote: funciona em qualquer diretorio de trabalho (CI, Render).
+      fileURLToPath(new URL("../dados/catalogo-materiais-brasil.json", import.meta.url)),
+      fileURLToPath(new URL("../dados/catalogo-materiais-mt.json", import.meta.url)),
       join(process.cwd(), "packages/mod-construtora/dados/catalogo-materiais-brasil.json"),
       join(process.cwd(), "dados/catalogo-materiais-brasil.json"),
       join(process.cwd(), "apps/site-imobiliaria/public/dados/catalogo-materiais-brasil.json"),
