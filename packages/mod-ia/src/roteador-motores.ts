@@ -933,6 +933,8 @@ export function resumirErro(e: unknown): string {
   if (/timeout|aborted|timed out/i.test(texto)) return `Tempo esgotado (${texto.slice(0, 200)})`;
   if (/fetch failed|ENOTFOUND|ECONNREFUSED|EAI_AGAIN/i.test(texto))
     return `Servidor inalcançável da nuvem: ${texto.slice(0, 200)}`;
+  if (/invalid model or alias/i.test(texto))
+    return `Instabilidade do fornecedor (alias de modelo quebrado no provedor): ${texto.slice(0, 300)}`;
   if (/404|not found|model/i.test(texto)) return `Modelo ou endereço não encontrado: ${texto.slice(0, 300)}`;
   return texto.slice(0, 400);
 }
