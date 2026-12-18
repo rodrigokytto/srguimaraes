@@ -297,11 +297,11 @@ export default function KyttoIaGeradorCadernosProjetos({
                 letterSpacing: "0.5px",
               }}
             >
-              PROJETOS EXECUTIVOS & CADERNOS IA
+              CADERNOS PARA REVISÃO
             </span>
             <span style={{ fontSize: "0.82rem", color: "#cbd5e1" }}>
-              {documentos.length} Projetos Completos da Obra (
-              {areaConstruidaM2 > 0 ? `${areaConstruidaM2.toFixed(1)} m²` : "88,68 m²"})
+              {documentos.length} cadernos
+              {areaConstruidaM2 > 0 ? ` · ${areaConstruidaM2.toLocaleString("pt-BR")} m²` : ""}
             </span>
           </div>
           <h2
@@ -313,12 +313,10 @@ export default function KyttoIaGeradorCadernosProjetos({
               color: "#ffffff",
             }}
           >
-            Engenharia Completa em PDF & Word (Edição, Modificação e Ajustes KyttoIA)
+            Cadernos de engenharia em PDF e Word
           </h2>
           <p style={{ margin: 0, fontSize: "0.85rem", color: "#94a3b8", maxWidth: "840px" }}>
-            A partir da planta baixa enviada, a KyttoIA desenvolveu todo o restante do projeto da edificação:
-            Arquitetura (Layout, Caixilhos, Climatização), Elétrica & Luminotécnico, Acabamentos (Piso, Parede, Teto,
-            Revestimentos), Hidráulica 01/02/03, Estrutural EF 1.5 a 5.5, Cronograma e Laudo NBR 15575.
+            Confira o conteúdo, as fontes e as pendências de cada disciplina antes de liberar as pranchas para obra.
           </p>
         </div>
 
