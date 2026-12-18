@@ -180,11 +180,11 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await expect(page.getByText("Instituição fictícia · Solicitada")).toBeVisible();
   const rodape = page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" });
   if (await rodape.isVisible()) {
+    await expect(rodape.getByRole("button", { name: /Resolve O\.S\./ })).toHaveCount(0);
     for (const [botao, aba] of [
       ["Boletos Pix", "cobrancas"],
       ["Contratos", "contratos"],
       ["Vistorias", "vistorias"],
-      ["Resolve O.S.", "ordens_servico"],
     ]) {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await rodape.getByRole("button", { name: new RegExp(botao.replaceAll(".", "\\.")) }).click();

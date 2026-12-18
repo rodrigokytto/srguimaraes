@@ -80,3 +80,12 @@ d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/Pa
 d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:198
 d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:212
 d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:369
+
+# URL fictícia .invalid para testar rejeição de domínio, sem credencial.
+bd7ee96b92d9ab63dc713870064386b5a9834903:apps/api/src/fontes-publicas.test.ts:generic-api-key:141
+# Valores da natureza de insumo, sem identificador Sumo Logic.
+edcabe0c7a39950b912789b98e4631c6ef3da630:apps/site-imobiliaria/src/plataforma/obras-sinapi/AbaMedicoesPagamentosBaixa.tsx:sumologic-access-id:244
+edcabe0c7a39950b912789b98e4631c6ef3da630:apps/site-imobiliaria/src/plataforma/obras-sinapi/AbaMedicoesPagamentosBaixa.tsx:sumologic-access-id:345
+6770cb305a0efd674694cacd08a3e62404a3fbba:apps/site-imobiliaria/src/plataforma/obras-sinapi/ModalNovaMedicaoTecnica.tsx:sumologic-access-id:320
+# Nome da entrada localStorage do cronograma, sem credencial.
+a4c26581c168be093e011e11227a0adcf272165e:apps/site-imobiliaria/src/plataforma/PainelObrasCronogramaSinapi.tsx:generic-api-key:59

@@ -4,6 +4,7 @@
     ".": {
       "entry": [
         "e2e/**/*.spec.ts",
+        "apps/app-campo-web/www/app.js",
         "scripts/*.mjs",
         "scripts/*.ts",
         "playwright.prd.config.ts",

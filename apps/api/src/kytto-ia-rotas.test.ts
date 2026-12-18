@@ -42,7 +42,12 @@ describe("Rotas Fastify KyttoIA - Importação de Projetos, Detalhamento e Cota�
     const body = JSON.parse(res.body);
     expect(body.ok).toBe(true);
     expect(body.projetos.length).toBeGreaterThanOrEqual(3);
-    expect(body.projetos.some((p: { nome: string }) => p.nome.includes("Residencial Tarumã"))).toBe(true);
+    expect(body.projetos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ nome: expect.stringContaining("Residencial Tarumã") }),
+        expect.objectContaining({ nome: expect.stringContaining("Casa Popular"), areaConstruidaM2: 48 }),
+      ]),
+    );
   });
 
   it("POST /api/construtora/kytto-ia/importar-detalhar - deve processar memorial/IFC, detalhar insumos e cotar fretes", async () => {

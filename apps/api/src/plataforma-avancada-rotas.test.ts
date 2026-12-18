@@ -241,9 +241,13 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
 
     const val = await app2.inject({ method: "GET", url: "/api/publico/ia/validacao-todas-ias", headers: equipe });
     expect(val.statusCode).toBe(200);
-    // Gemini (com chave) e Pollinations (sem chave) respondem de verdade ao teste.
-    expect(val.json().relatorio.aprovados).toBe(2);
-    expect(val.json().relatorio.semCredencial).toBe(13);
+    const relatorio = val.json().relatorio;
+    expect(relatorio.aprovados).toBe(2);
+    expect(relatorio.semCredencial).toBe(13);
+    expect(relatorio.resultados.filter((motor: { ok: boolean }) => motor.ok)).toEqual([
+      expect.objectContaining({ motorId: "gemini" }),
+      expect.objectContaining({ motorId: "pollinations" }),
+    ]);
   });
 
   it("8. Extrai dados periciais de documento por visão (Matrícula RGI)", async () => {

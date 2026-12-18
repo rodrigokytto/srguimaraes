@@ -1307,7 +1307,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
-
       setProjetoAtual(null);
       setDocumentosCadernos([]);
       setErro(mensagemErro(err));
@@ -2110,6 +2109,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Exportar CSV Técnico
   function exportarCsv() {
     if (!projetoAtual) return;
+    const { id: idExecucao, itens, nomeProjeto } = projetoAtual;
     const cabecalho = [
       "Código SINAPI",
       "Etapa",
@@ -2125,6 +2125,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Total Item R$",
       "Fornecedor Cotado",
       "Prazo (Dias)",
+      "ID da execução",
     ].join(";");
 
     const celulaCsv = (valor: string | number | null | undefined) => {
@@ -2133,7 +2134,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       return `"${seguro.replaceAll('"', '""')}"`;
     };
 
-    const linhas = projetoAtual.itens.map((i) =>
+    const linhas = itens.map((i) =>
       [
         i.codigoSinapi,
         i.etapaNome,
@@ -2149,6 +2150,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         (i.totalGeralItemCentavos / 100).toFixed(2),
         i.fornecedorCotado,
         i.prazoEntregaDias,
+        idExecucao,
       ]
         .map(celulaCsv)
         .join(";"),
@@ -2158,7 +2160,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Lista_Tecnica_BOM_Guimaraes_${projetoAtual.nomeProjeto.replace(/\s+/g, "_")}.csv`;
+    a.download = `Lista_Tecnica_BOM_Guimaraes_${nomeProjeto.replace(/\s+/g, "_")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -3287,12 +3289,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <Sparkles size={16} color="#e0531a" />
             <span>A KyttoIA calculará automaticamente quantitativos, marcas do cliente e Curva ABC</span>
           </div>
-          <button
-            type="button"
-            className="kytto-btn-processar"
-            onClick={processarProjetoIa}
-            disabled={carregando}
-          >
+          <button type="button" className="kytto-btn-processar" onClick={processarProjetoIa} disabled={carregando}>
             {carregando ? (
               <>
                 <RefreshCw size={18} className="animate-spin" />
