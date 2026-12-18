@@ -91,6 +91,21 @@ describe("importação real de quantitativos", () => {
     });
   });
 
+  it("mantém a cotar especificações incompatíveis encontradas no orçamento do sobrado", () => {
+    const projeto = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Sobrado",
+      modeloIa: "fixture",
+      padraoConstrucao: "alto_padrao",
+      linhas: [
+        { codigo: "", descricao: "Janela de alumínio J3 2,00 x 1,50 m", unidade: "un", quantidade: 1 },
+        { codigo: "", descricao: "Argamassa colante AC-I", unidade: "saco 20kg", quantidade: 1 },
+        { codigo: "", descricao: "Piso cerâmico PEI 4", unidade: "m²", quantidade: 1 },
+      ],
+    });
+    expect(projeto.itens.every((item) => item.precoUnitarioCentavos === 0)).toBe(true);
+    expect(projeto.diagnosticoQuantitativos.semPreco).toBe(3);
+  });
+
   it("rejeita planilha sem colunas de descrição/quantidade", () => {
     const r = lerQuantitativosDeTabela([
       ["a", "b"],

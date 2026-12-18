@@ -4850,7 +4850,7 @@ export async function executarComOrcamentoBase<T extends ProjetoDetalhamentoKytt
   const tenant = normalizarTenantUuid(tenantId);
   const empresa = normalizarEmpresaUuid(empresaId);
   if (!empresa) throw new Error("Empresa inválida para o orçamento base.");
-  const tipoBase = "kytto_ia_orcamento_base_v3";
+  const tipoBase = "kytto_ia_orcamento_base_v4";
   const idBase = `${empresa}:${chave}`;
   const baseExistente = await repoKyttoIaDetalhamento.transacao(tenant, (tx) => tx.obter<T>(tipoBase, idBase, empresa));
   // A chamada externa fica fora da transação. Na disputa, prevalece o primeiro resultado gravado.

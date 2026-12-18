@@ -633,6 +633,28 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
   };
 }
 
+function especificacoesComparaveis(descricao: string): string[] {
+  const texto = normalizarTexto(descricao).replace(/×/g, "x").replace(/,/g, ".");
+  const classes = Array.from(
+    texto.matchAll(/\b(fck|pei)\s*(\d+(?:\.\d+)?)|\bac[-\s]*(iii|ii|i|[123])\b/g),
+    ([, tipo, numero, argamassa]) =>
+      tipo
+        ? `${tipo}:${Number(numero)}`
+        : `ac:${({ i: 1, ii: 2, iii: 3 } as Record<string, number>)[argamassa!] ?? Number(argamassa)}`,
+  );
+  const medidas = Array.from(
+    texto.matchAll(/\b(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)(?:\s*x\s*(\d+(?:\.\d+)?))?\s*(mm|cm|m)\b/g),
+    ([, largura, altura, profundidade, unidade]) => {
+      const fator = unidade === "m" ? 1000 : unidade === "cm" ? 10 : 1;
+      return `dim:${[largura, altura, profundidade]
+        .filter(Boolean)
+        .map((valor) => Math.round(Number(valor) * fator))
+        .join("x")}`;
+    },
+  );
+  return [...classes, ...medidas];
+}
+
 /** Casa a linha da planilha com o catálogo mestre (código SINAPI exato ou similaridade de descrição). */
 export function casarCatalogo(
   linha: Pick<LinhaQuantitativoLida, "codigo" | "descricao" | "unidade">,
@@ -838,7 +860,13 @@ export function executarDetalhamentoQuantitativosReais(
     // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
     // não usar o preço do catálogo, pois o custo sairia fora da realidade.
     const conversao = casamento.base ? fatorConversaoUnidade(u.bom, casamento.base.unidade) : null;
-    const base = conversao === null ? undefined : casamento.base;
+    const requisitos = params.modeloIa ? especificacoesComparaveis(l.descricao) : [];
+    const opcoesCompativeis = casamento.base?.opcoesMarcas.filter((op) => {
+      const informadas = especificacoesComparaveis(`${op.modelo} ${op.especificacao}`);
+      return requisitos.every((requisito) => informadas.includes(requisito));
+    });
+    const base =
+      conversao === null || (requisitos.length > 0 && !opcoesCompativeis?.length) ? undefined : casamento.base;
     const metodo: typeof casamento.metodo = base ? casamento.metodo : "nenhum";
     const unidade = base ? base.unidade : u.bom;
     const fatorUnidade = base ? (conversao ?? 1) : 1;
@@ -853,7 +881,7 @@ export function executarDetalhamentoQuantitativosReais(
     let opcoes: OpcaoMarcaModelo[] = [];
     let escolhida: OpcaoMarcaModelo | undefined;
     if (base) {
-      opcoes = base.opcoesMarcas.map((op, opIdx) => {
+      opcoes = (opcoesCompativeis ?? base.opcoesMarcas).map((op, opIdx) => {
         const acrescimo = base.tipoItem === "MATERIAL" && distanciaKm > 20 ? (distanciaKm - 20) * 0.0035 : 0;
         return {
           id: `OPT-${idx + 1}-${opIdx + 1}`,
