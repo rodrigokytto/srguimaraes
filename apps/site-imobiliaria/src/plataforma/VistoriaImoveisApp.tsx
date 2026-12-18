@@ -272,20 +272,23 @@ export function VistoriaImoveisApp() {
   });
 
   const carregar = useCallback(async () => {
-    const [v, c] = await Promise.all([
-      chamar<{ vistorias: Vistoria[] }>("/api/locacao/vistorias"),
-      chamar<{ imoveis: { codigo: string; titulo: string }[] }>(
-        "/api/crm/visitas-roteiro/imoveis-catalogo?status=todos",
-      ),
-    ]);
-    if (!v.ok) return setErro(v.erro);
-    setLista(v.dados.vistorias);
-    if (c.ok) setImoveis(c.dados.imoveis);
+    const r = await chamar<{ vistorias: Vistoria[] }>("/api/locacao/vistorias");
+    if (!r.ok) return setErro(r.erro);
+    setLista(r.dados.vistorias);
+  }, []);
+
+  const carregarCadastro = useCallback(async () => {
+    const r = await chamar<{ imoveis: { codigo: string; titulo: string }[] }>(
+      "/api/crm/visitas-roteiro/imoveis-catalogo?status=todos",
+    );
+    if (!r.ok) return setErro(r.erro);
+    setImoveis(r.dados.imoveis);
   }, []);
 
   useEffect(() => {
     void carregar();
-  }, [carregar]);
+    void carregarCadastro();
+  }, [carregar, carregarCadastro]);
 
   const abrir = useCallback(async (id: string) => {
     const r = await chamar<{ vistoria: Vistoria; comparativoEntrada: NonNullable<typeof aberta>["comparativo"] }>(
@@ -317,8 +320,7 @@ export function VistoriaImoveisApp() {
     setAviso(msg);
     setModalFoto(null);
     setModalAssinatura(null);
-    await carregar();
-    if (aberta) await abrir(aberta.id);
+    await Promise.all([carregar(), aberta ? abrir(aberta.id) : undefined]);
     return true;
   };
 
