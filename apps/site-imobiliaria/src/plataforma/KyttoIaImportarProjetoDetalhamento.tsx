@@ -3803,7 +3803,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       {conteudoMarkdown
                         .split("\n\n")
                         .filter((linha) =>
-                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(linha),
+                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(
+                            linha,
+                          ),
                         )
                         .map((linha, indice) => (
                           <p key={indice}>{linha}</p>
