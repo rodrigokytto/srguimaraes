@@ -934,7 +934,9 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
   const quadro = quadroJanelasConferido(entrada.arquivos.filter((arquivo) => arquivosLidos.includes(arquivo.nome)));
   const itens = [...mapa.values()];
   return {
-    itens: quadro ? [...itens.filter((item) => !/\bjanelas?\b|\bJ[1-6]\b/i.test(item.descricao)), ...quadro.itens] : itens,
+    itens: quadro
+      ? [...itens.filter((item) => !/\bjanelas?\b|\bJ[1-6]\b/i.test(item.descricao)), ...quadro.itens]
+      : itens,
     evidenciasPecas: quadro
       ? [...evidenciasPecas.filter((evidencia) => evidencia.codigo !== "ARQ-102"), ...quadro.evidencias]
       : evidenciasPecas,
