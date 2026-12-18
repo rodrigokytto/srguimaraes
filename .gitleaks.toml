@@ -3,14 +3,17 @@
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Falsos positivos revisados (não são segredos)"
+[[allowlists]]
+description = "Falsos positivos revisados no valor capturado (não são segredos)"
 regexTarget = "match"
 regexes = [
-  # Teste de defesa contra domínio falso (SSRF) em fontes-publicas.test.ts
-  '''brasilapi\.com\.br\.evil\.invalid''',
   # Natureza do insumo SINAPI "subempreiteiro" lida como chave genérica
   '''subempreiteiro''',
   # Nome de chave do localStorage no navegador, sem valor secreto
   '''guimaraes_obras_sinapi_v5''',
 ]
+
+[[allowlists]]
+description = "Linhas com dados públicos de teste (CNPJ da BrasilAPI num domínio falso de teste de SSRF)"
+regexTarget = "line"
+regexes = ['''evil\.invalid''']
