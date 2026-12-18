@@ -61,8 +61,8 @@ describe("KyttoIaImportarProjetoDetalhamento & Pacotes Independentes", () => {
 
     // Seção de auditoria técnica
     expect(html).toContain("Auditoria Técnica por Disciplina &amp; Rastreabilidade de Entrada");
-    expect(html).toContain("Honestidade Técnica");
-    expect(html).toContain("Memorial Descritivo sem pranchas executivas enviadas");
+    expect(html).toContain("Fonte analisada:");
+    expect(html).toContain("Destino de referência do orçamento: Tangará da Serra/MT");
     expect(html).toContain("Documentos Faltantes para Homologação Executiva (5 itens)");
 
     // Disciplinas listadas
