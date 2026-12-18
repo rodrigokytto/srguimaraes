@@ -1319,6 +1319,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         ...evidenciasVerificadas,
         ...(diagRes?.evidenciasPecas ?? []).filter(
           (evidencia) =>
+            evidencia.origem === "quadro-conferido" ||
             !evidenciasVerificadas.some(
               ({ arquivo, codigo }) => arquivo === evidencia.arquivo && codigo === evidencia.codigo,
             ),
@@ -3802,7 +3803,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       {conteudoMarkdown
                         .split("\n\n")
                         .filter((linha) =>
-                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Dados a confirmar:)/.test(linha),
+                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(linha),
                         )
                         .map((linha, indice) => (
                           <p key={indice}>{linha}</p>
