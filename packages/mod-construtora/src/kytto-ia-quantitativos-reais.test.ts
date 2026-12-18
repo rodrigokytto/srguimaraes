@@ -44,6 +44,17 @@ describe("importação real de quantitativos", () => {
   it("casa catálogo por código e por descrição", () => {
     expect(casarCatalogo({ codigo: "98458", descricao: "tapume", unidade: "m2" }).metodo).toBe("codigo");
     expect(casarCatalogo({ codigo: "", descricao: "zzz qqq", unidade: "un" }).metodo).toBe("nenhum");
+    expect(
+      casarCatalogo({ codigo: "4911", descricao: "Limpeza manual do terreno", unidade: "m2" }, true).base?.codigoSinapi,
+    ).not.toBe("4911");
+    expect(
+      casarCatalogo({ codigo: "34684", descricao: "Argamassa de reboco parede interna", unidade: "m2" }, true).base
+        ?.codigoSinapi,
+    ).not.toBe("34684");
+    expect(
+      casarCatalogo({ codigo: "966100", descricao: "Aço CA-60 4,2 mm (estribos e amarrações)", unidade: "barra" }, true)
+        .base?.codigoSinapi,
+    ).not.toBe("966100");
   });
 
   it("monta a BOM com quantidades reais, curva ABC e itens a cotar", () => {
