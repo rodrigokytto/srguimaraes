@@ -70,12 +70,13 @@ import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
+import { anexosPreliminares } from "./kytto-ia-projeto/anexosDaExecucao";
 import {
   PERGUNTAS_PADRAO_KYTTO_IA,
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
 } from "./kytto-ia-projeto/catalogoPerguntasESugestoesIa";
 import { abrirDossieCompletoPdf, exportarDossieMestreWord } from "./kytto-ia-projeto/exportadorDocumentosObra";
-import { baixarArquivoExecucao } from "./kytto-ia-projeto/exportarExecucao";
+import { baixarAnexosExecucao, baixarArquivoExecucao } from "./kytto-ia-projeto/exportarExecucao";
 import { type DocumentoProjetoGerado, gerarCadernosProjetosPadrao } from "./kytto-ia-projeto/geradorCadernosProjetosIa";
 import { gerarProjetoDetalhamentoReal } from "./kytto-ia-projeto/geradorProjetoReal";
 import KyttoIaAssistentePerguntas from "./kytto-ia-projeto/KyttoIaAssistentePerguntas";
@@ -638,6 +639,19 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       await baixarArquivoExecucao(cadernos, formato, projetoAtual.nomeProjeto, projetoAtual.id);
     } catch {
       setErro(`Não foi possível baixar o arquivo ${formato.toUpperCase()}. Tente novamente.`);
+    }
+  }
+
+  const anexosDaExecucao = cadernosDaExecucao.filter((caderno) =>
+    anexosPreliminares.some(([codigo]) => codigo === caderno.codigo),
+  );
+
+  async function baixarAnexosDaExecucao() {
+    if (!projetoAtual || anexosDaExecucao.length === 0) return;
+    try {
+      await baixarAnexosExecucao(anexosDaExecucao, projetoAtual.id);
+    } catch {
+      setErro("Não foi possível baixar os anexos da execução. Tente novamente.");
     }
   }
 
@@ -1264,6 +1278,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           "Pendências por disciplina",
           "- Arquitetura: validar escala, cotas, áreas, vãos, cortes e implantação.\n- Estrutura e fundações: anexar sondagem, cargas e dimensionamento.\n- Hidrossanitário: definir pontos, traçados, cotas e diâmetros.\n- Elétrica: definir cargas, circuitos, proteções e aterramento.\n- Aprovação: revisar quantitativos e complementares com o responsável técnico.",
         ],
+        ...(diagRes?.arquivosLidos?.length ? anexosPreliminares : []),
       ] as const;
       setDocumentosCadernos(
         documentos.map(([codigo, disciplina, titulo, texto]) => ({
@@ -2869,6 +2884,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         {projetoAtual && cadernosDaExecucao.length > 0 && !carregando && !lendoArquivos && (
           <div className="kytto-acao-processar-container" id="kytto-documentos-gerados">
             <span>{cadernosDaExecucao.length} cadernos disponíveis para revisão</span>
+            {temAnexoImportado && anexosDaExecucao.length > 0 && (
+              <button type="button" className="kytto-btn-secundario" onClick={baixarAnexosDaExecucao}>
+                Baixar anexos preliminares por disciplina (ZIP)
+              </button>
+            )}
             <button
               type="button"
               className="kytto-btn-secundario"
@@ -3233,22 +3253,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 </div>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* ========================================================================= */}
-        {/* CADERNOS & PROJETOS GERADOS A PARTIR DO ANEXO (WORD & PDF)                */}
-        {/* ========================================================================= */}
-        {arquivos.length > 0 && !projetoAtual && (
-          <div style={{ marginTop: "24px" }}>
-            <KyttoIaGeradorCadernosProjetos
-              documentos={cadernosDaExecucao}
-              nomeObra={nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
-              areaConstruidaM2={areaM2 || 1840.0}
-              onAtualizarDocumento={handleAtualizarDocumentoCaderno}
-              onExcluirDocumento={handleExcluirDocumentoCaderno}
-              onAdicionarNovoDocumento={handleAdicionarNovoCaderno}
-            />
           </div>
         )}
 

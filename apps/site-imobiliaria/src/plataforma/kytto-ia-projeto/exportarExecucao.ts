@@ -83,11 +83,35 @@ export async function baixarArquivoExecucao(
   const bytes = await gerarArquivoExecucao(cadernos, formato);
   const tipo =
     formato === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const nomeArquivo = `Dossie_${nomeProjeto}_${idExecucao}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  baixarBytes(bytes, tipo, `${nomeArquivo}.${formato}`);
+}
+
+export async function gerarZipAnexos(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
+  const { zipSync } = await import("fflate");
+  const id = idExecucao.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const arquivos = await Promise.all(
+    cadernos.map(
+      async (caderno) =>
+        [
+          `${caderno.codigo.replace(/[^a-zA-Z0-9_-]/g, "_")}_${id}.pdf`,
+          await gerarArquivoExecucao([caderno], "pdf"),
+        ] as const,
+    ),
+  );
+  return zipSync(Object.fromEntries(arquivos));
+}
+
+export async function baixarAnexosExecucao(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
+  const id = idExecucao.replace(/[^a-zA-Z0-9_-]/g, "_");
+  baixarBytes(await gerarZipAnexos(cadernos, idExecucao), "application/zip", `Anexos_preliminares_${id}.zip`);
+}
+
+function baixarBytes(bytes: Uint8Array, tipo: string, nomeArquivo: string) {
   const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: tipo }));
   const link = document.createElement("a");
   link.href = url;
-  const nomeArquivo = `Dossie_${nomeProjeto}_${idExecucao}`.replace(/[^a-zA-Z0-9_-]/g, "_");
-  link.download = `${nomeArquivo}.${formato}`;
+  link.download = nomeArquivo;
   document.body.appendChild(link);
   link.click();
   link.remove();

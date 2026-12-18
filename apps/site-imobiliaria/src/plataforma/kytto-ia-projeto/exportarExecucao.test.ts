@@ -1,7 +1,8 @@
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { gerarArquivoExecucao } from "./exportarExecucao";
+import { anexosPreliminares } from "./anexosDaExecucao";
+import { gerarArquivoExecucao, gerarZipAnexos } from "./exportarExecucao";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
 const caderno: DocumentoProjetoGerado = {
@@ -40,4 +41,22 @@ it("gera PDF nativo paginado para quantitativos longos", async () => {
   };
   const pdf = await PDFDocument.load(await gerarArquivoExecucao([documento], "pdf"));
   expect(pdf.getPageCount()).toBeGreaterThan(2);
+});
+
+it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", async () => {
+  const anexos = anexosPreliminares.map(([codigo, disciplina, titulo, conteudo]) => ({
+    ...caderno,
+    id: `exec-48-${codigo}`,
+    codigo,
+    disciplina,
+    titulo,
+    conteudoMarkdown: `Execução: exec-48\n${conteudo}`,
+  }));
+  const arquivos = unzipSync(await gerarZipAnexos(anexos, "exec-48"));
+  expect(Object.keys(arquivos)).toHaveLength(13);
+  for (const anexo of anexos) {
+    expect(anexo.conteudoMarkdown).toContain("prancha executiva pendente");
+    const pdf = await PDFDocument.load(arquivos[`${anexo.codigo}_exec-48.pdf`]!);
+    expect(pdf.getPageCount()).toBeGreaterThan(0);
+  }
 });
