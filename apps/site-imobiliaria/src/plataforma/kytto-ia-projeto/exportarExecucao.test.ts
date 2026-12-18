@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { anexosPreliminares } from "./anexosDaExecucao";
+import { gerarAnexosPreliminares } from "./anexosDaExecucao";
 import { gerarArquivoExecucao, gerarZipAnexos } from "./exportarExecucao";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
@@ -44,7 +44,9 @@ it("gera PDF nativo paginado para quantitativos longos", async () => {
 });
 
 it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", async () => {
-  const anexos = anexosPreliminares.map(([codigo, disciplina, titulo, conteudo]) => ({
+  const anexos = gerarAnexosPreliminares([
+    { codigo: "EF-04", arquivo: "sobrado.pdf", pagina: 1, leitura: "PLANTA DE COBERTURA", origem: "texto-pdf" },
+  ]).map(([codigo, disciplina, titulo, conteudo]) => ({
     ...caderno,
     id: `exec-48-${codigo}`,
     codigo,
@@ -53,9 +55,11 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
     conteudoMarkdown: `Execução: exec-48\n${conteudo}`,
   }));
   const arquivos = unzipSync(await gerarZipAnexos(anexos, "exec-48"));
-  expect(Object.keys(arquivos)).toHaveLength(19);
+  expect(Object.keys(arquivos)).toHaveLength(22);
   for (const anexo of anexos) {
-    expect(anexo.conteudoMarkdown).toContain("prancha executiva pendente");
+    expect(anexo.conteudoMarkdown).toContain(
+      anexo.codigo === "EF-04" ? "sobrado.pdf, página indicada 1" : "informação da peça não identificada na fonte",
+    );
     const pdf = await PDFDocument.load(arquivos[`${anexo.codigo}_exec-48.pdf`]!);
     expect(pdf.getPageCount()).toBeGreaterThan(0);
   }
