@@ -53,7 +53,7 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
     conteudoMarkdown: `Execução: exec-48\n${conteudo}`,
   }));
   const arquivos = unzipSync(await gerarZipAnexos(anexos, "exec-48"));
-  expect(Object.keys(arquivos)).toHaveLength(13);
+  expect(Object.keys(arquivos)).toHaveLength(19);
   for (const anexo of anexos) {
     expect(anexo.conteudoMarkdown).toContain("prancha executiva pendente");
     const pdf = await PDFDocument.load(arquivos[`${anexo.codigo}_exec-48.pdf`]!);

@@ -10,7 +10,7 @@ const escopoAnexos = [
     "EF-02",
     "ARQUITETURA",
     "Planta de layout",
-    "Ambientes, mobiliário, circulação e acessos",
+    "Ambientes, mobiliário, circulação, acessos e suíte quando prevista",
     "Layout e medidas aprovados",
   ],
   [
@@ -89,6 +89,48 @@ const escopoAnexos = [
     "Projeto elétrico",
     "Circuitos, quadro de cargas, diagrama e proteções",
     "Cargas, alimentação, dimensionamento e revisão do responsável técnico",
+  ],
+  [
+    "ARQ-107",
+    "ACABAMENTOS",
+    "Paginação de pisos",
+    "Modulação, sentido, juntas, transições, filetes, soleiras e quantitativos",
+    "Cotas, níveis, especificações e modulação dos pisos",
+  ],
+  [
+    "ARQ-110",
+    "ACABAMENTOS",
+    "Paginação de teto e forro",
+    "Níveis, materiais, recortes, juntas, sancas e interferências com luminárias",
+    "Pé-direito, modulação e compatibilização de forro e instalações",
+  ],
+  [
+    "REV-01",
+    "ACABAMENTOS",
+    "Caderno de revestimentos",
+    "Plantas e vistas por ambiente, materiais, alturas, juntas e áreas de aplicação",
+    "Acabamentos e especificações aprovados e medidas das faces de aplicação",
+  ],
+  [
+    "HID-01",
+    "HIDROSSANITARIO",
+    "Planta de água e pontos de consumo",
+    "Água fria e quente quando aplicável, pontos, registros e diâmetros",
+    "Disponibilidade de água, aparelhos, traçados e dimensionamento",
+  ],
+  [
+    "HID-02",
+    "HIDROSSANITARIO",
+    "Esgoto, ventilação e águas pluviais",
+    "Ramais, prumadas, caixas, caimentos e destino das redes",
+    "Cotas de saída, declividades e condições das ligações",
+  ],
+  [
+    "HID-03",
+    "HIDROSSANITARIO",
+    "Reservação, isométricos e detalhes hidráulicos",
+    "Alimentação, reservação, registros, peças e detalhes de montagem",
+    "Capacidade e nível do reservatório, traçados compatibilizados e revisão técnica",
   ],
 ] as const;
 
