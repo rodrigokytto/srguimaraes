@@ -106,6 +106,28 @@ describe("importação real de quantitativos", () => {
     expect(projeto.diagnosticoQuantitativos.semPreco).toBe(3);
   });
 
+  it("preserva os quantitativos antes do orçamento e deixa a janela importada a cotar", () => {
+    const dados = {
+      nomeProjeto: "Casa",
+      areaConstruidaM2: 48,
+      modeloIa: "fixture",
+      linhas: [
+        { codigo: "44053", descricao: "Janela de alumínio Al-01", unidade: "m²", quantidade: 9 },
+        { codigo: "", descricao: "Tubo PVC série normal 100 mm", unidade: "m", quantidade: 21 },
+      ],
+    };
+    const preliminar = executarDetalhamentoQuantitativosReais({ ...dados, somenteProjeto: true });
+    expect(preliminar.itens.map((item) => item.quantidadeLiquidaProjeto)).toEqual([9, 21]);
+    expect(preliminar.resumoFinanceiro.totalGeralCentavos).toBe(0);
+    const orcamento = executarDetalhamentoQuantitativosReais(dados);
+    expect(orcamento.itens.find((item) => item.descricao.includes("Janela"))).toMatchObject({
+      precoUnitarioCentavos: 0,
+      codigoSinapi: "",
+      quantidadeLiquidaProjeto: 9,
+    });
+    expect(orcamento.resumoFinanceiro.totalGeralCentavos).toBeGreaterThan(0);
+  });
+
   it("rejeita planilha sem colunas de descrição/quantidade", () => {
     const r = lerQuantitativosDeTabela([
       ["a", "b"],

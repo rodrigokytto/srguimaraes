@@ -811,6 +811,7 @@ export interface EntradaDetalhamentoQuantitativos {
   observacoesIa?: string[];
   arquivosLidos?: string[];
   evidenciasPecas?: EvidenciaPecaProjeto[];
+  somenteProjeto?: boolean;
 }
 
 export interface DiagnosticoQuantitativosReais {
@@ -829,6 +830,7 @@ export interface DiagnosticoQuantitativosReais {
 
 export type ProjetoComDiagnostico = ProjetoDetalhamentoKyttoIa & {
   diagnosticoQuantitativos: DiagnosticoQuantitativosReais;
+  entradaOrcamento?: Omit<EntradaDetalhamentoQuantitativos, "somenteProjeto">;
 };
 
 /** Monta a BOM completa a partir dos quantitativos reais da planilha. */
@@ -855,7 +857,11 @@ export function executarDetalhamentoQuantitativosReais(
   let semPreco = 0;
 
   const itens: ItemMaterialDetalhamento[] = params.linhas.map((l, idx) => {
-    const casamento = casarCatalogo(l, Boolean(params.modeloIa));
+    const janelaSemConferencia = Boolean(params.modeloIa) && /\bjanelas?\b/i.test(l.descricao);
+    const casamento =
+      params.somenteProjeto || janelaSemConferencia
+        ? { metodo: "nenhum" as const, base: undefined }
+        : casarCatalogo(l, Boolean(params.modeloIa));
     const u = normalizarUnidade(l.unidade);
     // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
     // não usar o preço do catálogo, pois o custo sairia fora da realidade.
@@ -923,7 +929,7 @@ export function executarDetalhamentoQuantitativosReais(
       precoUnitarioCentavos = Math.round(precoUnitarioCentavos * cfgPadrao.fatorAcabamento);
     }
     // Preço informado na planilha (compra real) prevalece sobre a referência.
-    if (l.precoUnitarioCentavos && l.precoUnitarioCentavos > 0)
+    if (!params.somenteProjeto && l.precoUnitarioCentavos && l.precoUnitarioCentavos > 0)
       precoUnitarioCentavos = Math.round(l.precoUnitarioCentavos / fatorUnidade);
     if (precoUnitarioCentavos <= 0) semPreco++;
 
@@ -1061,14 +1067,16 @@ export function executarDetalhamentoQuantitativosReais(
     tipoImovel: params.tipoImovel || (pavimentos > 1 ? "Residencial Multifamiliar" : "Residencial Térrea"),
     numeroPavimentos: pavimentos,
     responsavelTecnico: params.responsavelTecnico || "Engenharia Guimarães Construtora",
-    artRrtNumero: params.artRrtNumero || `ART-MT-2026${Date.now().toString().slice(-6)}`,
+    artRrtNumero: params.artRrtNumero || (viaIa ? "Pendente" : `ART-MT-2026${Date.now().toString().slice(-6)}`),
     criadoEm: new Date().toISOString(),
     atualizadoEm: new Date().toISOString(),
     modeloIaUtilizado: params.modeloIa
       ? `${params.modeloIa} (leitura do projeto) + catálogo SINAPI/Guimarães`
       : "Leitura direta da planilha de quantitativos + catálogo SINAPI/Guimarães",
     precisaoIaPercentual: viaIa ? 85 : 100,
-    parecerGeralKyttoIa: parecer,
+    parecerGeralKyttoIa: params.somenteProjeto
+      ? "Projeto preliminar elaborado. Orçamento aguardando revisão da base."
+      : parecer,
     curvaAbc: {
       totalClasseACentavos: curvaAbcResumo.valorItensACentavos,
       itensClasseA: curvaAbcResumo.qtdItensA,
