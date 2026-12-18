@@ -10,10 +10,19 @@ import { conectarSsh2, criarEnvioSftp, fingerprintSha256 } from "./otica-laborat
 const { STATUS_CODE } = utils.sftp;
 
 function chaveHost() {
-  const par = utils.generateKeyPairSync("ed25519");
-  const publica = utils.parseKey(par.public);
-  if (publica instanceof Error) throw publica;
-  return { privada: par.private, fingerprint: fingerprintSha256(publica.getPublicSSH()) };
+  // O runner do GitHub usa OpenSSL com perfil FIPS, onde o ed25519 não é gerado; nesse caso usa RSA 2048.
+  for (const tipo of ["ed25519", "rsa"] as const) {
+    try {
+      const par = tipo === "rsa" ? utils.generateKeyPairSync(tipo, { bits: 2048 }) : utils.generateKeyPairSync(tipo);
+      const publica = utils.parseKey(par.public);
+      if (!(publica instanceof Error)) {
+        return { privada: par.private, fingerprint: fingerprintSha256(publica.getPublicSSH()) };
+      }
+    } catch {
+      /* tenta o próximo tipo */
+    }
+  }
+  throw new Error("Não foi possível gerar a chave de host de teste (nem ed25519 nem RSA).");
 }
 
 function servidorSsh(privada: string, gravados: Map<string, string>) {
