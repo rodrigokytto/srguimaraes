@@ -222,7 +222,7 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "POLLINATIONS_API_KEY",
     envModelo: "IA_MODELO_POLLINATIONS",
     modeloPadrao: "openai",
-    modelosReserva: ["openai-fast", "mistral"],
+    modelosReserva: ["openai-fast"],
     semChave: true,
     politica: "externo",
     ondeObter:
@@ -898,7 +898,7 @@ export class RoteadorMotores {
       testadosDeVerdade: testados.length,
       aprovados,
       reprovados: testados.length - aprovados,
-      semCredencial: resultados.filter((r) => /Sem /.test(r.erro ?? "")).length,
+      semCredencial: resultados.filter((r) => /Sem (chave|endereço|cota)/.test(r.erro ?? "")).length,
       resultados,
     };
   }
@@ -924,6 +924,8 @@ export function resumirErro(e: unknown): string {
   const causa = (e as { cause?: { message?: string } })?.cause?.message;
   const texto = [msg, causa].filter(Boolean).join(" — ").trim();
   if (!texto) return "Fornecedor recusou sem detalhe (geralmente falta de crédito, cota ou permissão do token).";
+  if (/free.?limit|payment required|\b402\b/i.test(texto))
+    return `Sem cota gratuita do fornecedor agora: ${texto.slice(0, 300)}`;
   if (/purchase pre-?paid|credits|billing|quota|rate.?limit|429/i.test(texto))
     return `Fornecedor sem crédito ou cota: ${texto.slice(0, 300)}`;
   if (/401|403|invalid.?api.?key|unauthor|authentication/i.test(texto))
