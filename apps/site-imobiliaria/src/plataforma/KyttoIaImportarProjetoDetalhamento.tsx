@@ -645,10 +645,31 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     : documentosCadernos;
   const resultadoImportadoValido = !temAnexoImportado || cadernosDaExecucao.some((caderno) => caderno.codigo === "BOM");
 
+  const projetoSemOrcamento = Boolean(
+    (projetoAtual as (DetalhesProjeto & { entradaOrcamento?: unknown }) | null)?.entradaOrcamento,
+  );
+
+  async function precificarProjetoRevisado() {
+    if (!projetoAtual || !projetoSemOrcamento || carregando) return;
+    setCarregando(true);
+    setErro(null);
+    try {
+      const resultado = await api.construtora.kyttoIaProjetos.precificarProjetoIa.mutate({
+        projetoId: projetoAtual.id,
+      });
+      setProjetoAtual(resultado);
+      setSucesso("Orçamento preliminar gerado a partir do projeto revisado.");
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
   async function baixarCadernosDaExecucao(formato: "docx" | "pdf") {
     if (!projetoAtual || !resultadoImportadoValido) return;
     const cadernos = cadernosDaExecucao.map((caderno) => {
-      if (caderno.codigo !== "BOM") return caderno;
+      if (caderno.codigo !== "BOM" || projetoSemOrcamento) return caderno;
       const metadados = caderno.conteudoMarkdown
         .split("\n\n")
         .slice(0, caderno.conteudoMarkdown.includes("Destino de referência do orçamento:") ? 7 : 5)
@@ -1232,6 +1253,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 padraoConstrucao: padraoDoPacote ? undefined : padraoSelecionado,
                 contexto: especificacoesTexto,
                 arquivos: arquivosProjetoIa,
+                somenteProjeto: true,
               })
             : arquivos.length > 0
               ? (() => {
@@ -1311,7 +1333,19 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           [diagRes?.resumoIa, ...(diagRes?.observacoesIa ?? [])].filter(Boolean).join("\n\n") ||
             "Quadro de áreas e vãos a conferir na prancha.",
         ],
-        ["BOM", "PLANEJAMENTO", "Quantitativos e orçamento preliminar", textoQuantitativos(resultado.itens)],
+        [
+          "BOM",
+          "PLANEJAMENTO",
+          "Quantitativos preliminares",
+          diagRes?.modeloIa
+            ? [
+                "Orçamento aguardando revisão do projeto.",
+                ...resultado.itens.map(
+                  (item) => `- ${item.descricao}: ${item.quantidadeLiquidaProjeto} ${item.unidade}`,
+                ),
+              ].join("\n")
+            : textoQuantitativos(resultado.itens),
+        ],
         [
           "REV",
           "CONFORMIDADE",
@@ -2935,6 +2969,14 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         {projetoAtual && cadernosDaExecucao.length > 0 && !carregando && !lendoArquivos && (
           <div className="kytto-acao-processar-container" id="kytto-documentos-gerados">
             <span>{cadernosDaExecucao.length} cadernos disponíveis para revisão</span>
+            {projetoSemOrcamento && (
+              <>
+                <span>Área de referência do estudo: {projetoAtual.areaConstruidaM2.toLocaleString("pt-BR")} m²</span>
+                <button type="button" className="kytto-btn-primary" onClick={() => void precificarProjetoRevisado()}>
+                  Confirmar base e gerar orçamento
+                </button>
+              </>
+            )}
             {temAnexoImportado && anexosDaExecucao.length > 0 && (
               <button type="button" className="kytto-btn-secundario" onClick={baixarAnexosDaExecucao}>
                 Baixar anexos preliminares por disciplina (ZIP)
@@ -3368,7 +3410,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       </section>
 
       {/* SEÇÃO 3: Painel Executivo & Lista Técnica (BOM) */}
-      {projetoAtual && resultadoImportadoValido && !lendoArquivos && !carregando && (
+      {projetoAtual && resultadoImportadoValido && !projetoSemOrcamento && !lendoArquivos && !carregando && (
         <section className="kytto-card">
           <div className="kytto-card-header">
             <div>

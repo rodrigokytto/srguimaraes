@@ -3164,6 +3164,7 @@ Gere um parecer executivo de alto nível profissional contendo:
               ])
               .optional(),
             contexto: z.string().max(20000).optional(),
+            somenteProjeto: z.boolean().default(false),
             arquivos: z
               .array(
                 z.object({
@@ -3185,7 +3186,14 @@ Gere um parecer executivo de alto nível profissional contendo:
             try {
               extracao = await extrairProjetoComIa({
                 arquivos: input.arquivos,
-                contexto: input.contexto,
+                contexto: [
+                  input.areaConstruidaM2
+                    ? `Área de referência conferida pela equipe para os quantitativos: ${input.areaConstruidaM2} m².`
+                    : "",
+                  input.contexto,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
                 nomeProjeto: input.nomeProjeto,
               });
             } catch (err) {
@@ -3202,7 +3210,7 @@ Gere um parecer executivo de alto nível profissional contendo:
                   : ext === "pdf"
                     ? "PDF_MEMORIAL"
                     : "PDF_MEMORIAL";
-            return executarDetalhamentoQuantitativosReais({
+            const dados: Parameters<typeof executarDetalhamentoQuantitativosReais>[0] = {
               nomeProjeto: input.nomeProjeto,
               obraDestino:
                 input.obraDestino ??
@@ -3245,8 +3253,26 @@ Gere um parecer executivo de alto nível profissional contendo:
               observacoesIa: [...extracao.observacoes, ...extracao.arquivosIgnorados.map((a) => `Ignorado: ${a}`)],
               arquivosLidos: extracao.arquivosLidos,
               evidenciasPecas: extracao.evidenciasPecas,
-            });
+            };
+            const projeto = executarDetalhamentoQuantitativosReais({ ...dados, somenteProjeto: input.somenteProjeto });
+            return input.somenteProjeto ? { ...projeto, entradaOrcamento: dados } : projeto;
           });
+        }),
+      precificarProjetoIa: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ projetoId: z.string().min(1).max(80) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const preliminar = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!preliminar) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto preliminar não encontrado." });
+          const projeto = preliminar as ReturnType<typeof executarDetalhamentoQuantitativosReais>;
+          if (!projeto.entradaOrcamento) return projeto;
+          const finalizado = {
+            ...executarDetalhamentoQuantitativosReais(projeto.entradaOrcamento),
+            id: projeto.id,
+            criadoEm: projeto.criadoEm,
+          };
+          await salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, finalizado);
+          return finalizado;
         }),
       // Padrões construtivos do orçamento: valor do m² com pesquisa de mercado (acervo + web), editável pelo admin.
       padroesOrcamento: router({
