@@ -20,9 +20,14 @@ describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", 
       executarDetalhamentoCotacaoKyttoIa({ nomeProjeto: "Casa de teste", areaConstruidaM2: 48 });
     const primeira = await executarComOrcamentoBase(tenant, empresa, "prancha-48", calcular);
     await salvarProjetoDetalhamentoAsync(tenant, empresa, { ...primeira, itens: [] });
-    const repetida = await executarComOrcamentoBase(tenant, empresa, "prancha-48", async () => {
-      throw new Error("A mesma entrada não deve consultar a IA de novo");
-    });
+    const repetida = await executarComOrcamentoBase(
+      tenant,
+      empresa,
+      "prancha-48",
+      async (): ReturnType<typeof calcular> => {
+        throw new Error("A mesma entrada não deve consultar a IA de novo");
+      },
+    );
     expect(repetida.id).not.toBe(primeira.id);
     expect(repetida.itens).toEqual(primeira.itens);
     expect(repetida.resumoFinanceiro).toEqual(primeira.resumoFinanceiro);
