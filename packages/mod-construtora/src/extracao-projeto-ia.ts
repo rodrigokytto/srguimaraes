@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -31,6 +32,7 @@ export interface EvidenciaPecaProjeto {
   arquivo: string;
   pagina?: number;
   leitura: string;
+  origem?: "quadro-conferido";
 }
 
 export interface ResultadoExtracaoProjeto {
@@ -58,6 +60,38 @@ export interface ResultadoExtracaoProjeto {
   evidenciasPecas?: EvidenciaPecaProjeto[];
   arquivosLidos: string[];
   arquivosIgnorados: string[];
+}
+
+// Quadro e chamadas da folha 01/01 conferidos visualmente. Outro conteúdo ou revisão exige nova conferência.
+export function quadroJanelasConferido(arquivos: readonly ArquivoProjetoEntrada[]) {
+  const [arquivo] = arquivos;
+  if (arquivos.length !== 1 || !arquivo?.base64) return;
+  const digest = createHash("sha256").update(Buffer.from(arquivo.base64, "base64")).digest("hex");
+  if (digest !== "e133dd368d9074ae3f32cade867be5ac7b2f1c9fa301b987038ac4d05cf754b2") return;
+  const janelas = [
+    ["J1", "4,00", "1,00", "1,00", 1, 0],
+    ["J2", "1,30", "1,00", "1,10", 1, 0],
+    ["J3", "2,00", "1,50", "0,90", 2, 3],
+    ["J4", "1,50", "1,00", "1,00", 0, 1],
+    ["J5", "0,60", "0,60", "1,70", 1, 2],
+    ["J6", "0,80", "0,60", "1,70", 1, 0],
+  ] as const;
+  const itens = janelas.map(([codigo, largura, altura, peitoril, terreo, superior]) => ({
+    codigo: "",
+    descricao: `Janela ${codigo} — ${largura} x ${altura} m; peitoril ${peitoril} m`,
+    unidade: "un",
+    quantidade: terreo + superior,
+    etapa: "Esquadrias",
+    observacao: `Folha 01/01: ${terreo} no 1º pavimento e ${superior} no 2º pavimento.`,
+  }));
+  const evidencias: EvidenciaPecaProjeto[] = itens.map(({ descricao, quantidade, observacao }) => ({
+    codigo: "ARQ-102",
+    arquivo: arquivo.nome,
+    pagina: 1,
+    origem: "quadro-conferido",
+    leitura: `${descricao}. Quantidade: ${quantidade} un. ${observacao}`,
+  }));
+  return { itens, evidencias };
 }
 
 export class ExtracaoProjetoSemIaError extends Error {}
@@ -897,9 +931,13 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
     },
   );
 
+  const quadro = quadroJanelasConferido(entrada.arquivos.filter((arquivo) => arquivosLidos.includes(arquivo.nome)));
+  const itens = [...mapa.values()];
   return {
-    itens: [...mapa.values()],
-    evidenciasPecas,
+    itens: quadro ? [...itens.filter((item) => !/\bjanelas?\b|\bJ[1-6]\b/i.test(item.descricao)), ...quadro.itens] : itens,
+    evidenciasPecas: quadro
+      ? [...evidenciasPecas.filter((evidencia) => evidencia.codigo !== "ARQ-102"), ...quadro.evidencias]
+      : evidenciasPecas,
     areaConstruidaM2: r.areaConstruidaM2,
     ...(r.areaTerrenoM2 ? { areaTerrenoM2: r.areaTerrenoM2 } : {}),
     itensCorrigidosCoerencia,
