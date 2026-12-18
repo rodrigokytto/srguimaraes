@@ -160,8 +160,14 @@ export interface EvidenciaPeca {
   arquivo: string;
   pagina?: number;
   leitura: string;
-  origem?: "texto-pdf";
+  origem?: "texto-pdf" | "quadro-conferido";
 }
+
+const rotulosEvidencia = {
+  "texto-pdf": "Texto localizado no PDF",
+  "quadro-conferido": "Quadro e chamadas conferidos",
+  ia: "Leitura da IA",
+};
 
 export function gerarAnexosPreliminares(evidencias: readonly EvidenciaPeca[] = []) {
   return escopoAnexos.map(([codigo, disciplina, titulo, escopo, dependencia]) => {
@@ -177,7 +183,7 @@ export function gerarAnexosPreliminares(evidencias: readonly EvidenciaPeca[] = [
         ...new Set(
           fontes.map(
             ({ arquivo, pagina, leitura, origem }) =>
-              `${origem === "texto-pdf" ? "Texto localizado no PDF" : "Leitura da IA"} em ${arquivo}${pagina ? `, página indicada ${pagina}` : ""}: ${leitura}`,
+              `${rotulosEvidencia[origem ?? "ia"]} em ${arquivo}${pagina ? `, página indicada ${pagina}` : ""}: ${leitura}`,
           ),
         ),
         `Conteúdo previsto: ${escopo}.`,
@@ -195,7 +201,7 @@ const titulosPeca: Record<string, RegExp> = {
   "EF-03": /detalhes e amplia[çc][õo]es/i,
   "EF-04": /planta de cobertura/i,
   "EF-05": /corte [a-z]{2}|fachada frontal/i,
-  "ARQ-102": /quadro de esquadrias/i,
+  "ARQ-102": /quadro (?:de )?esquadrias/i,
   "ARQ-103": /planta de (?:climatiza[çc][ãa]o|ar-condicionado)/i,
   "ARQ-104": /planta de tomadas/i,
   "ARQ-105": /planta de interruptores/i,
