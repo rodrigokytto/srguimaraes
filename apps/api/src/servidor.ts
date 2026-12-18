@@ -339,6 +339,8 @@ const ROTAS_CORPO_GRANDE = new Set([
   "/trpc/documentos.enviar",
   // Importação do dossiê: a tela manda um arquivo por chamada (até 8 MB); o limite de 20 MB do tRPC vale aqui.
   "/trpc/documentos.dossies.importar",
+  // Pranchas da construtora via base64. O schema e o limite de 20 MiB continuam ativos.
+  "/trpc/construtora.kyttoIaProjetos.extrairProjetoIa",
   "/trpc/leiloes.admin.importarArquivo",
   // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
   "/trpc/otica.receitas.ler",
