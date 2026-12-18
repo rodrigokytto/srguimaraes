@@ -94,7 +94,7 @@ export const PACOTE_CASA_POPULAR_48: PacoteEngenhariaIa = {
   formato: "PDF_MEMORIAL",
   arquivoOrigem: "Memorial_Descritivo_Casa_Popular_48m2_R01.pdf",
   pendenciaMedicao:
-    "Diferença de medição de +1,65 m² (49,65 m² medidos in loco no canteiro vs 48,00 m² contratuais do memorial). Conferência física obrigatória antes da alvenaria.",
+    "Diferença de 1,65 m² entre os 48,00 m² do carimbo e os 46,35 m² indicados nos ambientes. Conferir antes da execução.",
   marcasAprovadas: false, // Marcas em aberto / sugeridas SINAPI-MT
   statusGeralDisciplinas: "PRELIMINAR",
   disciplinas: [
@@ -166,11 +166,11 @@ export const PACOTE_CASA_POPULAR_48: PacoteEngenhariaIa = {
     totalItens: 42,
   },
   parecerOficial:
-    "Custo total direto estimado em R$ 104.640,00 (R$ 2.180,00/m² MCMV SINAPI-MT). Nota de medição: 49,65 m² medidos in loco vs 48,00 m² de projeto (+1,65 m² pendente de conferência física). Marcas em aberto sugeridas conforme base SINAPI-MT. Estimativa paramétrica preliminar: 5 documentos técnicos pendentes para homologação executiva.",
+    "Custo total direto estimado em R$ 104.640,00 (R$ 2.180,00/m² MCMV SINAPI-MT). Nota de medição: 48,00 m² no carimbo e 46,35 m² nas áreas indicadas (+1,65 m² a conferir). Marcas em aberto sugeridas conforme base SINAPI-MT. Estimativa paramétrica preliminar: 5 documentos técnicos pendentes para homologação executiva.",
   logsIniciais: [
     "[KyttoIA Engine] Inicializando análise do Pacote: PROJ-CASA-POPULAR-48.",
     "[KyttoIA Engine] Arquivo de Entrada: Memorial_Descritivo_Casa_Popular_48m2_R01.pdf (Memorial Descritivo).",
-    "[KyttoIA Engine] Área Contratual: 48,00 m² · Conferência Física in loco: 49,65 m² (+1,65 m² de pendência preservada).",
+    "[KyttoIA Engine] Área no carimbo: 48,00 m² · Soma das áreas indicadas: 46,35 m² (+1,65 m² a conferir).",
     "[KyttoIA Engine] Marcas do Memorial: Em Aberto · Sugeridas pelo catálogo SINAPI-MT / CUB-MT.",
     "[KyttoIA Engine] Status das Disciplinas: Estimativa Preliminar (5 documentos técnicos pendentes).",
     "[KyttoIA Engine] Orçamento Sincronizado: R$ 104.640,00 (R$ 2.180,00/m² MCMV). Parecer e BOM 100% integrados.",

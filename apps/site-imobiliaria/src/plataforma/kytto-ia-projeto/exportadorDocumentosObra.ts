@@ -8,11 +8,15 @@
 
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
+function escaparHtml(texto: string) {
+  return texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
 /**
  * Converte Markdown simples para HTML limpo para exportação Word e PDF
  */
 export function markdownParaHtml(md: string): string {
-  const html = md
+  const html = escaparHtml(md)
     // Títulos
     .replace(
       /^# (.*$)/gim,
@@ -109,7 +113,7 @@ export function gerarConteudoHtmlWord(doc: DocumentoProjetoGerado, nomeObra: str
           xmlns='http://www.w3.org/TR/REC-html40'>
     <head>
       <meta charset="utf-8">
-      <title>${doc.titulo}</title>
+      <title>${escaparHtml(doc.titulo)}</title>
       <!--[if gte mso 9]>
       <xml>
         <w:WordDocument>
@@ -175,9 +179,9 @@ export function gerarConteudoHtmlWord(doc: DocumentoProjetoGerado, nomeObra: str
               <div class="subtitulo-guimaraes">Inteligência de Projetos &amp; Suprimentos KyttoIA</div>
             </td>
             <td style="width: 30%; text-align: right; border: none; font-size: 8.5pt; color: #64748B;">
-              <strong>${doc.codigo}</strong><br/>
-              Versão: ${doc.versao}<br/>
-              Data: ${doc.dataAtualizacao}
+              <strong>${escaparHtml(doc.codigo)}</strong><br/>
+              Versão: ${escaparHtml(doc.versao)}<br/>
+              Data: ${escaparHtml(doc.dataAtualizacao)}
             </td>
           </tr>
         </table>
@@ -186,15 +190,15 @@ export function gerarConteudoHtmlWord(doc: DocumentoProjetoGerado, nomeObra: str
         <div class="box-meta">
           <table style="width: 100%; border: none; font-size: 9pt;">
             <tr>
-              <td style="border: none; width: 50%;"><strong>Empreendimento:</strong> ${nomeObra}</td>
-              <td style="border: none; width: 50%;"><strong>Disciplina:</strong> ${doc.disciplina}</td>
+              <td style="border: none; width: 50%;"><strong>Empreendimento:</strong> ${escaparHtml(nomeObra)}</td>
+              <td style="border: none; width: 50%;"><strong>Disciplina:</strong> ${escaparHtml(doc.disciplina)}</td>
             </tr>
             <tr>
-              <td style="border: none;"><strong>Responsável Técnico:</strong> ${doc.responsavelTecnico}</td>
-              <td style="border: none;"><strong>Registro ART/RRT:</strong> ${doc.artRrtNumero}</td>
+              <td style="border: none;"><strong>Responsável Técnico:</strong> ${escaparHtml(doc.responsavelTecnico)}</td>
+              <td style="border: none;"><strong>Registro ART/RRT:</strong> ${escaparHtml(doc.artRrtNumero)}</td>
             </tr>
             <tr>
-              <td style="border: none;" colspan="2"><strong>Normas de Referência:</strong> ${doc.normaRef}</td>
+              <td style="border: none;" colspan="2"><strong>Normas de Referência:</strong> ${escaparHtml(doc.normaRef)}</td>
             </tr>
           </table>
         </div>
@@ -204,14 +208,14 @@ export function gerarConteudoHtmlWord(doc: DocumentoProjetoGerado, nomeObra: str
 
         <!-- Termo de Encerramento e Assinatura Técnica -->
         <div class="termo-responsabilidade">
-          <p>Documento técnico executivo gerado e homologado pelo motor de inteligência artificial de engenharia KyttoIA para a Guimarães Construtora. Válido para execução em canteiro de obras, aprovações municipais e compras de suprimentos.</p>
+          <p>Documento gerado para conferência. A liberação para uso em obra, aprovação ou compra depende da revisão e da responsabilidade técnica aplicáveis.</p>
           <br/><br/>
           <table style="width: 100%; border: none; text-align: center;">
             <tr>
               <td style="border: none; width: 50%;">
                 __________________________________________<br/>
-                <strong>${doc.responsavelTecnico}</strong><br/>
-                ${doc.artRrtNumero} · CREA-MT
+                <strong>${escaparHtml(doc.responsavelTecnico)}</strong><br/>
+                ${escaparHtml(doc.artRrtNumero)} · CREA-MT
               </td>
               <td style="border: none; width: 50%;">
                 __________________________________________<br/>
@@ -237,7 +241,10 @@ export function exportarDocumentoParaWord(doc: DocumentoProjetoGerado, nomeObra:
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  const nomeSanitizado = `${doc.codigo}_${doc.titulo.slice(0, 30)}_${nomeObra}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const nomeSanitizado = `${escaparHtml(doc.codigo)}_${doc.titulo.slice(0, 30)}_${escaparHtml(nomeObra)}`.replace(
+    /[^a-zA-Z0-9_-]/g,
+    "_",
+  );
   a.download = `${nomeSanitizado}.doc`;
   document.body.appendChild(a);
   a.click();
@@ -262,7 +269,7 @@ export function abrirJanelaImpressaoPdf(doc: DocumentoProjetoGerado, nomeObra: s
     <html lang="pt-BR">
     <head>
       <meta charset="utf-8">
-      <title>${doc.codigo} - ${doc.titulo} | Guimarães Construtora</title>
+      <title>${escaparHtml(doc.codigo)} - ${escaparHtml(doc.titulo)} | Guimarães Construtora</title>
       <style>
         @page {
           size: A4;
@@ -351,18 +358,18 @@ export function abrirJanelaImpressaoPdf(doc: DocumentoProjetoGerado, nomeObra: s
           <div>MOTOR DE PROJETOS &amp; COMPATIBILIZAÇÃO KYTTOIA</div>
         </div>
         <div class="meta-box">
-          <strong>${doc.codigo}</strong><br>
-          Revisão: ${doc.versao}<br>
-          Data: ${doc.dataAtualizacao}
+          <strong>${escaparHtml(doc.codigo)}</strong><br>
+          Revisão: ${escaparHtml(doc.versao)}<br>
+          Data: ${escaparHtml(doc.dataAtualizacao)}
         </div>
       </div>
 
       <div class="info-grid">
-        <div><strong>Empreendimento:</strong> ${nomeObra}</div>
-        <div><strong>Disciplina:</strong> ${doc.disciplina}</div>
-        <div><strong>Responsável Técnico:</strong> ${doc.responsavelTecnico}</div>
-        <div><strong>ART/RRT:</strong> ${doc.artRrtNumero}</div>
-        <div style="grid-column: span 2;"><strong>Norma Técnica de Referência:</strong> ${doc.normaRef}</div>
+        <div><strong>Empreendimento:</strong> ${escaparHtml(nomeObra)}</div>
+        <div><strong>Disciplina:</strong> ${escaparHtml(doc.disciplina)}</div>
+        <div><strong>Responsável Técnico:</strong> ${escaparHtml(doc.responsavelTecnico)}</div>
+        <div><strong>ART/RRT:</strong> ${escaparHtml(doc.artRrtNumero)}</div>
+        <div style="grid-column: span 2;"><strong>Norma Técnica de Referência:</strong> ${escaparHtml(doc.normaRef)}</div>
       </div>
 
       <div class="conteudo-doc">
@@ -372,7 +379,7 @@ export function abrirJanelaImpressaoPdf(doc: DocumentoProjetoGerado, nomeObra: s
       <div class="rodape-assinaturas">
         <div>
           <div class="assinatura-linha">
-            <strong>${doc.responsavelTecnico}</strong><br>
+            <strong>${escaparHtml(doc.responsavelTecnico)}</strong><br>
             CREA-MT · Guimarães Engenharia
           </div>
         </div>
@@ -397,6 +404,7 @@ export function abrirDossieCompletoPdf(
   nomeObra: string,
   areaM2: number,
   cidade = "Tangará da Serra",
+  idExecucao?: string,
 ) {
   const janela = window.open("", "_blank");
   if (!janela) {
@@ -415,17 +423,17 @@ export function abrirDossieCompletoPdf(
               <div>MOTOR DE PROJETOS &amp; COMPATIBILIZAÇÃO KYTTOIA</div>
             </div>
             <div class="meta-box">
-              <strong>${doc.codigo} (${idx + 1}/${documentos.length})</strong><br>
-              Revisão: ${doc.versao}<br>
-              Data: ${doc.dataAtualizacao}
+              <strong>${escaparHtml(doc.codigo)} (${idx + 1}/${documentos.length})</strong><br>
+              Revisão: ${escaparHtml(doc.versao)}<br>
+              Data: ${escaparHtml(doc.dataAtualizacao)}
             </div>
           </div>
           <div class="info-grid">
-            <div><strong>Empreendimento:</strong> ${nomeObra}</div>
-            <div><strong>Disciplina:</strong> ${doc.disciplina}</div>
-            <div><strong>Responsável Técnico:</strong> ${doc.responsavelTecnico}</div>
-            <div><strong>ART/RRT:</strong> ${doc.artRrtNumero}</div>
-            <div style="grid-column: span 2;"><strong>Norma Técnica:</strong> ${doc.normaRef}</div>
+            <div><strong>Empreendimento:</strong> ${escaparHtml(nomeObra)}</div>
+            <div><strong>Disciplina:</strong> ${escaparHtml(doc.disciplina)}</div>
+            <div><strong>Responsável Técnico:</strong> ${escaparHtml(doc.responsavelTecnico)}</div>
+            <div><strong>ART/RRT:</strong> ${escaparHtml(doc.artRrtNumero)}</div>
+            <div style="grid-column: span 2;"><strong>Norma Técnica:</strong> ${escaparHtml(doc.normaRef)}</div>
           </div>
           <div class="conteudo-doc">
             ${corpo}
@@ -453,7 +461,7 @@ export function abrirDossieCompletoPdf(
     <html lang="pt-BR">
     <head>
       <meta charset="utf-8">
-      <title>Dossiê Executivo Completo de Engenharia (${documentos.length} Projetos) | ${nomeObra}</title>
+      <title>Dossiê de Engenharia (${documentos.length} cadernos) | ${escaparHtml(nomeObra)}${idExecucao ? ` · ${idExecucao}` : ""}</title>
       <style>
         @page { size: A4; margin: 18mm 15mm 18mm 15mm; }
         body { font-family: Arial, sans-serif; color: #0F172A; line-height: 1.5; margin: 0; padding: 24px; background: #fff; }
@@ -470,8 +478,8 @@ export function abrirDossieCompletoPdf(
     <body>
       <div class="no-print" style="background: #0B192C; color: #fff; padding: 14px 20px; margin: -24px -24px 24px -24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100;">
         <div>
-          <span style="font-weight: 700; font-size: 15px;">Guimarães Construtora · Dossiê Consolidado de Projetos &amp; Cadernos Executivos</span>
-          <div style="font-size: 11px; color: #94A3B8;">${documentos.length} Documentos Técnicos Completos da Obra</div>
+          <span style="font-weight: 700; font-size: 15px;">Guimarães Construtora · Dossiê consolidado para revisão técnica</span>
+          <div style="font-size: 11px; color: #94A3B8;">${documentos.length} cadernos para revisão</div>
         </div>
         <button onclick="window.print()" style="background: #E0531A; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer;">
           🖨️ Imprimir / Salvar Dossiê Completo (PDF A4)
@@ -482,20 +490,19 @@ export function abrirDossieCompletoPdf(
       <div class="capa-dossie">
         <div>
           <div style="font-size: 12px; font-weight: 800; color: #E0531A; letter-spacing: 2px; text-transform: uppercase;">GUIMARÃES CONSTRUTORA &amp; ENGENHARIA</div>
-          <h1 style="font-size: 28px; color: #0B192C; margin: 16px 0 8px 0; font-weight: 900;">DOSSIÊ TÉCNICO EXECUTIVO COMPLETO</h1>
+          <h1 style="font-size: 28px; color: #0B192C; margin: 16px 0 8px 0; font-weight: 900;">DOSSIÊ TÉCNICO PARA REVISÃO</h1>
           <div style="font-size: 15px; color: #475569; font-weight: 600;">Projetos de Arquitetura, Engenharia, Instalações, Suprimentos e Memoriais</div>
         </div>
         <div style="background: #F8FAFC; border: 2px solid #0B192C; border-radius: 12px; padding: 30px; margin: 40px auto; max-width: 600px; text-align: left;">
-          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Empreendimento:</strong> ${nomeObra}</div>
-          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Localização:</strong> ${cidade} / MT</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Empreendimento:</strong> ${escaparHtml(nomeObra)}</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Localização:</strong> ${escaparHtml(cidade)} / MT</div>
           <div style="font-size: 14px; margin-bottom: 8px;"><strong>Área Construída:</strong> ${areaM2.toFixed(2)} m²</div>
-          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Total de Cadernos Técnicos:</strong> ${documentos.length} Projetos Completos</div>
-          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Responsável Técnico:</strong> Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120894/D</div>
-          <div style="font-size: 14px;"><strong>Data de Emissão:</strong> 16/12/2026 · Versão Homologada R01</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Total de Cadernos Técnicos:</strong> ${documentos.length} cadernos</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Responsabilidade técnica:</strong> consulte a identificação em cada caderno</div>
+          <div style="font-size: 14px;"><strong>Execução:</strong> ${escaparHtml(idExecucao ?? "Sem identificador")}</div>
         </div>
         <div style="font-size: 11px; color: #64748B;">
-          Documento auditado e compilado pelo Cluster de Inteligência Artificial KyttoIA · Guimarães Construtora<br>
-          Em conformidade com a NBR 15575, NBR 6118, NBR 5410, NBR 5626 e NBR 12721.
+          Dossiê compilado para revisão. A aprovação técnica precisa ser registrada pelo responsável.
         </div>
       </div>
 
@@ -528,19 +535,20 @@ export function abrirDossieCompletoPdf(
 /**
  * Exporta todos os cadernos compilados em um único arquivo Word Mestre (.doc)
  */
-export function exportarDossieMestreWord(documentos: DocumentoProjetoGerado[], nomeObra: string) {
-  const corposWord = documentos
-    .map(
-      (doc) =>
-        `<div style="page-break-before: always; margin-top: 30pt;">${gerarConteudoHtmlWord(doc, nomeObra)}</div>`,
-    )
-    .join("\n");
-
-  const blob = new Blob([corposWord], { type: "application/msword;charset=utf-8" });
+export function exportarDossieMestreWord(documentos: DocumentoProjetoGerado[], nomeObra: string, idExecucao?: string) {
+  if (documentos.length === 0) return;
+  const modelos = documentos.map((doc) => gerarConteudoHtmlWord(doc, nomeObra));
+  const primeiro = modelos[0]!;
+  const corpos = modelos.map((modelo) => modelo.split("<body>")[1]?.split("</body>")[0] ?? "");
+  const html = `${primeiro.split("<body>")[0]}<body>${corpos.join('<div style="page-break-before: always"></div>')}</body></html>`;
+  const blob = new Blob([html], { type: "application/msword;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  const nomeSanitizado = `Dossie_Mestre_Projetos_Guimaraes_${nomeObra}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const nomeSanitizado = `Dossie_Mestre_Projetos_Guimaraes_${nomeObra}${idExecucao ? `_${idExecucao}` : ""}`.replace(
+    /[^a-zA-Z0-9_-]/g,
+    "_",
+  );
   a.download = `${nomeSanitizado}.doc`;
   document.body.appendChild(a);
   a.click();

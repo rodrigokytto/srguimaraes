@@ -1,0 +1,95 @@
+import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
+
+type Formato = "docx" | "pdf";
+
+function linhasDosCadernos(cadernos: DocumentoProjetoGerado[]) {
+  return cadernos.flatMap(({ titulo, conteudoMarkdown }) => [
+    titulo,
+    ...conteudoMarkdown.split("\n").map((linha) => linha.replace(/^#{1,6}\s+/, "")),
+    "",
+  ]);
+}
+
+function xml(texto: string) {
+  return (
+    texto
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 não permite esses caracteres.
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+  );
+}
+
+export async function gerarArquivoExecucao(cadernos: DocumentoProjetoGerado[], formato: Formato) {
+  const linhas = linhasDosCadernos(cadernos);
+
+  if (formato === "docx") {
+    const { strToU8, zipSync } = await import("fflate");
+    const paragrafos = linhas.map((linha) => `<w:p><w:r><w:t xml:space="preserve">${xml(linha)}</w:t></w:r></w:p>`);
+    return zipSync({
+      "[Content_Types].xml": strToU8(
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      ),
+      "_rels/.rels": strToU8(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      ),
+      "word/document.xml": strToU8(
+        `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragrafos.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`,
+      ),
+    });
+  }
+
+  const { PDFDocument, StandardFonts } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  const fonte = await pdf.embedFont(StandardFonts.Helvetica);
+  const caracteres = fonte.getCharacterSet();
+  const suportados = new Set(caracteres);
+  let pagina = pdf.addPage([595.28, 841.89]);
+  let y = 790;
+  const tamanho = 10;
+  function escrever(linha: string) {
+    if (y < 48) {
+      pagina = pdf.addPage([595.28, 841.89]);
+      y = 790;
+    }
+    if (linha) pagina.drawText(linha, { x: 48, y, size: tamanho, font: fonte });
+    y -= 15;
+  }
+  for (const entrada of linhas) {
+    const texto = Array.from(entrada.normalize("NFC"), (letra) =>
+      suportados.has(letra.codePointAt(0)!) ? letra : " ",
+    ).join("");
+    let linha = "";
+    for (const letra of texto) {
+      if (fonte.widthOfTextAtSize(linha + letra, tamanho) > 499) {
+        const separador = linha.lastIndexOf(" ");
+        escrever(separador > 0 ? linha.slice(0, separador) : linha);
+        linha = separador > 0 ? linha.slice(separador + 1) : "";
+      }
+      linha += letra;
+    }
+    escrever(linha);
+  }
+  return pdf.save();
+}
+
+export async function baixarArquivoExecucao(
+  cadernos: DocumentoProjetoGerado[],
+  formato: Formato,
+  nomeProjeto: string,
+  idExecucao: string,
+) {
+  const bytes = await gerarArquivoExecucao(cadernos, formato);
+  const tipo =
+    formato === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: tipo }));
+  const link = document.createElement("a");
+  link.href = url;
+  const nomeArquivo = `Dossie_${nomeProjeto}_${idExecucao}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  link.download = `${nomeArquivo}.${formato}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
