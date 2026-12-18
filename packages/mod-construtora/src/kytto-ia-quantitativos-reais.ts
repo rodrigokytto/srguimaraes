@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { carregarCatalogo, type ItemCatalogoMt } from "./catalogo-mt.ts";
+import type { EvidenciaPecaProjeto } from "./extracao-projeto-ia.js";
 import {
   type ArquivoProjetoAnexado,
   CATALOGO_MESTRE_INSUMOS_KYTTO_IA,
@@ -787,6 +788,7 @@ export interface EntradaDetalhamentoQuantitativos {
   modeloIa?: string;
   observacoesIa?: string[];
   arquivosLidos?: string[];
+  evidenciasPecas?: EvidenciaPecaProjeto[];
 }
 
 export interface DiagnosticoQuantitativosReais {
@@ -795,6 +797,7 @@ export interface DiagnosticoQuantitativosReais {
   resumoIa?: string;
   observacoesIa?: string[];
   arquivosLidos?: string[];
+  evidenciasPecas?: EvidenciaPecaProjeto[];
   linhasLidas: number;
   casadasPorCodigo: number;
   casadasPorDescricao: number;
@@ -1076,6 +1079,7 @@ export function executarDetalhamentoQuantitativosReais(
             resumoIa: params.resumoIa,
             observacoesIa: params.observacoesIa,
             arquivosLidos: params.arquivosLidos,
+            evidenciasPecas: params.evidenciasPecas,
           }
         : {}),
       linhasLidas: params.linhas.length,

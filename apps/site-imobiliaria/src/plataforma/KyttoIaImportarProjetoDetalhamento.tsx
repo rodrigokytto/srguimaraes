@@ -70,7 +70,12 @@ import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
-import { anexosPreliminares } from "./kytto-ia-projeto/anexosDaExecucao";
+import {
+  anexosPreliminares,
+  type EvidenciaPeca,
+  gerarAnexosPreliminares,
+  lerTitulosPecasPdf,
+} from "./kytto-ia-projeto/anexosDaExecucao";
 import {
   PERGUNTAS_PADRAO_KYTTO_IA,
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
@@ -266,6 +271,13 @@ const PADROES_CONFIG: InfoPadrao[] = [
 ];
 
 const reais = (centavos: number) => formatarMoedaCentavos(centavos);
+
+function contextoOrcamento(projeto: DetalhesProjeto) {
+  return [
+    `Padrão aplicado ao orçamento: ${PADROES_CONFIG.find((opcao) => opcao.id === projeto.padraoConstrucao)?.rotulo ?? projeto.padraoConstrucao}`,
+    `Destino de referência do orçamento: ${projeto.cidadeDestino}/${projeto.ufDestino}`,
+  ];
+}
 
 function textoQuantitativos(itens: DetalhesProjeto["itens"]) {
   const total = itens.reduce((soma, item) => soma + item.totalGeralItemCentavos, 0);
@@ -574,6 +586,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     aba?: string;
   } | null>(null);
   const [avisoPlanilha, setAvisoPlanilha] = useState<string | null>(null);
+  const evidenciasPdf = useRef<Record<string, EvidenciaPeca[]>>({});
   const conteudosIa = useRef<Record<string, ConteudoArquivoIa>>({});
   const navegar = useNavigate();
 
@@ -636,7 +649,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     if (!projetoAtual || !resultadoImportadoValido) return;
     const cadernos = cadernosDaExecucao.map((caderno) => {
       if (caderno.codigo !== "BOM") return caderno;
-      const metadados = caderno.conteudoMarkdown.split("\n\n").slice(0, 5).join("\n\n");
+      const metadados = caderno.conteudoMarkdown
+        .split("\n\n")
+        .slice(0, caderno.conteudoMarkdown.includes("Destino de referência do orçamento:") ? 7 : 5)
+        .join("\n\n");
       return { ...caderno, conteudoMarkdown: `${metadados}\n\n${textoQuantitativos(projetoAtual.itens)}` };
     });
     try {
@@ -962,6 +978,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setProjetoAtual(null);
     setDocumentosCadernos([]);
     conteudosIa.current = {};
+    evidenciasPdf.current = {};
     setPlanilha(null);
     setMetaDoPacote(true);
     setPadraoDoPacote(true);
@@ -1044,6 +1061,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
           if (conteudo) {
             conteudosIa.current[id] = conteudo;
+            if (ext === "PDF") evidenciasPdf.current[id] = await lerTitulosPecasPdf(f).catch(() => []);
             bytesIa += f.size;
             resumo = "Projeto enviado — a IA lê e compõe a lista de materiais automaticamente.";
           } else {
@@ -1145,6 +1163,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       setPlanilha(null);
     }
     delete conteudosIa.current[id];
+    delete evidenciasPdf.current[id];
     setProjetoAtual(null);
     setDocumentosCadernos([]);
     setArquivos((prev) => prev.filter((a) => a.id !== id));
@@ -1252,6 +1271,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             arquivosLidos?: string[];
             resumoIa?: string;
             observacoesIa?: string[];
+            evidenciasPecas?: EvidenciaPeca[];
           };
         }
       ).diagnosticoQuantitativos;
@@ -1268,7 +1288,21 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         `Área de referência: ${resultado.areaConstruidaM2} m²`,
         `Fonte: ${fontes}`,
         `Execução: ${resultado.id}`,
+        ...contextoOrcamento(resultado),
       ].join("\n\n");
+      const evidenciasVerificadas = arquivos.flatMap((arquivo) =>
+        diagRes?.arquivosLidos?.includes(arquivo.nomeArquivo) ? (evidenciasPdf.current[arquivo.id] ?? []) : [],
+      );
+      const evidencias = [
+        ...evidenciasVerificadas,
+        ...(diagRes?.evidenciasPecas ?? []).filter(
+          (evidencia) =>
+            !evidenciasVerificadas.some(
+              ({ arquivo, codigo }) => arquivo === evidencia.arquivo && codigo === evidencia.codigo,
+            ),
+        ),
+      ];
+      const pecas = diagRes?.arquivosLidos?.length ? gerarAnexosPreliminares(evidencias) : [];
       const documentos = [
         [
           "ARQ",
@@ -1284,7 +1318,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           "Pendências por disciplina",
           "- Arquitetura: validar escala, cotas, áreas, vãos, cortes e implantação.\n- Estrutura e fundações: anexar sondagem, cargas e dimensionamento.\n- Hidrossanitário: definir pontos, traçados, cotas e diâmetros.\n- Elétrica: definir cargas, circuitos, proteções e aterramento.\n- Aprovação: revisar quantitativos e complementares com o responsável técnico.",
         ],
-        ...(diagRes?.arquivosLidos?.length ? anexosPreliminares : []),
+        ...pecas,
       ] as const;
       setDocumentosCadernos(
         documentos.map(([codigo, disciplina, titulo, texto]) => ({
@@ -2138,6 +2172,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Prazo (Dias)",
       "ID da execução",
       "Situação do preço",
+      "Padrão aplicado",
+      "Destino do orçamento",
     ].join(";");
 
     const celulaCsv = (valor: string | number | null | undefined) => {
@@ -2166,6 +2202,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           i.prazoEntregaDias,
           idExecucao,
           i.precoUnitarioCentavos > 0 ? "Com preço" : "A cotar",
+          projetoAtual.padraoConstrucao,
+          `${projetoAtual.cidadeDestino}/${projetoAtual.ufDestino}`,
         ]
           .map(celulaCsv)
           .join(";"),
@@ -2229,6 +2267,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             resumoIa?: string;
             observacoesIa?: string[];
             arquivosLidos?: string[];
+            evidenciasPecas?: EvidenciaPeca[];
           };
         })
       | null
@@ -3350,8 +3389,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   const padraoResumo =
                     (projetoAtual as { padraoConstrucao?: string }).padraoConstrucao || padraoSelecionado;
                   return PADROES_CONFIG.find((p) => p.id === padraoResumo)?.rotulo || padraoResumo.toUpperCase();
-                })()} · Marcas Especificadas: Aço {marcaAco}, Cimento {marcaCimento}, Tubos {marcaTubos}, Louças{" "}
-                {marcaLoucas}
+                })()} · Destino do orçamento: {projetoAtual.cidadeDestino}/{projetoAtual.ufDestino} · Marcas
+                Especificadas: Aço {marcaAco}, Cimento {marcaCimento}, Tubos {marcaTubos}, Louças {marcaLoucas}
               </div>
             </div>
           </div>
@@ -3685,7 +3724,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               >
                 {statusDisciplinas.every((d) => d.status === "CONCLUIDO")
                   ? "✅ Acervo Executivo 100% Compatibilizado (BIM LOD 350)"
-                  : "⚠️ Estimativa Paramétrica Preliminar (Memorial Descritivo)"}
+                  : "⚠️ Estimativa preliminar — revisão técnica pendente"}
               </span>
             </div>
 
@@ -3703,11 +3742,33 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   lineHeight: "1.4",
                 }}
               >
-                <strong>Honestidade Técnica:</strong> Esta execução foi processada a partir de{" "}
-                <strong>Memorial Descritivo sem pranchas executivas enviadas</strong>. O orçamento apresenta caráter de
-                estimativa preliminar paramétrica conforme NBR 12721. Para validação executiva e emissão de ART de obra,
-                devem ser fornecidos os documentos técnicos listados abaixo.
+                <strong>Fonte analisada:</strong> {diag?.arquivosLidos?.join(", ") || projetoAtual.nomeArquivoOrigem}.{" "}
+                {contextoOrcamento(projetoAtual).join(" · ")}. Confira as fontes e as pendências antes da revisão
+                executiva.
               </div>
+            )}
+
+            {temAnexoImportado && anexosDaExecucao.length > 0 && (
+              <details>
+                <summary>Conferir fontes e pendências das {anexosDaExecucao.length} peças</summary>
+                <ul>
+                  {anexosDaExecucao.map(({ codigo, titulo, conteudoMarkdown }) => (
+                    <li key={codigo}>
+                      <strong>
+                        {codigo} · {titulo}
+                      </strong>
+                      {conteudoMarkdown
+                        .split("\n\n")
+                        .filter((linha) =>
+                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Dados a confirmar:)/.test(linha),
+                        )
+                        .map((linha, indice) => (
+                          <p key={indice}>{linha}</p>
+                        ))}
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
 
             {/* Tabela de status das disciplinas */}
@@ -4066,46 +4127,52 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.3rem", color: "#0F2036" }}>
                     Pranchas Técnicas & Arquivos Visuais do Projeto Executivo
                   </h3>
-                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
-                    Renderização executiva em resolução máxima (3509 × 2482 px) cobrindo todas as disciplinas de
-                    engenharia e arquitetura. Clique em qualquer prancha para abrir o modo de inspeção milimétrica com
-                    zoom dinâmico e download direto.
-                  </p>
+                  {temAnexoImportado ? (
+                    <p>As peças desta execução estão no ZIP de anexos preliminares.</p>
+                  ) : (
+                    <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
+                      Renderização executiva em resolução máxima (3509 × 2482 px) cobrindo todas as disciplinas de
+                      engenharia e arquitetura. Clique em qualquer prancha para abrir o modo de inspeção milimétrica com
+                      zoom dinâmico e download direto.
+                    </p>
+                  )}
                 </div>
 
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <a
-                    href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="kytto-btn-primary"
-                    download="pacote-completo-projetos-executivos.zip"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "8px 16px",
-                      borderRadius: 8,
-                      background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
-                      color: "#fff",
-                      fontWeight: 600,
-                      fontSize: "0.85rem",
-                      textDecoration: "none",
-                      boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
-                    }}
-                  >
-                    <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
-                  </a>
-                  <a
-                    href="/projetos/executivos/manifesto-pranchas.json"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="kytto-btn-secondary"
-                    download="manifesto-pranchas.json"
-                  >
-                    <Download size={14} /> Baixar Manifesto JSON
-                  </a>
-                </div>
+                {!temAnexoImportado && (
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <a
+                      href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="kytto-btn-primary"
+                      download="pacote-completo-projetos-executivos.zip"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 16px",
+                        borderRadius: 8,
+                        background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
+                        color: "#fff",
+                        fontWeight: 600,
+                        fontSize: "0.85rem",
+                        textDecoration: "none",
+                        boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
+                      }}
+                    >
+                      <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
+                    </a>
+                    <a
+                      href="/projetos/executivos/manifesto-pranchas.json"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="kytto-btn-secondary"
+                      download="manifesto-pranchas.json"
+                    >
+                      <Download size={14} /> Baixar Manifesto JSON
+                    </a>
+                  </div>
+                )}
               </div>
 
               {/* Banner de Estatísticas e Metadados do Projeto */}

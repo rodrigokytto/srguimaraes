@@ -3244,6 +3244,7 @@ Gere um parecer executivo de alto nível profissional contendo:
               modeloIa: extracao.modeloUtilizado,
               observacoesIa: [...extracao.observacoes, ...extracao.arquivosIgnorados.map((a) => `Ignorado: ${a}`)],
               arquivosLidos: extracao.arquivosLidos,
+              evidenciasPecas: extracao.evidenciasPecas,
             });
           });
         }),

@@ -132,19 +132,107 @@ const escopoAnexos = [
     "Alimentação, reservação, registros, peças e detalhes de montagem",
     "Capacidade e nível do reservatório, traçados compatibilizados e revisão técnica",
   ],
+  [
+    "EST-01",
+    "ESTRUTURAL",
+    "Estrutura",
+    "Lajes, vigas, pilares e armaduras",
+    "Cargas, vãos, materiais e dimensionamento estrutural",
+  ],
+  [
+    "FUN-01",
+    "ESTRUTURAL",
+    "Fundações",
+    "Locação, níveis, seções e detalhes de fundação",
+    "Sondagem, cargas e solução de fundação revisada",
+  ],
+  [
+    "GEO-01",
+    "ESTRUTURAL",
+    "Sondagem e geotecnia",
+    "Locação dos furos, perfil do solo e nível de água",
+    "Laudo de sondagem e parecer geotécnico",
+  ],
 ] as const;
 
-export const anexosPreliminares = escopoAnexos.map(
-  ([codigo, disciplina, titulo, escopo, dependencia]) =>
-    [
+export interface EvidenciaPeca {
+  codigo: string;
+  arquivo: string;
+  pagina?: number;
+  leitura: string;
+  origem?: "texto-pdf";
+}
+
+export function gerarAnexosPreliminares(evidencias: readonly EvidenciaPeca[] = []) {
+  return escopoAnexos.map(([codigo, disciplina, titulo, escopo, dependencia]) => {
+    const fontes = evidencias.filter((evidencia) => evidencia.codigo === codigo);
+    return [
       codigo,
       disciplina,
       titulo,
       [
-        "Situação: prancha executiva pendente de projeto e conferência técnica.",
+        fontes.length
+          ? "Situação: informação identificada na fonte, pendente de conferência técnica."
+          : "Situação: informação da peça não identificada na fonte.",
+        ...new Set(
+          fontes.map(
+            ({ arquivo, pagina, leitura, origem }) =>
+              `${origem === "texto-pdf" ? "Texto localizado no PDF" : "Leitura da IA"} em ${arquivo}${pagina ? `, página indicada ${pagina}` : ""}: ${leitura}`,
+          ),
+        ),
         `Conteúdo previsto: ${escopo}.`,
         `Dados a confirmar: ${dependencia}.`,
-        "A fonte identificada no cabeçalho pertence a esta execução. Use-a para verificar as informações disponíveis antes do detalhamento.",
       ].join("\n\n"),
-    ] as const,
-);
+    ] as const;
+  });
+}
+
+export const anexosPreliminares = gerarAnexosPreliminares();
+
+const titulosPeca: Record<string, RegExp> = {
+  "EF-01": /planta baixa/i,
+  "EF-02": /planta de layout/i,
+  "EF-03": /detalhes e amplia[çc][õo]es/i,
+  "EF-04": /planta de cobertura/i,
+  "EF-05": /corte [a-z]{2}|fachada frontal/i,
+  "ARQ-102": /quadro de esquadrias/i,
+  "ARQ-103": /planta de (?:climatiza[çc][ãa]o|ar-condicionado)/i,
+  "ARQ-104": /planta de tomadas/i,
+  "ARQ-105": /planta de interruptores/i,
+  "ARQ-108": /pagina[çc][ãa]o de paredes?/i,
+  "LUM-01": /planta de ilumina[çc][ãa]o/i,
+  "LUM-02": /caderno de lumin[áa]rias/i,
+  "ELE-01": /diagrama unifilar|quadro de cargas/i,
+  "ARQ-107": /pagina[çc][ãa]o de pisos?/i,
+  "ARQ-110": /planta de forro|pagina[çc][ãa]o de tetos?/i,
+  "REV-01": /caderno de revestimentos/i,
+  "HID-01": /planta de [áa]gua (?:fria|quente)/i,
+  "HID-02": /planta de esgoto|planta de [áa]guas pluviais/i,
+  "HID-03": /isom[ée]trico hidr[áa]ulico|detalhe do reservat[óo]rio/i,
+  "EST-01": /planta de formas|detalhamento de armaduras/i,
+  "FUN-01": /planta de funda[çc][õo]es|loca[çc][ãa]o de funda[çc][õo]es/i,
+  "GEO-01": /perfil de sondagem|relat[óo]rio de sondagem/i,
+};
+
+export async function lerTitulosPecasPdf(arquivo: File): Promise<EvidenciaPeca[]> {
+  const [pdfjs, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()), isEvalSupported: false });
+  try {
+    const pdf = await tarefa.promise;
+    const evidencias: EvidenciaPeca[] = [];
+    for (let pagina = 1; pagina <= Math.min(pdf.numPages, 30); pagina++) {
+      const texto = (await (await pdf.getPage(pagina)).getTextContent()).items
+        .flatMap((item) => ("str" in item ? [item.str] : []))
+        .join(" ")
+        .replace(/\s+/g, " ");
+      for (const [codigo, titulo] of Object.entries(titulosPeca)) {
+        const leitura = texto.match(titulo)?.[0];
+        if (leitura) evidencias.push({ codigo, arquivo: arquivo.name, pagina, leitura, origem: "texto-pdf" });
+      }
+    }
+    return evidencias;
+  } finally {
+    await tarefa.destroy();
+  }
+}

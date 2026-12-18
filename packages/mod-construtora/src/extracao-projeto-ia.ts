@@ -26,6 +26,13 @@ export interface LinhaProjetoExtraida {
   observacao?: string;
 }
 
+export interface EvidenciaPecaProjeto {
+  codigo: string;
+  arquivo: string;
+  pagina?: number;
+  leitura: string;
+}
+
 export interface ResultadoExtracaoProjeto {
   itens: LinhaProjetoExtraida[];
   areaConstruidaM2?: number;
@@ -48,6 +55,7 @@ export interface ResultadoExtracaoProjeto {
   resumo: string;
   observacoes: string[];
   modeloUtilizado: string;
+  evidenciasPecas?: EvidenciaPecaProjeto[];
   arquivosLidos: string[];
   arquivosIgnorados: string[];
 }
@@ -301,6 +309,19 @@ const esquemaItens = {
       },
     },
     observacoes: { type: "array", items: { type: "string" } },
+    evidenciasPecas: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          codigo: { type: "string" },
+          arquivo: { type: "string" },
+          pagina: { type: "integer" },
+          leitura: { type: "string" },
+        },
+        required: ["codigo", "arquivo", "leitura"],
+      },
+    },
   },
   required: ["resumoProjeto", "itens", "observacoes"],
 } as const;
@@ -314,6 +335,7 @@ const respostaIaSchema = z.object({
     .enum(["mcmv", "medio_padrao", "alto_padrao", "luxo", "super_luxo", "top_luxo", "economico", "padrao", "premium"])
     .optional(),
   resumoProjeto: z.string().default(""),
+  evidenciasPecas: z.unknown().optional(),
   itens: z
     .array(
       z.object({
@@ -396,6 +418,9 @@ Regras:
 - Informe tipoImovel, areaConstruidaM2 (total construída = área de cada pavimento × número de pavimentos; use o quadro de áreas/carimbo quando existir), areaTerrenoM2 SOMENTE quando o projeto escrever a área do terreno (carimbo, quadro de áreas, memorial) — se não estiver escrito, omita o campo, nunca estime; numeroPavimentos, padrao (mcmv, medio_padrao, alto_padrao, luxo, super_luxo, top_luxo), resumoProjeto (2-3 frases) e observacoes (premissas, lacunas do projeto).
 - PADRÃO: o carimbo/título do projeto manda. Na falta dele use a área construída total: até 80 m² → mcmv; 80 a 160 m² → medio_padrao; 160 a 400 m² → alto_padrao; 400 a 700 m² → luxo; acima de 700 m² → super_luxo/top_luxo conforme acabamentos. MCMV só é aceitável em moradia popular de até 80 m²; casa com mais de 150 m² NUNCA é mcmv.
 - Antes de responder, confira a coerência das quantidades com a área construída (referências típicas de residência de 2 pavimentos): aço CA total 40-100 kg/m²; concreto usinado 0,35-0,8 m³/m²; área de telhado 1,0-1,3 m²/m² (área de laje + beirais); blocos cerâmicos de 9x19x39 cerca de 25-45 unidades/m² construída (parede de ~2,5 m de altura nos dois pavimentos); pisos internos + perda de até 15% não podem passar de 1,15 × área construída (área externa/piscina só se o projeto indicar); estrutura metálica de telhado 15-30 kg por m² de telhado. Se o seu cálculo ficar fora da faixa, recalcule e registre a memória no campo observacao. Não infle nem deflate para "caber" na faixa: a faixa é conferência.
+- Preencha evidenciasPecas apenas para conteúdo diretamente encontrado. Use arquivo com o nome exato, pagina (posição no PDF, começando em 1, apenas se identificada) e leitura (título, legenda, cota ou especificação visível). Em imagens não informe página. Não trate uma menção genérica como uma peça e não invente informações ausentes.
+- Códigos: EF-01 planta baixa, EF-02 layout, EF-03 detalhes, EF-04 cobertura, EF-05 cortes/fachadas, ARQ-102 esquadrias, ARQ-103 climatização, ARQ-104 tomadas, ARQ-105 interruptores, ARQ-108 paredes, LUM-01 planta de luz, LUM-02 caderno de luminárias, ELE-01 projeto elétrico, ARQ-107 pisos, ARQ-110 forro, REV-01 revestimentos, HID-01 água, HID-02 esgoto/pluvial, HID-03 reservação/isométricos, EST-01 estrutura, FUN-01 fundações, GEO-01 sondagem.
+- No resumo descreva o que aparece no arquivo. Não declare como confirmados área estimada, padrão inferido, solução estrutural ou fundação.
 Responda SOMENTE com o JSON do esquema.`;
 
 const RANK: Record<string, number> = {
@@ -857,8 +882,24 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
     padraoFinal = minimo;
   }
 
+  const evidenciaSchema = z.object({
+    codigo: z.string().regex(/^[A-Z]+-\d+$/),
+    arquivo: z.string().min(1),
+    pagina: z.number().int().positive().optional(),
+    leitura: z.string().trim().min(3).max(400),
+  });
+  const evidenciasPecas = (Array.isArray(r.evidenciasPecas) ? r.evidenciasPecas.slice(0, 60) : []).flatMap(
+    (evidencia) => {
+      const validada = evidenciaSchema.safeParse(evidencia);
+      if (!validada.success || !arquivosLidos.includes(validada.data.arquivo)) return [];
+      const { pagina, ...dados } = validada.data;
+      return [{ ...dados, ...(pagina && ext(dados.arquivo) === "pdf" ? { pagina } : {}) }];
+    },
+  );
+
   return {
     itens: [...mapa.values()],
+    evidenciasPecas,
     areaConstruidaM2: r.areaConstruidaM2,
     ...(r.areaTerrenoM2 ? { areaTerrenoM2: r.areaTerrenoM2 } : {}),
     itensCorrigidosCoerencia,
