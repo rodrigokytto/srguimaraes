@@ -750,6 +750,19 @@ export function casarCatalogo(
   metodo: "codigo" | "descricao" | "nenhum";
   similaridade: number;
 } {
+  // "Telha cerâmica colonial ou romana": cada alternativa é um produto; vale a melhor correspondência segura.
+  if (/\bou\b/i.test(linha.descricao) && !/\bhouve\b/i.test(linha.descricao)) {
+    let melhor: ReturnType<typeof casarCatalogo> | null = null;
+    for (const alternativa of linha.descricao.split(/\s+ou\s+/i).map((a) => a.trim())) {
+      if (!alternativa || alternativa === linha.descricao) continue;
+      const r = casarCatalogo({ ...linha, codigo: "", descricao: alternativa }, codigoSugeridoPorIa);
+      if (!r.base) continue;
+      if (r.metodo === "codigo" || r.similaridade >= 0.6) {
+        if (!melhor || !melhor.base || r.similaridade > melhor.similaridade) melhor = r;
+      }
+    }
+    if (melhor) return melhor;
+  }
   const t = tokens(linha.descricao);
   const codigo = (linha.codigo || "").replace(/\D/g, "");
   function correspondeDescricao(candidato: Set<string>, unidade: string): boolean {
@@ -1008,6 +1021,14 @@ export function qualificadorIncompativel(
 ): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  // "Lavatório com coluna" não é "lavatório suspenso (sem coluna)".
+  const complementos = (texto: string) =>
+    Array.from(texto.matchAll(/\b(com|sem)\s+([a-z]+)/g)).map(([, modo, t]) => ({ modo, t: singular(t!) }));
+  const doCand = complementos(cand);
+  for (const c of complementos(linha)) {
+    const oposto = c.modo === "com" ? "sem" : "com";
+    if (doCand.some((d) => d.modo === oposto && d.t === c.t)) return true;
+  }
   for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
   // Composição SINAPI de serviço sempre cita argamassa/concreto de ligação: não é "produto diferente".
   const composicao = item.tipo === "servico" && (item.origemRegistro ?? "").includes("COMPOSICAO");
@@ -1031,6 +1052,10 @@ export function termosPrincipaisCobertos(
   // Só a descrição do item: a especificação técnica às vezes é genérica ("Mão de obra especializada em ...").
   const doItem = tokens(item.descricao);
   if (!doItem.has(alvo[0]!)) return false;
+  // O item precisa ser do mesmo produto: "telha" não é "cumeeira para telha" (sinônimo entre parênteses conta: "(VASO)").
+  const cabecaItem = Array.from(tokens(item.descricao))[0];
+  const sinonimo = Array.from(item.descricao.matchAll(/\(([^)]*)\)/g)).some((m) => tokens(m[1] ?? "").has(alvo[0]!));
+  if (cabecaItem && cabecaItem !== alvo[0] && !sinonimo) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
   if (presentes / alvo.length < 0.5 || presentes < Math.min(2, alvo.length)) return false;
