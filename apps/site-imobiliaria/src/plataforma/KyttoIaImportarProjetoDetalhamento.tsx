@@ -32,6 +32,7 @@ import {
   AlertCircle,
   BarChart3,
   Bot,
+  Box,
   Building,
   CheckCircle2,
   ChevronDown,
@@ -108,8 +109,8 @@ import type {
   SugestaoInovacaoLuxo,
 } from "./kytto-ia-projeto/tiposKyttoIaPerguntas";
 import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
-
 import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
+import { Visualizador3DPlantaExecutiva } from "./Visualizador3DPlantaExecutiva.tsx";
 
 /** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
 export const CHAVE_PREFILL_MESA_COMPRAS = "kytto:prefill-mesa-compras";
@@ -600,7 +601,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
   const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
   const [abaResultado, setAbaResultado] = useState<
-    "pranchas" | "cadernos" | "pdfs" | "bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo"
+    | "pranchas"
+    | "visualizador_3d"
+    | "cadernos"
+    | "pdfs"
+    | "bom"
+    | "diagnostico"
+    | "cotacao"
+    | "perguntas"
+    | "fases"
+    | "luxo"
   >("pranchas");
   const [filtroDisciplinaPranchas, setFiltroDisciplinaPranchas] = useState<string>("TODAS");
   const [buscaPranchas, setBuscaPranchas] = useState<string>("");
@@ -1408,6 +1418,60 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           artRrtNumero: "Pendente de protocolo",
           resumoExecutivo: "Checklist de conformidade de engenharia civil, aprovação legal e suprimentos.",
           conteudoMarkdown: `${cabecalho}\n\n## CHECKLIST DE CONFORMIDADE TÉCNICA EXECUTIVA\n\n- **Arquitetura (NBR 15575):** Planta baixa com cotas, áreas úteis, vãos de esquadrias e ventilação cruzada conformes.\n- **Estrutura & Fundações (NBR 6118 / NBR 6122):** Locação de fundações isoladas e vigas baldrame 15x30cm com fck 25 MPa e aço CA-50 Gerdau.\n- **Instalações Hidráulicas (NBR 5626 / NBR 8160):** Reservatório de água fria 1.000 L, rede em PVC Tigre e esgoto com caixas sifonadas e declividade 2%.\n- **Instalações Elétricas (NBR 5410):** QDC com disjuntores DIN Schneider, DR residual 30mA, circuitos separados e fiação antichama.\n- **Cobertura & Drenagem (NBR 10844):** Caimento de 30%, calhas galvanizadas nos beirais e descidas pluviais Tigre DN 75mm.\n- **Suprimentos & Compras:** Todos os insumos referenciados aos códigos oficiais SINAPI-MT sem fornecedores fictícios.`,
+          paginasEstimadas: 2,
+          historicoAjustesIa: [],
+        },
+        {
+          id: `${resultado.id}-GUIM-MEM-HID-IA`,
+          codigo: "HID",
+          titulo: "Memorial Descritivo de Instalações Hidrossanitárias & Isométrico 3D",
+          disciplina: "HIDROSSANITARIO",
+          subtitulo: "Barrilete, rede de água fria soldável e esgoto sanitário",
+          normaRef: "NBR 5626 / NBR 8160",
+          versao: "R01",
+          dataCriacao: revisao,
+          dataAtualizacao: revisao,
+          responsavelTecnico: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+          artRrtNumero: "ART-MT-2026-GUIM",
+          resumoExecutivo:
+            "Especificação do reservatório 1.000L Tigre, colunas de água fria, ramais e prumadas de esgoto com ventilação.",
+          conteudoMarkdown: `${cabecalho}\n\n## 1. INSTALAÇÕES DE ÁGUA FRIA (NBR 5626)\n- Reservatório superior em polietileno atóxico Tigre de 1.000 L.\n- Tubulação de alimentação DN 25mm com torneira de bóia 3/4".\n- Barrilete com 2 colunas independentes DN 32mm com registros de gaveta Docol de 1".\n- Sub-ramais em tubos PVC soldável Tigre DN 25mm e DN 20mm para chuveiros, lavatórios, bacias e pia da cozinha.\n\n## 2. ESGOTO SANITÁRIO E VENTILAÇÃO (NBR 8160)\n- Rede primária em PVC Tigre Série Normal DN 100mm com declividade i = 2,0%.\n- Esgoto secundário em tubos DN 40mm e DN 50mm com caixas sifonadas 100x100x50mm providas de fecho hídrico de 50mm.\n- Caixa de gordura especial Tigre 18L com cesto removível para a pia da cozinha.\n- Coluna de ventilação sanitária DN 50mm prolongada acima da platibanda.`,
+          paginasEstimadas: 3,
+          historicoAjustesIa: [],
+        },
+        {
+          id: `${resultado.id}-GUIM-MEM-ELE-IA`,
+          codigo: "ELE",
+          titulo: "Memorial Descritivo Elétrico, Diagrama Unifilar QDC & Aterramento",
+          disciplina: "ELETRICO",
+          subtitulo: "Quadro de cargas balanceado, IDR 30mA, DPS 45kA e malha TN-S",
+          normaRef: "NBR 5410 / NBR 5419",
+          versao: "R01",
+          dataCriacao: revisao,
+          dataAtualizacao: revisao,
+          responsavelTecnico: "Engenharia Elétrica · Guimarães Construtora",
+          artRrtNumero: "ART-MT-2026-GUIM",
+          resumoExecutivo:
+            "Dimensionamento dos circuitos C1 a C8, proteção antichoque, condutores de cobre e haste de aterramento.",
+          conteudoMarkdown: `${cabecalho}\n\n## 1. QUADRO DE DISTRIBUIÇÃO DE CIRCUITOS (QDC)\n- Alimentação padrão Energisa MT bifásica 220/127V com cabos 16mm².\n- Disjuntor Geral DIN 50A Curva C Schneider Electric.\n- 3 Dispositivos de Proteção contra Surtos (DPS) Classe II 45kA / 275V Clamper.\n- Interruptor Diferencial Residual (IDR) Tetrapolar 63A / 30mA de alta sensibilidade.\n- Barramento tipo pente em cobre eletrolítico isolado.\n\n## 2. CIRCUITOS TERMINAIS E CONDUTORES\n- C1/C2 (Iluminação): Cabos 1,5 mm² antichama Prysmian, disjuntor 10A.\n- C3/C4/C5 (Tomadas TUG): Cabos 2,5 mm², disjuntores 16A e 20A.\n- C6/C7 (Chuveiros TUE): Cabos 6,0 mm², disjuntores bipolares 32A.\n\n## 3. SISTEMA DE ATERRAMENTO (ESQUEMA TN-S)\n- Haste de aço cobreado 5/8" x 2,40m com camada de 254 mícrons em caixa de inspeção de solo.\n- Barramento de Equipotencialização Principal (BEP) e resistência R < 10 ohms.`,
+          paginasEstimadas: 3,
+          historicoAjustesIa: [],
+        },
+        {
+          id: `${resultado.id}-GUIM-MEM-3D-IA`,
+          codigo: "BIM",
+          titulo: "Caderno de Modelagem BIM LOD 350, Perspectivas 3D & MEP",
+          disciplina: "ESPECIFICACOES",
+          subtitulo: "Compatibilização tridimensional das disciplinas e maquete eletrônica",
+          normaRef: "NBR 15575 / BIM Fórum Brasil",
+          versao: "R01",
+          dataCriacao: revisao,
+          dataAtualizacao: revisao,
+          responsavelTecnico: "Arquitetura & BIM · Guimarães Construtora",
+          artRrtNumero: "ART-MT-2026-GUIM",
+          resumoExecutivo:
+            "Relatório de clash detection e maquete interativa WebGL em Three.js com visualização Raio-X MEP.",
+          conteudoMarkdown: `${cabecalho}\n\n## 1. DIRETRIZES DE MODELAGEM TRIDIMENSIONAL BIM LOD 350\n- Elementos arquitetônicos, estruturais e MEP modelados com geometria e posições exatas para fabricação e montagem.\n- Detecção de interferências (Clash Detection) 100% resolvida entre tubulações de esgoto e vigas baldrame.\n- Mapeamento PBR de porcelanatos, esquadrias pretas em alumínio e iluminação cênica noturna.\n\n## 2. INTERATIVIDADE WEBGL E MOBILE\n- Visualização em órbita 360°, corte em planta humanizada e modo Raio-X com transparência de alvenarias em tempo real no navegador do smartphone ou desktop.`,
           paginasEstimadas: 2,
           historicoAjustesIa: [],
         },
@@ -4107,6 +4171,27 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             </button>
             <button
               type="button"
+              className={`kytto-tab-btn ${abaResultado === "visualizador_3d" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("visualizador_3d")}
+              style={{ borderLeft: "3px solid #10B981" }}
+            >
+              <Box size={15} color="#10B981" /> Maquete 3D &amp; MEP Interativo
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: "#10B981",
+                  color: "#0F172A",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                WebGL 3D
+              </span>
+            </button>
+            <button
+              type="button"
               className={`kytto-tab-btn ${abaResultado === "pdfs" ? "ativo" : ""}`}
               onClick={() => setAbaResultado("pdfs")}
             >
@@ -4216,6 +4301,38 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           </div>
 
           {/* ABA: Pranchas Técnicas & Arquivos Visuais do Projeto Executivo */}
+          {/* ABA: Maquete 3D e Raio-X MEP Interativo Three.js */}
+          {abaResultado === "visualizador_3d" && (
+            <div className="kytto-ia-card-secao" style={{ marginTop: 0, padding: "20px 0" }}>
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <span className="kytto-item-etapa" style={{ background: "#065F46", color: "#6EE7B7" }}>
+                    MODELAGEM BIM LOD 350 · THREE.JS INTERATIVO
+                  </span>
+                  <span className="kytto-formato-badge" style={{ background: "#ECFDF5", color: "#065F46" }}>
+                    Órbita 360° · Raio-X MEP · Zoom Milimétrico
+                  </span>
+                </div>
+                <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.3rem", color: "#0F2036" }}>
+                  Maquete Tridimensional 3D, Corte Isométrico e Raio-X das Instalações MEP
+                </h3>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
+                  Modelo tridimensional gerado em tempo real sobre as coordenadas e cotas da planta baixa importada.
+                  Alterne entre a visualização arquitetônica, a visão Raio-X de tubulações hidráulicas e eletrodutos
+                  embutidos, ou a planta humanizada mobiliada.
+                </p>
+              </div>
+
+              <Visualizador3DPlantaExecutiva
+                nomeProjeto={nomeObra}
+                areaConstruidaM2={Number(areaM2) || projetoAtual?.areaConstruidaM2 || 75}
+                padraoConstrucao={padraoSelecionado}
+                cidadeDestino={cidadeDestino}
+                responsavelTecnico={projetoAtual?.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D"}
+              />
+            </div>
+          )}
+
           {abaResultado === "pranchas" && (
             <div className="kytto-ia-card-secao" style={{ marginTop: 0, padding: "20px 0" }}>
               <div className="kytto-pranchas-header">

@@ -3966,6 +3966,8 @@ export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
 export * from "./financeiro-obra.ts";
 export * from "./fornecedores-nacionais.ts";
 export * from "./gerador-pranchas-complementares.ts";
+export * from "./gerador-pranchas-complementares.ts";
+export * from "./gerador-pranchas-detalhes-avancados.ts";
 export {
   type BoletimMedicao,
   type CndFiscal,
