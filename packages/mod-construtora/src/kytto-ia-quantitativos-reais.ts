@@ -1119,9 +1119,11 @@ export function termosPrincipaisCobertos(
   const alvo = Array.from(tokens(produto.length >= 3 ? produto : descricao));
   if (alvo.length === 0) return false;
   // "Argamassa de reboco/emboço": o produto é o serviço de reboco, não a argamassa pronta.
+  let servicoDeArgamassa = false;
   if (alvo[0] === "argamassa") {
     const servico = alvo.slice(1).find(ehServicoAplicacao);
     if (servico) {
+      servicoDeArgamassa = true;
       alvo.splice(alvo.indexOf(servico), 1);
       alvo[0] = servico;
     }
@@ -1137,7 +1139,10 @@ export function termosPrincipaisCobertos(
     // antes da finalidade ("para ...").
     const produtoItem = (item.descricao.split(/\bpara\b/i)[0] ?? item.descricao).split(/\bem\s+[a-z]/i)[0] ?? "";
     const inicio = Array.from(tokens(produtoItem)).slice(0, 5);
-    if (!inicio.includes(alvo[0]!) && !sinonimo) return false;
+    // "ARGAMASSA TRAÇO 1:2:8 ... PARA ASSENTAMENTO DE ALVENARIA" é a argamassa do serviço de assentamento.
+    const argamassaDoServico =
+      servicoDeArgamassa && cabecaItem === "argamassa" && doItem.has(alvo[0]!) && inicio.includes("argamassa");
+    if (!inicio.includes(alvo[0]!) && !sinonimo && !argamassaDoServico) return false;
   } else if (cabecaItem && cabecaItem !== alvo[0] && !sinonimo) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
