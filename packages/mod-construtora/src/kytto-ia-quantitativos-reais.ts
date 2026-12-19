@@ -1248,8 +1248,14 @@ export function especificacaoCompativel(
     requisitos = requisitos.filter((r) => !r.startsWith("fck:"));
   }
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  // Dimensões 2D/3D (ex.: 10x15 cm em verga): composições SINAPI oficiais usam espessura (ex.: "ESPESSURA DE 15 CM")
+  // sem a forma "LxA". Se o candidato não declara dimensões 2D, medidasCompativeis já cuida para não bloquear.
+  if (!informadas.some((i) => i.startsWith("dim:"))) {
+    requisitos = requisitos.filter((r) => !r.startsWith("dim:"));
+  }
   return (
     especificacoesAtendem(requisitos, informadas) &&
+    medidasCompativeis(descricao, `${item.descricao} ${item.especificacaoTecnica ?? ""}`) &&
     termosPrincipaisCobertos(descricao, item) &&
     !materialIncompativel(descricao, item) &&
     !qualificadorIncompativel(descricao, item) &&
@@ -1513,7 +1519,11 @@ export function executarDetalhamentoQuantitativosReais(
     }
     const opcoesCompativeis = casamento.base?.opcoesMarcas.filter((op) => {
       const informadas = especificacoesComparaveis(`${op.modelo} ${op.especificacao}`);
-      return especificacoesAtendem(requisitos, informadas);
+      let req = requisitos;
+      if (!informadas.some((i) => i.startsWith("dim:"))) {
+        req = req.filter((r) => !r.startsWith("dim:"));
+      }
+      return especificacoesAtendem(req, informadas);
     });
     const base =
       conversao === null || (requisitos.length > 0 && !opcoesCompativeis?.length) ? undefined : casamento.base;
