@@ -89,6 +89,60 @@ function sanearCodigos(itens: ItemCatalogoMt[]): ItemCatalogoMt[] {
 
 type PrecoOficial = [number, number, string?, string?, "c"?];
 
+/** Termos significativos de uma descrição (sem acento, sem plural simples, sem unidades/pontuação). */
+function termosDescricao(desc: string): string[] {
+  return desc
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/x/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(" ")
+    .filter(
+      (t) => t.length > 2 && !["para", "com", "dos", "das", "por", "tipo", "cm", "mm", "kg", "litros"].includes(t),
+    )
+    .map((t) => (t.length > 4 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t));
+}
+
+/**
+ * Um código SINAPI (insumo ou composição) só vale para o item do catálogo se descrever o mesmo produto:
+ * mesma cabeça do sintagma ("tinta" não é "pintura", "perfil" não é "emboço") ou um termo contido no outro.
+ */
+export function mesmoProduto(descricaoCatalogo: string, descricaoSinapi: string | undefined): boolean {
+  if (!descricaoSinapi) return true;
+  const a = termosDescricao(descricaoCatalogo);
+  const b = termosDescricao(descricaoSinapi);
+  if (a.length === 0 || b.length === 0) return true;
+  const [ca, cb] = [a[0] ?? "", b[0] ?? ""];
+  if (ca === cb || ca.startsWith(cb) || cb.startsWith(ca)) return true;
+  const inter = a.filter((t) => b.includes(t)).length;
+  return inter / Math.min(a.length, b.length) >= 0.8;
+}
+
+/**
+ * A expansão do catálogo nacional herdou números (código Caixa) que coincidem com códigos SINAPI de
+ * outros produtos (893 itens). Limpa esses códigos para o item não herdar preço/código SINAPI errado.
+ */
+function sanearCodigosSinapiColididos(
+  itens: ItemCatalogoMt[],
+  oficiais: { itens: Record<string, PrecoOficial> } | null,
+  composicoes: [string, string][],
+): number {
+  const descComp = new Map(composicoes);
+  let corrigidos = 0;
+  for (const i of itens) {
+    const chave = (i.codigoCaixa ?? "").trim();
+    if (!chave) continue;
+    const sinapi = oficiais?.itens[chave];
+    const descSinapi = Array.isArray(sinapi) ? sinapi[2] : descComp.get(chave);
+    if (!descSinapi || mesmoProduto(i.descricao, descSinapi)) continue;
+    i.codigoCaixa = undefined;
+    if (/^SINAPI-0*\d+$/.test(i.codigo)) i.codigo = "";
+    corrigidos++;
+  }
+  return corrigidos;
+}
+
 const precosOficiaisCache = new Map<string, { ref: string; itens: Record<string, PrecoOficial> } | null>();
 
 /**
@@ -134,6 +188,8 @@ export function aplicarPrecosOficiais<
     const chave = (i.codigoCaixa ?? "").trim() || numeroComposicao(i.codigo).replace(/^SINAPI-0*/, "");
     const p = oficiais.itens[chave];
     if (!p || !Array.isArray(p)) continue;
+    // Nunca herdar o preço oficial de outro produto ("Olho Mágico" com código 88489 = pintura m²).
+    if (!mesmoProduto(i.descricao, p[2])) continue;
     // Só o preço muda: a descrição do catálogo já é a casada com as planilhas dos projetos.
     const [desonerado, naoDesonerado, _descricao, _unidade, calculado] = p;
     i.precoReferenciaCentavos = desonerado;
@@ -201,6 +257,17 @@ export function carregarComposicoesOficiaisSinapiMt(): ItemCatalogoMt[] {
   return composicoesOficiaisCache;
 }
 
+function lerComposicoesCruas(diretorio: string): [string, string][] {
+  try {
+    const parsed = JSON.parse(readFileSync(join(diretorio, "sinapi-mt-composicoes.json"), "utf-8")) as {
+      itens?: [string, string][];
+    };
+    return (parsed.itens ?? []).map((x) => [String(x[0]), String(x[1])]);
+  } catch {
+    return [];
+  }
+}
+
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
@@ -239,7 +306,9 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
         if (Array.isArray(parsed) && parsed.length > 0) {
           catalogoCache = sanearCodigos(parsed);
           diretorioCatalogo = dirname(p);
-          aplicarPrecosOficiais(catalogoCache, carregarPrecosOficiaisSinapiMt(diretorioCatalogo));
+          const oficiais = carregarPrecosOficiaisSinapiMt(diretorioCatalogo);
+          sanearCodigosSinapiColididos(catalogoCache, oficiais, lerComposicoesCruas(diretorioCatalogo));
+          aplicarPrecosOficiais(catalogoCache, oficiais);
           achado = true;
           return catalogoCache;
         }

@@ -670,7 +670,8 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
     perdaTecnicaPadrao: perda,
     pesoUnitarioKg: tipoItem === "SERVICO" ? 0 : 1,
     volumeUnitarioM3: tipoItem === "SERVICO" ? 0 : 0.005,
-    parecerKyttoIa: "Insumo técnico calibrado com fornecedores homologados de Tangará da Serra e Polo Cuiabá.",
+    parecerKyttoIa:
+      "Insumo do catálogo nacional com preço de referência; cotar com fornecedores locais antes da compra.",
     opcoesMarcas: somenteReferencia
       ? [
           {
@@ -678,7 +679,7 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
             modelo: item.descricao,
             padrao: "padrao",
             precoBaseCentavos: precoRef,
-            fornecedorNome: "Fornecedor a cotar",
+            fornecedorNome: "A cotar no mercado",
             localidade: "MT",
             cnpj: "",
             prazoDias: 0,
@@ -697,51 +698,51 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
             modelo: item.especificacaoTecnica || item.descricao,
             padrao: "padrao",
             precoBaseCentavos: precoRef,
-            fornecedorNome: "Fornecedores Regionais MT (Tangará da Serra / Cuiabá)",
-            localidade: "Tangará da Serra - MT",
-            cnpj: "03.456.789/0001-88",
-            prazoDias: 3,
-            freteUnitarioCentavos: Math.round(precoRef * 0.035),
-            tipoFrete: "CIF",
-            modal: "Transporte Rodoviário Regional MT",
+            fornecedorNome: "A cotar no mercado",
+            localidade: "MT",
+            cnpj: "",
+            prazoDias: 0,
+            freteUnitarioCentavos: 0,
+            tipoFrete: "FOB",
+            modal: "A cotar",
             especificacao: item.especificacaoTecnica || item.descricao,
-            garantiaMeses: 60,
-            abnt: "Conforme Norma ABNT NBR",
-            vantagem: "Preço oficial de referência SINAPI-MT com estoque regional",
+            garantiaMeses: 0,
+            abnt: "A conferir",
+            vantagem: "Preço de referência do catálogo (estimativa)",
           },
           {
             marca: marca2,
             modelo: `${marca2} Linha Profissional`,
             padrao: "premium",
             precoBaseCentavos: Math.round(precoRef * 1.15),
-            fornecedorNome: `Distribuidor Autorizado ${marca2} MT`,
-            localidade: "Cuiabá / Tangará da Serra - MT",
-            cnpj: "07.891.234/0001-15",
-            prazoDias: 3,
-            freteUnitarioCentavos: Math.round(precoRef * 0.04),
-            tipoFrete: "CIF",
-            modal: "Transporte Dedicado Regional MT",
-            especificacao: `Linha Premium ${marca2} com certificação ABNT`,
-            garantiaMeses: 120,
-            abnt: "Certificação de Qualidade ABNT / PBQP-H",
-            vantagem: `Alta durabilidade e garantia estendida ${marca2}`,
+            fornecedorNome: "A cotar no mercado",
+            localidade: "MT",
+            cnpj: "",
+            prazoDias: 0,
+            freteUnitarioCentavos: 0,
+            tipoFrete: "FOB",
+            modal: "A cotar",
+            especificacao: `Linha premium ${marca2} (estimativa)`,
+            garantiaMeses: 0,
+            abnt: "A conferir",
+            vantagem: `Estimativa de faixa premium ${marca2} (+15%)`,
           },
           {
             marca: marca3,
             modelo: `${marca3} Linha Econômica`,
             padrao: "economico",
             precoBaseCentavos: Math.round(precoRef * 0.9),
-            fornecedorNome: "Atacado de Materiais de Construção MT",
-            localidade: "Tangará da Serra - MT",
-            cnpj: "04.567.890/0001-79",
-            prazoDias: 2,
-            freteUnitarioCentavos: Math.round(precoRef * 0.03),
-            tipoFrete: "CIF",
-            modal: "Frota Própria",
-            especificacao: `Padrão Econômico Homologado ${marca3}`,
-            garantiaMeses: 36,
-            abnt: "Conforme ABNT",
-            vantagem: "Menor custo unitário mantendo conformidade técnica",
+            fornecedorNome: "A cotar no mercado",
+            localidade: "MT",
+            cnpj: "",
+            prazoDias: 0,
+            freteUnitarioCentavos: 0,
+            tipoFrete: "FOB",
+            modal: "A cotar",
+            especificacao: `Linha econômica ${marca3} (estimativa)`,
+            garantiaMeses: 0,
+            abnt: "A conferir",
+            vantagem: `Estimativa de faixa econômica ${marca3} (-10%)`,
           },
         ],
   };
@@ -814,11 +815,18 @@ export function casarCatalogo(
   const t = tokens(linha.descricao);
   const codigo = (linha.codigo || "").replace(/\D/g, "");
   function correspondeDescricao(candidato: Set<string>, unidade: string): boolean {
-    // Regra estrita só para o código que veio da IA: ele precisa apontar para o mesmo produto da descrição.
-    if (!codigoSugeridoPorIa || !codigo) return true;
-    if (!unidadesCompativeis(linha.unidade, unidade) || t.size === 0) return false;
-    // Um código sugerido pela IA pode apontar para um produto completamente diferente.
-    return [...t].every((termo) => candidato.has(termo)) && (t.size >= 2 || candidato.size === t.size);
+    if (!codigo || t.size === 0) return true;
+    const cabeca = Array.from(t)[0]!;
+    // Regra estrita para o código sugerido pela 2ª passada da IA: ele precisa apontar para o mesmo produto.
+    if (codigoSugeridoPorIa) {
+      if (!unidadesCompativeis(linha.unidade, unidade)) return false;
+      return [...t].every((termo) => candidato.has(termo)) && (t.size >= 2 || candidato.size === t.size);
+    }
+    // Código lido na planta/planilha (ou inventado pela extração): vale só se for o mesmo produto
+    // (cabeça igual ou 60% dos termos), na mesma unidade. Ex.: 88489 (pintura m²) não é "tinta látex 18L".
+    const inter = [...t].filter((x) => candidato.has(x)).length;
+    if (candidato.has(cabeca)) return true;
+    return inter / t.size >= 0.6 && unidadesCompativeis(linha.unidade, unidade);
   }
   if (codigo) {
     const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
