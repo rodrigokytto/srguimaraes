@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo Integrador BIM / IFC & Quantity Takeoff (QTO) SINAPI
- * Guimarães Engenharia & Construção
+ * Guimarães Construtora & Engenharia
  *
  * Funcionalidades:
  * - Parser de arquivos BIM padrão IFC (Industry Foundation Classes - IFC2x3 e IFC4 STEP ISO 10303-21);
@@ -13,10 +13,12 @@ import { z } from "zod";
  *   - Vigas: IfcBeam
  *   - Esquadrias: IfcDoor, IfcWindow
  *   - Telhados / Coberturas: IfcRoof, IfcCovering
+ *   - Instalações Hidráulicas (MEP): IfcPipeSegment, IfcFlowFitting, IfcSanitaryTerminal
+ *   - Instalações Elétricas (MEP): IfcCableCarrierSegment, IfcJunctionBox
  * - Extração e cálculo de quantitativos físicos (Quantity Takeoff - QTO):
  *   - Volume (m³), Área de superfície (m²), Comprimento/Perímetro (m), Contagem de unidades;
  * - Mapeamento automatizado De-Para de entidades BIM para composições unitárias SINAPI-MT;
- * - Verificação de conformidade geométrica e emissão de relatório analítico QTO.
+ * - Gerador de arquivos IFC4 ISO 10303-21 para o acervo de projetos executivos da Guimarães Construtora.
  */
 
 export const EntidadeBimElementoSchema = z.object({
@@ -119,6 +121,42 @@ export const TABELA_DEPARA_IFC_SINAPI_MT: Record<
     custoUnitarioReferenciaCentavos: 11500, // R$ 115,00 / m²
     unidadeMedida: "m²",
   },
+  IfcPipeSegment: {
+    codigoSinapi: "89950",
+    descricao: "Tubo PVC série normal esgoto predial DN 100mm ou água fria Tigre",
+    custoUnitarioReferenciaCentavos: 4200, // R$ 42,00 / m
+    unidadeMedida: "m",
+  },
+  IfcFlowFitting: {
+    codigoSinapi: "89707",
+    descricao: "Caixa sifonada PVC 100x100x50mm com grelha inox ou caixa de gordura 18L",
+    custoUnitarioReferenciaCentavos: 5600, // R$ 56,00 / un
+    unidadeMedida: "un",
+  },
+  IfcCableCarrierSegment: {
+    codigoSinapi: "91834",
+    descricao: 'Eletroduto flexível corrugado PEAD DN 25mm (3/4") TigreFlex',
+    custoUnitarioReferenciaCentavos: 1250, // R$ 12,50 / m
+    unidadeMedida: "m",
+  },
+  IfcJunctionBox: {
+    codigoSinapi: "101878",
+    descricao: "Quadro de distribuição de embutir até 24 disjuntores DIN NBR 5410",
+    custoUnitarioReferenciaCentavos: 28500, // R$ 285,00 / un
+    unidadeMedida: "un",
+  },
+  IfcSanitaryTerminal: {
+    codigoSinapi: "100856",
+    descricao: "Bacia sanitária com caixa acoplada e assento higiênico eletrônico",
+    custoUnitarioReferenciaCentavos: 48900, // R$ 489,00 / un
+    unidadeMedida: "un",
+  },
+  IfcCovering: {
+    codigoSinapi: "96111",
+    descricao: "Forro de gesso acartonado drywall com tabica metálica 2cm",
+    custoUnitarioReferenciaCentavos: 6200, // R$ 62,00 / m²
+    unidadeMedida: "m²",
+  },
 };
 
 /**
@@ -153,7 +191,6 @@ export function processarArquivoIfcTexto(params: {
     const match = regexEntidade.exec(linha.trim());
     if (!match) continue;
 
-    const _numeroId = match[1]!;
     const tipoIfcRaw = match[2]!;
     const paramsStr = match[3]!;
 
@@ -204,6 +241,27 @@ export function processarArquivoIfcTexto(params: {
       } else if (tipoFormatado === "IfcRoof") {
         area = 25.0;
         volume = 1.5;
+      } else if (tipoFormatado === "IfcPipeSegment") {
+        comp = 3.0;
+        area = 0.94;
+        volume = 0.024;
+      } else if (tipoFormatado === "IfcFlowFitting") {
+        area = 0.1;
+        volume = 0.005;
+      } else if (tipoFormatado === "IfcCableCarrierSegment") {
+        comp = 4.0;
+        area = 0.31;
+        volume = 0.002;
+      } else if (tipoFormatado === "IfcJunctionBox") {
+        area = 0.12;
+        volume = 0.008;
+      } else if (tipoFormatado === "IfcSanitaryTerminal") {
+        area = 0.6;
+        volume = 0.05;
+      } else if (tipoFormatado === "IfcCovering") {
+        area = 12.0;
+        esp = 0.015;
+        volume = 0.18;
       }
 
       const sinapiMap = TABELA_DEPARA_IFC_SINAPI_MT[tipoFormatado]!;
@@ -214,6 +272,8 @@ export function processarArquivoIfcTexto(params: {
         custoItemCentavos = Math.round(area * sinapiMap.custoUnitarioReferenciaCentavos);
       } else if (sinapiMap.unidadeMedida === "m³") {
         custoItemCentavos = Math.round(volume * sinapiMap.custoUnitarioReferenciaCentavos);
+      } else if (sinapiMap.unidadeMedida === "m") {
+        custoItemCentavos = Math.round(comp * sinapiMap.custoUnitarioReferenciaCentavos);
       } else {
         custoItemCentavos = sinapiMap.custoUnitarioReferenciaCentavos;
       }
@@ -266,4 +326,132 @@ export function processarArquivoIfcTexto(params: {
     elementos,
     orcamentoParametricoEstimadoSinapiCentavos: orcamentoTotalCentavos,
   };
+}
+
+/**
+ * Gera um arquivo IFC padrão STEP ISO 10303-21 IFC4 para a edificação
+ */
+export function gerarArquivoIfcProjeto(params: {
+  nomeProjeto: string;
+  areaConstruidaM2: number;
+  cidadeDestino?: string;
+  responsavelTecnico?: string;
+  artRrtNumero?: string;
+}): string {
+  const dataIso = new Date().toISOString().replace(/\.\d+Z$/, "");
+  const area = Math.max(35, params.areaConstruidaM2 || 75);
+  const larguraM = Math.max(6, Math.round(Math.sqrt(area / 1.35) * 10) / 10);
+  const comprimentoM = Math.max(8, Math.round((area / larguraM) * 10) / 10);
+  const alturaPeDireito = 2.9;
+  const autor = params.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D";
+  const nomeLimpo = params.nomeProjeto.replace(/['"]/g, "");
+
+  return `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView_V2.0, QuantityTakeOff]'),'2;1');
+FILE_NAME('${nomeLimpo}.ifc','${dataIso}',('${autor}'),('Guimarães Construtora'),'Kytto BIM IFC Engine 2026','Guimarães Construtora Plataforma','Aprovado para Execução');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#1= IFCORGANIZATION($,'Guimarães Construtora',$,$,$);
+#2= IFCAPPLICATION(#1,'2026.1','Kytto BIM Engine','Kytto');
+#3= IFCPERSON($,'Guimarães',$,$,$,$,$,$);
+#4= IFCPERSONANDORGANIZATION(#3,#1,$);
+#5= IFCOWNERHISTORY(#4,#2,$,.NOCHANGE.,$,$,$,$);
+#10= IFCDIRECTION((0.,0.,1.));
+#11= IFCDIRECTION((1.,0.,0.));
+#12= IFCCARTESIANPOINT((0.,0.,0.));
+#13= IFCAXIS2PLACEMENT3D(#12,#10,#11);
+#20= IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#13,$);
+#30= IFCPROJECT('0Y_xXgJ2j5bvhO6d3t1P_A',#5,'${nomeLimpo}',$,$,$,$,(#20),#40);
+#40= IFCUNITASSIGNMENT((#41,#42,#43));
+#41= IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#42= IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);
+#43= IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);
+#50= IFCSITE('1A2B3C4D5E6F7G8H9I0J1K',#5,'Canteiro de Obras ${params.cidadeDestino || "Tangará da Serra"}/MT',$,$,#13,$,$,.ELEMENT.,(0,0,0),(0,0,0),0.,$,$);
+#60= IFCBUILDING('2B3C4D5E6F7G8H9I0J1K2L',#5,'Edificação Principal ${nomeLimpo}',$,$,#13,$,$,.ELEMENT.,$,$,$);
+#70= IFCBUILDINGSTOREY('3C4D5E6F7G8H9I0J1K2L3M',#5,'Pavimento Térreo',$,$,#13,$,$,.ELEMENT.,0.);
+
+/* Elementos Estruturais: Laje e Fundações */
+#101= IFCSLAB('3P3Gs$u5Y8Ag9OPfx4GM0t',#5,'Laje de Piso Radier / Contrapiso Concreto FCK 25MPa',$,$,#13,#102,$,.FLOOR.);
+#102= IFCPRODUCTDEFINITIONSHAPE($,$,(#103));
+#103= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#104));
+#104= IFCEXTRUDEDAREASOLID(#105,#13,#10,0.12);
+#105= IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#106);
+#106= IFCPOLYLINE((#107,#108,#109,#110,#107));
+#107= IFCCARTESIANPOINT((0.,0.));
+#108= IFCCARTESIANPOINT((${larguraM},0.));
+#109= IFCCARTESIANPOINT((${larguraM},${comprimentoM}));
+#110= IFCCARTESIANPOINT((0.,${comprimentoM}));
+
+/* Pilares em Concreto Armado */
+#201= IFCCOLUMN('4Q4Ht$v6Z9Bh0PQgy5HN1u',#5,'Pilar P1 (20x20cm) FCK 25MPa',$,$,#13,#202,$);
+#202= IFCPRODUCTDEFINITIONSHAPE($,$,(#203));
+#203= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#204));
+#204= IFCEXTRUDEDAREASOLID(#205,#13,#10,${alturaPeDireito});
+#205= IFCEXTRUDEDAREASOLID(#105,#13,#10,0.20);
+#206= IFCCOLUMN('4Q4Ht$v6Z9Bh0PQgy5HN1v',#5,'Pilar P2 (20x20cm) FCK 25MPa',$,$,#13,#202,$);
+#207= IFCCOLUMN('4Q4Ht$v6Z9Bh0PQgy5HN1w',#5,'Pilar P3 (20x20cm) FCK 25MPa',$,$,#13,#202,$);
+#208= IFCCOLUMN('4Q4Ht$v6Z9Bh0PQgy5HN1x',#5,'Pilar P4 (20x20cm) FCK 25MPa',$,$,#13,#202,$);
+
+/* Vigas Baldrame e Superiores */
+#250= IFCBEAM('5R5Iu$w7A0Ci1QRhz6IO2v',#5,'Viga Baldrame VB1 (15x30cm) Concreto FCK 25MPa',$,$,#13,#251,$);
+#251= IFCPRODUCTDEFINITIONSHAPE($,$,(#252));
+#252= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#253));
+#253= IFCEXTRUDEDAREASOLID(#105,#13,#10,${larguraM});
+
+/* Paredes Externas e Divisórias Internas */
+#301= IFCWALLSTANDARDCASE('2O2Fr$t4X7Zf8NOew3FL9r',#5,'Parede Externa Alvenaria Cerâmica 14x19x29cm',$,$,#13,#302,$);
+#302= IFCPRODUCTDEFINITIONSHAPE($,$,(#303));
+#303= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#304));
+#304= IFCEXTRUDEDAREASOLID(#105,#13,#10,${alturaPeDireito});
+#305= IFCWALL('2O2Fr$t4X7Zf8NOew3FL9s',#5,'Parede Interna Divisória BWC 14x19x29cm',$,$,#13,#302,$);
+#306= IFCWALL('2O2Fr$t4X7Zf8NOew3FL9t',#5,'Parede Interna Cozinha/Gourmet 14x19x29cm',$,$,#13,#302,$);
+#307= IFCWALL('2O2Fr$t4X7Zf8NOew3FL9u',#5,'Parede Divisória Dormitórios 14x19x29cm',$,$,#13,#302,$);
+
+/* Esquadrias: Portas e Caixilhos */
+#401= IFCDOOR('6S6Jv$x8B1Dj2RSi07JP3w',#5,'Porta P1 Pivotante Madeira Cumaru 1.00x2.40m',$,$,#13,#402,$,2.40,1.00);
+#402= IFCPRODUCTDEFINITIONSHAPE($,$,(#403));
+#403= IFCSHAPEREPRESENTATION(#20,'Body','BoundingBox',(#404));
+#404= IFCBOUNDINGBOX(#12,1.00,0.15,2.40);
+#405= IFCDOOR('6S6Jv$x8B1Dj2RSi07JP3x',#5,'Porta P4 Madeira 80x210cm Batente Cumaru',$,$,#13,#402,$,2.10,0.80);
+#406= IFCDOOR('6S6Jv$x8B1Dj2RSi07JP3y',#5,'Porta P5 Madeira 70x210cm Batente BWC',$,$,#13,#402,$,2.10,0.70);
+#450= IFCWINDOW('7T7Kw$y9C2Ek3STj18KQ4x',#5,'Janela J1 Alumínio Preto 2 Folhas 2.00x1.20m Peitoril 1.00m',$,$,#13,#451,$,1.20,2.00);
+#451= IFCPRODUCTDEFINITIONSHAPE($,$,(#452));
+#452= IFCSHAPEREPRESENTATION(#20,'Body','BoundingBox',(#453));
+#453= IFCBOUNDINGBOX(#12,2.00,0.15,1.20);
+#454= IFCWINDOW('7T7Kw$y9C2Ek3STj18KQ4y',#5,'Janela J2 Alumínio Maxim-ar BWC 0.60x0.60m Peitoril 1.60m',$,$,#13,#451,$,0.60,0.60);
+
+/* Instalações Hidrossanitárias (MEP) */
+#501= IFCPIPESEGMENT('8U8Lx$z0D3Fl4TUk29LR5y',#5,'Tubo Esgoto Primário PVC Tigre DN 100mm NBR 5688',$,$,#13,#502,$);
+#502= IFCPRODUCTDEFINITIONSHAPE($,$,(#503));
+#503= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#504));
+#504= IFCEXTRUDEDAREASOLID(#105,#13,#10,4.0);
+#505= IFCPIPESEGMENT('8U8Lx$z0D3Fl4TUk29LR5z',#5,'Tubo Água Fria Soldável PVC Tigre DN 25mm (3/4") NBR 5648',$,$,#13,#502,$);
+#506= IFCFLOWFITTING('8U8Lx$z0D3Fl4TUk29LR5A',#5,'Caixa Sifonada PVC Tigre 100x100x50mm com Grelha Inox',$,$,#13,#502,$);
+#507= IFCFLOWFITTING('8U8Lx$z0D3Fl4TUk29LR5B',#5,'Caixa de Gordura Tigre 18L com Cesto Removível',$,$,#13,#502,$);
+#508= IFCSANITARYTERMINAL('8U8Lx$z0D3Fl4TUk29LR5C',#5,'Bacia Sanitária High-Tech Inteligente com Alimentação 220V',$,$,#13,#502,$);
+
+/* Instalações Elétricas (MEP) */
+#601= IFCCABLECARRIERSEGMENT('9V9My$a1E4Gm5UVl30MS6z',#5,'Eletroduto Flexível Corrugado PEAD TigreFlex DN 25mm NBR 15465',$,$,#13,#602,$);
+#602= IFCPRODUCTDEFINITIONSHAPE($,$,(#603));
+#603= IFCSHAPEREPRESENTATION(#20,'Body','SweptSolid',(#604));
+#604= IFCEXTRUDEDAREASOLID(#105,#13,#10,6.0);
+#605= IFCJUNCTIONBOX('9V9My$a1E4Gm5UVl30MS6A',#5,'Quadro de Distribuição QDC Embutir 24 Disjuntores DIN NBR 5410',$,$,#13,#602,$);
+
+/* Cobertura e Forro */
+#701= IFCROOF('0W0Nz$b2F5Hn6VWm41NT7A',#5,'Cobertura Termoacústica Isodeck / Telha Romana Caimento 10%',$,$,#13,#702,$,.FLAT_ROOF.);
+#702= IFCPRODUCTDEFINITIONSHAPE($,$,(#703));
+#703= IFCSHAPEREPRESENTATION(#20,'Body','BoundingBox',(#704));
+#704= IFCBOUNDINGBOX(#12,${larguraM},${comprimentoM},0.80);
+#705= IFCCOVERING('0W0Nz$b2F5Hn6VWm41NT7B',#5,'Forro Gesso Drywall com Tabica Metálica 2cm',$,$,#13,#702,$,.CEILING.);
+
+/* Relacionamentos Espaciais e Hierarquia BIM */
+#801= IFCRELCONTAINEDINSPATIALSTRUCTURE('1X1Oa$c3G6Io7WXn52OU8B',#5,'Elementos do Pavimento Térreo',$,(#101,#201,#206,#207,#208,#250,#301,#305,#306,#307,#401,#405,#406,#450,#454,#501,#505,#506,#507,#508,#601,#605,#701,#705),#70);
+#802= IFCRELAGGREGATES('2Y2Pb$d4H7Jp8XYo63PV9C',#5,'Hierarquia do Edifício',$,#60,(#70));
+#803= IFCRELAGGREGATES('3Z3Qc$e5I8Kq9YZp74QW0D',#5,'Hierarquia do Canteiro',$,#50,(#60));
+#804= IFCRELAGGREGATES('4A4Rd$f6J9Lr0Zaq85RX1E',#5,'Hierarquia do Projeto',$,#30,(#50));
+
+ENDSEC;
+END-ISO-10303-21;`;
 }

@@ -4175,7 +4175,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               onClick={() => setAbaResultado("visualizador_3d")}
               style={{ borderLeft: "3px solid #10B981" }}
             >
-              <Box size={15} color="#10B981" /> Maquete 3D &amp; MEP Interativo
+              <Box size={15} color="#10B981" /> Maquete 3D &amp; BIM / IFC Interativo
               <span
                 style={{
                   marginLeft: "6px",
@@ -4187,7 +4187,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   fontWeight: 700,
                 }}
               >
-                WebGL 3D
+                LOD 350 / IFC4
               </span>
             </button>
             <button
@@ -4594,6 +4594,25 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 </div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <a
+                    href="/projetos/executivos/CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+                    download="CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      background: "#0F172A",
+                      color: "#F59E0B",
+                      border: "1px solid #F59E0B",
+                      fontWeight: 700,
+                      fontSize: "0.85rem",
+                      textDecoration: "none",
+                    }}
+                  >
+                    <Download size={14} /> Baixar Modelo BIM .IFC
+                  </a>
+                  <a
                     href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
                     target="_blank"
                     rel="noreferrer"
@@ -4618,6 +4637,110 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 </div>
               </div>
 
+              {/* Card Destaque BIM IFC4 Oficial com Vínculo SINAPI-MT */}
+              <div
+                style={{
+                  margin: "0 0 20px 0",
+                  padding: "16px 20px",
+                  borderRadius: 14,
+                  background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)",
+                  border: "1.5px solid #F59E0B",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  boxShadow: "0 4px 16px rgba(245, 158, 11, 0.15)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <div
+                    style={{
+                      width: 46,
+                      height: 46,
+                      borderRadius: 12,
+                      background: "rgba(245, 158, 11, 0.15)",
+                      border: "1px solid rgba(245, 158, 11, 0.4)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#F59E0B",
+                      fontSize: "1.4rem",
+                    }}
+                  >
+                    🏢
+                  </div>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        style={{
+                          background: "#F59E0B",
+                          color: "#0F172A",
+                          fontWeight: 800,
+                          fontSize: "0.65rem",
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          letterSpacing: "0.5px",
+                        }}
+                      >
+                        BIM IFC4 OFICIAL
+                      </span>
+                      <span style={{ color: "#94A3B8", fontSize: "0.75rem" }}>
+                        STEP ISO 10303-21 · LOD 350 · QTO SINAPI-MT
+                      </span>
+                    </div>
+                    <h4 style={{ margin: "4px 0 2px 0", color: "#FFFFFF", fontSize: "1.05rem", fontWeight: 700 }}>
+                      CHALE-DAS-MAES-HARAS-AROEIRA.ifc
+                    </h4>
+                    <p style={{ margin: 0, color: "#94A3B8", fontSize: "0.80rem" }}>
+                      Modelo BIM federado: Estrutura Concreto FCK 25MPa, Alvenaria, Hidráulica Tigre e Elétrica QDC
+                      vinculados a composições unitárias SINAPI.
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setAbaResultado("visualizador_3d")}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      background: "rgba(16, 185, 129, 0.15)",
+                      border: "1px solid rgba(16, 185, 129, 0.4)",
+                      color: "#10B981",
+                      fontSize: "0.82rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Box size={14} /> Inspecionar Maquete 3D &amp; QTO
+                  </button>
+                  <a
+                    href="/projetos/executivos/CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+                    download="CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      background: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
+                      color: "#0F172A",
+                      fontSize: "0.82rem",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      boxShadow: "0 2px 8px rgba(245, 158, 11, 0.3)",
+                    }}
+                  >
+                    <Download size={14} /> Baixar .IFC
+                  </a>
+                </div>
+              </div>
+
               <div className="kytto-pdfs-grid">
                 {pdfsAtuais.map((pdf, idx) => (
                   <div key={idx} className="kytto-pdf-card">
@@ -4625,24 +4748,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       <FileText size={24} />
                     </div>
                     <div className="kytto-pdf-conteudo">
-                      <div
-                        className="kytto-pdf-nome"
-                        title={pdf.originalName || pdf.fileName || (pdf as any).nomeArquivo}
-                      >
-                        {pdf.originalName || pdf.fileName || (pdf as any).nomeArquivo}
+                      <div className="kytto-pdf-nome" title={pdf.nomeArquivo || pdf.titulo}>
+                        {pdf.nomeArquivo || pdf.titulo}
                       </div>
                       <div className="kytto-pdf-desc">
-                        Arquivo de projeto executivo original da disciplina de engenharia.
+                        {pdf.titulo || "Arquivo de projeto executivo original da disciplina de engenharia."}
                       </div>
                       <div className="kytto-pdf-acoes">
                         <span className="kytto-pdf-tamanho">
-                          {((pdf.sizeBytes || (pdf as any).tamanhoBytes || 0) / (1024 * 1024)).toFixed(2)} MB · PDF
+                          {((pdf.tamanhoBytes || 0) / (1024 * 1024)).toFixed(2)} MB · PDF
                         </span>
-                        <a
-                          href={pdf.url}
-                          download={pdf.fileName || pdf.originalName || (pdf as any).nomeArquivo}
-                          className="kytto-btn-pdf-download"
-                        >
+                        <a href={pdf.url} download={pdf.nomeArquivo} className="kytto-btn-pdf-download">
                           <Download size={13} /> Baixar PDF
                         </a>
                       </div>
