@@ -4150,29 +4150,34 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     params.nomeArquivoOrigem?.toLowerCase().includes("layoutcomsuite");
 
   // Acervo de pranchas e PDFs vinculado estritamente ao projeto correspondente
+  const pranchasComplementaresGeradas = gerarPranchasComplementaresProjetoIa({
+    idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+    nomeProjeto: params.nomeProjeto,
+    areaConstruidaM2: areaM2,
+    areaTerrenoM2: params.areaTerrenoM2,
+    padraoConstrucao: padrao,
+    cidadeDestino: cidade,
+    ufDestino: uf,
+    responsavelTecnico: params.responsavelTecnico,
+    artRrtNumero: params.artRrtNumero,
+    ambientes: (params as { conferenciaAreas?: { ambientes?: Array<{ nome: string; areaM2: number }> } })
+      .conferenciaAreas?.ambientes,
+    numeroPavimentos: pavimentos,
+  });
+
   const pranchasDoProjeto: PranchaVisualKyttoIa[] = ehChaleDasMaes
-    ? PRANCHAS_VISUAIS_CHALE_DAS_MAES
-    : gerarPranchasComplementaresProjetoIa({
-        idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
-        nomeProjeto: params.nomeProjeto,
-        areaConstruidaM2: areaM2,
-        areaTerrenoM2: params.areaTerrenoM2,
-        padraoConstrucao: padrao,
-        cidadeDestino: cidade,
-        ufDestino: uf,
-        responsavelTecnico: params.responsavelTecnico,
-        artRrtNumero: params.artRrtNumero,
-        ambientes: (params as { conferenciaAreas?: { ambientes?: Array<{ nome: string; areaM2: number }> } })
-          .conferenciaAreas?.ambientes,
-        numeroPavimentos: pavimentos,
-      });
+    ? [...PRANCHAS_VISUAIS_CHALE_DAS_MAES, ...pranchasComplementaresGeradas]
+    : pranchasComplementaresGeradas;
+
+  const pdfsComplementaresGerados = gerarArquivosPdfComplementaresProjetoIa({
+    idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+    nomeProjeto: params.nomeProjeto,
+    areaConstruidaM2: areaM2,
+  });
+
   const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ehChaleDasMaes
-    ? ARQUIVOS_PDF_CHALE_DAS_MAES
-    : gerarArquivosPdfComplementaresProjetoIa({
-        idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
-        nomeProjeto: params.nomeProjeto,
-        areaConstruidaM2: areaM2,
-      });
+    ? [...ARQUIVOS_PDF_CHALE_DAS_MAES, ...pdfsComplementaresGerados]
+    : pdfsComplementaresGerados;
 
   // Análise KyttoIA de pranchas e arquivos anexos
   const anexosChaleCompletos: ArquivoProjetoAnexado[] = ARQUIVOS_PDF_CHALE_DAS_MAES.map((pdf, idx) => {

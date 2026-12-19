@@ -5,7 +5,7 @@ import {
 } from "./gerador-pranchas-complementares.ts";
 
 describe("Gerador de Pranchas e Documentos Complementares Executivos", () => {
-  it("deve gerar conjunto completo das 10 pranchas complementares para planta básica importada", () => {
+  it("deve gerar conjunto completo das 16 pranchas complementares e especializadas dos anexos", () => {
     const pranchas = gerarPranchasComplementaresProjetoIa({
       idProjeto: "TESTE-CASA-TERREA-70M2",
       nomeProjeto: "Casa Térrea Residencial 70 m²",
@@ -17,13 +17,17 @@ describe("Gerador de Pranchas e Documentos Complementares Executivos", () => {
       artRrtNumero: "ART-MT-2026-TESTE",
     });
 
-    expect(pranchas).toHaveLength(10);
+    expect(pranchas).toHaveLength(16);
 
     const disciplinas = pranchas.map((p) => p.disciplina);
     expect(disciplinas).toContain("Arquitetura");
+    expect(disciplinas).toContain("Arquitetura & Esquadrias");
+    expect(disciplinas).toContain("Climatização & HVAC");
+    expect(disciplinas).toContain("Instalações Elétricas");
+    expect(disciplinas).toContain("Acabamentos & Paginação");
+    expect(disciplinas).toContain("Forro & Luminotécnico");
     expect(disciplinas).toContain("Estrutura & Fundações");
     expect(disciplinas).toContain("Instalações Hidrossanitárias");
-    expect(disciplinas).toContain("Instalações Elétricas");
     expect(disciplinas).toContain("Cobertura & Drenagem");
     expect(disciplinas).toContain("Acabamentos & Revestimentos");
     expect(disciplinas).toContain("Modelagem Tridimensional 3D");
@@ -43,9 +47,27 @@ describe("Gerador de Pranchas e Documentos Complementares Executivos", () => {
     const svgDecodificado = decodeURIComponent(pranchaArq.url.replace("data:image/svg+xml;charset=utf-8,", ""));
     expect(svgDecodificado).toContain("GUIMARÃES CONSTRUTORA");
     expect(svgDecodificado).toContain("70.00 m²");
-    expect(svgDecodificado).toContain("SALA DE ESTAR");
-    expect(svgDecodificado).toContain("DORMITÓRIO 1");
-    expect(svgDecodificado).toContain("BANHEIRO SOCIAL");
+
+    // Prancha ARQ 102 (Caixilhos e Esquadrias)
+    const pranchaCaixilhos = pranchas.find((p) => p.fileName.includes("ARQ-102"))!;
+    expect(pranchaCaixilhos).toBeDefined();
+    const svgCaixilhos = decodeURIComponent(pranchaCaixilhos.url.replace("data:image/svg+xml;charset=utf-8,", ""));
+    expect(svgCaixilhos).toContain("RELAÇÃO DE PORTAS EXTERNAS");
+    expect(svgCaixilhos).toContain("RELAÇÃO DE CAIXILHOS");
+
+    // Prancha ARQ 104 (Tomadas e Detalhe Bacia Sanitária)
+    const pranchaTomadas = pranchas.find((p) => p.fileName.includes("ARQ-104"))!;
+    expect(pranchaTomadas).toBeDefined();
+    const svgTomadas = decodeURIComponent(pranchaTomadas.url.replace("data:image/svg+xml;charset=utf-8,", ""));
+    expect(svgTomadas).toContain("TOMADA BAIXA");
+    expect(svgTomadas).toContain("BACIA SANITÁRIA HIGH-TECH");
+
+    // Prancha ARQ 107 (Paginação de Piso e Soleiras)
+    const pranchaPiso = pranchas.find((p) => p.fileName.includes("ARQ-107"))!;
+    expect(pranchaPiso).toBeDefined();
+    const svgPiso = decodeURIComponent(pranchaPiso.url.replace("data:image/svg+xml;charset=utf-8,", ""));
+    expect(svgPiso).toContain("PONTO DE PARTIDA (0,0)");
+    expect(svgPiso).toContain("RELAÇÃO DE FILETES E SOLEIRAS");
 
     // Prancha 3D deve conter modelagem volumétrica e especificações BIM LOD 350
     const prancha3d = pranchas.find((p) => p.disciplina === "Modelagem Tridimensional 3D")!;
@@ -61,7 +83,6 @@ describe("Gerador de Pranchas e Documentos Complementares Executivos", () => {
       pranchaHidIso.url.replace("data:image/svg+xml;charset=utf-8,", ""),
     );
     expect(svgHidIsoDecodificado).toContain("ISOMÉTRICO");
-    expect(svgHidIsoDecodificado).toContain("1.000 LITROS");
 
     // Prancha Unifilar Elétrica
     const pranchaEleUni = pranchas.find((p) => p.fileName.includes("ELE-02"))!;

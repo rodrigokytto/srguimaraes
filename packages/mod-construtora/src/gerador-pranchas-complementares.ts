@@ -10,6 +10,16 @@ import {
   gerarSvgPranchaPerspectivas3D,
 } from "./gerador-pranchas-detalhes-avancados.ts";
 
+import {
+  gerarSvgPranchaArCondicionado,
+  gerarSvgPranchaCaixilhos,
+  gerarSvgPranchaEletricaInterruptores,
+  gerarSvgPranchaEletricaTomadas,
+  gerarSvgPranchaForroLuminotecnico,
+  gerarSvgPranchaHidraulicaEsgotoDetalhada,
+  gerarSvgPranchaPaginacaoPiso,
+} from "./gerador-pranchas-especificas-anexos.ts";
+
 export interface ParametrosGeracaoPranchas {
   idProjeto: string;
   nomeProjeto: string;
@@ -299,7 +309,7 @@ export function gerarSvgPranchaArquitetura(
  */
 export function gerarSvgPranchaEstrutural(
   params: ParametrosGeracaoPranchas,
-  malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
+  _malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
 ): string {
   const moldura = gerarMolduraECarimboSvg({
     tituloPrancha: "LOCAÇÃO DE FUNDAÇÕES, BALDRAMES & PILARES",
@@ -457,7 +467,7 @@ export function gerarSvgPranchaEstrutural(
  */
 export function gerarSvgPranchaHidraulica(
   params: ParametrosGeracaoPranchas,
-  malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
+  _malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
 ): string {
   const moldura = gerarMolduraECarimboSvg({
     tituloPrancha: "INSTALAÇÕES HIDROSSANITÁRIAS & BARRILETE",
@@ -760,7 +770,7 @@ export function gerarSvgPranchaEletrica(
  */
 export function gerarSvgPranchaCobertura(
   params: ParametrosGeracaoPranchas,
-  malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
+  _malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
 ): string {
   const moldura = gerarMolduraECarimboSvg({
     tituloPrancha: "PLANTA DE COBERTURA, TELHADO & ÁGUAS PLUVIAIS",
@@ -889,7 +899,7 @@ export function gerarSvgPranchaCobertura(
  */
 export function gerarSvgPranchaAcabamentos(
   params: ParametrosGeracaoPranchas,
-  malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
+  _malha: { ambientes: AmbienteDefinido[]; larguraRealM: number; comprimentoRealM: number },
 ): string {
   const moldura = gerarMolduraECarimboSvg({
     tituloPrancha: "PAGINAÇÃO DE PISOS, ÁREAS MOLHADAS & ACABAMENTOS",
@@ -1038,7 +1048,6 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
 
   const svgArq = gerarSvgPranchaArquitetura(params, malha);
   const svgEst = gerarSvgPranchaEstrutural(params, malha);
-  const svgHid = gerarSvgPranchaHidraulica(params, malha);
   const svgEle = gerarSvgPranchaEletrica(params, malha);
   const svgCob = gerarSvgPranchaCobertura(params, malha);
   const svgAcab = gerarSvgPranchaAcabamentos(params, malha);
@@ -1046,6 +1055,13 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
   const svgHid02 = gerarSvgPranchaHidraulicaIsometrica(params, malha);
   const svgEle02 = gerarSvgPranchaEletricaUnifilar(params, malha);
   const svg3d01 = gerarSvgPranchaPerspectivas3D(params, malha);
+  const svgCaixilhos = gerarSvgPranchaCaixilhos(params, malha);
+  const svgArCond = gerarSvgPranchaArCondicionado(params, malha);
+  const svgTomadas = gerarSvgPranchaEletricaTomadas(params, malha);
+  const svgInterruptores = gerarSvgPranchaEletricaInterruptores(params, malha);
+  const svgPaginacaoPiso = gerarSvgPranchaPaginacaoPiso(params, malha);
+  const svgForroLum = gerarSvgPranchaForroLuminotecnico(params, malha);
+  const svgHidDetalhada = gerarSvgPranchaHidraulicaEsgotoDetalhada(params, malha);
 
   return [
     {
@@ -1061,6 +1077,90 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       pdfFileName: "ARQ-01-Planta-Baixa-Executiva.pdf",
       pdfUrl: svgParaDataUrl(svgArq),
       descricao: `Planta baixa executiva completa com layout humanizado, compartimentação dos cômodos, cotas parciais e totais, eixos normatizados e quadro geral de esquadrias e áreas conforme NBR 15575.`,
+    },
+    {
+      id: `${idPrefix}-arq-102`,
+      fileName: "ARQ-102-Planta-Caixilhos-Esquadrias.svg",
+      title: "ARQ-102 · Mapa & Quadro de Caixilhos, Portas e Esquadrias",
+      disciplina: "Arquitetura & Esquadrias",
+      autor: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+      url: svgParaDataUrl(svgCaixilhos),
+      sizeBytes: Buffer.byteLength(svgCaixilhos, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
+      pdfUrl: svgParaDataUrl(svgCaixilhos),
+      descricao: `Planta executiva de caixilharia com localização de portas P1 a P6, janelas J1 a J6, vão osso L×A, peitoris, detalhes de acabamento e quadro oficial de esquadrias NBR 10821.`,
+    },
+    {
+      id: `${idPrefix}-arq-103`,
+      fileName: "ARQ-103-Climatizacao-Ar-Condicionado.svg",
+      title: "ARQ-103 · Climatização, Prévia de Evaporadoras & Drenos",
+      disciplina: "Climatização & HVAC",
+      autor: "Engenharia Térmica · Guimarães Construtora",
+      url: svgParaDataUrl(svgArCond),
+      sizeBytes: Buffer.byteLength(svgArCond, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-103-Climatizacao-Ar-Condicionado.pdf",
+      pdfUrl: svgParaDataUrl(svgArCond),
+      descricao: `Locação das evaporadoras split Hi-Wall (9.000 a 18.000 BTUs) sobre vãos, tubulações frigoríficas em cobre isolado, laje técnica para condensadoras e drenos embutidos NBR 16401.`,
+    },
+    {
+      id: `${idPrefix}-arq-104`,
+      fileName: "ARQ-104-Eletrica-Tomadas-Cotas-Parede.svg",
+      title: "ARQ-104 · Instalações Elétricas — Planta de Tomadas & Detalhe Bacia",
+      disciplina: "Instalações Elétricas",
+      autor: "Engenharia Elétrica · Guimarães Construtora",
+      url: svgParaDataUrl(svgTomadas),
+      sizeBytes: Buffer.byteLength(svgTomadas, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-104-Eletrica-Tomadas.pdf",
+      pdfUrl: svgParaDataUrl(svgTomadas),
+      descricao: `Planta detalhada de tomadas baixas (0.30m), médias (1.10m) e altas (2.20m) com cotas lineares a partir dos cantos de parede, chamada de espelhos e detalhe ampliado do ponto elétrico da bacia inteligente.`,
+    },
+    {
+      id: `${idPrefix}-arq-105`,
+      fileName: "ARQ-105-Eletrica-Interruptores-Comandos.svg",
+      title: "ARQ-105 · Instalações Elétricas — Interruptores, Comandos & Paralelos",
+      disciplina: "Instalações Elétricas",
+      autor: "Engenharia Elétrica · Guimarães Construtora",
+      url: svgParaDataUrl(svgInterruptores),
+      sizeBytes: Buffer.byteLength(svgInterruptores, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-105-Eletrica-Interruptores.pdf",
+      pdfUrl: svgParaDataUrl(svgInterruptores),
+      descricao: `Locação de interruptores simples, paralelos (Three-Way) e intermediários com eixo padrão a 1.10m do piso e 0.20m do batente, circuitos independentes e comando de cabeceiras de cama.`,
+    },
+    {
+      id: `${idPrefix}-arq-107`,
+      fileName: "ARQ-107-Paginacao-Piso-Soleiras-Filetes.svg",
+      title: "ARQ-107 · Paginação de Piso, Ponto de Partida (0,0) & Soleiras",
+      disciplina: "Acabamentos & Paginação",
+      autor: "Arquitetura & Interiores · Guimarães Construtora",
+      url: svgParaDataUrl(svgPaginacaoPiso),
+      sizeBytes: Buffer.byteLength(svgPaginacaoPiso, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-107-Paginacao-Piso.pdf",
+      pdfUrl: svgParaDataUrl(svgPaginacaoPiso),
+      descricao: `Planta de paginação com hachuras de deck ripado de madeira cumaru, porcelanato acetinado retificado 120×120cm, ponto de partida (0,0), relação de filetes F1-F4 e soleiras S1-S4 em madeira e ardósia.`,
+    },
+    {
+      id: `${idPrefix}-arq-110`,
+      fileName: "ARQ-110-Forro-Gesso-Tabicas-Luminotecnico.svg",
+      title: "ARQ-110 · Forro de Gesso Drywall, Tabicas 2cm & Luminotécnico",
+      disciplina: "Forro & Luminotécnico",
+      autor: "Arquitetura & Interiores · Guimarães Construtora",
+      url: svgParaDataUrl(svgForroLum),
+      sizeBytes: Buffer.byteLength(svgForroLum, "utf8"),
+      width: 1600,
+      height: 1130,
+      pdfFileName: "ARQ-110-Forro-Gesso-Luminotecnico.pdf",
+      pdfUrl: svgParaDataUrl(svgForroLum),
+      descricao: `Planta de forro rebaixado em drywall com tabica perimetral metálica de 2cm, cortineiros iluminados com fita LED 3000K, luminárias L01 (painéis 24W), spots direcionais e especificações luminotécnicas.`,
     },
     {
       id: `${idPrefix}-est-01`,
@@ -1079,16 +1179,16 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
     {
       id: `${idPrefix}-hid-01`,
       fileName: "HID-01-Instalacoes-Hidrossanitarias.svg",
-      title: "HID-01 · Instalações Hidrossanitárias & Barrilete de Distribuição",
+      title: "HID-01 · Esgoto Sanitário, Caixas de Inspeção & Detalhes em Corte",
       disciplina: "Instalações Hidrossanitárias",
       autor: "Engenharia de Instalações · Guimarães Construtora",
-      url: svgParaDataUrl(svgHid),
-      sizeBytes: Buffer.byteLength(svgHid, "utf8"),
+      url: svgParaDataUrl(svgHidDetalhada),
+      sizeBytes: Buffer.byteLength(svgHidDetalhada, "utf8"),
       width: 1600,
       height: 1130,
       pdfFileName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
-      pdfUrl: svgParaDataUrl(svgHid),
-      descricao: `Rede de água fria em tubos PVC soldável Tigre DN 25/20mm com reservatório 1.000 L, rede de esgoto sanitário DN 100/50/40mm com declividade i = 2%, caixas sifonadas e caixa de gordura 18L conforme NBR 5626/8160.`,
+      pdfUrl: svgParaDataUrl(svgHidDetalhada),
+      descricao: `Rede de esgoto sanitário DN 100/50 Tigre, caixas de inspeção CI 01/02, caixa de gordura 18L, tabelas normativas e cortes construtivos de bacia, lavatório, pia, tanque e apoios.`,
     },
     {
       id: `${idPrefix}-ele-01`,

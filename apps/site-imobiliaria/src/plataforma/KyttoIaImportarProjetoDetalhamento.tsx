@@ -4506,13 +4506,19 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                       <div className="kytto-prancha-meta">
                         <span>
-                          Dimensões:{" "}
-                          {prancha.width && prancha.height
-                            ? `${prancha.width} × ${prancha.height} px`
-                            : "não informadas"}
+                          {prancha.url.startsWith("data:image/svg") || prancha.fileName?.endsWith(".svg")
+                            ? "Vetor SVG Executivo"
+                            : prancha.width && prancha.height
+                              ? `Dimensões: ${prancha.width} × ${prancha.height} px`
+                              : "Prancha Executiva"}
                         </span>
                         {prancha.sizeBytes !== undefined && (
-                          <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                          <span>
+                            Tamanho:{" "}
+                            {prancha.sizeBytes < 1024 * 1024
+                              ? `${(prancha.sizeBytes / 1024).toFixed(0)} KB`
+                              : `${(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB`}
+                          </span>
                         )}
                       </div>
 
@@ -4531,9 +4537,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                           href={prancha.url}
                           download={prancha.fileName}
                           className="kytto-btn-prancha-download"
-                          title="Baixar imagem PNG de alta definição"
+                          title={
+                            prancha.url.startsWith("data:image/svg") || prancha.fileName?.endsWith(".svg")
+                              ? "Baixar prancha vetorial SVG (alta precisão)"
+                              : "Baixar imagem PNG de alta definição"
+                          }
                         >
-                          <Download size={13} /> PNG
+                          <Download size={13} />{" "}
+                          {prancha.url.startsWith("data:image/svg") || prancha.fileName?.endsWith(".svg")
+                            ? "SVG"
+                            : "PNG"}
                         </a>
                         {prancha.pdfUrl && (
                           <a
@@ -5185,7 +5198,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 className="kytto-lightbox-btn-ctrl"
                 style={{ background: "#B85828", borderColor: "#B85828" }}
               >
-                <Download size={16} /> Baixar PNG
+                <Download size={16} /> Baixar{" "}
+                {pranchaLightbox.url.startsWith("data:image/svg") || pranchaLightbox.fileName?.endsWith(".svg")
+                  ? "SVG"
+                  : "PNG"}
               </a>
               {pranchaLightbox.pdfUrl && (
                 <a
