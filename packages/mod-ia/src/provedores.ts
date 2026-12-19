@@ -48,10 +48,10 @@ interface RespostaChat {
 }
 
 /**
- * O GitHub Models ignora `stream: true` e devolve o texto da resposta como `text/plain`.
- * O AI SDK espera SSE; aqui pedimos sem streaming e reempacotamos como um evento SSE.
+ * O GitHub Models devolve, com frequência, só o texto da resposta como `text/plain`
+ * (com ou sem `stream`). O AI SDK espera JSON ou SSE; aqui reempacotamos no formato pedido.
  */
-export function fetchSseDeJson(base: typeof fetch): typeof fetch {
+export function fetchAdaptadoGitHubModels(base: typeof fetch): typeof fetch {
   return async (input, init) => {
     const bruto = init?.body;
     if (!bruto || typeof bruto !== "string") return base(input, init);
@@ -61,12 +61,32 @@ export function fetchSseDeJson(base: typeof fetch): typeof fetch {
     } catch {
       return base(input, init);
     }
-    if (!pedido.stream) return base(input, init);
     const resposta = await base(input, { ...init, body: JSON.stringify({ ...pedido, stream: false }) });
+    if (!resposta.ok) return resposta;
     const tipo = resposta.headers.get("content-type") ?? "";
-    if (!resposta.ok || tipo.includes("event-stream") || !tipo.includes("json")) return resposta;
-    const dados = (await resposta.json().catch(() => null)) as RespostaChat | null;
+    if (tipo.includes("event-stream")) return resposta;
+    const cru = await resposta.text();
+    let dados: RespostaChat | null = null;
+    if (tipo.includes("json") || cru.trimStart().startsWith("{")) {
+      try {
+        dados = JSON.parse(cru) as RespostaChat;
+      } catch {
+        dados = null;
+      }
+    }
+    if (!dados) dados = { choices: [{ message: { content: cru }, finish_reason: "stop" }] };
     const texto = String(dados?.choices?.[0]?.message?.content ?? "");
+    if (!pedido.stream) {
+      const corpo = JSON.stringify({
+        id: dados?.id ?? "chatcmpl",
+        object: "chat.completion",
+        created: dados?.created ?? Math.floor(Date.now() / 1000),
+        model: dados?.model ?? pedido.model ?? "",
+        choices: [{ index: 0, message: { role: "assistant", content: texto }, finish_reason: "stop" }],
+        ...(dados?.usage ? { usage: dados.usage } : {}),
+      });
+      return new Response(corpo, { status: 200, headers: { "content-type": "application/json" } });
+    }
     const cabecalho = {
       id: dados?.id ?? "chatcmpl",
       object: "chat.completion.chunk",
@@ -115,7 +135,9 @@ export async function criarModelo(
       return createOpenAI({ apiKey, baseURL: config.baseURL })(modeloId);
     case "compativel": {
       if (!config.baseURL) throw new Error(`Provedor ${config.nome}: informe o endereço da API compatível.`);
-      const fetch = config.baseURL.includes("models.github.ai") ? fetchSseDeJson(globalThis.fetch) : undefined;
+      const fetch = config.baseURL.includes("models.github.ai")
+        ? fetchAdaptadoGitHubModels(globalThis.fetch)
+        : undefined;
       return createOpenAICompatible({ name: config.id, apiKey, baseURL: config.baseURL, fetch })(modeloId);
     }
   }

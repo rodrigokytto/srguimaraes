@@ -1,6 +1,6 @@
-import { generateText } from "ai";
+import { generateText as gerar } from "ai";
 import { describe, expect, it } from "vitest";
-import { criarModelo, fetchSseDeJson } from "./provedores.ts";
+import { criarModelo, fetchAdaptadoGitHubModels } from "./provedores.ts";
 
 const corpoChat = (texto: string) =>
   JSON.stringify({
@@ -11,14 +11,14 @@ const corpoChat = (texto: string) =>
     usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 },
   });
 
-describe("fetchSseDeJson (GitHub Models responde texto puro ao streaming)", () => {
+describe("fetchAdaptadoGitHubModels (GitHub Models pode responder texto puro)", () => {
   it("reempacota a resposta sem streaming como um evento SSE compatível", async () => {
     const pedidos: string[] = [];
     const base: typeof fetch = async (_entrada, init) => {
       pedidos.push(String(init?.body));
       return new Response(corpoChat("OK"), { status: 200, headers: { "content-type": "application/json" } });
     };
-    const resposta = await fetchSseDeJson(base)("https://models.github.ai/inference/chat/completions", {
+    const resposta = await fetchAdaptadoGitHubModels(base)("https://models.github.ai/inference/chat/completions", {
       method: "POST",
       body: JSON.stringify({ stream: true, model: "meta/Llama-3.3-70B-Instruct" }),
     });
@@ -32,11 +32,41 @@ describe("fetchSseDeJson (GitHub Models responde texto puro ao streaming)", () =
   it("deixa passar respostas que não pediram streaming", async () => {
     const base: typeof fetch = async () =>
       new Response(corpoChat("OK"), { status: 200, headers: { "content-type": "application/json" } });
-    const resposta = await fetchSseDeJson(base)("https://exemplo/api", {
+    const resposta = await fetchAdaptadoGitHubModels(base)("https://exemplo/api", {
       method: "POST",
       body: JSON.stringify({ stream: false }),
     });
     expect(resposta.headers.get("content-type")).toBe("application/json");
+  });
+
+  it("converte texto puro em JSON quando o pedido não é de streaming", async () => {
+    const base: typeof fetch = async () =>
+      new Response("Bom dia\r\n", { status: 200, headers: { "content-type": "text/plain" } });
+    const resposta = await fetchAdaptadoGitHubModels(base)("https://models.github.ai/inference/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ stream: false, model: "meta/Llama-3.3-70B-Instruct" }),
+    });
+    const corpo = (await resposta.json()) as { choices: { message: { content: string } }[] };
+    expect(corpo.choices[0]?.message.content).toBe("Bom dia\r\n");
+  });
+
+  it("responde pela API real do GitHub Models quando há token", async () => {
+    const token = process.env.GITHUB_MODELS_TOKEN?.trim();
+    if (!token) return;
+    const modelo = await criarModelo(
+      {
+        id: "github",
+        tipo: "compativel",
+        nome: "GitHub Models",
+        segredoRef: "x",
+        baseURL: "https://models.github.ai/inference",
+        ativo: true,
+      },
+      "meta/Llama-3.3-70B-Instruct",
+      async () => token,
+    );
+    const r = await gerar({ model: modelo, prompt: "Diga apenas: ok" });
+    expect(r.text.toLowerCase()).toContain("ok");
   });
 
   it("funciona de ponta a ponta com o AI SDK usando um servidor simulado", async () => {
@@ -59,7 +89,7 @@ describe("fetchSseDeJson (GitHub Models responde texto puro ao streaming)", () =
         "meta/Llama-3.3-70B-Instruct",
         async () => "chave-ficticia",
       );
-      const r = await generateText({ model: modelo, prompt: "Diga bom dia" });
+      const r = await gerar({ model: modelo, prompt: "Diga bom dia" });
       expect(r.text).toBe("Bom dia");
     } finally {
       globalThis.fetch = pedidoReal;
