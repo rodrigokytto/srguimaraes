@@ -491,7 +491,8 @@ const STOPWORDS = new Set([
 
 /** Minúsculas sem acento e com as medidas separadas: "14x19x39" → "14 19 39" (mesma regra do índice). */
 function normalizarMedidas(s: string): string {
-  let t = s;
+  // "10,0 mm" e "10.0 mm" viram o mesmo token; "2,5" e "2.5" também.
+  let t = s.replace(/(\d)[,.](\d)/g, "$1$2");
   for (let i = 0; i < 3 && /\d\s*x\s*\d/i.test(t); i++) t = t.replace(/(\d)\s*x\s*(?=\d)/gi, "$1 ");
   return t;
 }
@@ -864,7 +865,7 @@ const MATERIAIS_PRODUTO = [
 /** Material do produto explícito na linha (ex.: "de alumínio") e o item é de outro material. */
 function materialIncompativel(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
@@ -891,6 +892,7 @@ const QUALIFICADORES_EXIGIDOS = [
   "caixa acoplada",
   "vidro duplo",
   "vaso com caixa",
+  "manual",
 ];
 
 const QUALIFICADORES_INTRODUZIDOS = [
@@ -905,6 +907,9 @@ const QUALIFICADORES_INTRODUZIDOS = [
   "instrusado",
   "manta",
   "topografic",
+  "mecaniz",
+  "retroescavadeira",
+  "motorizad",
   "concreto",
   "cimento",
   "argamassa",
@@ -913,7 +918,7 @@ const QUALIFICADORES_INTRODUZIDOS = [
 
 function qualificadorIncompativel(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
@@ -925,20 +930,23 @@ function qualificadorIncompativel(
 /** A cabeça do sintagma ("telha", "piso", "porta") e ao menos metade dos termos precisam estar no candidato. */
 function termosPrincipaisCobertos(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
-  const alvo = Array.from(tokens(descricao));
+  // "Aço CA-50 10 mm para armação de baldrame": a finalidade ("para ...") não faz parte do produto.
+  const produto = descricao.split(/\bpara\b/i)[0] ?? descricao;
+  const alvo = Array.from(tokens(produto.length >= 3 ? produto : descricao));
   if (alvo.length === 0) return false;
   // Só a descrição do item: a especificação técnica às vezes é genérica ("Mão de obra especializada em ...").
   const doItem = tokens(item.descricao);
   if (!doItem.has(alvo[0]!)) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
-  return presentes / alvo.length >= 0.5;
+  // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
+  return presentes / alvo.length >= 0.5 && presentes >= Math.min(2, alvo.length);
 }
 
 function especificacaoCompativel(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
   const requisitos = especificacoesComparaveis(descricao);
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
@@ -946,8 +954,50 @@ function especificacaoCompativel(
     requisitos.every((r) => informadas.includes(r)) &&
     termosPrincipaisCobertos(descricao, item) &&
     !materialIncompativel(descricao, item) &&
-    !qualificadorIncompativel(descricao, item)
+    !qualificadorIncompativel(descricao, item) &&
+    !naturezaIncompativel(descricao, item)
   );
+}
+
+/** Cabeças de descrição que indicam serviço (execução na obra) em vez de insumo comprado. */
+const CABECAS_SERVICO = new Set([
+  "alvenaria",
+  "escavacao",
+  "aterro",
+  "reaterro",
+  "chapisco",
+  "reboco",
+  "emboco",
+  "emassamento",
+  "impermeabilizacao",
+  "aplicacao",
+  "servico",
+  "elevacao",
+  "assentamento",
+  "lastro",
+  "contrapiso",
+  "forma",
+  "escoramento",
+  "demolicao",
+  "pintura",
+  "limpeza",
+  "instalacao",
+  "montagem",
+  "armacao",
+  "estrutura",
+  "estrutural",
+  "cobertura",
+  "telhado",
+  "fundacao",
+  "fabricacao",
+  "execucao",
+]);
+
+/** Composição/serviço do catálogo não serve de preço para um insumo que se compra pronto. */
+function naturezaIncompativel(descricao: string, item: Pick<ItemCatalogoMt, "descricao"> & { tipo?: string }): boolean {
+  if (item.tipo !== "servico") return false;
+  const cabeca = Array.from(tokens(descricao))[0];
+  return cabeca !== undefined && !CABECAS_SERVICO.has(cabeca);
 }
 
 /**
