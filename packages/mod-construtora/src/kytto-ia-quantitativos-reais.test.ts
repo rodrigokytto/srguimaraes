@@ -236,3 +236,19 @@ describe("catálogo: códigos exportados do Excel como fórmula", () => {
     expect(carregarCatalogo().some((i) => i.codigo.includes("HYPERLINK"))).toBe(false);
   });
 });
+
+describe("casamento SINAPI: produto, finalidade e alvo de aplicação", () => {
+  it("tubulação de esgoto DN 100 não vira tubo de drenagem/irrigação", () => {
+    const r = casarCatalogo(
+      { codigo: "", descricao: "Tubulação de PVC rígido para esgoto 100 mm", unidade: "m" },
+      true,
+    );
+    expect(r.metodo).toBe("descricao");
+    expect(r.base?.descricao ?? "").not.toMatch(/IRRIGA|DRENAGEM/);
+    expect(r.base?.descricao ?? "").toMatch(/ESGOTO/);
+  });
+  it("tinta para paredes não usa tinta de piso nem pintura de demarcação de vaga", () => {
+    const r = casarCatalogo({ codigo: "", descricao: "Tinta acrílica para paredes", unidade: "l" }, true);
+    expect(r.base?.descricao ?? "").not.toMatch(/PISO|VAGA|DEMARCA/);
+  });
+});

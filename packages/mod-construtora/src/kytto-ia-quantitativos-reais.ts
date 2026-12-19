@@ -534,6 +534,8 @@ const SINONIMOS: Record<string, string> = {
   corredic: "correr",
   ceramic: "ceramic",
   madeirament: "madeira",
+  tubulac: "tubo",
+  tubulacao: "tubo",
 };
 
 /** Normalização única de termos da planilha e do catálogo: plural → singular, depois sinônimo. */
@@ -585,10 +587,15 @@ function obterIndiceCatalogoMt() {
     const b = basePorCodigo.get(i.codigoCaixa ?? "");
     return !b || !mesmoProduto(b.descricao, i.descricao);
   });
+  // Composição com código que, no catálogo base, é de outro produto (ex.: 104085 = tubo ocre vs calha).
+  const composicoesOk = composicoes.filter((c) => {
+    const b = basePorCodigo.get(c.codigoCaixa ?? "");
+    return !b || !mesmoProduto(b.descricao, c.descricao);
+  });
   chavesComposicao ??= new Set(
     carregarComposicoesOficiaisSinapiMt().map((c) => `${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
   );
-  catalogoMtIndex = [...lista, ...insumos, ...composicoes].map((item) => {
+  catalogoMtIndex = [...lista, ...insumos, ...composicoesOk].map((item) => {
     const dNorm = normalizarTexto(item.descricao)
       .replace(/x/gi, " ")
       .replace(/[/\-"\x27,.]/g, " ")
@@ -874,6 +881,9 @@ export function casarCatalogo(
   const indice = obterIndiceCatalogoMt();
   let melhorMt: ItemCatalogoMt | undefined;
   let melhorScoreMt = 0;
+  let melhorJaccardMt = 0;
+  let melhorDistintivoMt = -1;
+  const qDistintivos = qToks.filter((w) => !/^\d+$/.test(w) && w.length >= 5);
 
   // termosPrincipaisCobertos exige a cabeça do sintagma: só ela (descrição e produto) precisa ser varrida.
   const cabecas = new Set(cabecasDoProduto(linha.descricao));
@@ -904,11 +914,8 @@ export function casarCatalogo(
       }
     }
     let penNum = 0;
-    if (qNums.size > 0) {
-      for (const n of entry.numeros) {
-        if (!qNums.has(n)) penNum += 0.15;
-      }
-      penNum = Math.min(penNum, 0.6);
+    if (qNums.size > 0 && ![...qNums].some((n) => entry.numeros.has(n))) {
+      penNum = 0.6;
     }
 
     let score = (inter + extraDim - penNum) / (qToks.length + extraDim);
@@ -917,8 +924,21 @@ export function casarCatalogo(
       else if (linha.unidade.toLowerCase() !== "un" && linha.unidade.trim() !== "") score -= 0.35;
     }
 
-    if (score > melhorScoreMt) {
+    // Desempate: a descrição com mais termos em comum (menos termos estranhos) vence.
+    let jaccard = 0;
+    if (inter > 0) {
+      const uniao = new Set([...qToks, ...entry.tokens]).size;
+      jaccard = inter / uniao;
+    }
+    // Termos longos e alfabéticos da linha ("esgoto", "corrugado") pesam mais que números e unidades.
+    let distintivos = 0;
+    for (const w of qDistintivos) if (entry.tokens.has(w)) distintivos++;
+    const venceEmpate =
+      distintivos > melhorDistintivoMt || (distintivos === melhorDistintivoMt && jaccard > melhorJaccardMt);
+    if (score > melhorScoreMt || (score === melhorScoreMt && venceEmpate)) {
       melhorScoreMt = score;
+      melhorJaccardMt = jaccard;
+      melhorDistintivoMt = distintivos;
       melhorMt = entry.item;
     }
   }
@@ -1061,7 +1081,29 @@ const QUALIFICADORES_INTRODUZIDOS = [
   "cimento",
   "argamassa",
   "reboco",
+  // Tinta de sinalização viária a base de solvente não é tinta acrílica/látex para parede.
+  "solvent",
+  "sinalizacao",
+  "viari",
+  // Tubo corrugado perfurado é de drenagem, não de esgoto sanitário.
+  "corrugad",
+  "perfurad",
+  // Pintura de demarcação de vaga em estacionamento não é tinta de parede.
+  "demarcacao",
+  "vaga",
 ];
+
+/** Alvo da aplicação ("para paredes" × "para piso"): tinta de piso não é tinta de parede. */
+const ALVOS_APLICACAO: Array<[string, RegExp]> = [
+  ["parede", /\bparedes?\b/],
+  ["piso", /\bpisos?\b/],
+  ["teto", /\btetos?\b/],
+  ["cobertura", /\bcoberturas?\b|\btelhados?\b/],
+];
+
+function alvos(texto: string): Set<string> {
+  return new Set(ALVOS_APLICACAO.filter(([, re]) => re.test(texto)).map(([n]) => n));
+}
 
 export function qualificadorIncompativel(
   descricao: string,
@@ -1079,6 +1121,11 @@ export function qualificadorIncompativel(
     if (doCand.some((d) => d.modo === oposto && d.t === c.t)) return true;
   }
   for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
+  const alvosLinha = alvos(linha);
+  if (alvosLinha.size > 0 && !/pintura/.test(linha)) {
+    const alvosCand = alvos(cand);
+    if (alvosCand.size > 0 && ![...alvosCand].some((a) => alvosLinha.has(a))) return true;
+  }
   // Serviço de execução (composição SINAPI ou insumo de aplicação) sempre cita argamassa/concreto de
   // ligação na descrição: não é "produto diferente".
   const composicao = ehComposicao(item) || item.tipo === "servico";
