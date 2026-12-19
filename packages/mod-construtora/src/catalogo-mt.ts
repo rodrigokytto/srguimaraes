@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface ItemCatalogoMt {
   id: string;
@@ -60,12 +61,22 @@ export interface ResultadoCatalogoMt {
 }
 
 let catalogoCache: ItemCatalogoMt[] | null = null;
+let jaAvisouCatalogoAusente = false;
 
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
     // Tenta caminho relativo ao pacote mod-construtora
+    // Caminhos relativos ao próprio módulo (funciona no CI, no Render e no bundle dist/servidor.mjs).
+    const relativosAoModulo = ["./dados", "../dados", "../../dados", "../../../dados", "../../../../dados"].map((r) => {
+      try {
+        return fileURLToPath(new URL(`${r}/catalogo-materiais-mt.json`, import.meta.url));
+      } catch {
+        return "";
+      }
+    });
     const caminhos = [
+      ...relativosAoModulo,
       join(process.cwd(), "packages/mod-construtora/dados/catalogo-materiais-mt.json"),
       join(process.cwd(), "dados/catalogo-materiais-mt.json"),
       join(process.cwd(), "site/dados/catalogo-materiais-mt.json"),
@@ -81,6 +92,7 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
       "/home/ubuntu/imob-facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/nossaguimaraes/catalogo-materiais-mt.json",
     ].filter(Boolean);
+    let achado = false;
     for (const p of caminhos) {
       if (!p) continue;
       try {
@@ -88,11 +100,18 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
         const parsed = JSON.parse(conteudo);
         if (Array.isArray(parsed) && parsed.length > 0) {
           catalogoCache = parsed;
+          achado = true;
           return catalogoCache;
         }
       } catch {
         // tenta proximo caminho
       }
+    }
+    if (!achado && !jaAvisouCatalogoAusente) {
+      jaAvisouCatalogoAusente = true;
+      console.error(
+        `Catálogo SINAPI-MT não encontrado. Caminhos tentados: ${caminhos.join(", ")} (cwd ${process.cwd()}).`,
+      );
     }
   } catch (e) {
     console.error("Falha ao carregar catálogo de materiais MT:", e);

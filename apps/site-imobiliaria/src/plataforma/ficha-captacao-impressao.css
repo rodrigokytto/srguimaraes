@@ -97,11 +97,11 @@
   max-width: 40%;
 }
 .fci-marca img {
+  /* O SVG da marca declara 100% x 100%: sem tamanho definido aqui ele colapsaria. */
   display: block;
-  width: auto;
-  height: auto;
-  max-width: 180px;
-  max-height: 78px;
+  width: 180px;
+  height: 78px;
+  max-width: 100%;
   object-fit: contain;
 }
 .fci-identificacao {
@@ -319,8 +319,8 @@
     gap: 12px;
   }
   .fci-marca img {
-    max-width: 110px;
-    max-height: 62px;
+    width: 110px;
+    height: 62px;
   }
   .fci-identificacao h1 {
     font-size: 19px;
@@ -387,8 +387,8 @@
     padding-bottom: 5mm;
   }
   .fci-marca img {
-    max-width: 42mm;
-    max-height: 18mm;
+    width: 42mm;
+    height: 18mm;
   }
   .fci-identificacao h1 {
     font-size: 19pt;

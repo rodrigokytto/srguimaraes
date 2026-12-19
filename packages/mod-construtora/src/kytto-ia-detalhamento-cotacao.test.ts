@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
@@ -11,8 +11,12 @@ import {
   PROJETOS_PREDEFINIDOS_KYTTO_IA,
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
+import { definirConsultaReceita, sanearFornecedoresProjeto } from "./verificacao-fornecedor.ts";
 
 describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", () => {
+  beforeEach(() => definirConsultaReceita(async () => null));
+  afterAll(() => definirConsultaReceita(null));
+
   it("reusa o primeiro orçamento da mesma entrada em execuções distintas e preserva a base após edições", async () => {
     const tenant = "11111111-1111-4111-8111-111111111111";
     const empresa = "22222222-2222-4222-8222-222222222222";
@@ -29,14 +33,20 @@ describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", 
       },
     );
     expect(repetida.id).not.toBe(primeira.id);
-    expect(repetida.itens).toEqual(primeira.itens);
-    expect(repetida.resumoFinanceiro).toEqual(primeira.resumoFinanceiro);
+    // A execução síncrona não consulta a Receita; o reuso passa pelo saneamento, como em produção.
+    const { projeto: saneada } = await sanearFornecedoresProjeto(primeira);
+    const { projeto: reusadaSaneada } = await sanearFornecedoresProjeto(repetida);
+    expect(reusadaSaneada.itens).toEqual(saneada.itens);
+    expect(reusadaSaneada.resumoFinanceiro).toEqual(saneada.resumoFinanceiro);
     const outro = await executarComOrcamentoBase(tenant, empresa, "prancha-alterada", async () =>
       executarDetalhamentoCotacaoKyttoIa({ nomeProjeto: "Casa ampliada", areaConstruidaM2: 64 }),
     );
     expect(outro.areaConstruidaM2).toBe(64);
   });
 
+  // Receita Federal fora da rede de testes: CNPJ não confirmado vira "A cotar".
+  beforeEach(() => definirConsultaReceita(async () => null));
+  afterAll(() => definirConsultaReceita(null));
   it("deve processar projeto de engenharia com detalhamento completo por 15 etapas, materiais, serviços e Curva ABC", () => {
     const projeto = executarDetalhamentoCotacaoKyttoIa({
       nomeProjeto: "Residencial Tarumã - Casa 12",

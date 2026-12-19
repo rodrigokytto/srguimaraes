@@ -17,7 +17,7 @@ test("documento pela câmera exige GPS, rejeita imagem insuficiente e registra c
   await permitirColetaFicticia(page);
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
-  await page.getByRole("combobox", { name: "Empresa", exact: true }).selectOption({ label: "Guimarães Imóveis" });
+  await page.getByRole("combobox", { name: "Empresa", exact: true }).selectOption({ label: "Guimarães Construtora" });
   await page.getByLabel("Nome do cliente", { exact: true }).fill(`Cliente fictício dispositivo ${info.project.name}`);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
   await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();

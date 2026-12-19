@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+// O menu lateral recolhido abre no hover; o ponteiro do Playwright nasce em (0,0), sobre a faixa.
+async function afastarPonteiroDoMenu(page: import("@playwright/test").Page) {
+  const vp = page.viewportSize();
+  if (vp && vp.width >= 1024) await page.mouse.move(Math.round(vp.width * 0.7), Math.round(vp.height * 0.6));
+}
+
 test("assistente organiza tarefas ao salvar e preserva conclusão sem duplicar", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "guimaraes", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
@@ -10,11 +16,12 @@ test("assistente organiza tarefas ao salvar e preserva conclusão sem duplicar",
     await login.json(),
   );
   await page.goto("/plataforma/cliente-360");
+  await afastarPonteiroDoMenu(page);
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const empresa = page.getByRole("combobox", { name: "Empresa", exact: true });
-  await expect(empresa.getByRole("option", { name: "Guimarães Imóveis", exact: true })).toHaveCount(1);
-  await empresa.selectOption({ label: "Guimarães Imóveis" });
-  await expect(empresa.locator("option:checked")).toHaveText("Guimarães Imóveis");
+  await expect(empresa.getByRole("option", { name: "Guimarães Construtora", exact: true })).toHaveCount(1);
+  await empresa.selectOption({ label: "Guimarães Construtora" });
+  await expect(empresa.locator("option:checked")).toHaveText("Guimarães Construtora");
   await page.getByLabel("Nome do cliente", { exact: true }).fill(`Cliente fictício assistente ${info.project.name}`);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   const assistente = page.getByRole("region", { name: "Assistente do atendimento" });

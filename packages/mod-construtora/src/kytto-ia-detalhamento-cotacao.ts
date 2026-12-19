@@ -5,6 +5,7 @@ import {
   PRANCHAS_VISUAIS_CHALE_DAS_MAES,
   type PranchaVisualKyttoIa,
 } from "./pranchas-chale-manifesto.ts";
+import { sanearFornecedoresProjeto } from "./verificacao-fornecedor.ts";
 
 export {
   ARQUIVOS_PDF_CHALE_DAS_MAES,
@@ -4834,10 +4835,12 @@ export async function salvarProjetoDetalhamentoAsync(
 ): Promise<ProjetoDetalhamentoKyttoIa> {
   const tUuid = normalizarTenantUuid(tenantId);
   const eUuid = normalizarEmpresaUuid(empresaId);
+  // Fornecedor só fica cotado se o CNPJ existir na Receita com a mesma razão social.
+  const { projeto: saneado } = await sanearFornecedoresProjeto(projeto);
   await repoKyttoIaDetalhamento.transacao(tUuid, async (tx) => {
-    await tx.salvar("kytto_ia_projetos_detalhamento", projeto.id, eUuid, projeto);
+    await tx.salvar("kytto_ia_projetos_detalhamento", saneado.id, eUuid, saneado);
   });
-  return projeto;
+  return saneado;
 }
 
 /** Guarda a primeira estimativa de cada entrada, separada das versões editáveis da obra. */
@@ -4877,7 +4880,10 @@ export async function obterProjetoDetalhamentoAsync(
       projetoId,
       eUuid || undefined,
     );
-    return salvo || null;
+    if (!salvo) return null;
+    // Projetos gravados antes da verificação também passam pelo saneamento na leitura.
+    const { projeto } = await sanearFornecedoresProjeto(salvo);
+    return projeto;
   });
 }
 
@@ -4889,7 +4895,10 @@ export async function listarProjetosDetalhamentoAsync(
   const eUuid = normalizarEmpresaUuid(empresaId);
   return repoKyttoIaDetalhamento.transacao(tUuid, async (tx) => {
     const lista = await tx.listar<ProjetoDetalhamentoKyttoIa>("kytto_ia_projetos_detalhamento", eUuid || undefined);
-    if (lista.length > 0) return lista;
+    if (lista.length > 0) {
+      const saneados = await Promise.all(lista.map(async (p) => (await sanearFornecedoresProjeto(p)).projeto));
+      return saneados;
+    }
 
     // Se o banco estiver vazio, semeia o projeto padrão da casa térrea de Tangará da Serra
     const padraoTangara = executarDetalhamentoCotacaoKyttoIa({

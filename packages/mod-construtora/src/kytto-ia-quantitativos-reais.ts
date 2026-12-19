@@ -1031,7 +1031,7 @@ export function executarDetalhamentoQuantitativosReais(
     (viaIa
       ? `Lista de materiais composta pela IA (${params.modeloIa}) a partir do PROJETO enviado (${(params.arquivosLidos ?? [nomeArquivo]).join(", ")}). `
       : `Lista de materiais gerada a partir da PLANILHA DE QUANTITATIVOS da obra (${nomeArquivo}). `) +
-    `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). ` +
+    `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). Catálogo SINAPI-MT carregado nesta execução: ${obterIndiceCatalogoMt().length.toLocaleString("pt-BR")} itens. ` +
     `${semPreco} itens ainda sem preço. ` +
     (totalGeralCentavos > 0
       ? `Custo estimado dos itens com referência: R$ ${brl(totalGeralCentavos)} (R$ ${brl(custoPorM2Centavos)}/m² sobre ${areaM2} m²). `

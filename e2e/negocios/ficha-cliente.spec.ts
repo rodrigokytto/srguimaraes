@@ -2,6 +2,12 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
+// O menu lateral recolhido abre no hover; o ponteiro do Playwright nasce em (0,0), sobre a faixa.
+async function afastarPonteiroDoMenu(page: import("@playwright/test").Page) {
+  const vp = page.viewportSize();
+  if (vp && vp.width >= 1024) await page.mouse.move(Math.round(vp.width * 0.7), Math.round(vp.height * 0.6));
+}
+
 function pdfFicha() {
   const linhas = ["Objetivo: alugar", "Cidade: Tangara da Serra", "Orcamento maximo: R$ 2.200,00", "Quartos: 2"];
   const conteudo = `BT /F1 12 Tf 40 780 Td ${linhas.map((s, i) => `${i ? "0 -24 Td " : ""}(${s}) Tj`).join("\n")} ET`;
@@ -42,6 +48,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   page.on("pageerror", (e) => erros.push(e.message));
   await permitirColetaFicticia(page);
   await page.goto("/plataforma/cliente-360");
+  await afastarPonteiroDoMenu(page);
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const nome = `Cliente fictício CRM ${randomUUID().slice(0, 8)}`;
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);

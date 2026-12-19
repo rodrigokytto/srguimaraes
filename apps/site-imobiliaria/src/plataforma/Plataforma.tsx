@@ -408,12 +408,23 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
   // Abre ao passar o mouse (e ao focar pelo teclado) sobrepondo o conteúdo, sem empurrá-lo.
   const timerSair = useRef<number | undefined>(undefined);
-  const abrirNoHover = () => {
+  const timerAbrir = useRef<number | undefined>(undefined);
+  // O cursor que só atravessa a faixa recolhida não abre o menu: é preciso pousar sobre ele.
+  const abrirNoHover = (e?: { type?: string }) => {
     if (celular || !recolhido) return;
     window.clearTimeout(timerSair.current);
-    setHoverMenu(true);
+    window.clearTimeout(timerAbrir.current);
+    if (e?.type === "focus") {
+      setHoverMenu(true);
+      return;
+    }
+    timerAbrir.current = window.setTimeout(() => {
+      // Ponteiro só de passagem não abre: é preciso continuar sobre o menu.
+      if (menu.current?.matches(":hover")) setHoverMenu(true);
+    }, 200);
   };
   const fecharNoHover = () => {
+    window.clearTimeout(timerAbrir.current);
     if (!hoverMenu || celular || !recolhido) return;
     window.clearTimeout(timerSair.current);
     timerSair.current = window.setTimeout(() => setHoverMenu(false), 180);
