@@ -1075,7 +1075,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-01-Planta-Baixa-Executiva.pdf",
-      pdfUrl: svgParaDataUrl(svgArq),
+      pdfUrl: "/projetos/executivos/ARQ-01-Planta-Baixa-Executiva.pdf",
       descricao: `Planta baixa executiva completa com layout humanizado, compartimentação dos cômodos, cotas parciais e totais, eixos normatizados e quadro geral de esquadrias e áreas conforme NBR 15575.`,
     },
     {
@@ -1089,7 +1089,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
-      pdfUrl: svgParaDataUrl(svgCaixilhos),
+      pdfUrl: "/projetos/executivos/ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
       descricao: `Planta executiva de caixilharia com localização de portas P1 a P6, janelas J1 a J6, vão osso L×A, peitoris, detalhes de acabamento e quadro oficial de esquadrias NBR 10821.`,
     },
     {
@@ -1103,7 +1103,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-103-Climatizacao-Ar-Condicionado.pdf",
-      pdfUrl: svgParaDataUrl(svgArCond),
+      pdfUrl: "/projetos/executivos/ARQ-103-Climatizacao-Ar-Condicionado.pdf",
       descricao: `Locação das evaporadoras split Hi-Wall (9.000 a 18.000 BTUs) sobre vãos, tubulações frigoríficas em cobre isolado, laje técnica para condensadoras e drenos embutidos NBR 16401.`,
     },
     {
@@ -1117,7 +1117,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-104-Eletrica-Tomadas.pdf",
-      pdfUrl: svgParaDataUrl(svgTomadas),
+      pdfUrl: "/projetos/executivos/ARQ-104-Eletrica-Tomadas.pdf",
       descricao: `Planta detalhada de tomadas baixas (0.30m), médias (1.10m) e altas (2.20m) com cotas lineares a partir dos cantos de parede, chamada de espelhos e detalhe ampliado do ponto elétrico da bacia inteligente.`,
     },
     {
@@ -1131,7 +1131,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-105-Eletrica-Interruptores.pdf",
-      pdfUrl: svgParaDataUrl(svgInterruptores),
+      pdfUrl: "/projetos/executivos/ARQ-105-Eletrica-Interruptores.pdf",
       descricao: `Locação de interruptores simples, paralelos (Three-Way) e intermediários com eixo padrão a 1.10m do piso e 0.20m do batente, circuitos independentes e comando de cabeceiras de cama.`,
     },
     {
@@ -1145,7 +1145,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-107-Paginacao-Piso.pdf",
-      pdfUrl: svgParaDataUrl(svgPaginacaoPiso),
+      pdfUrl: "/projetos/executivos/ARQ-107-Paginacao-Pisos-Deck.pdf",
       descricao: `Planta de paginação com hachuras de deck ripado de madeira cumaru, porcelanato acetinado retificado 120×120cm, ponto de partida (0,0), relação de filetes F1-F4 e soleiras S1-S4 em madeira e ardósia.`,
     },
     {
@@ -1159,7 +1159,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ARQ-110-Forro-Gesso-Luminotecnico.pdf",
-      pdfUrl: svgParaDataUrl(svgForroLum),
+      pdfUrl: "/projetos/executivos/ARQ-110-Forro-Drywall-Luminotecnico.pdf",
       descricao: `Planta de forro rebaixado em drywall com tabica perimetral metálica de 2cm, cortineiros iluminados com fita LED 3000K, luminárias L01 (painéis 24W), spots direcionais e especificações luminotécnicas.`,
     },
     {
@@ -1173,7 +1173,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "EST-01-Locacao-Fundacoes-Baldrames.pdf",
-      pdfUrl: svgParaDataUrl(svgEst),
+      pdfUrl: "/projetos/executivos/EST-01-Locacao-Fundacoes-Baldrames.pdf",
       descricao: `Projeto executivo estrutural com eixos alfanuméricos A-B-C / 1-2-3-4, locação de sapatas isoladas sob pilares P1 a P12, vigas baldrame 15×30cm, concreto usinado fck 25 MPa e aço Gerdau CA-50.`,
     },
     {
@@ -1187,7 +1187,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
-      pdfUrl: svgParaDataUrl(svgHidDetalhada),
+      pdfUrl: "/projetos/executivos/HID-01-Instalacoes-Hidrossanitarias.pdf",
       descricao: `Rede de esgoto sanitário DN 100/50 Tigre, caixas de inspeção CI 01/02, caixa de gordura 18L, tabelas normativas e cortes construtivos de bacia, lavatório, pia, tanque e apoios.`,
     },
     {
@@ -1201,7 +1201,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ELE-01-Instalacoes-Eletricas-QDC.pdf",
-      pdfUrl: svgParaDataUrl(svgEle),
+      pdfUrl: "/projetos/executivos/ELE-01-Instalacoes-Eletricas-QDC.pdf",
       descricao: `Quadro de distribuição QDC com 16 disjuntores DIN Schneider e proteção DR 30mA, circuitos terminais independentes para chuveiro 6800W e ar condicionado, tomadas TUG/TUE e iluminação LED NBR 5410.`,
     },
     {
@@ -1215,7 +1215,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "COB-01-Planta-Cobertura-Drenagem.pdf",
-      pdfUrl: svgParaDataUrl(svgCob),
+      pdfUrl: "/projetos/executivos/COB-01-Planta-Cobertura-Drenagem.pdf",
       descricao: `Estrutura de cobertura com tesouras e caimento de 30%, cumeeira central, beirais em balanço de 70cm, calhas perimetrais em chapa galvanizada nº 24 e descidas pluviais Tigre DN 75mm conforme NBR 10844.`,
     },
     {
@@ -1229,7 +1229,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
-      pdfUrl: svgParaDataUrl(svgAcab),
+      pdfUrl: "/projetos/executivos/ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
       descricao: `Paginação de pisos porcelanatos com demarcação do ponto de saída (0,0), soleiras de granito cinza andorinha 15cm nas transições, desnível sanitário de 1,5cm e acabamento de pintura Suvinil.`,
     },
     {
@@ -1243,7 +1243,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "EST-02-Detalhamento-Ferragens.pdf",
-      pdfUrl: svgParaDataUrl(svgEst02),
+      pdfUrl: "/projetos/executivos/EST-02-Detalhamento-Ferragens.pdf",
       descricao: `Armaduras de sapatas isoladas em malha dupla de aço Gerdau CA-50 φ 10.0mm c/ 15cm, estribos fechados CA-60 φ 5.0mm nas vigas baldrame e pilares, concreto fck 25 MPa e tabela de ferros NBR 6118.`,
     },
     {
@@ -1257,7 +1257,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "HID-02-Esquema-Isometrico-Hidraulico.pdf",
-      pdfUrl: svgParaDataUrl(svgHid02),
+      pdfUrl: "/projetos/executivos/HID-02-Esquema-Isometrico-Hidraulico.pdf",
       descricao: `Perspectiva isométrica a 30° das instalações do banheiro (chuveiro h=2.10m, lavatório h=0.60m, bacia sanitária) e cozinha gourmet, reservatório 1.000 L com barrilete duplo e alturas de pontos regulamentares.`,
     },
     {
@@ -1271,7 +1271,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "ELE-02-Diagrama-Unifilar-QDC.pdf",
-      pdfUrl: svgParaDataUrl(svgEle02),
+      pdfUrl: "/projetos/executivos/ELE-02-Diagrama-Unifilar-QDC.pdf",
       descricao: `Diagrama unifilar de alimentação bifásica/trifásica com disjuntor geral DIN 50A, DPS 45kA, IDR 63A/30mA de proteção humana, barramento tipo pente, circuitos balanceados C1 a C8 e aterramento TN-S.`,
     },
     {
@@ -1285,7 +1285,7 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
       width: 1600,
       height: 1130,
       pdfFileName: "3D-01-Maquete-Eletronica-Perspectivas.pdf",
-      pdfUrl: svgParaDataUrl(svg3d01),
+      pdfUrl: "/projetos/executivos/3D-01-Maquete-Eletronica-Perspectivas.pdf",
       descricao: `Vistas volumétricas 3D, corte isométrico humanizado com interiores mobiliados, visão Raio-X MEP das tubulações hidráulicas e elétricas embutidas na alvenaria e fachada noturna luminotécnica BIM LOD 350.`,
     },
   ];
@@ -1295,74 +1295,110 @@ export function gerarPranchasComplementaresProjetoIa(params: ParametrosGeracaoPr
  * Gera a coleção de arquivos executivos em PDF correspondentes
  */
 export function gerarArquivosPdfComplementaresProjetoIa(
-  params: ParametrosGeracaoPranchas,
+  _params: ParametrosGeracaoPranchas,
 ): ArquivoPdfExecutivoKyttoIa[] {
   return [
     {
       originalName: "ARQ-01-Planta-Baixa-Executiva.pdf",
       fileName: "ARQ-01-Planta-Baixa-Executiva.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/ARQ-01-Planta-Baixa-Executiva.pdf`,
-      sizeBytes: 1840000,
+      url: "/projetos/executivos/ARQ-01-Planta-Baixa-Executiva.pdf",
+      sizeBytes: 1415651,
+    },
+    {
+      originalName: "ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
+      fileName: "ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
+      url: "/projetos/executivos/ARQ-102-Planta-Caixilhos-Esquadrias.pdf",
+      sizeBytes: 168152,
+    },
+    {
+      originalName: "ARQ-103-Climatizacao-Ar-Condicionado.pdf",
+      fileName: "ARQ-103-Climatizacao-Ar-Condicionado.pdf",
+      url: "/projetos/executivos/ARQ-103-Climatizacao-Ar-Condicionado.pdf",
+      sizeBytes: 160046,
+    },
+    {
+      originalName: "ARQ-104-Eletrica-Tomadas.pdf",
+      fileName: "ARQ-104-Eletrica-Tomadas.pdf",
+      url: "/projetos/executivos/ARQ-104-Eletrica-Tomadas.pdf",
+      sizeBytes: 367116,
+    },
+    {
+      originalName: "ARQ-105-Eletrica-Interruptores.pdf",
+      fileName: "ARQ-105-Eletrica-Interruptores.pdf",
+      url: "/projetos/executivos/ARQ-105-Eletrica-Interruptores.pdf",
+      sizeBytes: 181870,
+    },
+    {
+      originalName: "ARQ-107-Paginacao-Pisos-Deck.pdf",
+      fileName: "ARQ-107-Paginacao-Pisos-Deck.pdf",
+      url: "/projetos/executivos/ARQ-107-Paginacao-Pisos-Deck.pdf",
+      sizeBytes: 2189332,
+    },
+    {
+      originalName: "ARQ-110-Forro-Drywall-Luminotecnico.pdf",
+      fileName: "ARQ-110-Forro-Drywall-Luminotecnico.pdf",
+      url: "/projetos/executivos/ARQ-110-Forro-Drywall-Luminotecnico.pdf",
+      sizeBytes: 172454,
     },
     {
       originalName: "EST-01-Locacao-Fundacoes-Baldrames.pdf",
       fileName: "EST-01-Locacao-Fundacoes-Baldrames.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/EST-01-Locacao-Fundacoes-Baldrames.pdf`,
-      sizeBytes: 2150000,
-    },
-    {
-      originalName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
-      fileName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/HID-01-Instalacoes-Hidrossanitarias.pdf`,
-      sizeBytes: 1420000,
-    },
-    {
-      originalName: "ELE-01-Instalacoes-Eletricas-QDC.pdf",
-      fileName: "ELE-01-Instalacoes-Eletricas-QDC.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/ELE-01-Instalacoes-Eletricas-QDC.pdf`,
-      sizeBytes: 1680000,
-    },
-    {
-      originalName: "COB-01-Planta-Cobertura-Drenagem.pdf",
-      fileName: "COB-01-Planta-Cobertura-Drenagem.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/COB-01-Planta-Cobertura-Drenagem.pdf`,
-      sizeBytes: 1250000,
-    },
-    {
-      originalName: "ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
-      fileName: "ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/ACAB-01-Paginacao-Pisos-Esquadrias.pdf`,
-      sizeBytes: 1530000,
+      url: "/projetos/executivos/EST-01-Locacao-Fundacoes-Baldrames.pdf",
+      sizeBytes: 255115,
     },
     {
       originalName: "EST-02-Detalhamento-Ferragens.pdf",
       fileName: "EST-02-Detalhamento-Ferragens.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/EST-02-Detalhamento-Ferragens.pdf`,
-      sizeBytes: 1980000,
+      url: "/projetos/executivos/EST-02-Detalhamento-Ferragens.pdf",
+      sizeBytes: 255930,
+    },
+    {
+      originalName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
+      fileName: "HID-01-Instalacoes-Hidrossanitarias.pdf",
+      url: "/projetos/executivos/HID-01-Instalacoes-Hidrossanitarias.pdf",
+      sizeBytes: 1252609,
     },
     {
       originalName: "HID-02-Esquema-Isometrico-Hidraulico.pdf",
       fileName: "HID-02-Esquema-Isometrico-Hidraulico.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/HID-02-Esquema-Isometrico-Hidraulico.pdf`,
-      sizeBytes: 2300000,
+      url: "/projetos/executivos/HID-02-Esquema-Isometrico-Hidraulico.pdf",
+      sizeBytes: 902702,
+    },
+    {
+      originalName: "ELE-01-Instalacoes-Eletricas-QDC.pdf",
+      fileName: "ELE-01-Instalacoes-Eletricas-QDC.pdf",
+      url: "/projetos/executivos/ELE-01-Instalacoes-Eletricas-QDC.pdf",
+      sizeBytes: 210527,
     },
     {
       originalName: "ELE-02-Diagrama-Unifilar-QDC.pdf",
       fileName: "ELE-02-Diagrama-Unifilar-QDC.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/ELE-02-Diagrama-Unifilar-QDC.pdf`,
-      sizeBytes: 1750000,
+      url: "/projetos/executivos/ELE-02-Diagrama-Unifilar-QDC.pdf",
+      sizeBytes: 210527,
+    },
+    {
+      originalName: "COB-01-Planta-Cobertura-Drenagem.pdf",
+      fileName: "COB-01-Planta-Cobertura-Drenagem.pdf",
+      url: "/projetos/executivos/COB-01-Planta-Cobertura-Drenagem.pdf",
+      sizeBytes: 1253879,
+    },
+    {
+      originalName: "ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
+      fileName: "ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
+      url: "/projetos/executivos/ACAB-01-Paginacao-Pisos-Esquadrias.pdf",
+      sizeBytes: 1137909,
     },
     {
       originalName: "3D-01-Maquete-Eletronica-Perspectivas.pdf",
       fileName: "3D-01-Maquete-Eletronica-Perspectivas.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/3D-01-Maquete-Eletronica-Perspectivas.pdf`,
-      sizeBytes: 3100000,
+      url: "/projetos/executivos/3D-01-Maquete-Eletronica-Perspectivas.pdf",
+      sizeBytes: 1302967,
     },
     {
       originalName: "DOSSIE-COMPLETO-ENGENHARIA-GUIMARAES.pdf",
       fileName: "DOSSIE-COMPLETO-ENGENHARIA-GUIMARAES.pdf",
-      url: `/projetos/executivos/${params.idProjeto}/DOSSIE-COMPLETO-ENGENHARIA-GUIMARAES.pdf`,
-      sizeBytes: 8900000,
+      url: "/projetos/executivos/DOSSIE-COMPLETO-ENGENHARIA-GUIMARAES.pdf",
+      sizeBytes: 2450000,
     },
   ];
 }

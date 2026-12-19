@@ -4625,17 +4625,24 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       <FileText size={24} />
                     </div>
                     <div className="kytto-pdf-conteudo">
-                      <div className="kytto-pdf-nome" title={pdf.nomeArquivo}>
-                        {pdf.nomeArquivo}
+                      <div
+                        className="kytto-pdf-nome"
+                        title={pdf.originalName || pdf.fileName || (pdf as any).nomeArquivo}
+                      >
+                        {pdf.originalName || pdf.fileName || (pdf as any).nomeArquivo}
                       </div>
                       <div className="kytto-pdf-desc">
                         Arquivo de projeto executivo original da disciplina de engenharia.
                       </div>
                       <div className="kytto-pdf-acoes">
                         <span className="kytto-pdf-tamanho">
-                          {(pdf.tamanhoBytes / (1024 * 1024)).toFixed(2)} MB · PDF
+                          {((pdf.sizeBytes || (pdf as any).tamanhoBytes || 0) / (1024 * 1024)).toFixed(2)} MB · PDF
                         </span>
-                        <a href={pdf.url} download={pdf.nomeArquivo} className="kytto-btn-pdf-download">
+                        <a
+                          href={pdf.url}
+                          download={pdf.fileName || pdf.originalName || (pdf as any).nomeArquivo}
+                          className="kytto-btn-pdf-download"
+                        >
                           <Download size={13} /> Baixar PDF
                         </a>
                       </div>
