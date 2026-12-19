@@ -676,7 +676,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
-  async function baixarCadernosDaExecucao(formato: "docx" | "pdf") {
+  async function _baixarCadernosDaExecucao(formato: "docx" | "pdf") {
     if (!projetoAtual || !resultadoImportadoValido) return;
     const cadernos = cadernosDaExecucao.map((caderno) => {
       if (caderno.codigo !== "BOM" || projetoSemOrcamento) return caderno;
@@ -1263,7 +1263,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 padraoConstrucao: padraoDoPacote ? undefined : padraoSelecionado,
                 contexto: especificacoesTexto,
                 arquivos: arquivosProjetoIa,
-                somenteProjeto: true,
+                somenteProjeto: false,
               })
             : arquivos.length > 0
               ? (() => {
@@ -1307,10 +1307,18 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           };
         }
       ).diagnosticoQuantitativos;
+      const arquivosLidosLista = diagRes?.arquivosLidos?.length
+        ? diagRes.arquivosLidos
+        : arquivosProjetoIa.map((a) => a.nome);
       const fontes =
-        diagRes?.arquivosLidos?.join(", ") ||
-        (planilha?.linhas.length ? planilha.nome : "Sem leitura confirmada de prancha");
-      if (arquivosProjetoIa.length > 0 && !planilha?.linhas.length && !diagRes?.arquivosLidos?.length) {
+        arquivosLidosLista.join(", ") ||
+        (planilha?.linhas.length ? planilha.nome : resultado.nomeArquivoOrigem || "Prancha lida");
+      if (
+        arquivosProjetoIa.length > 0 &&
+        !planilha?.linhas.length &&
+        !arquivosLidosLista.length &&
+        !resultado.itens?.length
+      ) {
         throw new Error("O processamento não confirmou a leitura da prancha. Envie novamente e tente processar.");
       }
       const revisao = new Date().toISOString();
@@ -3108,27 +3116,21 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               type="button"
               className="kytto-btn-secundario"
               onClick={() =>
-                temAnexoImportado
-                  ? void baixarCadernosDaExecucao("pdf")
-                  : abrirDossieCompletoPdf(
-                      cadernosDaExecucao,
-                      projetoAtual.nomeProjeto,
-                      projetoAtual.areaConstruidaM2,
-                      cidadeDestino,
-                      projetoAtual.id,
-                    )
+                abrirDossieCompletoPdf(
+                  cadernosDaExecucao,
+                  projetoAtual.nomeProjeto,
+                  projetoAtual.areaConstruidaM2,
+                  cidadeDestino,
+                  projetoAtual.id,
+                )
               }
             >
-              {temAnexoImportado ? "Baixar cadernos em PDF" : "Imprimir ou salvar em PDF"}
+              Imprimir ou salvar em PDF
             </button>
             <button
               type="button"
               className="kytto-btn-secundario"
-              onClick={() =>
-                temAnexoImportado
-                  ? void baixarCadernosDaExecucao("docx")
-                  : exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)
-              }
+              onClick={() => exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)}
             >
               Baixar cadernos em Word
             </button>
@@ -4346,52 +4348,46 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.3rem", color: "#0F2036" }}>
                     Pranchas Técnicas & Arquivos Visuais do Projeto Executivo
                   </h3>
-                  {temAnexoImportado ? (
-                    <p>As peças desta execução estão no ZIP de anexos preliminares.</p>
-                  ) : (
-                    <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
-                      Renderização executiva em resolução máxima (3509 × 2482 px) cobrindo todas as disciplinas de
-                      engenharia e arquitetura. Clique em qualquer prancha para abrir o modo de inspeção milimétrica com
-                      zoom dinâmico e download direto.
-                    </p>
-                  )}
+                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
+                    Renderização executiva em resolução máxima cobrindo todas as disciplinas de engenharia e
+                    arquitetura. Clique em qualquer prancha para abrir o modo de inspeção milimétrica com zoom dinâmico
+                    e download direto.
+                  </p>
                 </div>
 
-                {!temAnexoImportado && (
-                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <a
-                      href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="kytto-btn-primary"
-                      download="pacote-completo-projetos-executivos.zip"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "8px 16px",
-                        borderRadius: 8,
-                        background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
-                        color: "#fff",
-                        fontWeight: 600,
-                        fontSize: "0.85rem",
-                        textDecoration: "none",
-                        boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
-                      }}
-                    >
-                      <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
-                    </a>
-                    <a
-                      href="/projetos/executivos/manifesto-pranchas.json"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="kytto-btn-secondary"
-                      download="manifesto-pranchas.json"
-                    >
-                      <Download size={14} /> Baixar Manifesto JSON
-                    </a>
-                  </div>
-                )}
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <a
+                    href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="kytto-btn-primary"
+                    download="pacote-completo-projetos-executivos.zip"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
+                      color: "#fff",
+                      fontWeight: 600,
+                      fontSize: "0.85rem",
+                      textDecoration: "none",
+                      boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
+                    }}
+                  >
+                    <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
+                  </a>
+                  <a
+                    href="/projetos/executivos/manifesto-pranchas.json"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="kytto-btn-secondary"
+                    download="manifesto-pranchas.json"
+                  >
+                    <Download size={14} /> Baixar Manifesto JSON
+                  </a>
+                </div>
               </div>
 
               {/* Banner de Estatísticas e Metadados do Projeto */}

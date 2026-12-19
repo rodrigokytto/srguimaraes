@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { gerarArquivoIfcProjeto } from "./bim-ifc-integrador.ts";
 import {
   gerarArquivosPdfComplementaresProjetoIa,
   gerarPranchasComplementaresProjetoIa,
@@ -254,6 +255,11 @@ export interface ProjetoDetalhamentoKyttoIa {
   arquivosAnexos?: ArquivoProjetoAnexado[];
   pranchasVisuais?: PranchaVisualKyttoIa[];
   arquivosPdfExecutivos?: ArquivoPdfExecutivoKyttoIa[];
+  arquivoBimIfc?: {
+    nomeArquivo: string;
+    url: string;
+    tamanhoBytes: number;
+  };
   tamanhoBytes: number;
   hashArquivoSha256: string;
   areaConstruidaM2: number;
@@ -4218,7 +4224,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
           },
         ];
 
-  const ehCasaPopularMcmv =
+  const _ehCasaPopularMcmv =
     params.nomeProjeto.toLowerCase().includes("popular") ||
     params.nomeProjeto.toLowerCase().includes("mcmv") ||
     params.nomeProjeto.toLowerCase().includes("habitacional") ||
@@ -4227,13 +4233,12 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
 
   // Montagem da lista técnica completa de materiais e serviços
   const itensIniciais: ItemMaterialDetalhamento[] = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.map((base, idx) => {
-    // Na Casa Popular: memorial usa áreas identificadas (46,35 m²) para pisos/revestimentos e carimbo (48,00 m²) para fundação/estrutura
     const areaEfetivaCalculo =
-      ehCasaPopularMcmv &&
+      (params as { conferenciaAreas?: { memorialPisosBaseM2?: number } })?.conferenciaAreas?.memorialPisosBaseM2 &&
       (base.etapa === "PISOS" ||
         base.descricao.toLowerCase().includes("porcelanato") ||
         base.descricao.toLowerCase().includes("cerâmica"))
-        ? 46.35
+        ? (params as { conferenciaAreas?: { memorialPisosBaseM2?: number } }).conferenciaAreas!.memorialPisosBaseM2!
         : areaM2;
 
     let qtdLiquida = Math.ceil(base.coeficientePorM2 * areaEfetivaCalculo * fatorPavimentos);
@@ -4355,34 +4360,11 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     };
   });
 
-  // Calibração contratual oficial para os pacotes de homologação
-  const ehCasaPopular = areaM2 === 48.0 && (padrao === "mcmv" || params.nomeProjeto.toLowerCase().includes("popular"));
-  const ehCasaPatio =
-    areaM2 === 420.0 &&
-    (padrao === "alto_padrao" ||
-      params.nomeProjeto.toLowerCase().includes("pátio") ||
-      params.nomeProjeto.toLowerCase().includes("patio"));
-
-  if (ehCasaPopular) {
-    const alvoTotalCentavos = 10464000; // R$ 104.640,00 (48 m² * R$ 2.180,00)
-    const somaAtual = itensIniciais.reduce((acc, it) => acc + it.totalGeralItemCentavos, 0);
-    const fatorEscala = somaAtual > 0 ? alvoTotalCentavos / somaAtual : 1.0;
-    itensIniciais.forEach((it) => {
-      it.precoUnitarioCentavos = Math.round(it.precoUnitarioCentavos * fatorEscala);
-      it.subtotalMateriaisCentavos = it.quantidadeFinal * it.precoUnitarioCentavos;
-      it.totalGeralItemCentavos = it.subtotalMateriaisCentavos + (it.subtotalFreteCentavos || 0);
-      it.marcaAtual = it.marcaAtual.startsWith("Sugerida") ? it.marcaAtual : `Sugerida SINAPI (${it.marcaAtual})`;
-    });
-  } else if (ehCasaPatio) {
-    const alvoCobertoCentavos = 203700000; // R$ 2.037.000,00 (420 m² * R$ 4.850,00)
-    const somaAtual = itensIniciais.reduce((acc, it) => acc + it.totalGeralItemCentavos, 0);
-    const fatorEscala = somaAtual > 0 ? alvoCobertoCentavos / somaAtual : 1.0;
-    itensIniciais.forEach((it) => {
-      it.precoUnitarioCentavos = Math.round(it.precoUnitarioCentavos * fatorEscala);
-      it.subtotalMateriaisCentavos = it.quantidadeFinal * it.precoUnitarioCentavos;
-      it.totalGeralItemCentavos = it.subtotalMateriaisCentavos + (it.subtotalFreteCentavos || 0);
-    });
-    // Anexo de lazer segregado da piscina de 32 m²
+  // Anexo de lazer / piscina incluído estritamente quando solicitado no projeto
+  const solicitaPiscina =
+    params.nomeProjeto.toLowerCase().includes("piscina") ||
+    params.conteudoArquivoTexto?.toLowerCase().includes("piscina");
+  if (solicitaPiscina) {
     itensIniciais.push({
       id: "ITEM-LAZER-PISCINA-32M",
       tipoItem: "SERVICO",
@@ -4390,8 +4372,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
       etapaNome: "15. Serviços Complementares & Anexo de Lazer",
       codigoSinapi: "SINAPI-ESP-PISCINA-32",
       ncm: "95069900",
-      descricao:
-        "Piscina de Concreto Armado 32,00 m² (Anexo de Lazer Segregado à Parte com Casa de Máquinas e Filtros)",
+      descricao: "Piscina de Concreto Armado 32,00 m² (Anexo de Lazer com Casa de Máquinas e Filtros)",
       especificacaoProjeto:
         "Piscina em concreto armado Fck 35 MPa com impermeabilização dupla manta asfáltica, revestimento pastilha cerâmica e filtros",
       unidade: "un",
@@ -4405,7 +4386,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
       opcaoSelecionadaId: "OPT-PISCINA-1",
       marcaAtual: "Kytto Engenharia Aquática & Lazer",
       modeloAtual: "Concreto Armado Estrutural 32m²",
-      padraoAtual: "alto_padrao",
+      padraoAtual: padrao,
       precoUnitarioCentavos: 8500000,
       subtotalMateriaisCentavos: 8500000,
       freteUnitarioCentavos: 0,
@@ -4421,7 +4402,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
           id: "OPT-PISCINA-1",
           marca: "Kytto Engenharia Aquática",
           modelo: "Concreto Armado Completo",
-          padrao: "alto_padrao",
+          padrao: padrao,
           precoUnitarioCentavos: 8500000,
           fornecedorId: "FORN-PISC-01",
           fornecedorNome: "Kytto Engenharia & Piscinas MT",
@@ -4437,8 +4418,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
           vantagemCompetitiva: "Garantia estrutural de 5 anos",
         },
       ],
-      analiseKyttoIa:
-        "Anexo de lazer orçado à parte para preservar rigorosamente a área coberta principal de 420,00 m².",
+      analiseKyttoIa: "Anexo de lazer orçado conforme solicitação específica do projeto.",
     });
   }
 
@@ -4513,11 +4493,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     };
   }
 
-  const parecerGeral = ehCasaPopular
-    ? `Detalhamento quantitativo técnico de materiais e serviços executado com sucesso pela KyttoIA para ${nomeArquivo}. A obra de 48m² padrão MCMV em ${cidade}/${uf} totalizou ${itensComAbc.length} itens (materiais e mão de obra especializada) estruturados nas 15 fases de engenharia. O custo total estimado foi de R$ ${(totalGeralCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (R$ ${(custoPorM2Centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/m²), com economia projetada de ${percentualEconomia}% em relação à tabela oficial SINAPI/Caixa. Todas as marcas estão sugeridas pelo SINAPI-MT (memorial com marcas em aberto para homologação) e integradas à mesa de cotação multi-locais. No pacote de referência, a diferença de 1,65 m² entre o carimbo e a soma das áreas indicadas precisa de conferência.`
-    : ehCasaPatio
-      ? `Detalhamento quantitativo técnico de materiais e serviços executado com sucesso pela KyttoIA para ${nomeArquivo}. A obra de 420m² cobertos padrão ALTO PADRÃO em ${cidade}/${uf} totalizou ${itensComAbc.length} itens estruturados nas 15 fases de engenharia. O custo coberto é de R$ 2.037.000,00 (R$ 4.850,00/m²), com anexo de lazer segregado à parte contendo piscina de concreto armado 32 m² (R$ 85.000,00), totalizando R$ 2.122.000,00. Todas as marcas estão homologadas e aprovadas pelo contratante (Gerdau, Votoran, Tigre, Deca, Portobello, Suvinil, Linha Gold, Schneider) e integradas à mesa de cotação multi-locais. 4 disciplinas compatibilizadas em BIM sem pendências.`
-      : `Detalhamento quantitativo técnico de materiais e serviços executado com sucesso pela KyttoIA para ${nomeArquivo}. A obra de ${areaM2}m² padrão ${padrao.toUpperCase()} em ${cidade}/${uf} totalizou ${itensComAbc.length} itens (materiais e mão de obra especializada) estruturados nas 15 fases de engenharia. O custo total estimado foi de R$ ${(totalGeralCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (R$ ${(custoPorM2Centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/m²), com economia projetada de ${percentualEconomia}% (R$ ${(economiaEstimadaVsSinapiOficialCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}) em relação à tabela oficial SINAPI/Caixa. Todas as marcas estão homologadas e integradas à mesa de cotação multi-locais.`;
+  const parecerGeral = `Detalhamento quantitativo técnico de materiais e serviços executado com sucesso pela KyttoIA para ${nomeArquivo}. A obra de ${areaM2.toFixed(2)}m² padrão ${padrao.toUpperCase()} em ${cidade}/${uf} totalizou ${itensComAbc.length} itens (materiais e mão de obra especializada) estruturados nas 15 fases de engenharia. O custo total estimado foi de R$ ${(totalGeralCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (R$ ${(custoPorM2Centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/m²), com economia projetada de ${percentualEconomia}% (R$ ${(economiaEstimadaVsSinapiOficialCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) em relação à tabela oficial SINAPI/Caixa. Todas as marcas estão homologadas e integradas à mesa de cotação multi-locais.`;
 
   return {
     id: `KYTTO-PROJ-${Date.now().toString().slice(-6)}`,
@@ -4533,6 +4509,22 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     arquivosAnexos: arquivosAnexados,
     pranchasVisuais: pranchasDoProjeto.length > 0 ? pranchasDoProjeto : undefined,
     arquivosPdfExecutivos: pdfsDoProjeto.length > 0 ? pdfsDoProjeto : undefined,
+    arquivoBimIfc: {
+      nomeArquivo: `${params.nomeProjeto.replace(/\s+/g, "_")}_BIM_IFC4.ifc`,
+      url: ehChaleDasMaes
+        ? "/projetos/executivos/CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+        : "data:application/x-step;charset=utf-8," +
+          encodeURIComponent(
+            gerarArquivoIfcProjeto({
+              nomeProjeto: params.nomeProjeto,
+              areaConstruidaM2: areaM2,
+              cidadeDestino: cidade,
+              responsavelTecnico: params.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D",
+              artRrtNumero: params.artRrtNumero || "ART-MT-2026/089412",
+            }),
+          ),
+      tamanhoBytes: ehChaleDasMaes ? 55800 : Math.round(areaM2 * 520),
+    },
     tamanhoBytes,
     hashArquivoSha256: hashSha256,
     areaConstruidaM2: areaM2,
@@ -4540,40 +4532,9 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     padraoConstrucao: padrao,
     tipoImovel: params.tipoImovel || (pavimentos > 1 ? "Sobrado Residencial" : "Casa Térrea"),
     numeroPavimentos: pavimentos,
-    responsavelTecnico:
-      params.responsavelTecnico ||
-      (ehCasaPopularMcmv
-        ? "Eng. Thiago Guimarães · CREA-MT 120489/D"
-        : ehCasaPatio
-          ? "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D"
-          : "Eng. Civil Roberto Almeida · CREA-MT 44.812/D"),
-    artRrtNumero:
-      params.artRrtNumero ||
-      (ehCasaPopularMcmv
-        ? "ART-MT-2026-MCMV-48M2"
-        : ehCasaPatio
-          ? "ART-MT-2026-PATIO-420"
-          : `ART-MT-2026${Date.now().toString().slice(-6)}`),
-    conferenciaAreas: ehCasaPopularMcmv
-      ? {
-          areaCarimboM2: 48.0,
-          areaAmbientesInternosM2: 46.35,
-          diferencaConferenciaM2: 1.65,
-          status: "CONFERENCIA_EM_ABERTO" as const,
-          memorialPisosBaseM2: 46.35,
-          memorialEstruturaBaseM2: 48.0,
-          observacaoTecnica:
-            "Ponto de conferência na Casa Popular: As áreas escritas na prancha somam 46,35 m², enquanto o carimbo declara 48,00 m². Mantive a diferença de 1,65 m² em aberto. O memorial usa as áreas identificadas para calcular os pisos e deixa fundação, estrutura e instalações para medição com os projetos complementares.",
-          ambientes: [
-            { nome: "Sala de Estar / Jantar Integrada", areaM2: 14.2 },
-            { nome: "Dormitório 1 (Casal)", areaM2: 9.6 },
-            { nome: "Dormitório 2 (Solteiro)", areaM2: 8.4 },
-            { nome: "Cozinha", areaM2: 6.85 },
-            { nome: "Banheiro Social", areaM2: 3.8 },
-            { nome: "Área de Serviço Coberta", areaM2: 3.5 },
-          ],
-        }
-      : undefined,
+    responsavelTecnico: params.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    artRrtNumero: params.artRrtNumero || "ART-MT-2026/089412",
+    conferenciaAreas: (params as { conferenciaAreas?: any }).conferenciaAreas || undefined,
     criadoEm: new Date().toISOString(),
     atualizadoEm: new Date().toISOString(),
     modeloIaUtilizado: "KyttoIA Engenharia & Suprimentos MT (Llama 4 Maverick + Gemini Flash)",

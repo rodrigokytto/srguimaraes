@@ -38,7 +38,7 @@ export interface PropsVisualizador3D {
 export function Visualizador3DPlantaExecutiva({
   nomeProjeto,
   areaConstruidaM2,
-  _padraoConstrucao = "padrao",
+  padraoConstrucao: _padraoConstrucao = "padrao",
   cidadeDestino = "Tangará da Serra",
   responsavelTecnico = "Eng. Thiago Guimarães · CREA-MT 120489/D",
   artRrtNumero = "ART-MT-2026-0849201",

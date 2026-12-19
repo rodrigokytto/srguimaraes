@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { gerarArquivoIfcProjeto } from "./bim-ifc-integrador.ts";
 import {
   carregarCatalogo,
   carregarComposicoesOficiaisSinapiMt,
@@ -1728,6 +1729,21 @@ export function executarDetalhamentoQuantitativosReais(
       nomeProjeto: params.nomeProjeto,
       areaConstruidaM2: areaM2,
     }),
+    arquivoBimIfc: {
+      nomeArquivo: `${params.nomeProjeto.replace(/\s+/g, "_")}_BIM_IFC4.ifc`,
+      url:
+        "data:application/x-step;charset=utf-8," +
+        encodeURIComponent(
+          gerarArquivoIfcProjeto({
+            nomeProjeto: params.nomeProjeto,
+            areaConstruidaM2: areaM2,
+            cidadeDestino: cidade,
+            responsavelTecnico: params.responsavelTecnico,
+            artRrtNumero: params.artRrtNumero,
+          }),
+        ),
+      tamanhoBytes: Math.round(areaM2 * 520),
+    },
     tamanhoBytes,
     hashArquivoSha256: createHash("sha256")
       .update(

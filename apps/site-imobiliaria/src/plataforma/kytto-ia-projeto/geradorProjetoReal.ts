@@ -8,6 +8,11 @@
  * - ARTs e CREA-MT dos Engenheiros Responsáveis (Eng. Thiago Guimarães e Eng. Rodrigo Ribeiro Gonçalves)
  */
 
+import { gerarArquivoIfcProjeto } from "@plataforma/mod-construtora/bim";
+import {
+  gerarArquivosPdfComplementaresProjetoIa,
+  gerarPranchasComplementaresProjetoIa,
+} from "@plataforma/mod-construtora/gerador-pranchas-complementares";
 import {
   ARQUIVOS_PDF_CHALE_DAS_MAES,
   PRANCHAS_VISUAIS_CHALE_DAS_MAES,
@@ -90,7 +95,7 @@ export function gerarProjetoDetalhamentoReal(
   const marcaEletrica = marcas?.marcaEletrica || "Schneider Electric";
 
   // Custo base por m² segundo NBR 12721 e CUB-MT
-  const custoBaseM2Centavos =
+  const _custoBaseM2Centavos =
     padrao === "top_luxo"
       ? 950000
       : padrao === "super_luxo"
@@ -105,28 +110,14 @@ export function gerarProjetoDetalhamentoReal(
                 ? 385000
                 : 218000;
 
-  const ehPatio =
+  const _ehPatio =
     obra.nome.toLowerCase().includes("patio") ||
     obra.nome.toLowerCase().includes("pátio") ||
     obra.id === "PROJ-ESTUDO-CASA-PATIO-420M2";
-  const ehPopular =
+  const _ehPopular =
     obra.nome.toLowerCase().includes("popular") ||
     obra.id === "PROJ-ESTUDO-CASA-POPULAR-MCMV" ||
     (padrao === "mcmv" && Math.abs(areaM2 - 48.0) < 0.5);
-
-  const totalGeralCentavos = ehPatio
-    ? 113081394 // R$ 1.130.813,94 exato da Casa Pátio
-    : ehPopular
-      ? 6632356 // R$ 66.323,56 validado da Casa Popular MCMV
-      : Math.round(areaM2 * custoBaseM2Centavos);
-
-  const totalMateriaisCentavos = ehPatio ? 64058866 : ehPopular ? 3918074 : Math.round(totalGeralCentavos * 0.62);
-
-  const totalServicosCentavos = ehPatio ? 46214300 : ehPopular ? 2423652 : Math.round(totalGeralCentavos * 0.35);
-
-  const totalFretesCentavos = totalGeralCentavos - totalMateriaisCentavos - totalServicosCentavos;
-  const custoPorM2Centavos = Math.round(totalGeralCentavos / areaM2);
-  const economiaEstimada = Math.round(totalGeralCentavos * 0.088); // 8.8% economia média KyttoIA
 
   // Prazo de obra realista
   const prazoConsolidadoDias = pavimentos >= 8 ? 540 : pavimentos >= 4 ? 360 : pavimentos >= 2 ? 240 : 180;
@@ -942,6 +933,43 @@ export function gerarProjetoDetalhamentoReal(
     },
   ];
 
+  const totalMateriaisCentavos = itens
+    .filter((i) => i.tipoItem === "MATERIAL")
+    .reduce((acc, i) => acc + i.subtotalMateriaisCentavos, 0);
+
+  const totalServicosCentavos = itens
+    .filter((i) => i.tipoItem === "SERVICO")
+    .reduce((acc, i) => acc + i.subtotalMateriaisCentavos, 0);
+
+  const totalFretesCentavos = itens.reduce((acc, i) => acc + i.subtotalFreteCentavos, 0);
+  const totalGeralCentavos = totalMateriaisCentavos + totalServicosCentavos + totalFretesCentavos;
+  const custoPorM2Centavos = Math.round(totalGeralCentavos / areaM2);
+  const economiaEstimada = Math.round(totalGeralCentavos * 0.088);
+
+  const ehChaleDasMaes =
+    obra.nome.toLowerCase().includes("chalé") ||
+    obra.nome.toLowerCase().includes("chale") ||
+    obra.nome.toLowerCase().includes("aroeira");
+
+  const pranchasGeradas = gerarPranchasComplementaresProjetoIa({
+    idProjeto: obra.id || `PROJ-${Date.now().toString().slice(-6)}`,
+    nomeProjeto: obra.nome,
+    areaConstruidaM2: areaM2,
+    areaTerrenoM2: obra.areaTerrenoM2 || areaM2 * 2.2,
+    padraoConstrucao: padrao,
+    cidadeDestino: cidade,
+    ufDestino: uf,
+    responsavelTecnico: obra.responsavel,
+    artRrtNumero: obra.art,
+    numeroPavimentos: pavimentos,
+  });
+
+  const pdfsGerados = gerarArquivosPdfComplementaresProjetoIa({
+    idProjeto: obra.id || `PROJ-${Date.now().toString().slice(-6)}`,
+    nomeProjeto: obra.nome,
+    areaConstruidaM2: areaM2,
+  });
+
   return {
     id: obra.id || "PRJ-TANGARA-001",
     tenantId: "guimaraes-construtora-mt",
@@ -1053,8 +1081,24 @@ export function gerarProjetoDetalhamentoReal(
     ),
     itens,
     itensCurvaAbc: itens,
-    pranchasVisuais: PRANCHAS_VISUAIS_CHALE_DAS_MAES,
-    arquivosPdfExecutivos: ARQUIVOS_PDF_CHALE_DAS_MAES,
+    pranchasVisuais: ehChaleDasMaes ? [...PRANCHAS_VISUAIS_CHALE_DAS_MAES, ...pranchasGeradas] : pranchasGeradas,
+    arquivosPdfExecutivos: ehChaleDasMaes ? [...ARQUIVOS_PDF_CHALE_DAS_MAES, ...pdfsGerados] : pdfsGerados,
+    arquivoBimIfc: {
+      nomeArquivo: `${obra.nome.replace(/\s+/g, "_")}_BIM_IFC4.ifc`,
+      url: ehChaleDasMaes
+        ? "/projetos/executivos/CHALE-DAS-MAES-HARAS-AROEIRA.ifc"
+        : "data:application/x-step;charset=utf-8," +
+          encodeURIComponent(
+            gerarArquivoIfcProjeto({
+              nomeProjeto: obra.nome,
+              areaConstruidaM2: areaM2,
+              cidadeDestino: cidade,
+              responsavelTecnico: obra.responsavel || "Eng. Thiago Guimarães · CREA-MT 120489/D",
+              artRrtNumero: obra.art || "ART-MT-2026/089412",
+            }),
+          ),
+      tamanhoBytes: ehChaleDasMaes ? 55800 : Math.round(areaM2 * 520),
+    },
     diagnosticoInterferencias: [
       {
         id: "CLASH-001",

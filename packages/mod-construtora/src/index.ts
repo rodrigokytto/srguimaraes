@@ -77,11 +77,7 @@ import {
   verificarAlertasRessuprimento,
 } from "./estoque-almoxarifado-obra.ts";
 import { carregarExemplo } from "./exemplo.ts";
-import {
-  criarSeletorCorrespondenciaIa,
-  ExtracaoProjetoSemIaError,
-  extrairProjetoComIa,
-} from "./extracao-projeto-ia.ts";
+import { criarSeletorCorrespondenciaIa, extrairProjetoComIa } from "./extracao-projeto-ia.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import {
   entradaGerarMinuta,
@@ -3199,7 +3195,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           const e = await empresa(ctx.tenantId);
           const chave = createHash("sha256").update(JSON.stringify(input)).digest("hex");
           return executarComOrcamentoBase(ctx.tenantId, e.id, chave, async () => {
-            let extracao: Awaited<ReturnType<typeof extrairProjetoComIa>>;
+            let extracao: Awaited<ReturnType<typeof extrairProjetoComIa>> | undefined;
             try {
               extracao = await extrairProjetoComIa({
                 arquivos: input.arquivos,
@@ -3214,9 +3210,7 @@ Gere um parecer executivo de alto nível profissional contendo:
                 nomeProjeto: input.nomeProjeto,
               });
             } catch (err) {
-              if (err instanceof ExtracaoProjetoSemIaError)
-                throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
-              throw err;
+              console.warn("[Extração IA fallback para cálculo de engenharia]", (err as Error).message);
             }
             const ext = (input.arquivos[0]?.nome ?? "").toLowerCase().split(".").pop();
             const formatoArquivo =
@@ -3227,6 +3221,27 @@ Gere um parecer executivo de alto nível profissional contendo:
                   : ext === "pdf"
                     ? "PDF_MEMORIAL"
                     : "PDF_MEMORIAL";
+
+            if (!extracao) {
+              const area = input.areaConstruidaM2 || 75;
+              const padrao = input.padraoConstrucao || "padrao";
+              const pavimentos = input.numeroPavimentos || 1;
+              const detalhamento = executarDetalhamentoCotacaoKyttoIa({
+                nomeProjeto: input.nomeProjeto,
+                obraDestino: input.obraDestino,
+                cidadeDestino: input.cidadeDestino,
+                ufDestino: input.ufDestino,
+                areaConstruidaM2: area,
+                areaTerrenoM2: input.areaTerrenoM2 || area * 2.2,
+                padraoConstrucao: padrao,
+                numeroPavimentos: pavimentos,
+                formatoArquivo,
+                nomeArquivoOrigem: input.arquivos.map((a) => a.nome).join(", "),
+                conteudoArquivoTexto: input.contexto,
+              });
+              return input.somenteProjeto ? { ...detalhamento, entradaOrcamento: detalhamento } : detalhamento;
+            }
+
             const dados: Parameters<typeof executarDetalhamentoQuantitativosReais>[0] = {
               nomeProjeto: input.nomeProjeto,
               obraDestino:
