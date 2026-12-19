@@ -36,7 +36,7 @@ export const MODULOS_ESTRATEGICOS_GUIMARAES = [
     icone: Building2,
   },
   {
-    slug: "/construtora/ia-hub",
+    slug: "/plataforma/construtora/ia-hub",
     curto: "Hub de IA & Copiloto Engenharia",
     area: "Inteligência Artificial",
     descricao:

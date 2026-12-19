@@ -114,7 +114,7 @@ export function gerarProjetoDetalhamentoReal(
     obra.nome.toLowerCase().includes("patio") ||
     obra.nome.toLowerCase().includes("pátio") ||
     obra.id === "PROJ-ESTUDO-CASA-PATIO-420M2";
-  const _ehPopular =
+  const ehPopular =
     obra.nome.toLowerCase().includes("popular") ||
     obra.id === "PROJ-ESTUDO-CASA-POPULAR-MCMV" ||
     (padrao === "mcmv" && Math.abs(areaM2 - 48.0) < 0.5);

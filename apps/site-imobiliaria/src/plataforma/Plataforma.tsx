@@ -473,8 +473,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         onClick={(e) => {
           const el = e.target as HTMLElement;
           if (el.closest("a") && !el.closest(".plat-modulo")) {
-            setAbertoCelular(false);
-            setHoverMenu(false);
+            setTimeout(() => {
+              setAbertoCelular(false);
+              setHoverMenu(false);
+            }, 60);
           }
         }}
         onKeyDown={(e) => {
