@@ -63,6 +63,28 @@ export interface ResultadoCatalogoMt {
 let catalogoCache: ItemCatalogoMt[] | null = null;
 let jaAvisouCatalogoAusente = false;
 
+/** Códigos de serviço vieram do Excel como fórmula: =HYPERLINK(...MATCH(98522,...),98522). Devolve "98522". */
+export function numeroComposicao(valor: string): string {
+  if (!valor.includes("HYPERLINK")) return valor;
+  const m = valor.match(/MATCH\((\d+)/) ?? valor.match(/\((\d+)\)$/);
+  return m ? m[1]! : "";
+}
+
+function sanearCodigos(itens: ItemCatalogoMt[]): ItemCatalogoMt[] {
+  for (const i of itens) {
+    const n = numeroComposicao(i.codigo);
+    if (n !== i.codigo) {
+      i.codigo = n ? `SINAPI-${n.padStart(8, "0")}` : "";
+      if (i.codigoCaixa !== undefined) i.codigoCaixa = n;
+      if (i.id.includes("HYPERLINK")) i.id = n ? `SRV-${n}` : i.id;
+      if (i.especificacaoTecnica?.includes("HYPERLINK")) {
+        i.especificacaoTecnica = i.especificacaoTecnica.replace(/=HYPERLINK\(.*?,\d+\)/, n);
+      }
+    }
+  }
+  return itens;
+}
+
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
@@ -99,7 +121,7 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
         const conteudo = readFileSync(p, "utf-8");
         const parsed = JSON.parse(conteudo);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          catalogoCache = parsed;
+          catalogoCache = sanearCodigos(parsed);
           achado = true;
           return catalogoCache;
         }

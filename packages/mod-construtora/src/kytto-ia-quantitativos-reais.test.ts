@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { carregarCatalogo, numeroComposicao } from "./catalogo-mt.ts";
 import { codigoSinapiValido } from "./index.ts";
 import {
   candidatosCatalogoPara,
@@ -106,8 +107,11 @@ describe("importação real de quantitativos", () => {
         { codigo: "", descricao: "Piso cerâmico PEI 4", unidade: "m²", quantidade: 1 },
       ],
     });
-    expect(projeto.itens.every((item) => item.precoUnitarioCentavos === 0)).toBe(true);
-    expect(projeto.diagnosticoQuantitativos.semPreco).toBe(3);
+    // Argamassa colante AC-I casa com o item SINAPI de mesma especificação; os outros dois ficam "A cotar".
+    expect(projeto.itens.find((i) => i.descricao.includes("Janela"))?.precoUnitarioCentavos).toBe(0);
+    expect(projeto.itens.find((i) => i.descricao.includes("Piso"))?.precoUnitarioCentavos).toBe(0);
+    expect(projeto.itens.find((i) => i.descricao.includes("AC-I"))?.precoUnitarioCentavos).toBeGreaterThan(0);
+    expect(projeto.diagnosticoQuantitativos.semPreco).toBe(2);
   });
 
   it("preserva os quantitativos antes do orçamento e deixa a janela importada a cotar", () => {
@@ -152,30 +156,26 @@ describe("segunda passada: IA escolhe entre candidatos reais do catálogo", () =
     expect(telha.every((i) => !/termoacustic|sandu/i.test(i.descricao))).toBe(true);
   });
 
-  it("aceita a escolha da IA quando produto, unidade e especificação conferem", async () => {
-    const c = candidatosCatalogoPara(VASO, "un");
-    definirSeletorCorrespondenciaIa(async (pedido) => {
-      expect(pedido).toContain(VASO);
-      return '```json\n{"escolhas":[{"id":"0","candidato":"a","motivo":"mesmo produto"}]}\n```';
+  it("a escolha da IA entra no detalhamento com preço e fica registrada no diagnóstico", () => {
+    const bacia = carregarCatalogo().find((i) => i.codigo === "SINAPI-00010422");
+    expect(bacia).toBeDefined();
+    const projeto = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Banho",
+      modeloIa: "fixture",
+      linhas: [{ codigo: "", descricao: "Aparelho sanitário de parede para banheiro", unidade: "un", quantidade: 2 }],
+      correspondenciasIa: new Map([[0, bacia!]]),
     });
-    const m = await sugerirCorrespondenciasIa([{ descricao: VASO, unidade: "un" }]);
-    expect(m.get(0)?.descricao).toBe(c[0]!.descricao);
-    definirSeletorCorrespondenciaIa(null);
+    expect(projeto.itens[0]!.precoUnitarioCentavos).toBeGreaterThan(0);
+    expect(projeto.diagnosticoQuantitativos.casadasPelaIa).toBe(1);
+    expect(projeto.parecerGeralKyttoIa).toContain("escolhidas pela IA");
   });
 
-  it("recusa quando a IA não escolhe (null), quando a unidade diverge ou a especificação muda", async () => {
-    definirSeletorCorrespondenciaIa(async () =>
-      JSON.stringify({
-        escolhas: [
-          { id: "0", candidato: null, motivo: "nenhum" },
-          { id: "1", candidato: "a", motivo: "unidade errada" },
-          { id: "2", candidato: "a", motivo: "fck diferente" },
-        ],
-      }),
-    );
+  it("recusa medidas diferentes e itens sem candidato compatível", async () => {
+    definirSeletorCorrespondenciaIa(async () => JSON.stringify({ escolhas: [{ id: "ITEM 0", candidato: "a" }] }));
     const m = await sugerirCorrespondenciasIa([
-      { descricao: VASO, unidade: "un" },
-      { descricao: "Escavação manual de valas para sapata corrida", unidade: "un" },
+      { descricao: "Piso cerâmico esmaltado 40x40 cm", unidade: "m2" },
+      { descricao: "Telha cerâmica esmaltada tipo francesa", unidade: "m2" },
+      { descricao: "Escavação manual de valas para sapata corrida", unidade: "m3" },
       { descricao: "Concreto para sapata corrida fck 20 MPa", unidade: "m3" },
     ]);
     expect(m.size).toBe(0);
@@ -195,5 +195,16 @@ describe("código SINAPI vindo da IA", () => {
     expect(codigoSinapiValido(" 98458 ")).toBe("98458");
     expect(codigoSinapiValido('=HYPERLINK("http://x","y")')).toBe("");
     expect(codigoSinapiValido(undefined)).toBe("");
+  });
+});
+
+describe("catálogo: códigos exportados do Excel como fórmula", () => {
+  it("extrai o número da composição SINAPI da fórmula HYPERLINK", () => {
+    const formula = '=HYPERLINK("#"&CELL("address",OFFSET(Analítico!$B$1,MATCH(98522,Analítico!$B:$B,0)-1,3)),98522)';
+    expect(numeroComposicao(formula)).toBe("98522");
+    expect(numeroComposicao("8731")).toBe("8731");
+    const item = carregarCatalogo().find((i) => i.codigoCaixa === "98522");
+    expect(item?.codigo).toBe("SINAPI-00098522");
+    expect(carregarCatalogo().some((i) => i.codigo.includes("HYPERLINK"))).toBe(false);
   });
 });

@@ -489,9 +489,16 @@ const STOPWORDS = new Set([
   "cm",
 ]);
 
+/** Minúsculas sem acento e com as medidas separadas: "14x19x39" → "14 19 39" (mesma regra do índice). */
+function normalizarMedidas(s: string): string {
+  let t = s;
+  for (let i = 0; i < 3 && /\d\s*x\s*\d/i.test(t); i++) t = t.replace(/(\d)\s*x\s*(?=\d)/gi, "$1 ");
+  return t;
+}
+
 function tokens(s: string): Set<string> {
   return new Set(
-    normalizarTexto(s)
+    normalizarMedidas(normalizarTexto(s))
       .replace(/[^a-z0-9 ]/g, " ")
       .split(" ")
       .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t)),
@@ -652,7 +659,27 @@ function especificacoesComparaveis(descricao: string): string[] {
         .join("x")}`;
     },
   );
-  return [...classes, ...medidas];
+  const volumes = Array.from(
+    texto.matchAll(/\b(\d+(?:\.\d+)?)\s*(litros?|l)\b/g),
+    ([, valor]) => `litros:${Number(valor)}`,
+  );
+  const milimetros = Array.from(
+    texto.matchAll(/\b(?:dn\s*)?(\d+(?:\.\d+)?)\s*mm\b/g),
+    ([, valor]) => `mm:${Number(valor)}`,
+  );
+  return [...classes, ...medidas, ...volumes, ...milimetros];
+}
+
+/**
+ * Medidas conferidas: quando a linha informa medidas (14x19x39, 50x50 cm, 800x2100 mm) e o item tem
+ * medidas, todas as da linha precisam estar no item. Item sem medidas não bloqueia.
+ */
+export function medidasCompativeis(descricao: string, itemDescricao: string): boolean {
+  const pedidas = especificacoesComparaveis(descricao).filter((e) => e.startsWith("dim:"));
+  if (pedidas.length === 0) return true;
+  const doItem = especificacoesComparaveis(itemDescricao).filter((e) => e.startsWith("dim:"));
+  if (doItem.length === 0) return true;
+  return pedidas.every((p) => doItem.includes(p));
 }
 
 /** Casa a linha da planilha com o catálogo mestre (código SINAPI exato ou similaridade de descrição). */
@@ -665,13 +692,14 @@ export function casarCatalogo(
   similaridade: number;
 } {
   const t = tokens(linha.descricao);
+  const codigo = (linha.codigo || "").replace(/\D/g, "");
   function correspondeDescricao(candidato: Set<string>, unidade: string): boolean {
-    if (!codigoSugeridoPorIa) return true;
+    // Regra estrita só para o código que veio da IA: ele precisa apontar para o mesmo produto da descrição.
+    if (!codigoSugeridoPorIa || !codigo) return true;
     if (!unidadesCompativeis(linha.unidade, unidade) || t.size === 0) return false;
     // Um código sugerido pela IA pode apontar para um produto completamente diferente.
     return [...t].every((termo) => candidato.has(termo)) && (t.size >= 2 || candidato.size === t.size);
   }
-  const codigo = (linha.codigo || "").replace(/\D/g, "");
   if (codigo) {
     const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
     if (porCodigo && correspondeDescricao(tokens(porCodigo.descricao), porCodigo.unidade))
@@ -693,6 +721,7 @@ export function casarCatalogo(
     for (const b of CATALOGO_MESTRE_INSUMOS_KYTTO_IA) {
       const tb = tokens(b.descricao);
       if (!correspondeDescricao(tb, b.unidade)) continue;
+      if (!especificacaoCompativel(linha.descricao, { descricao: b.descricao })) continue;
       let inter = 0;
       for (const x of t) if (tb.has(x)) inter++;
       let score = inter / t.size;
@@ -724,6 +753,8 @@ export function casarCatalogo(
 
   for (const entry of indice) {
     if (!correspondeDescricao(entry.termosDescricao, entry.unidade)) continue;
+    // Mesmas travas da segunda passada da IA: produto (cabeça do sintagma), medidas, material e qualificadores.
+    if (!especificacaoCompativel(linha.descricao, entry.item)) continue;
     let inter = 0;
     let extraDim = 0;
     for (const token of qToks) {
@@ -801,6 +832,7 @@ export function candidatosCatalogoPara(descricao: string, unidade: string): Item
     if (inter < 2) continue;
     const unidadeOk = unidadesCompativeis(unidade, e.unidade) || unidade.toLowerCase().trim() === "un";
     if (!unidadeOk) continue;
+    if (!termosPrincipaisCobertos(descricao, e.item)) continue;
     if (materialIncompativel(descricao, e.item) || qualificadorIncompativel(descricao, e.item)) continue;
     pontuados.push({ item: e.item, nota: inter / termos.size + (unidadesCompativeis(unidade, e.unidade) ? 0.2 : 0) });
   }
@@ -808,7 +840,7 @@ export function candidatosCatalogoPara(descricao: string, unidade: string): Item
   const vistos = new Set<string>();
   const saida: ItemCatalogoMt[] = [];
   for (const p of pontuados) {
-    const chave = p.item.descricao.trim().toLowerCase();
+    const chave = `${p.item.descricao} ${p.item.especificacaoTecnica ?? ""}`.trim().toLowerCase();
     if (vistos.has(chave)) continue;
     vistos.add(chave);
     saida.push(p.item);
@@ -826,10 +858,14 @@ const MATERIAIS_PRODUTO = [
   ["porcelanato", "porcelanato"],
   ["vinil", "vinil"],
   ["fibrocimento", "fibrocimento"],
+  ["concreto", "concreto"],
 ] as const;
 
 /** Material do produto explícito na linha (ex.: "de alumínio") e o item é de outro material. */
-function materialIncompativel(descricao: string, item: ItemCatalogoMt): boolean {
+function materialIncompativel(
+  descricao: string,
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   for (const [chave] of MATERIAIS_PRODUTO) {
@@ -867,9 +903,18 @@ const QUALIFICADORES_INTRODUZIDOS = [
   "porcelanato",
   "vidro duplo",
   "instrusado",
+  "manta",
+  "topografic",
+  "concreto",
+  "cimento",
+  "argamassa",
+  "reboco",
 ];
 
-function qualificadorIncompativel(descricao: string, item: ItemCatalogoMt): boolean {
+function qualificadorIncompativel(
+  descricao: string,
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
@@ -878,16 +923,23 @@ function qualificadorIncompativel(descricao: string, item: ItemCatalogoMt): bool
 }
 
 /** A cabeça do sintagma ("telha", "piso", "porta") e ao menos metade dos termos precisam estar no candidato. */
-function termosPrincipaisCobertos(descricao: string, item: ItemCatalogoMt): boolean {
+function termosPrincipaisCobertos(
+  descricao: string,
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+): boolean {
   const alvo = Array.from(tokens(descricao));
   if (alvo.length === 0) return false;
-  const doItem = tokens(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  // Só a descrição do item: a especificação técnica às vezes é genérica ("Mão de obra especializada em ...").
+  const doItem = tokens(item.descricao);
   if (!doItem.has(alvo[0]!)) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   return presentes / alvo.length >= 0.5;
 }
 
-function especificacaoCompativel(descricao: string, item: ItemCatalogoMt): boolean {
+function especificacaoCompativel(
+  descricao: string,
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string },
+): boolean {
   const requisitos = especificacoesComparaveis(descricao);
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   return (
@@ -920,11 +972,11 @@ export async function sugerirCorrespondenciasIa(
   const pedido = [
     "Você é o orçamentista da Guimarães Construtora. Para cada ITEM abaixo, escolha no máximo um CANDIDATO do catálogo SINAPI-MT que seja o mesmo produto/serviço, na mesma natureza (material com material, serviço com serviço) e com a mesma especificação (resistência, tipo, medidas).",
     "Se nenhum candidato servir, use null. Não force uma correspondência: um item sem preço é aceitável, um item com preço errado não.",
-    'Responda somente JSON: {"escolhas":[{"id":"<id do item>","candidato":"<letra do candidato>"|null,"motivo":"curto"}]}.',
+    'Responda somente JSON: {"escolhas":[{"id":"<id numérico do item, ex.: 3>","candidato":"<letra do candidato>"|null,"motivo":"curto"}]}.',
     "",
     ...alvo.map(({ idx, linha, candidatos }) => {
       const letras = candidatos.map((c, i) => `   ${"abcdef"[i]}) ${c.descricao} (${c.unidade})`).join("\n");
-      return `ITEM ${idx}: ${linha.descricao} (${linha.unidade})\nCANDIDATOS:\n${letras}`;
+      return `ITEM ${idx} (id=${idx}): ${linha.descricao} (${linha.unidade})\nCANDIDATOS:\n${letras}`;
     }),
   ].join("\n");
   let texto: string | null = null;
@@ -950,7 +1002,7 @@ export async function sugerirCorrespondenciasIa(
   if (!Array.isArray(lista)) return saida;
   const porIdx = new Map(alvo.map((a) => [String(a.idx), a]));
   for (const e of lista) {
-    const a = porIdx.get(String(e?.id ?? "").trim());
+    const a = porIdx.get(String(e?.id ?? "").match(/\d+/)?.[0] ?? "");
     if (!a) continue;
     const letra = String(e?.candidato ?? "")
       .trim()
