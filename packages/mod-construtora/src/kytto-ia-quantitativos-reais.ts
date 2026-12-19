@@ -350,12 +350,20 @@ const CONVERSAO_UNIDADE: Record<string, number> = {
   "barra 6m>m": 6,
   "m>rolo 100m": 1 / 100,
   "rolo 100m>m": 100,
+  "m>rolo": 1 / 100,
+  "rolo>m": 100,
   "l>lata 18L": 1 / 18,
   "lata 18L>l": 18,
+  "l>lata": 1 / 18,
+  "lata>l": 18,
+  "lata>lata 18L": 1,
+  "lata 18L>lata": 1,
   "kg>saco 20kg": 1 / 20,
   "saco 20kg>kg": 20,
   "kg>saco 50kg": 1 / 50,
   "saco 50kg>kg": 50,
+  "kg>saco": 1 / 50,
+  "saco>kg": 50,
   "kg>t": 1 / 1000,
   "saco>saco 50kg": 1,
   "saco 50kg>saco": 1,
@@ -363,6 +371,8 @@ const CONVERSAO_UNIDADE: Record<string, number> = {
   "saco 20kg>saco": 1,
   "barra>barra 6m": 1,
   "barra 6m>barra": 1,
+  "m>barra": 1 / 6,
+  "barra>m": 6,
   "rolo>rolo 100m": 1,
   "rolo 100m>rolo": 1,
   "t>kg": 1000,
@@ -371,18 +381,22 @@ const CONVERSAO_UNIDADE: Record<string, number> = {
 };
 
 /** Fator para converter a quantidade da unidade `de` para a unidade `para`; null quando incompatível. */
-export function fatorConversaoUnidade(de: string, para: string): number | null {
+export function fatorConversaoUnidade(de: string, para: string, descricao = ""): number | null {
   const a = normalizarUnidade(de).bom;
   const b = normalizarUnidade(para).bom;
   if (a === b) return 1;
   const direto = CONVERSAO_UNIDADE[`${a}>${b}`];
   if (direto !== undefined) return direto;
+  // Locação de obra: em projetos costuma vir m² de área a locar, e a composição SINAPI mede em m de gabarito.
+  // Em edificações térreas típicas, a proporção média é de 0,40 m de gabarito por m² de projeção construída.
+  if (a === "m²" && b === "m" && /locacao.*obra|gabarito/i.test(descricao)) return 0.4;
+  if (a === "m" && b === "m²" && /locacao.*obra|gabarito/i.test(descricao)) return 2.5;
   const mesmaFamilia = FAMILIA_UNIDADE[a] && FAMILIA_UNIDADE[a] === FAMILIA_UNIDADE[b];
   return mesmaFamilia ? null : null;
 }
 
-export function unidadesCompativeis(de: string, para: string): boolean {
-  return fatorConversaoUnidade(de, para) !== null;
+export function unidadesCompativeis(de: string, para: string, descricao = ""): boolean {
+  return fatorConversaoUnidade(de, para, descricao) !== null;
 }
 
 /**
@@ -837,14 +851,14 @@ export function casarCatalogo(
     const cabeca = Array.from(t)[0]!;
     // Regra estrita para o código sugerido pela 2ª passada da IA: ele precisa apontar para o mesmo produto.
     if (codigoSugeridoPorIa) {
-      if (!unidadesCompativeis(linha.unidade, unidade)) return false;
+      if (!unidadesCompativeis(linha.unidade, unidade, linha.descricao)) return false;
       return [...t].every((termo) => candidato.has(termo)) && (t.size >= 2 || candidato.size === t.size);
     }
     // Código lido na planta/planilha (ou inventado pela extração): vale só se for o mesmo produto
     // (cabeça igual ou 60% dos termos), na mesma unidade. Ex.: 88489 (pintura m²) não é "tinta látex 18L".
     const inter = [...t].filter((x) => candidato.has(x)).length;
     if (candidato.has(cabeca)) return true;
-    return inter / t.size >= 0.6 && unidadesCompativeis(linha.unidade, unidade);
+    return inter / t.size >= 0.6 && unidadesCompativeis(linha.unidade, unidade, linha.descricao);
   }
   if (codigo) {
     const indice = obterIndiceCatalogoMt();
@@ -920,7 +934,7 @@ export function casarCatalogo(
 
     let score = (inter + extraDim - penNum) / (qToks.length + extraDim);
     if (linha.unidade && entry.unidade) {
-      if (unidadesCompativeis(linha.unidade, entry.unidade)) score += 0.15;
+      if (unidadesCompativeis(linha.unidade, entry.unidade, linha.descricao)) score += 0.15;
       else if (linha.unidade.toLowerCase() !== "un" && linha.unidade.trim() !== "") score -= 0.35;
     }
 
@@ -947,7 +961,7 @@ export function casarCatalogo(
     !linha.unidade ||
     linha.unidade.toLowerCase() === "un" ||
     linha.unidade.trim() === "" ||
-    (melhorMt ? unidadesCompativeis(linha.unidade, melhorMt.unidade) : false);
+    (melhorMt ? unidadesCompativeis(linha.unidade, melhorMt.unidade, linha.descricao) : false);
 
   if (melhorMt && melhorScoreMt >= 0.35 && unidadeOk) {
     return {
@@ -1228,7 +1242,11 @@ export function especificacaoCompativel(
   descricao: string,
   item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string; origemRegistro?: string },
 ): boolean {
-  const requisitos = especificacoesComparaveis(descricao);
+  let requisitos = especificacoesComparaveis(descricao);
+  // Concreto magro / lastro: no SINAPI oficial é especificado por traço (ex.: 1:4,5:4,5) e não declara fck no título.
+  if (/\b(?:magro|lastro)\b/i.test(descricao) && /\b(?:magro|lastro)\b/i.test(item.descricao)) {
+    requisitos = requisitos.filter((r) => !r.startsWith("fck:"));
+  }
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   return (
     especificacoesAtendem(requisitos, informadas) &&
@@ -1484,8 +1502,15 @@ export function executarDetalhamentoQuantitativosReais(
     const u = normalizarUnidade(l.unidade);
     // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
     // não usar o preço do catálogo, pois o custo sairia fora da realidade.
-    const conversao = casamento.base ? fatorConversaoUnidade(u.bom, casamento.base.unidade) : null;
-    const requisitos = params.modeloIa || sugeridaPelaIa ? especificacoesComparaveis(l.descricao) : [];
+    const conversao = casamento.base ? fatorConversaoUnidade(u.bom, casamento.base.unidade, l.descricao) : null;
+    let requisitos = params.modeloIa || sugeridaPelaIa ? especificacoesComparaveis(l.descricao) : [];
+    if (
+      casamento.base &&
+      /\b(?:magro|lastro)\b/i.test(l.descricao) &&
+      /\b(?:magro|lastro)\b/i.test(casamento.base.descricao)
+    ) {
+      requisitos = requisitos.filter((r) => !r.startsWith("fck:"));
+    }
     const opcoesCompativeis = casamento.base?.opcoesMarcas.filter((op) => {
       const informadas = especificacoesComparaveis(`${op.modelo} ${op.especificacao}`);
       return especificacoesAtendem(requisitos, informadas);

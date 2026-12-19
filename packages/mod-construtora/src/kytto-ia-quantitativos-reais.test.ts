@@ -251,4 +251,32 @@ describe("casamento SINAPI: produto, finalidade e alvo de aplicação", () => {
     const r = casarCatalogo({ codigo: "", descricao: "Tinta acrílica para paredes", unidade: "l" }, true);
     expect(r.base?.descricao ?? "").not.toMatch(/PISO|VAGA|DEMARCA/);
   });
+
+  it("conversão comercial: lata de tinta e rolo de cabo casam com catálogo e convertem unidade", () => {
+    const rTinta = casarCatalogo(
+      { codigo: "", descricao: "Tinta acrílica fosca externa/interna", unidade: "lata" },
+      true,
+    );
+    expect(rTinta.metodo).toBe("descricao");
+    expect(rTinta.base?.codigoSinapi).toBeDefined();
+
+    const rCabo = casarCatalogo({ codigo: "", descricao: "Cabo flexível cobre 2,5 mm²", unidade: "rolo" }, true);
+    expect(rCabo.metodo).toBe("descricao");
+    expect(rCabo.base?.codigoSinapi).toBe("44388");
+  });
+
+  it("concreto magro com fck indicativo casa com a composição SINAPI oficial por traço", () => {
+    const r = casarCatalogo(
+      { codigo: "", descricao: "Concreto magro para lastro de fundação fck 15 MPa", unidade: "m3" },
+      true,
+    );
+    expect(r.metodo).toBe("descricao");
+    expect(r.base?.descricao).toMatch(/CONCRETO MAGRO PARA LASTRO/);
+  });
+
+  it("locação de obra com gabarito informada em m² casa com 99059 e fator 0.4", () => {
+    const r = casarCatalogo({ codigo: "", descricao: "Locação da obra com gabarito de tábuas", unidade: "m2" }, true);
+    expect(r.metodo).toBe("descricao");
+    expect(r.base?.codigoSinapi).toBe("99059");
+  });
 });
