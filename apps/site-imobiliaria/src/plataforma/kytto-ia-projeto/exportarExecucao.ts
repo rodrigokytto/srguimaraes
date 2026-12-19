@@ -88,18 +88,29 @@ export async function baixarArquivoExecucao(
 }
 
 export async function gerarZipAnexos(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
-  const { zipSync } = await import("fflate");
+  const { strToU8, zipSync } = await import("fflate");
   const id = idExecucao.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const pecas = cadernos.map(({ codigo, titulo, disciplina, versao }) => ({
+    codigo,
+    titulo,
+    disciplina,
+    versao,
+    arquivo: `${codigo.replace(/[^a-zA-Z0-9_-]/g, "_")}_${id}.pdf`,
+  }));
+  if (new Set(pecas.map(({ arquivo }) => arquivo.toLowerCase())).size !== pecas.length) {
+    throw new Error("O pacote contém peças com nomes de arquivo duplicados.");
+  }
+
   const arquivos = await Promise.all(
-    cadernos.map(
-      async (caderno) =>
-        [
-          `${caderno.codigo.replace(/[^a-zA-Z0-9_-]/g, "_")}_${id}.pdf`,
-          await gerarArquivoExecucao([caderno], "pdf"),
-        ] as const,
-    ),
+    cadernos.map(async (caderno, indice) => {
+      const arquivo = pecas[indice]!.arquivo;
+      return [arquivo, await gerarArquivoExecucao([caderno], "pdf")] as const;
+    }),
   );
-  return zipSync(Object.fromEntries(arquivos));
+  return zipSync({
+    ...Object.fromEntries(arquivos),
+    "manifesto.json": strToU8(JSON.stringify({ idExecucao, totalPecas: pecas.length, pecas }, null, 2)),
+  });
 }
 
 export async function baixarAnexosExecucao(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
