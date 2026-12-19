@@ -8,6 +8,10 @@ import {
 } from "./catalogo-mt.ts";
 import type { EvidenciaPecaProjeto } from "./extracao-projeto-ia.js";
 import {
+  gerarArquivosPdfComplementaresProjetoIa,
+  gerarPranchasComplementaresProjetoIa,
+} from "./gerador-pranchas-complementares.ts";
+import {
   type ArquivoProjetoAnexado,
   CONFIG_PADROES_IMOVEL,
   calcularCurvaAbcDetalhamento,
@@ -1707,6 +1711,23 @@ export function executarDetalhamentoQuantitativosReais(
     formatoArquivo: params.formatoArquivo || "CSV",
     nomeArquivoOrigem: nomeArquivo,
     arquivosAnexos: params.arquivosAnexos ?? [],
+    pranchasVisuais: gerarPranchasComplementaresProjetoIa({
+      idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+      nomeProjeto: params.nomeProjeto,
+      areaConstruidaM2: areaM2,
+      areaTerrenoM2: params.areaTerrenoM2,
+      padraoConstrucao: padrao,
+      cidadeDestino: cidade,
+      ufDestino: uf,
+      responsavelTecnico: params.responsavelTecnico,
+      artRrtNumero: params.artRrtNumero,
+      numeroPavimentos: pavimentos,
+    }),
+    arquivosPdfExecutivos: gerarArquivosPdfComplementaresProjetoIa({
+      idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+      nomeProjeto: params.nomeProjeto,
+      areaConstruidaM2: areaM2,
+    }),
     tamanhoBytes,
     hashArquivoSha256: createHash("sha256")
       .update(

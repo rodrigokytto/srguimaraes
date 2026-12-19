@@ -1,5 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  gerarArquivosPdfComplementaresProjetoIa,
+  gerarPranchasComplementaresProjetoIa,
+} from "./gerador-pranchas-complementares.ts";
+import {
   ARQUIVOS_PDF_CHALE_DAS_MAES,
   type ArquivoPdfExecutivoKyttoIa,
   PRANCHAS_VISUAIS_CHALE_DAS_MAES,
@@ -4146,8 +4150,29 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     params.nomeArquivoOrigem?.toLowerCase().includes("layoutcomsuite");
 
   // Acervo de pranchas e PDFs vinculado estritamente ao projeto correspondente
-  const pranchasDoProjeto: PranchaVisualKyttoIa[] = ehChaleDasMaes ? PRANCHAS_VISUAIS_CHALE_DAS_MAES : [];
-  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ehChaleDasMaes ? ARQUIVOS_PDF_CHALE_DAS_MAES : [];
+  const pranchasDoProjeto: PranchaVisualKyttoIa[] = ehChaleDasMaes
+    ? PRANCHAS_VISUAIS_CHALE_DAS_MAES
+    : gerarPranchasComplementaresProjetoIa({
+        idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+        nomeProjeto: params.nomeProjeto,
+        areaConstruidaM2: areaM2,
+        areaTerrenoM2: params.areaTerrenoM2,
+        padraoConstrucao: padrao,
+        cidadeDestino: cidade,
+        ufDestino: uf,
+        responsavelTecnico: params.responsavelTecnico,
+        artRrtNumero: params.artRrtNumero,
+        ambientes: (params as { conferenciaAreas?: { ambientes?: Array<{ nome: string; areaM2: number }> } })
+          .conferenciaAreas?.ambientes,
+        numeroPavimentos: pavimentos,
+      });
+  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ehChaleDasMaes
+    ? ARQUIVOS_PDF_CHALE_DAS_MAES
+    : gerarArquivosPdfComplementaresProjetoIa({
+        idProjeto: `PROJ-${Date.now().toString().slice(-6)}`,
+        nomeProjeto: params.nomeProjeto,
+        areaConstruidaM2: areaM2,
+      });
 
   // Análise KyttoIA de pranchas e arquivos anexos
   const anexosChaleCompletos: ArquivoProjetoAnexado[] = ARQUIVOS_PDF_CHALE_DAS_MAES.map((pdf, idx) => {
