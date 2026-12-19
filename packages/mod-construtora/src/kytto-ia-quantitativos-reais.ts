@@ -771,6 +771,202 @@ export function casarCatalogo(
 }
 
 function escolherOpcao(opcoes: OpcaoMarcaModelo[], padrao: PadraoAcabamento): OpcaoMarcaModelo | undefined {
+  return escolherOpcaoDePadrao(opcoes, padrao);
+}
+
+// ---------------------------------------------------------------------------
+// Segunda passada com a IA: itens que o casamento determinístico não achou
+// ---------------------------------------------------------------------------
+
+/** Recebe um pedido em texto e devolve a resposta crua da IA (JSON em texto) ou null. */
+export type SeletorCorrespondenciaIa = (pedido: string, timeoutMs: number) => Promise<string | null>;
+
+let seletorCorrespondenciaIa: SeletorCorrespondenciaIa | null = null;
+
+export function definirSeletorCorrespondenciaIa(fn: SeletorCorrespondenciaIa | null): void {
+  seletorCorrespondenciaIa = fn;
+}
+
+const CANDIDATOS_POR_LINHA = 6;
+
+/** Candidatos do catálogo SINAPI-MT por sobreposição de termos e unidade compatível. */
+export function candidatosCatalogoPara(descricao: string, unidade: string): ItemCatalogoMt[] {
+  const termos = tokens(descricao);
+  if (termos.size === 0) return [];
+  const pontuados: Array<{ item: ItemCatalogoMt; nota: number }> = [];
+  for (const e of obterIndiceCatalogoMt()) {
+    if (!(e.item.precoReferenciaCentavos > 0)) continue;
+    let inter = 0;
+    for (const t of termos) if (e.tokens.has(t)) inter++;
+    if (inter < 2) continue;
+    const unidadeOk = unidadesCompativeis(unidade, e.unidade) || unidade.toLowerCase().trim() === "un";
+    if (!unidadeOk) continue;
+    if (materialIncompativel(descricao, e.item) || qualificadorIncompativel(descricao, e.item)) continue;
+    pontuados.push({ item: e.item, nota: inter / termos.size + (unidadesCompativeis(unidade, e.unidade) ? 0.2 : 0) });
+  }
+  pontuados.sort((a, b) => b.nota - a.nota);
+  const vistos = new Set<string>();
+  const saida: ItemCatalogoMt[] = [];
+  for (const p of pontuados) {
+    const chave = p.item.descricao.trim().toLowerCase();
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    saida.push(p.item);
+    if (saida.length >= CANDIDATOS_POR_LINHA) break;
+  }
+  return saida;
+}
+
+const MATERIAIS_PRODUTO = [
+  ["alumin", "aluminio"],
+  ["madeira", "madeira"],
+  ["pvc", "pvc"],
+  ["ceramic", "ceramica"],
+  ["metalic", "metalica"],
+  ["porcelanato", "porcelanato"],
+  ["vinil", "vinil"],
+  ["fibrocimento", "fibrocimento"],
+] as const;
+
+/** Material do produto explícito na linha (ex.: "de alumínio") e o item é de outro material. */
+function materialIncompativel(descricao: string, item: ItemCatalogoMt): boolean {
+  const linha = normalizarTexto(descricao);
+  const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  for (const [chave] of MATERIAIS_PRODUTO) {
+    if (!linha.includes(chave) || cand.includes(chave)) continue;
+    if (MATERIAIS_PRODUTO.some(([outro]) => outro !== chave && cand.includes(outro))) return true;
+  }
+  return false;
+}
+
+/**
+ * Qualificadores de produto que mudam o preço: se a linha exige um deles, o candidato precisa tê-lo;
+ * se o candidato introduz um que a linha não pede (ex.: telha termoacústica para telha colonial), recusa.
+ */
+const QUALIFICADORES_EXIGIDOS = [
+  "temperado",
+  "laminado",
+  "antiderrapante",
+  "antirreflex",
+  "colonial",
+  "romana",
+  "esmaltad",
+  "porcelanato",
+  "caixa acoplada",
+  "vidro duplo",
+  "vaso com caixa",
+];
+
+const QUALIFICADORES_INTRODUZIDOS = [
+  "temperado",
+  "laminado",
+  "colonial",
+  "romana",
+  "termoacustic",
+  "sanduiche",
+  "porcelanato",
+  "vidro duplo",
+  "instrusado",
+];
+
+function qualificadorIncompativel(descricao: string, item: ItemCatalogoMt): boolean {
+  const linha = normalizarTexto(descricao);
+  const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
+  for (const q of QUALIFICADORES_INTRODUZIDOS) if (!linha.includes(q) && cand.includes(q)) return true;
+  return false;
+}
+
+/** A cabeça do sintagma ("telha", "piso", "porta") e ao menos metade dos termos precisam estar no candidato. */
+function termosPrincipaisCobertos(descricao: string, item: ItemCatalogoMt): boolean {
+  const alvo = Array.from(tokens(descricao));
+  if (alvo.length === 0) return false;
+  const doItem = tokens(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  if (!doItem.has(alvo[0]!)) return false;
+  const presentes = alvo.filter((t) => doItem.has(t)).length;
+  return presentes / alvo.length >= 0.5;
+}
+
+function especificacaoCompativel(descricao: string, item: ItemCatalogoMt): boolean {
+  const requisitos = especificacoesComparaveis(descricao);
+  const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  return (
+    requisitos.every((r) => informadas.includes(r)) &&
+    termosPrincipaisCobertos(descricao, item) &&
+    !materialIncompativel(descricao, item) &&
+    !qualificadorIncompativel(descricao, item)
+  );
+}
+
+/**
+ * Para cada linha sem correspondência determinística, a IA escolhe (ou recusa) um candidato real do
+ * catálogo SINAPI-MT. Uma escolha é aceita só com unidade compatível e especificações (fck, PEI, medidas)
+ * conferidas; caso contrário o item continua "A cotar".
+ */
+export async function sugerirCorrespondenciasIa(
+  linhas: Array<{ descricao: string; unidade: string; codigo?: string }>,
+  timeoutMs = 45_000,
+): Promise<Map<number, ItemCatalogoMt>> {
+  const saida = new Map<number, ItemCatalogoMt>();
+  if (!seletorCorrespondenciaIa || linhas.length === 0) return saida;
+  const alvo: Array<{ idx: number; linha: (typeof linhas)[number]; candidatos: ItemCatalogoMt[] }> = [];
+  linhas.forEach((linha, idx) => {
+    if (casarCatalogo({ codigo: linha.codigo ?? "", descricao: linha.descricao, unidade: linha.unidade }, true).base)
+      return;
+    const candidatos = candidatosCatalogoPara(linha.descricao, linha.unidade);
+    if (candidatos.length > 0) alvo.push({ idx, linha, candidatos });
+  });
+  if (alvo.length === 0) return saida;
+  const pedido = [
+    "Você é o orçamentista da Guimarães Construtora. Para cada ITEM abaixo, escolha no máximo um CANDIDATO do catálogo SINAPI-MT que seja o mesmo produto/serviço, na mesma natureza (material com material, serviço com serviço) e com a mesma especificação (resistência, tipo, medidas).",
+    "Se nenhum candidato servir, use null. Não force uma correspondência: um item sem preço é aceitável, um item com preço errado não.",
+    'Responda somente JSON: {"escolhas":[{"id":"<id do item>","candidato":"<letra do candidato>"|null,"motivo":"curto"}]}.',
+    "",
+    ...alvo.map(({ idx, linha, candidatos }) => {
+      const letras = candidatos.map((c, i) => `   ${"abcdef"[i]}) ${c.descricao} (${c.unidade})`).join("\n");
+      return `ITEM ${idx}: ${linha.descricao} (${linha.unidade})\nCANDIDATOS:\n${letras}`;
+    }),
+  ].join("\n");
+  let texto: string | null = null;
+  try {
+    texto = await seletorCorrespondenciaIa(pedido, timeoutMs);
+  } catch {
+    return saida;
+  }
+  if (!texto) return saida;
+  let escolhas: unknown;
+  try {
+    const limpo = texto
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/, "")
+      .trim();
+    const ini = limpo.indexOf("{");
+    const fim = limpo.lastIndexOf("}");
+    escolhas = JSON.parse(ini >= 0 ? limpo.slice(ini, fim + 1) : limpo);
+  } catch {
+    return saida;
+  }
+  const lista = (escolhas as { escolhas?: Array<{ id?: unknown; candidato?: unknown }> })?.escolhas;
+  if (!Array.isArray(lista)) return saida;
+  const porIdx = new Map(alvo.map((a) => [String(a.idx), a]));
+  for (const e of lista) {
+    const a = porIdx.get(String(e?.id ?? "").trim());
+    if (!a) continue;
+    const letra = String(e?.candidato ?? "")
+      .trim()
+      .toLowerCase();
+    if (!letra || letra === "null" || letra === "nenhum") continue;
+    const pos = "abcdef".indexOf(letra[0] ?? "");
+    const item = pos >= 0 ? a.candidatos[pos] : undefined;
+    if (!item) continue;
+    if (!unidadesCompativeis(a.linha.unidade, item.unidade)) continue;
+    if (!especificacaoCompativel(a.linha.descricao, item)) continue;
+    saida.set(a.idx, item);
+  }
+  return saida;
+}
+
+function escolherOpcaoDePadrao(opcoes: OpcaoMarcaModelo[], padrao: PadraoAcabamento): OpcaoMarcaModelo | undefined {
   const equiv =
     padrao === "mcmv"
       ? "economico"
@@ -812,6 +1008,8 @@ export interface EntradaDetalhamentoQuantitativos {
   arquivosLidos?: string[];
   evidenciasPecas?: EvidenciaPecaProjeto[];
   somenteProjeto?: boolean;
+  /** Correspondências escolhidas pela IA para linhas sem casamento determinístico (índice da linha). */
+  correspondenciasIa?: Map<number, ItemCatalogoMt>;
 }
 
 export interface DiagnosticoQuantitativosReais {
@@ -824,6 +1022,7 @@ export interface DiagnosticoQuantitativosReais {
   linhasLidas: number;
   casadasPorCodigo: number;
   casadasPorDescricao: number;
+  casadasPelaIa?: number;
   semCasamento: number;
   semPreco: number;
 }
@@ -853,20 +1052,30 @@ export function executarDetalhamentoQuantitativosReais(
 
   let casadasCodigo = 0;
   let casadasDescricao = 0;
+  let casadasPelaIa = 0;
   let semCasamento = 0;
   let semPreco = 0;
 
   const itens: ItemMaterialDetalhamento[] = params.linhas.map((l, idx) => {
     const janelaSemConferencia = Boolean(params.modeloIa) && /\bjanelas?\b/i.test(l.descricao);
-    const casamento =
-      params.somenteProjeto || janelaSemConferencia
-        ? { metodo: "nenhum" as const, base: undefined }
-        : casarCatalogo(l, Boolean(params.modeloIa));
+    let casamento: { metodo: "codigo" | "descricao" | "nenhum"; base: ModeloBaseInsumo | undefined } = {
+      metodo: "nenhum",
+      base: undefined,
+    };
+    if (!params.somenteProjeto && !janelaSemConferencia) {
+      const achado = casarCatalogo(l, Boolean(params.modeloIa));
+      casamento = { metodo: achado.metodo, base: achado.base };
+    }
+    const sugeridaPelaIa =
+      !casamento.base && !params.somenteProjeto && !janelaSemConferencia
+        ? params.correspondenciasIa?.get(idx)
+        : undefined;
+    if (sugeridaPelaIa) casamento = { metodo: "descricao", base: modeloBaseDeItemCatalogoMt(sugeridaPelaIa, true) };
     const u = normalizarUnidade(l.unidade);
     // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
     // não usar o preço do catálogo, pois o custo sairia fora da realidade.
     const conversao = casamento.base ? fatorConversaoUnidade(u.bom, casamento.base.unidade) : null;
-    const requisitos = params.modeloIa ? especificacoesComparaveis(l.descricao) : [];
+    const requisitos = params.modeloIa || sugeridaPelaIa ? especificacoesComparaveis(l.descricao) : [];
     const opcoesCompativeis = casamento.base?.opcoesMarcas.filter((op) => {
       const informadas = especificacoesComparaveis(`${op.modelo} ${op.especificacao}`);
       return requisitos.every((requisito) => informadas.includes(requisito));
@@ -881,6 +1090,7 @@ export function executarDetalhamentoQuantitativosReais(
     const qtdFinal = base ? Math.ceil(qtdLiquida * (1 + perda / 100)) : qtdLiquida;
 
     if (metodo === "codigo") casadasCodigo++;
+    else if (metodo === "descricao" && sugeridaPelaIa) casadasPelaIa++;
     else if (metodo === "descricao") casadasDescricao++;
     else semCasamento++;
 
@@ -1031,7 +1241,7 @@ export function executarDetalhamentoQuantitativosReais(
     (viaIa
       ? `Lista de materiais composta pela IA (${params.modeloIa}) a partir do PROJETO enviado (${(params.arquivosLidos ?? [nomeArquivo]).join(", ")}). `
       : `Lista de materiais gerada a partir da PLANILHA DE QUANTITATIVOS da obra (${nomeArquivo}). `) +
-    `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). Catálogo SINAPI-MT carregado nesta execução: ${obterIndiceCatalogoMt().length.toLocaleString("pt-BR")} itens. ` +
+    `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição${casadasPelaIa > 0 ? `, ${casadasPelaIa} escolhidas pela IA entre candidatos do catálogo` : ""} e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). Catálogo SINAPI-MT carregado nesta execução: ${obterIndiceCatalogoMt().length.toLocaleString("pt-BR")} itens. ` +
     `${semPreco} itens ainda sem preço. ` +
     (totalGeralCentavos > 0
       ? `Custo estimado dos itens com referência: R$ ${brl(totalGeralCentavos)} (R$ ${brl(custoPorM2Centavos)}/m² sobre ${areaM2} m²). `
@@ -1121,6 +1331,7 @@ export function executarDetalhamentoQuantitativosReais(
       linhasLidas: params.linhas.length,
       casadasPorCodigo: casadasCodigo,
       casadasPorDescricao: casadasDescricao,
+      casadasPelaIa,
       semCasamento,
       semPreco,
     },

@@ -26,6 +26,7 @@ import {
   solicitarCarimboTempo,
   verificarCarimboTempoEAssinatura,
 } from "./carimbo-tempo-icp.ts";
+import type { ItemCatalogoMt } from "./catalogo-mt.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
   buscarCatalogoBrasil,
@@ -76,7 +77,11 @@ import {
   verificarAlertasRessuprimento,
 } from "./estoque-almoxarifado-obra.ts";
 import { carregarExemplo } from "./exemplo.ts";
-import { ExtracaoProjetoSemIaError, extrairProjetoComIa } from "./extracao-projeto-ia.ts";
+import {
+  criarSeletorCorrespondenciaIa,
+  ExtracaoProjetoSemIaError,
+  extrairProjetoComIa,
+} from "./extracao-projeto-ia.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import {
   entradaGerarMinuta,
@@ -130,7 +135,13 @@ import {
   PROJETOS_PREDEFINIDOS_KYTTO_IA,
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
-import { executarDetalhamentoQuantitativosReais, lerQuantitativosDeTabela } from "./kytto-ia-quantitativos-reais.ts";
+import {
+  definirSeletorCorrespondenciaIa,
+  executarDetalhamentoQuantitativosReais,
+  lerQuantitativosDeTabela,
+  sugerirCorrespondenciasIa,
+} from "./kytto-ia-quantitativos-reais.ts";
+
 import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
 import { entradaGerarListaTipologia, RepositorioListaMateriais } from "./lista-materiais.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
@@ -222,6 +233,12 @@ import {
   entradaVerificarWebAuthn,
   ServicoWebAuthnBiometria,
 } from "./webauthn-biometria.ts";
+
+/** Aceita só códigos SINAPI numéricos (a IA às vezes devolve fórmulas ou texto). */
+export function codigoSinapiValido(codigo: string | undefined | null): string {
+  const c = String(codigo ?? "").trim();
+  return /^\d{3,7}$/.test(c) ? c : "";
+}
 
 /** Assinatura e biometria só valem para a pessoa logada: sem usuário na sessão, a ação é recusada. */
 function usuarioDaSessao(ctx: { usuarioId?: string | null }): string {
@@ -3247,14 +3264,31 @@ Gere um parecer executivo de alto nível profissional contendo:
                 (a, f) => a + (f.base64 ? Math.floor((f.base64.length * 3) / 4) : (f.texto?.length ?? 0)),
                 0,
               ),
-              linhas: extracao.itens.map((i) => ({ ...i, codigo: i.codigo })),
+              linhas: extracao.itens.map((i) => ({ ...i, codigo: codigoSinapiValido(i.codigo) })),
               resumoIa: extracao.resumo,
               modeloIa: extracao.modeloUtilizado,
               observacoesIa: [...extracao.observacoes, ...extracao.arquivosIgnorados.map((a) => `Ignorado: ${a}`)],
               arquivosLidos: extracao.arquivosLidos,
               evidenciasPecas: extracao.evidenciasPecas,
             };
-            const projeto = executarDetalhamentoQuantitativosReais({ ...dados, somenteProjeto: input.somenteProjeto });
+            // Itens que o casamento determinístico não achou: a IA escolhe entre candidatos reais do catálogo.
+            let correspondenciasIa: Map<number, ItemCatalogoMt> | undefined;
+            if (!input.somenteProjeto) {
+              try {
+                const seletor = criarSeletorCorrespondenciaIa();
+                definirSeletorCorrespondenciaIa(seletor);
+                correspondenciasIa = await sugerirCorrespondenciasIa(
+                  dados.linhas.map((l) => ({ descricao: l.descricao, unidade: l.unidade, codigo: l.codigo ?? "" })),
+                );
+              } catch {
+                correspondenciasIa = undefined;
+              }
+            }
+            const projeto = executarDetalhamentoQuantitativosReais({
+              ...dados,
+              somenteProjeto: input.somenteProjeto,
+              ...(correspondenciasIa && correspondenciasIa.size > 0 ? { correspondenciasIa } : {}),
+            });
             return input.somenteProjeto ? { ...projeto, entradaOrcamento: dados } : projeto;
           });
         }),

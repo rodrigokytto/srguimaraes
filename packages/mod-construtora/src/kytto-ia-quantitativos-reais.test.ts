@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { codigoSinapiValido } from "./index.ts";
 import {
+  candidatosCatalogoPara,
   casarCatalogo,
   classificarEtapa,
+  definirSeletorCorrespondenciaIa,
   executarDetalhamentoQuantitativosReais,
   lerQuantitativosDeTabela,
   normalizarUnidade,
+  sugerirCorrespondenciasIa,
 } from "./kytto-ia-quantitativos-reais.ts";
 import { lerCsv } from "./sinapi.ts";
 
@@ -134,5 +138,62 @@ describe("importação real de quantitativos", () => {
       ["1", "2"],
     ]);
     expect(r.aviso).toMatch(/Descrição e Quantidade/);
+  });
+});
+
+describe("segunda passada: IA escolhe entre candidatos reais do catálogo", () => {
+  const VASO = "Vaso sanitário com caixa acoplada";
+
+  it("lista só candidatos compatíveis em unidade, material e qualificadores", () => {
+    const c = candidatosCatalogoPara(VASO, "un");
+    expect(c.length).toBeGreaterThan(0);
+    expect(c.every((i) => /vaso|bacia/i.test(i.descricao))).toBe(true);
+    const telha = candidatosCatalogoPara("Telha cerâmica colonial ou romana", "m2");
+    expect(telha.every((i) => !/termoacustic|sandu/i.test(i.descricao))).toBe(true);
+  });
+
+  it("aceita a escolha da IA quando produto, unidade e especificação conferem", async () => {
+    const c = candidatosCatalogoPara(VASO, "un");
+    definirSeletorCorrespondenciaIa(async (pedido) => {
+      expect(pedido).toContain(VASO);
+      return '```json\n{"escolhas":[{"id":"0","candidato":"a","motivo":"mesmo produto"}]}\n```';
+    });
+    const m = await sugerirCorrespondenciasIa([{ descricao: VASO, unidade: "un" }]);
+    expect(m.get(0)?.descricao).toBe(c[0]!.descricao);
+    definirSeletorCorrespondenciaIa(null);
+  });
+
+  it("recusa quando a IA não escolhe (null), quando a unidade diverge ou a especificação muda", async () => {
+    definirSeletorCorrespondenciaIa(async () =>
+      JSON.stringify({
+        escolhas: [
+          { id: "0", candidato: null, motivo: "nenhum" },
+          { id: "1", candidato: "a", motivo: "unidade errada" },
+          { id: "2", candidato: "a", motivo: "fck diferente" },
+        ],
+      }),
+    );
+    const m = await sugerirCorrespondenciasIa([
+      { descricao: VASO, unidade: "un" },
+      { descricao: "Escavação manual de valas para sapata corrida", unidade: "un" },
+      { descricao: "Concreto para sapata corrida fck 20 MPa", unidade: "m3" },
+    ]);
+    expect(m.size).toBe(0);
+    definirSeletorCorrespondenciaIa(null);
+  });
+
+  it("sem seletor (sem credencial de IA) devolve vazio sem quebrar", async () => {
+    definirSeletorCorrespondenciaIa(null);
+    const m = await sugerirCorrespondenciasIa([{ descricao: VASO, unidade: "un" }]);
+    expect(m.size).toBe(0);
+  });
+});
+
+describe("código SINAPI vindo da IA", () => {
+  it("aceita só códigos numéricos", () => {
+    expect(codigoSinapiValido("8731")).toBe("8731");
+    expect(codigoSinapiValido(" 98458 ")).toBe("98458");
+    expect(codigoSinapiValido('=HYPERLINK("http://x","y")')).toBe("");
+    expect(codigoSinapiValido(undefined)).toBe("");
   });
 });

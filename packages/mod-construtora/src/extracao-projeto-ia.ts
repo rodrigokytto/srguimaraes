@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import type { SeletorCorrespondenciaIa } from "./kytto-ia-quantitativos-reais.ts";
 
 /**
  * Leitura do PROJETO (não da planilha) pela IA:
@@ -587,6 +588,99 @@ async function chamarGeminiJson(
 }
 
 function extrairJson(texto: string): unknown {
+  return extrairJsonCru(texto);
+}
+
+// ---------------------------------------------------------------------------
+// Segunda passada: escolher candidatos do catálogo SINAPI-MT para itens sem casamento
+// ---------------------------------------------------------------------------
+
+/** Chamada simples (texto → JSON em texto), sem o esquema da leitura de projetos. */
+async function chamarTexto(
+  url: string,
+  cabecalhos: Record<string, string>,
+  pedido: string,
+  timeoutMs: number,
+): Promise<string | null> {
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...cabecalhos },
+    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: pedido }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json" },
+    }),
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const json = (await resp.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  return (
+    json.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim() || null
+  );
+}
+
+/**
+ * Seletor usado pelo detalhamento: tenta Gemini (chave) e, depois, Vertex (conta de serviço).
+ * Sem credencial, devolve null e o detalhamento segue só com o casamento determinístico.
+ */
+export function criarSeletorCorrespondenciaIa(
+  entrada: { apiKey?: string; modelos?: string[] } = {},
+): SeletorCorrespondenciaIa | null {
+  const apiKey = entrada.apiKey ?? process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
+  const modelos = (
+    entrada.modelos ?? (process.env.EXTRACAO_IA_MODELOS ?? "gemini-2.5-flash,gemini-2.0-flash").split(",")
+  )
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const modelosVertex = (process.env.EXTRACAO_IA_MODELOS_VERTEX ?? "gemini-2.5-flash,gemini-2.0-flash")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const vertex = projetoVertexIa();
+  if (!apiKey && !vertex) return null;
+  return async (pedido, timeoutMs) => {
+    if (apiKey) {
+      for (const modelo of modelos) {
+        try {
+          return await chamarTexto(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
+            { "x-goog-api-key": apiKey },
+            pedido,
+            timeoutMs,
+          );
+        } catch {
+          /* tenta o próximo modelo */
+        }
+      }
+    }
+    if (vertex) {
+      const token = await tokenContaDeServico();
+      if (token) {
+        const host =
+          vertex.regiao === "global" ? "aiplatform.googleapis.com" : `${vertex.regiao}-aiplatform.googleapis.com`;
+        for (const modelo of modelosVertex) {
+          try {
+            return await chamarTexto(
+              `https://${host}/v1/projects/${vertex.projeto}/locations/${vertex.regiao}/publishers/google/models/${modelo}:generateContent`,
+              { Authorization: `Bearer ${token}` },
+              pedido,
+              timeoutMs,
+            );
+          } catch {
+            /* tenta o próximo modelo */
+          }
+        }
+      }
+    }
+    return null;
+  };
+}
+
+function extrairJsonCru(texto: string): unknown {
   const limpo = texto
     .replace(/^```(?:json)?/i, "")
     .replace(/```$/, "")
