@@ -762,7 +762,7 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
 function especificacoesComparaveis(descricao: string): string[] {
   const texto = normalizarTexto(descricao).replace(/×/g, "x").replace(/,/g, ".");
   const classes = Array.from(
-    texto.matchAll(/\b(fck|pei)\s*(\d+(?:\.\d+)?)|\bac[-\s]*(iii|ii|i|[123])\b/g),
+    texto.matchAll(/\b(fck|pei)\s*(?:maior\s+ou\s+igual\s+a\s*)?(\d+(?:\.\d+)?)|\bac[-\s]*(iii|ii|i|[123])\b/g),
     ([, tipo, numero, argamassa]) =>
       tipo
         ? `${tipo}:${Number(numero)}`
@@ -1172,6 +1172,11 @@ export function termosPrincipaisCobertos(
   return true;
 }
 
+/** Todas as especificações pedidas precisam estar no item ("PEI MAIOR OU IGUAL A 4" conta como PEI 4). */
+export function especificacoesAtendem(requisitos: string[], informadas: string[]): boolean {
+  return requisitos.every((r) => informadas.includes(r));
+}
+
 export function especificacaoCompativel(
   descricao: string,
   item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string; origemRegistro?: string },
@@ -1179,7 +1184,7 @@ export function especificacaoCompativel(
   const requisitos = especificacoesComparaveis(descricao);
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   return (
-    requisitos.every((r) => informadas.includes(r)) &&
+    especificacoesAtendem(requisitos, informadas) &&
     termosPrincipaisCobertos(descricao, item) &&
     !materialIncompativel(descricao, item) &&
     !qualificadorIncompativel(descricao, item) &&
@@ -1429,7 +1434,7 @@ export function executarDetalhamentoQuantitativosReais(
     const requisitos = params.modeloIa || sugeridaPelaIa ? especificacoesComparaveis(l.descricao) : [];
     const opcoesCompativeis = casamento.base?.opcoesMarcas.filter((op) => {
       const informadas = especificacoesComparaveis(`${op.modelo} ${op.especificacao}`);
-      return requisitos.every((requisito) => informadas.includes(requisito));
+      return especificacoesAtendem(requisitos, informadas);
     });
     const base =
       conversao === null || (requisitos.length > 0 && !opcoesCompativeis?.length) ? undefined : casamento.base;

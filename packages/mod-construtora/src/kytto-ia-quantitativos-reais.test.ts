@@ -124,7 +124,7 @@ describe("importação real de quantitativos", () => {
     expect(projeto.itens[0]?.codigoSinapi).not.toBe("91172");
   });
 
-  it("mantém a cotar especificações incompatíveis encontradas no orçamento do sobrado", () => {
+  it("mantém a cotar a janela sem conferência e casa piso PEI 4 com a referência SINAPI", () => {
     const projeto = executarDetalhamentoQuantitativosReais({
       nomeProjeto: "Sobrado",
       modeloIa: "fixture",
@@ -135,11 +135,11 @@ describe("importação real de quantitativos", () => {
         { codigo: "", descricao: "Piso cerâmico PEI 4", unidade: "m²", quantidade: 1 },
       ],
     });
-    // Argamassa colante AC-I casa com o item SINAPI de mesma especificação; os outros dois ficam "A cotar".
+    // Janela depende de medida e fica "A cotar"; AC-I e piso PEI 4 casam com o item SINAPI de mesma especificação.
     expect(projeto.itens.find((i) => i.descricao.includes("Janela"))?.precoUnitarioCentavos).toBe(0);
-    expect(projeto.itens.find((i) => i.descricao.includes("Piso"))?.precoUnitarioCentavos).toBe(0);
+    expect(projeto.itens.find((i) => i.descricao.includes("Piso"))?.codigoSinapi).toBe("1292");
     expect(projeto.itens.find((i) => i.descricao.includes("AC-I"))?.precoUnitarioCentavos).toBeGreaterThan(0);
-    expect(projeto.diagnosticoQuantitativos.semPreco).toBe(2);
+    expect(projeto.diagnosticoQuantitativos.semPreco).toBe(1);
   });
 
   it("preserva os quantitativos antes do orçamento e deixa a janela importada a cotar", () => {
