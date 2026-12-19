@@ -470,6 +470,13 @@ export function classificarEtapa(descricao: string, etapaPlanilha?: string): Eta
 const STOPWORDS = new Set([
   "para",
   "com",
+  // Local da aplicação não muda o custo SINAPI ("chapisco interno e externo" = chapisco).
+  "interno",
+  "externo",
+  "interna",
+  "externa",
+  "ambos",
+  "lados",
   "dos",
   "das",
   "por",
@@ -499,7 +506,11 @@ function normalizarMedidas(s: string): string {
 
 /** "blocos" → "bloco", "cerâmicos" → "ceramico": singular simples para casar plural e singular. */
 function singular(t: string): string {
-  return t.length > 4 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
+  const semPlural = t.length > 4 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
+  // Gênero do adjetivo: "parede interna" e "emboço interno" são o mesmo termo (-no/-na, -do/-da, -to/-ta, -co/-ca, -vo/-va).
+  return semPlural.length > 5 && /(no|na|do|da|to|ta|co|ca|vo|va)$/.test(semPlural)
+    ? semPlural.slice(0, -1)
+    : semPlural;
 }
 
 function tokens(s: string): Set<string> {
@@ -508,9 +519,23 @@ function tokens(s: string): Set<string> {
       .replace(/[^a-z0-9 ]/g, " ")
       .split(" ")
       .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t))
-      .map(singular),
+      .map(normalizarTermo),
   );
 }
+
+/** Mesmo produto com outro nome na planilha e no SINAPI (chaves já no formato de singular()). */
+const SINONIMOS: Record<string, string> = {
+  reboc: "emboc",
+  corredic: "correr",
+  ceramic: "ceramic",
+  madeirament: "madeira",
+};
+
+/** Normalização única de termos da planilha e do catálogo: plural → singular, depois sinônimo. */
+const normalizarTermo = (t: string): string => {
+  const s = singular(t);
+  return SINONIMOS[s] ?? s;
+};
 
 type EntradaIndice = NonNullable<typeof catalogoMtIndex>[number];
 let indicePorTermo: Map<string, EntradaIndice[]> | null = null;
@@ -524,11 +549,34 @@ let catalogoMtIndex: Array<{
   unidade: string;
 }> | null = null;
 
+let chavesComposicao: Set<string> | null = null;
+/** Composição de serviço oficial, mesmo quando o preço SINAPI sobrescreveu a origem do registro. */
+function ehComposicao(item: {
+  codigoCaixa?: string;
+  descricao: string;
+  origemRegistro?: string;
+  tipo?: string;
+}): boolean {
+  if (item.tipo !== "servico") return false;
+  if ((item.origemRegistro ?? "").includes("COMPOSICAO")) return true;
+  chavesComposicao ??= new Set(
+    carregarComposicoesOficiaisSinapiMt().map((c) => `${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
+  );
+  return chavesComposicao.has(`${(item.codigoCaixa ?? "").replace(/\D/g, "")}|${item.descricao}`);
+}
+
 function obterIndiceCatalogoMt() {
   if (catalogoMtIndex) return catalogoMtIndex;
   const lista = carregarCatalogo();
-  const codigosBase = new Set(lista.map((i) => (i.codigoCaixa ?? "").replace(/\D/g, "")));
-  const composicoes = carregarComposicoesOficiaisSinapiMt().filter((c) => !codigosBase.has(c.codigoCaixa ?? ""));
+  // Um código SINAPI de composição também existe como insumo (87905 = chapisco e martelete): só pula a
+  // composição quando o catálogo mestre já traz exatamente a mesma descrição.
+  const descricoesBase = new Set(lista.map((i) => `${(i.codigoCaixa ?? "").replace(/\D/g, "")}|${i.descricao}`));
+  const composicoes = carregarComposicoesOficiaisSinapiMt().filter(
+    (c) => !descricoesBase.has(`${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
+  );
+  chavesComposicao ??= new Set(
+    carregarComposicoesOficiaisSinapiMt().map((c) => `${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
+  );
   catalogoMtIndex = [...lista, ...composicoes].map((item) => {
     const dNorm = normalizarTexto(item.descricao)
       .replace(/x/gi, " ")
@@ -539,7 +587,7 @@ function obterIndiceCatalogoMt() {
     const toks = dNorm
       .split(" ")
       .filter((t) => t.length > 0 && !STOPWORDS.has(t))
-      .map(singular);
+      .map(normalizarTermo);
     const nums = toks.filter((t) => /^\d+$/.test(t));
     return {
       item,
@@ -815,7 +863,11 @@ export function casarCatalogo(
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const qToks = qNorm.split(" ").filter((w) => w.length > 0 && !STOPWORDS.has(w));
+  // Mesma normalização do índice (singular, sinônimos) para "valas" casar com "VALA" e "reboco" com "EMBOÇO".
+  const qToks = qNorm
+    .split(" ")
+    .filter((w) => w.length > 0 && !STOPWORDS.has(w))
+    .map(normalizarTermo);
   if (qToks.length === 0) return { metodo: "nenhum", similaridade: 0 };
 
   const qNums = new Set(qToks.filter((w) => /^\d+$/.test(w)));
@@ -824,12 +876,9 @@ export function casarCatalogo(
   let melhorScoreMt = 0;
 
   // termosPrincipaisCobertos exige a cabeça do sintagma: só ela (descrição e produto) precisa ser varrida.
-  const produto = linha.descricao.split(/\bpara\b/i)[0] ?? linha.descricao;
-  const cabecas = new Set<string>();
-  const cabeca1 = Array.from(tokens(linha.descricao))[0];
-  const cabeca2 = Array.from(tokens(produto.length >= 3 ? produto : linha.descricao))[0];
-  if (cabeca1) cabecas.add(cabeca1);
-  if (cabeca2) cabecas.add(cabeca2);
+  const cabecas = new Set(cabecasDoProduto(linha.descricao));
+  const cabecaGeral = Array.from(tokens(linha.descricao))[0];
+  if (cabecaGeral) cabecas.add(cabecaGeral);
   const vistos = new Set<ItemCatalogoMt>();
   const candidatos: NonNullable<typeof catalogoMtIndex> = [];
   for (const c of cabecas) {
@@ -952,7 +1001,7 @@ const MATERIAIS_PRODUTO = [
 ] as const;
 
 /** Material do produto explícito na linha (ex.: "de alumínio") e o item é de outro material. */
-function materialIncompativel(
+export function materialIncompativel(
   descricao: string,
   item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
@@ -971,7 +1020,6 @@ function materialIncompativel(
  */
 const QUALIFICADORES_EXIGIDOS = [
   "correr",
-  "corredic",
   "basculante",
   "maximar",
   "pivotante",
@@ -1019,8 +1067,9 @@ export function qualificadorIncompativel(
   descricao: string,
   item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string; origemRegistro?: string },
 ): boolean {
-  const linha = normalizarTexto(descricao);
-  const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
+  const semCorredica = (t: string) => t.replace(/corredi[cç]a/g, "correr");
+  const linha = semCorredica(normalizarTexto(descricao));
+  const cand = semCorredica(normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`));
   // "Lavatório com coluna" não é "lavatório suspenso (sem coluna)".
   const complementos = (texto: string) =>
     Array.from(texto.matchAll(/\b(com|sem)\s+([a-z]+)/g)).map(([, modo, t]) => ({ modo, t: singular(t!) }));
@@ -1030,14 +1079,34 @@ export function qualificadorIncompativel(
     if (doCand.some((d) => d.modo === oposto && d.t === c.t)) return true;
   }
   for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
-  // Composição SINAPI de serviço sempre cita argamassa/concreto de ligação: não é "produto diferente".
-  const composicao = item.tipo === "servico" && (item.origemRegistro ?? "").includes("COMPOSICAO");
+  // Serviço de execução (composição SINAPI ou insumo de aplicação) sempre cita argamassa/concreto de
+  // ligação na descrição: não é "produto diferente".
+  const composicao = ehComposicao(item) || item.tipo === "servico";
   const ligacao = new Set(["concreto", "cimento", "argamassa", "reboco"]);
   for (const q of QUALIFICADORES_INTRODUZIDOS) {
     if (ligacao.has(q) && composicao) continue;
     if (!linha.includes(q) && cand.includes(q)) return true;
   }
   return false;
+}
+
+const SERVICOS_APLICACAO = ["emboco", "chapisco", "assentamento", "lastro", "contrapiso"];
+const ehServicoAplicacao = (t: string) => SERVICOS_APLICACAO.some((s) => singular(s) === t);
+
+/** Cabeça do sintagma; "argamassa de reboco/emboço" é um serviço de reboco, não argamassa pronta. */
+export function cabecasDoProduto(descricao: string): string[] {
+  const produto = descricao.split(/\bpara\b/i)[0] ?? descricao;
+  const cabecas = new Set<string>();
+  for (const texto of [descricao, produto.length >= 3 ? produto : descricao]) {
+    const alvo = Array.from(tokens(texto));
+    const c = alvo[0];
+    if (!c) continue;
+    if (c === "argamassa") {
+      const servico = alvo.slice(1).find(ehServicoAplicacao);
+      cabecas.add(servico ?? c);
+    } else cabecas.add(c);
+  }
+  return Array.from(cabecas);
 }
 
 /** A cabeça do sintagma ("telha", "piso", "porta") e ao menos metade dos termos precisam estar no candidato. */
@@ -1049,13 +1118,27 @@ export function termosPrincipaisCobertos(
   const produto = descricao.split(/\bpara\b/i)[0] ?? descricao;
   const alvo = Array.from(tokens(produto.length >= 3 ? produto : descricao));
   if (alvo.length === 0) return false;
+  // "Argamassa de reboco/emboço": o produto é o serviço de reboco, não a argamassa pronta.
+  if (alvo[0] === "argamassa") {
+    const servico = alvo.slice(1).find(ehServicoAplicacao);
+    if (servico) {
+      alvo.splice(alvo.indexOf(servico), 1);
+      alvo[0] = servico;
+    }
+  }
   // Só a descrição do item: a especificação técnica às vezes é genérica ("Mão de obra especializada em ...").
   const doItem = tokens(item.descricao);
   if (!doItem.has(alvo[0]!)) return false;
   // O item precisa ser do mesmo produto: "telha" não é "cumeeira para telha" (sinônimo entre parênteses conta: "(VASO)").
   const cabecaItem = Array.from(tokens(item.descricao))[0];
   const sinonimo = Array.from(item.descricao.matchAll(/\(([^)]*)\)/g)).some((m) => tokens(m[1] ?? "").has(alvo[0]!));
-  if (cabecaItem && cabecaItem !== alvo[0] && !sinonimo) return false;
+  if (ehComposicao(item)) {
+    // "FABRICAÇÃO E INSTALAÇÃO DE PONTALETES DE MADEIRA PARA TELHADOS": o produto vem depois do verbo,
+    // antes da finalidade ("para ...").
+    const produtoItem = (item.descricao.split(/\bpara\b/i)[0] ?? item.descricao).split(/\bem\s+[a-z]/i)[0] ?? "";
+    const inicio = Array.from(tokens(produtoItem)).slice(0, 5);
+    if (!inicio.includes(alvo[0]!) && !sinonimo) return false;
+  } else if (cabecaItem && cabecaItem !== alvo[0] && !sinonimo) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
   if (presentes / alvo.length < 0.5 || presentes < Math.min(2, alvo.length)) return false;
@@ -1119,11 +1202,16 @@ const CABECAS_SERVICO = new Set([
 ]);
 
 /** Composição/serviço do catálogo não serve de preço para um insumo que se compra pronto. */
-function naturezaIncompativel(descricao: string, item: Pick<ItemCatalogoMt, "descricao"> & { tipo?: string }): boolean {
+export function naturezaIncompativel(
+  descricao: string,
+  item: Pick<ItemCatalogoMt, "descricao"> & { tipo?: string },
+): boolean {
   if (item.tipo !== "servico") return false;
-  const cabeca = Array.from(tokens(descricao))[0];
-  return cabeca !== undefined && !CABECAS_SERVICO.has(cabeca);
+  const cabeca = cabecasDoProduto(descricao)[0];
+  return cabeca !== undefined && !CABECAS_SERVICO.has(cabeca) && !CABECAS_SERVICO_SINGULAR.has(cabeca);
 }
+
+const CABECAS_SERVICO_SINGULAR = new Set(Array.from(CABECAS_SERVICO).map(singular));
 
 /**
  * Para cada linha sem correspondência determinística, a IA escolhe (ou recusa) um candidato real do
