@@ -1093,6 +1093,21 @@ export function qualificadorIncompativel(
 const SERVICOS_APLICACAO = ["emboco", "chapisco", "assentamento", "lastro", "contrapiso"];
 const ehServicoAplicacao = (t: string) => SERVICOS_APLICACAO.some((s) => singular(s) === t);
 
+/** O produto de um serviço SINAPI vem no início ("FABRICAÇÃO DE PONTALETES DE MADEIRA ...") ou após "para" ("REVESTIMENTO CERÂMICO PARA PISO ..."). */
+function cabecaNoServico(cabeca: string, item: { descricao: string }): boolean {
+  const doTexto = normalizarTexto(item.descricao)
+    .replace(/x/gi, " ")
+    .replace(/[^a-z0-9 ]/g, " ");
+  if (Array.from(tokens(doTexto)).slice(0, 5).includes(cabeca)) return true;
+  const posPara = doTexto.search(/\bpara\b/);
+  return (
+    posPara >= 0 &&
+    Array.from(tokens(doTexto.slice(posPara + 4)))
+      .slice(0, 2)
+      .includes(cabeca)
+  );
+}
+
 /** Cabeça do sintagma; "argamassa de reboco/emboço" é um serviço de reboco, não argamassa pronta. */
 export function cabecasDoProduto(descricao: string): string[] {
   const produto = descricao.split(/\bpara\b/i)[0] ?? descricao;
@@ -1142,7 +1157,8 @@ export function termosPrincipaisCobertos(
     // "ARGAMASSA TRAÇO 1:2:8 ... PARA ASSENTAMENTO DE ALVENARIA" é a argamassa do serviço de assentamento.
     const argamassaDoServico =
       servicoDeArgamassa && cabecaItem === "argamassa" && doItem.has(alvo[0]!) && inicio.includes("argamassa");
-    if (!inicio.includes(alvo[0]!) && !sinonimo && !argamassaDoServico) return false;
+    if (!inicio.includes(alvo[0]!) && !sinonimo && !argamassaDoServico && !cabecaNoServico(alvo[0]!, item))
+      return false;
   } else if (cabecaItem && cabecaItem !== alvo[0] && !sinonimo) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
@@ -1213,7 +1229,9 @@ export function naturezaIncompativel(
 ): boolean {
   if (item.tipo !== "servico") return false;
   const cabeca = cabecasDoProduto(descricao)[0];
-  return cabeca !== undefined && !CABECAS_SERVICO.has(cabeca) && !CABECAS_SERVICO_SINGULAR.has(cabeca);
+  if (cabeca === undefined || CABECAS_SERVICO.has(cabeca) || CABECAS_SERVICO_SINGULAR.has(cabeca)) return false;
+  // "Piso cerâmico 45x45" compra o serviço "REVESTIMENTO CERÂMICO PARA PISO ... 45X45".
+  return !(ehComposicao(item) && cabecaNoServico(cabeca, item));
 }
 
 const CABECAS_SERVICO_SINGULAR = new Set(Array.from(CABECAS_SERVICO).map(singular));
