@@ -71,7 +71,9 @@ describe("importação real de quantitativos", () => {
     });
     expect(p.itens).toHaveLength(4);
     const cimento = p.itens.find((i) => i.descricao.includes("Cimento"))!;
-    expect(cimento.quantidadeFinal).toBe(1260);
+    // A perda aplicada é a do item do catálogo SINAPI casado (3% a 5% conforme a linha do catálogo).
+    expect(cimento.perdaTecnicaPercentual).toBeGreaterThan(0);
+    expect(cimento.quantidadeFinal).toBe(Math.round(1200 * (1 + cimento.perdaTecnicaPercentual / 100)));
     // Preço da planilha prevalece (R$ 32,50).
     expect(cimento.precoUnitarioCentavos).toBe(3250);
     const semPreco = p.itens.find((i) => i.descricao.includes("zzz"))!;

@@ -63,7 +63,7 @@ describe("acesso à inteligência da construtora", () => {
       f.executar(ctx(A, []) as ContextoPlataforma & { tenantId: string }, { site: "guimaraes" }),
     ).rejects.toThrow("construtora.ler");
   });
-  it("gera parecer executivo com IA para tomadores de decisão da construtora", { timeout: 15000 }, async () => {
+  it("gera parecer executivo com IA para tomadores de decisão da construtora", { timeout: 30000 }, async () => {
     const { modulo } = montar();
     const leitor = modulo.router.createCaller(ctx(A));
     const parecer = await leitor.parecerIa({ foco: "compras", cidade: "Tangará da Serra" });

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { carregarCatalogo, type ItemCatalogoMt } from "./catalogo-mt.ts";
+import { carregarCatalogo, carregarComposicoesOficiaisSinapiMt, type ItemCatalogoMt } from "./catalogo-mt.ts";
 import type { EvidenciaPecaProjeto } from "./extracao-projeto-ia.js";
 import {
   type ArquivoProjetoAnexado,
@@ -497,14 +497,23 @@ function normalizarMedidas(s: string): string {
   return t;
 }
 
+/** "blocos" → "bloco", "cerâmicos" → "ceramico": singular simples para casar plural e singular. */
+function singular(t: string): string {
+  return t.length > 4 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
+}
+
 function tokens(s: string): Set<string> {
   return new Set(
     normalizarMedidas(normalizarTexto(s))
       .replace(/[^a-z0-9 ]/g, " ")
       .split(" ")
-      .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t)),
+      .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t))
+      .map(singular),
   );
 }
+
+type EntradaIndice = NonNullable<typeof catalogoMtIndex>[number];
+let indicePorTermo: Map<string, EntradaIndice[]> | null = null;
 
 let catalogoMtIndex: Array<{
   item: ItemCatalogoMt;
@@ -518,14 +527,19 @@ let catalogoMtIndex: Array<{
 function obterIndiceCatalogoMt() {
   if (catalogoMtIndex) return catalogoMtIndex;
   const lista = carregarCatalogo();
-  catalogoMtIndex = lista.map((item) => {
+  const codigosBase = new Set(lista.map((i) => (i.codigoCaixa ?? "").replace(/\D/g, "")));
+  const composicoes = carregarComposicoesOficiaisSinapiMt().filter((c) => !codigosBase.has(c.codigoCaixa ?? ""));
+  catalogoMtIndex = [...lista, ...composicoes].map((item) => {
     const dNorm = normalizarTexto(item.descricao)
       .replace(/x/gi, " ")
       .replace(/[/\-"\x27,.]/g, " ")
       .replace(/[^a-z0-9 ]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    const toks = dNorm.split(" ").filter((t) => t.length > 0 && !STOPWORDS.has(t));
+    const toks = dNorm
+      .split(" ")
+      .filter((t) => t.length > 0 && !STOPWORDS.has(t))
+      .map(singular);
     const nums = toks.filter((t) => /^\d+$/.test(t));
     return {
       item,
@@ -536,6 +550,14 @@ function obterIndiceCatalogoMt() {
       unidade: (item.unidade || "un").toLowerCase().trim(),
     };
   });
+  indicePorTermo = new Map();
+  for (const e of catalogoMtIndex) {
+    for (const t of e.termosDescricao) {
+      const lista = indicePorTermo.get(t);
+      if (lista) lista.push(e);
+      else indicePorTermo.set(t, [e]);
+    }
+  }
   return catalogoMtIndex;
 }
 
@@ -552,6 +574,42 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt, somenteReferencia: boo
   const uNorm = normalizarUnidade(item.unidade).bom;
   const tipoItem = item.tipo === "servico" ? "SERVICO" : "MATERIAL";
   const perda = item.perdaTecnicaPadrao ?? (tipoItem === "SERVICO" ? 0 : 5);
+  // Preço oficial SINAPI-MT: uma referência única, sem fornecedor fictício nem variações inventadas.
+  if ((item.origemRegistro ?? "").startsWith("SINAPI_MT_")) {
+    const oficial = `${item.mesReferencia ?? ""} · ${item.ufReferencia ?? "MT"}${item.origemRegistro?.includes("COMPOSICAO") ? " · composição oficial" : ""}`;
+    return {
+      tipoItem,
+      etapa,
+      codigoSinapi: item.codigoCaixa || item.codigo.replace(/\D/g, ""),
+      ncm: item.ncm || "",
+      descricao: item.descricao,
+      unidade: uNorm,
+      coeficientePorM2: 1,
+      perdaTecnicaPadrao: perda,
+      pesoUnitarioKg: tipoItem === "SERVICO" ? 0 : 1,
+      volumeUnitarioM3: tipoItem === "SERVICO" ? 0 : 0.005,
+      parecerKyttoIa: `Preço oficial SINAPI-MT (desonerado) ${item.mesReferencia ?? ""}, código ${item.codigoCaixa ?? ""}.`,
+      opcoesMarcas: [
+        {
+          marca: "Referência SINAPI-MT",
+          modelo: item.descricao,
+          padrao: "padrao",
+          precoBaseCentavos: precoRef,
+          fornecedorNome: "A cotar no mercado",
+          localidade: "MT",
+          cnpj: "",
+          prazoDias: 0,
+          freteUnitarioCentavos: 0,
+          tipoFrete: "FOB",
+          modal: "A cotar",
+          especificacao: item.especificacaoTecnica || item.descricao,
+          garantiaMeses: 0,
+          abnt: "A conferir",
+          vantagem: `Custo oficial SINAPI ${oficial}`,
+        },
+      ],
+    };
+  }
 
   return {
     tipoItem,
@@ -752,7 +810,25 @@ export function casarCatalogo(
   let melhorMt: ItemCatalogoMt | undefined;
   let melhorScoreMt = 0;
 
-  for (const entry of indice) {
+  // termosPrincipaisCobertos exige a cabeça do sintagma: só ela (descrição e produto) precisa ser varrida.
+  const produto = linha.descricao.split(/\bpara\b/i)[0] ?? linha.descricao;
+  const cabecas = new Set<string>();
+  const cabeca1 = Array.from(tokens(linha.descricao))[0];
+  const cabeca2 = Array.from(tokens(produto.length >= 3 ? produto : linha.descricao))[0];
+  if (cabeca1) cabecas.add(cabeca1);
+  if (cabeca2) cabecas.add(cabeca2);
+  const vistos = new Set<ItemCatalogoMt>();
+  const candidatos: NonNullable<typeof catalogoMtIndex> = [];
+  for (const c of cabecas) {
+    for (const entry of indicePorTermo?.get(c) ?? []) {
+      if (vistos.has(entry.item)) continue;
+      vistos.add(entry.item);
+      candidatos.push(entry);
+    }
+  }
+  if (cabecas.size === 0) candidatos.push(...indice);
+
+  for (const entry of candidatos) {
     if (!correspondeDescricao(entry.termosDescricao, entry.unidade)) continue;
     // Mesmas travas da segunda passada da IA: produto (cabeça do sintagma), medidas, material e qualificadores.
     if (!especificacaoCompativel(linha.descricao, entry.item)) continue;
@@ -881,7 +957,14 @@ function materialIncompativel(
  * se o candidato introduz um que a linha não pede (ex.: telha termoacústica para telha colonial), recusa.
  */
 const QUALIFICADORES_EXIGIDOS = [
+  "correr",
+  "corredic",
+  "basculante",
+  "maximar",
+  "pivotante",
+  "veneziana",
   "temperado",
+  "estrutural",
   "laminado",
   "antiderrapante",
   "antirreflex",
@@ -896,6 +979,9 @@ const QUALIFICADORES_EXIGIDOS = [
 ];
 
 const QUALIFICADORES_INTRODUZIDOS = [
+  "veneziana",
+  "integrada",
+  "teto",
   "temperado",
   "laminado",
   "colonial",
@@ -916,19 +1002,25 @@ const QUALIFICADORES_INTRODUZIDOS = [
   "reboco",
 ];
 
-function qualificadorIncompativel(
+export function qualificadorIncompativel(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string; origemRegistro?: string },
 ): boolean {
   const linha = normalizarTexto(descricao);
   const cand = normalizarTexto(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
   for (const q of QUALIFICADORES_EXIGIDOS) if (linha.includes(q) && !cand.includes(q)) return true;
-  for (const q of QUALIFICADORES_INTRODUZIDOS) if (!linha.includes(q) && cand.includes(q)) return true;
+  // Composição SINAPI de serviço sempre cita argamassa/concreto de ligação: não é "produto diferente".
+  const composicao = item.tipo === "servico" && (item.origemRegistro ?? "").includes("COMPOSICAO");
+  const ligacao = new Set(["concreto", "cimento", "argamassa", "reboco"]);
+  for (const q of QUALIFICADORES_INTRODUZIDOS) {
+    if (ligacao.has(q) && composicao) continue;
+    if (!linha.includes(q) && cand.includes(q)) return true;
+  }
   return false;
 }
 
 /** A cabeça do sintagma ("telha", "piso", "porta") e ao menos metade dos termos precisam estar no candidato. */
-function termosPrincipaisCobertos(
+export function termosPrincipaisCobertos(
   descricao: string,
   item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
 ): boolean {
@@ -941,12 +1033,19 @@ function termosPrincipaisCobertos(
   if (!doItem.has(alvo[0]!)) return false;
   const presentes = alvo.filter((t) => doItem.has(t)).length;
   // Metade dos termos e, com dois ou mais termos no produto, pelo menos dois deles (evita "concreto" genérico).
-  return presentes / alvo.length >= 0.5 && presentes >= Math.min(2, alvo.length);
+  if (presentes / alvo.length < 0.5 || presentes < Math.min(2, alvo.length)) return false;
+  // O que vem entre parênteses detalha o produto: "telhado (caibros, ripas e terça)" precisa desses termos.
+  const parenteses = Array.from(descricao.matchAll(/\(([^)]*)\)/g)).flatMap((m) => Array.from(tokens(m[1] ?? "")));
+  if (parenteses.length >= 2) {
+    const dentro = parenteses.filter((t) => doItem.has(t)).length;
+    if (dentro < Math.ceil(parenteses.length / 2)) return false;
+  }
+  return true;
 }
 
-function especificacaoCompativel(
+export function especificacaoCompativel(
   descricao: string,
-  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string },
+  item: Pick<ItemCatalogoMt, "descricao"> & { especificacaoTecnica?: string; tipo?: string; origemRegistro?: string },
 ): boolean {
   const requisitos = especificacoesComparaveis(descricao);
   const informadas = especificacoesComparaveis(`${item.descricao} ${item.especificacaoTecnica ?? ""}`);
@@ -988,6 +1087,7 @@ const CABECAS_SERVICO = new Set([
   "estrutural",
   "cobertura",
   "telhado",
+  "telhamento",
   "fundacao",
   "fabricacao",
   "execucao",

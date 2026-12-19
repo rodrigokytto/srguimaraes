@@ -62,6 +62,8 @@ export interface ResultadoCatalogoMt {
 
 let catalogoCache: ItemCatalogoMt[] | null = null;
 let jaAvisouCatalogoAusente = false;
+let diretorioCatalogo: string | null = null;
+let composicoesOficiaisCache: ItemCatalogoMt[] | null = null;
 
 /** Códigos de serviço vieram do Excel como fórmula: =HYPERLINK(...MATCH(98522,...),98522). Devolve "98522". */
 export function numeroComposicao(valor: string): string {
@@ -146,6 +148,59 @@ export function aplicarPrecosOficiais<
   return atualizados;
 }
 
+/**
+ * Composições SINAPI-MT com custo oficial que não estão no catálogo base (alvenaria por m², emboço,
+ * chapisco, telhado, pintura...). São serviços: perda 0, sem marca e sem fornecedor fictício.
+ */
+export function carregarComposicoesOficiaisSinapiMt(): ItemCatalogoMt[] {
+  if (composicoesOficiaisCache) return composicoesOficiaisCache;
+  carregarCatalogo();
+  composicoesOficiaisCache = [];
+  if (!diretorioCatalogo) return composicoesOficiaisCache;
+  try {
+    const parsed = JSON.parse(readFileSync(join(diretorioCatalogo, "sinapi-mt-composicoes.json"), "utf-8")) as {
+      ref?: string;
+      itens?: [string, string, string, number, number][];
+    };
+    const ref = String(parsed.ref ?? "2026-10");
+    const [ano, mes] = ref.split("-");
+    composicoesOficiaisCache = (parsed.itens ?? []).map(([codigo, descricao, unidade, sd, cd]) => ({
+      id: `COMP-SINAPI-${codigo}`,
+      codigo: `SINAPI-${codigo.padStart(8, "0")}`,
+      codigoCaixa: codigo,
+      tipo: "servico" as const,
+      descricao,
+      categoria: "Serviços SINAPI-MT (composições)",
+      unidade,
+      precoReferenciaCentavos: sd,
+      precoNaoDesoneradoCentavos: cd,
+      perdaTecnicaPadrao: 0,
+      politicaMarca: "sem_marca" as const,
+      marcaSugerida: "",
+      marcasHomologadas: [],
+      especificacaoTecnica: descricao,
+      ncm: "",
+      cest: "",
+      cfopPadrao: "1.102",
+      origem: 0,
+      tipoSped: "00",
+      aliquotaIcmsMt: 0,
+      sujeitoIcmsSt: false,
+      fethabAplicavel: false,
+      cstPis: "01",
+      aliquotaPis: 1.65,
+      cstCofins: "01",
+      aliquotaCofins: 7.6,
+      ufReferencia: "MT",
+      origemRegistro: `SINAPI_MT_${ref}_COMPOSICAO_DESONERADO`,
+      mesReferencia: `${mes}/${ano}`,
+    }));
+  } catch {
+    composicoesOficiaisCache = [];
+  }
+  return composicoesOficiaisCache;
+}
+
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
@@ -183,7 +238,8 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
         const parsed = JSON.parse(conteudo);
         if (Array.isArray(parsed) && parsed.length > 0) {
           catalogoCache = sanearCodigos(parsed);
-          aplicarPrecosOficiais(catalogoCache, carregarPrecosOficiaisSinapiMt(dirname(p)));
+          diretorioCatalogo = dirname(p);
+          aplicarPrecosOficiais(catalogoCache, carregarPrecosOficiaisSinapiMt(diretorioCatalogo));
           achado = true;
           return catalogoCache;
         }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buscarCatalogoMateriais,
   carregarCatalogo,
+  type ItemCatalogoMt,
   obterEstatisticasCatalogo,
   obterItemCatalogo,
 } from "./catalogo-mt.ts";
@@ -71,10 +72,10 @@ describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
 describe("preços oficiais SINAPI-MT", () => {
   it("substitui o preço de referência pelo relatório oficial e marca a origem", async () => {
     const { aplicarPrecosOficiais } = await import("./catalogo-mt.ts");
-    const itens = [
+    const itens: ItemCatalogoMt[] = [
       { codigo: "SINAPI-00045333", codigoCaixa: "45333", descricao: "x", unidade: "UN", precoReferenciaCentavos: 1 },
       { codigo: "SINAPI-99999999", codigoCaixa: "99999999", descricao: "y", unidade: "UN", precoReferenciaCentavos: 5 },
-    ];
+    ] as ItemCatalogoMt[];
     const n = aplicarPrecosOficiais(itens, {
       ref: "2026-10",
       itens: { "45333": [16614, 17000, "d", "UN"] },
