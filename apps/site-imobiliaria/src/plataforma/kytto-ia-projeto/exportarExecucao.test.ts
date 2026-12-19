@@ -55,7 +55,18 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
     conteudoMarkdown: `Execução: exec-48\n${conteudo}`,
   }));
   const arquivos = unzipSync(await gerarZipAnexos(anexos, "exec-48"));
-  expect(Object.keys(arquivos)).toHaveLength(22);
+  const manifesto = JSON.parse(strFromU8(arquivos["manifesto.json"]!));
+  expect(manifesto).toMatchObject({ idExecucao: "exec-48", totalPecas: 22 });
+  expect(manifesto.pecas).toEqual(
+    anexos.map(({ codigo, titulo, disciplina, versao }) => ({
+      codigo,
+      titulo,
+      disciplina,
+      versao,
+      arquivo: `${codigo}_exec-48.pdf`,
+    })),
+  );
+  expect(Object.keys(arquivos).filter((nome) => nome.endsWith(".pdf"))).toHaveLength(22);
   for (const anexo of anexos) {
     expect(anexo.conteudoMarkdown).toContain(
       anexo.codigo === "EF-04" ? "sobrado.pdf, página indicada 1" : "informação da peça não identificada na fonte",
@@ -63,4 +74,9 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
     const pdf = await PDFDocument.load(arquivos[`${anexo.codigo}_exec-48.pdf`]!);
     expect(pdf.getPageCount()).toBeGreaterThan(0);
   }
+});
+
+it("rejeita códigos que produziriam o mesmo nome de PDF", async () => {
+  await expect(gerarZipAnexos([{ ...caderno, codigo: "A/B" }, { ...caderno, codigo: "A_B" }], "exec-48"))
+    .rejects.toThrow("nomes de arquivo duplicados");
 });
