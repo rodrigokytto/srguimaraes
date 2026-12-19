@@ -1292,6 +1292,13 @@ export function naturezaIncompativel(
   // "FIXAÇÃO DE TUBOS HORIZONTAIS ..." não é preço de tubo (a obra paga a barra, não a fixação).
   const cabecaItem = Array.from(tokens(item.descricao))[0];
   if (cabecaItem && CABECAS_NAO_PRODUTO.has(cabecaItem) && cabecaItem !== cabeca) return true;
+  // "Sapata corrida" (produto pedido) não compra "ESCAVAÇÃO ... PARA SAPATA CORRIDA": o serviço é outro.
+  if (
+    cabecaItem &&
+    (CABECAS_SERVICO.has(cabecaItem) || CABECAS_SERVICO_SINGULAR.has(cabecaItem)) &&
+    cabecaItem !== cabeca
+  )
+    return true;
   // "Piso cerâmico 45x45" compra o serviço "REVESTIMENTO CERÂMICO PARA PISO ... 45X45".
   return !(ehComposicao(item) && cabecaNoServico(cabeca, item));
 }
