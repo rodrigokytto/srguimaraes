@@ -67,3 +67,33 @@ describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
     expect(stats.sujeitoIcmsSt).toBeGreaterThan(0);
   });
 });
+
+describe("preços oficiais SINAPI-MT", () => {
+  it("substitui o preço de referência pelo relatório oficial e marca a origem", async () => {
+    const { aplicarPrecosOficiais } = await import("./catalogo-mt.ts");
+    const itens = [
+      { codigo: "SINAPI-00045333", codigoCaixa: "45333", descricao: "x", unidade: "UN", precoReferenciaCentavos: 1 },
+      { codigo: "SINAPI-99999999", codigoCaixa: "99999999", descricao: "y", unidade: "UN", precoReferenciaCentavos: 5 },
+    ];
+    const n = aplicarPrecosOficiais(itens, {
+      ref: "2026-10",
+      itens: { "45333": [16614, 17000, "d", "UN"] },
+    });
+    expect(n).toBe(1);
+    expect(itens[0]!.precoReferenciaCentavos).toBe(16614);
+    expect(itens[0]!.precoNaoDesoneradoCentavos).toBe(17000);
+    expect(itens[0]!.origemRegistro).toBe("SINAPI_MT_2026-10_DESONERADO");
+    expect(itens[0]!.mesReferencia).toBe("10/2026");
+    expect(itens[0]!.descricao).toBe("x");
+    expect(itens[1]!.precoReferenciaCentavos).toBe(5);
+  });
+
+  it("a base carregada tem preços oficiais SINAPI-MT", async () => {
+    const { carregarCatalogo } = await import("./catalogo-mt.ts");
+    const c = carregarCatalogo();
+    const oficiais = c.filter((i) => i.origemRegistro?.startsWith("SINAPI_MT_"));
+    expect(oficiais.length).toBeGreaterThan(5000);
+    const bloco = c.find((i) => i.codigoCaixa === "37593");
+    expect(bloco?.precoReferenciaCentavos).toBe(374);
+  });
+});

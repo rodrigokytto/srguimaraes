@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export interface ItemCatalogoMt {
@@ -85,6 +85,67 @@ function sanearCodigos(itens: ItemCatalogoMt[]): ItemCatalogoMt[] {
   return itens;
 }
 
+type PrecoOficial = [number, number, string?, string?, "c"?];
+
+const precosOficiaisCache = new Map<string, { ref: string; itens: Record<string, PrecoOficial> } | null>();
+
+/**
+ * Relatório oficial de preços SINAPI-MT (arquivo `sinapi-mt-oficial.json` ao lado do catálogo).
+ * Substitui os preços de referência quando o código do item (código Caixa) consta no relatório.
+ */
+export function carregarPrecosOficiaisSinapiMt(diretorio: string) {
+  if (precosOficiaisCache.has(diretorio)) return precosOficiaisCache.get(diretorio) ?? null;
+  let achado: { ref: string; itens: Record<string, PrecoOficial> } | null = null;
+  try {
+    const parsed = JSON.parse(readFileSync(join(diretorio, "sinapi-mt-oficial.json"), "utf-8")) as {
+      ref?: string;
+      itens?: Record<string, PrecoOficial>;
+    };
+    if (parsed.itens && typeof parsed.itens === "object")
+      achado = { ref: String(parsed.ref ?? ""), itens: parsed.itens };
+  } catch {
+    achado = null;
+  }
+  precosOficiaisCache.set(diretorio, achado);
+  return achado;
+}
+
+/** Aplica os preços oficiais SINAPI-MT. Devolve quantos itens foram atualizados. */
+export function aplicarPrecosOficiais<
+  T extends {
+    codigo: string;
+    codigoCaixa?: string;
+    descricao: string;
+    unidade: string;
+    precoReferenciaCentavos: number;
+    precoNaoDesoneradoCentavos?: number;
+    origemRegistro?: string;
+    mesReferencia?: string;
+    ufReferencia?: string;
+  },
+>(itens: T[], oficiais: { ref: string; itens: Record<string, PrecoOficial> } | null): number {
+  if (!oficiais) return 0;
+  const [ano, mes] = oficiais.ref.split("-");
+  const mesRef = ano && mes ? `${mes}/${ano}` : "10/2026";
+  let atualizados = 0;
+  for (const i of itens) {
+    const chave = (i.codigoCaixa ?? "").trim() || numeroComposicao(i.codigo).replace(/^SINAPI-0*/, "");
+    const p = oficiais.itens[chave];
+    if (!p || !Array.isArray(p)) continue;
+    // Só o preço muda: a descrição do catálogo já é a casada com as planilhas dos projetos.
+    const [desonerado, naoDesonerado, _descricao, _unidade, calculado] = p;
+    i.precoReferenciaCentavos = desonerado;
+    i.precoNaoDesoneradoCentavos = naoDesonerado;
+    i.origemRegistro = calculado
+      ? `SINAPI_MT_${oficiais.ref}_DESONERADO_COMPOSICAO_CALCULADA`
+      : `SINAPI_MT_${oficiais.ref}_DESONERADO`;
+    i.mesReferencia = mesRef;
+    i.ufReferencia = "MT";
+    atualizados++;
+  }
+  return atualizados;
+}
+
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
@@ -122,6 +183,7 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
         const parsed = JSON.parse(conteudo);
         if (Array.isArray(parsed) && parsed.length > 0) {
           catalogoCache = sanearCodigos(parsed);
+          aplicarPrecosOficiais(catalogoCache, carregarPrecosOficiaisSinapiMt(dirname(p)));
           achado = true;
           return catalogoCache;
         }

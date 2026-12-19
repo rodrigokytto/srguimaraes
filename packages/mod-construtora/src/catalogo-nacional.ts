@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { aplicarPrecosOficiais, carregarPrecosOficiaisSinapiMt } from "./catalogo-mt.ts";
 
 export interface ItemCatalogoBrasil {
   id: string;
@@ -67,6 +68,10 @@ export interface ResultadoCatalogoBrasil {
 
 let catalogoBrasilCache: ItemCatalogoBrasil[] | null = null;
 
+/** Preço já apurado na própria UF (relatório SINAPI-MT) não recebe fator regional estimado. */
+const fatorDe = (it: { ufReferencia?: string; mesReferencia?: string }, uf: string, fator: number) =>
+  uf === "MT" && it.ufReferencia === "MT" && it.mesReferencia ? 1 : fator;
+
 export function carregarCatalogoBrasil(): ItemCatalogoBrasil[] {
   if (catalogoBrasilCache && catalogoBrasilCache.length > 0) return catalogoBrasilCache;
   try {
@@ -87,6 +92,10 @@ export function carregarCatalogoBrasil(): ItemCatalogoBrasil[] {
         const parsed = JSON.parse(conteudo);
         if (Array.isArray(parsed) && parsed.length > 0) {
           catalogoBrasilCache = parsed;
+          aplicarPrecosOficiais(
+            catalogoBrasilCache,
+            carregarPrecosOficiaisSinapiMt(dirname(typeof p === "string" ? p : fileURLToPath(p))),
+          );
           return catalogoBrasilCache;
         }
       } catch {
@@ -154,14 +163,15 @@ export function buscarCatalogoBrasil(filtro: FiltroCatalogoBrasil = {}): Resulta
 
   // Aplica enriquecimento com dados da UF solicitada
   const enriquecidos = paginados.map((it) => {
-    const precoAjustado = Math.round(it.precoReferenciaCentavos * infoUf.fator);
+    const fator = fatorDe(it, uf, infoUf.fator);
+    const precoAjustado = Math.round(it.precoReferenciaCentavos * fator);
     // DIFAL interestadual (origem SP 7% vs interna da UF)
     const difal = Math.max(0, infoUf.icms - 7);
     return {
       ...it,
       precoAjustadoUfCentavos: precoAjustado,
       aliquotaIcmsUf: infoUf.icms,
-      fatorRegionalUf: infoUf.fator,
+      fatorRegionalUf: fator,
       regiaoUf: infoUf.regiao,
       difalEstimadoPct: difal,
     };
@@ -184,12 +194,13 @@ export function obterItemCatalogoBrasil(idOuCodigo: string, uf = "SP"): ItemCata
   if (!it) return null;
   const ufNorm = uf.toUpperCase().trim() in FATORES_REGIONAL_UF ? uf.toUpperCase().trim() : "SP";
   const infoUf = FATORES_REGIONAL_UF[ufNorm] ?? { fator: 1.0, icms: 18, regiao: "Sudeste" };
-  const precoAjustado = Math.round(it.precoReferenciaCentavos * infoUf.fator);
+  const fator = fatorDe(it, ufNorm, infoUf.fator);
+  const precoAjustado = Math.round(it.precoReferenciaCentavos * fator);
   return {
     ...it,
     precoAjustadoUfCentavos: precoAjustado,
     aliquotaIcmsUf: infoUf.icms,
-    fatorRegionalUf: infoUf.fator,
+    fatorRegionalUf: fator,
     regiaoUf: infoUf.regiao,
     difalEstimadoPct: Math.max(0, infoUf.icms - 7),
   };
