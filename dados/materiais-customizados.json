@@ -1,5 +1,36 @@
 [
   {
+    "id": "GUIM-107090",
+    "codigo": "GUIM-TESTE-999",
+    "codigoCaixa": "CUSTOM",
+    "tipo": "material",
+    "categoria": "Estrutural e Aço",
+    "descricao": "VIGA METALICA DE TESTE I-BEAM 200MM",
+    "unidade": "M",
+    "especificacaoTecnica": "Insumo homologado para o padrão construtivo Guimarães Construtora & Engenharia.",
+    "ncm": "7308.90.10",
+    "cest": "10.058.00",
+    "cfopPadrao": "1.405",
+    "origem": 0,
+    "tipoSped": "00",
+    "perdaTecnicaPadrao": 5,
+    "precoReferenciaCentavos": 18500,
+    "precoNaoDesoneradoCentavos": 18500,
+    "mesReferencia": "12/2026",
+    "ufReferencia": "MT",
+    "politicaMarca": "marcas_homologadas",
+    "marcaSugerida": "Gerdau",
+    "marcasHomologadas": [
+      "Guimarães Construtora"
+    ],
+    "aliquotaIcmsPadrao": 17,
+    "sujeitoIcmsSt": true,
+    "cstPis": "01",
+    "aliquotaPis": 1.65,
+    "cstCofins": "01",
+    "aliquotaCofins": 7.6
+  },
+  {
     "id": "GUIM-922439",
     "codigo": "GUIM-TESTE-999",
     "codigoCaixa": "CUSTOM",

@@ -1,9 +1,14 @@
 import { createHash } from "node:crypto";
-import { carregarCatalogo, carregarComposicoesOficiaisSinapiMt, type ItemCatalogoMt } from "./catalogo-mt.ts";
+import {
+  carregarCatalogo,
+  carregarComposicoesOficiaisSinapiMt,
+  carregarInsumosOficiaisSinapiMt,
+  type ItemCatalogoMt,
+  mesmoProduto,
+} from "./catalogo-mt.ts";
 import type { EvidenciaPecaProjeto } from "./extracao-projeto-ia.js";
 import {
   type ArquivoProjetoAnexado,
-  CATALOGO_MESTRE_INSUMOS_KYTTO_IA,
   CONFIG_PADROES_IMOVEL,
   calcularCurvaAbcDetalhamento,
   ETAPAS_OBRA_NOMES,
@@ -574,10 +579,16 @@ function obterIndiceCatalogoMt() {
   const composicoes = carregarComposicoesOficiaisSinapiMt().filter(
     (c) => !descricoesBase.has(`${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
   );
+  // Insumo oficial entra quando o código no catálogo base for de outro produto (ex.: 88628 = calha lá, cimento no SINAPI).
+  const basePorCodigo = new Map(lista.filter((i) => i.codigoCaixa).map((i) => [i.codigoCaixa!.replace(/\D/g, ""), i]));
+  const insumos = carregarInsumosOficiaisSinapiMt().filter((i) => {
+    const b = basePorCodigo.get(i.codigoCaixa ?? "");
+    return !b || !mesmoProduto(b.descricao, i.descricao);
+  });
   chavesComposicao ??= new Set(
     carregarComposicoesOficiaisSinapiMt().map((c) => `${(c.codigoCaixa ?? "").replace(/\D/g, "")}|${c.descricao}`),
   );
-  catalogoMtIndex = [...lista, ...composicoes].map((item) => {
+  catalogoMtIndex = [...lista, ...insumos, ...composicoes].map((item) => {
     const dNorm = normalizarTexto(item.descricao)
       .replace(/x/gi, " ")
       .replace(/[/\-"\x27,.]/g, " ")
@@ -842,29 +853,7 @@ export function casarCatalogo(
       };
     }
 
-    const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
-    if (porCodigo && correspondeDescricao(tokens(porCodigo.descricao), porCodigo.unidade))
-      return { base: porCodigo, metodo: "codigo", similaridade: 1 };
-  }
-  if (t.size > 0) {
-    let melhor: ModeloBaseInsumo | undefined;
-    let melhorScore = 0;
-    for (const b of CATALOGO_MESTRE_INSUMOS_KYTTO_IA) {
-      const tb = tokens(b.descricao);
-      if (!correspondeDescricao(tb, b.unidade)) continue;
-      if (!especificacaoCompativel(linha.descricao, { descricao: b.descricao })) continue;
-      let inter = 0;
-      for (const x of t) if (tb.has(x)) inter++;
-      let score = inter / t.size;
-      if (unidadesCompativeis(linha.unidade, b.unidade)) score += 0.1;
-      else score -= 0.3;
-      if (score > melhorScore) {
-        melhorScore = score;
-        melhor = b;
-      }
-    }
-    if (melhor && melhorScore >= 0.6 && unidadesCompativeis(linha.unidade, melhor.unidade))
-      return { base: melhor, metodo: "descricao", similaridade: Math.min(1, melhorScore) };
+    // A lista fixa de insumos (com fornecedores de exemplo) não é consultada: só SINAPI-MT oficial e composições.
   }
 
   // 2. Busca abrangente no catálogo oficial SINAPI-MT (19.000 itens oficiais Caixa / IBGE)
@@ -1231,6 +1220,13 @@ const CABECAS_SERVICO = new Set([
   "fundacao",
   "fabricacao",
   "execucao",
+  "fixacao",
+  "ligacao",
+  "passagem",
+  "acoplamento",
+  "entrada",
+  "rasgo",
+  "enchimento",
 ]);
 
 /** Composição/serviço do catálogo não serve de preço para um insumo que se compra pronto. */
@@ -1241,11 +1237,17 @@ export function naturezaIncompativel(
   if (item.tipo !== "servico") return false;
   const cabeca = cabecasDoProduto(descricao)[0];
   if (cabeca === undefined || CABECAS_SERVICO.has(cabeca) || CABECAS_SERVICO_SINGULAR.has(cabeca)) return false;
+  // "FIXAÇÃO DE TUBOS HORIZONTAIS ..." não é preço de tubo (a obra paga a barra, não a fixação).
+  const cabecaItem = Array.from(tokens(item.descricao))[0];
+  if (cabecaItem && CABECAS_NAO_PRODUTO.has(cabecaItem) && cabecaItem !== cabeca) return true;
   // "Piso cerâmico 45x45" compra o serviço "REVESTIMENTO CERÂMICO PARA PISO ... 45X45".
   return !(ehComposicao(item) && cabecaNoServico(cabeca, item));
 }
 
 const CABECAS_SERVICO_SINGULAR = new Set(Array.from(CABECAS_SERVICO).map(singular));
+
+/** Serviços que não nomeiam o produto executado ("fixação de tubo" não é o preço do tubo). */
+const CABECAS_NAO_PRODUTO = new Set(["fixacao", "ligacao", "acoplamento", "passagem", "rasgo", "enchimento"]);
 
 /**
  * Para cada linha sem correspondência determinística, a IA escolhe (ou recusa) um candidato real do

@@ -268,6 +268,53 @@ function lerComposicoesCruas(diretorio: string): [string, string][] {
   }
 }
 
+let insumosOficiaisCache: ItemCatalogoMt[] | null = null;
+
+/** Insumos do relatório SINAPI-MT que não estão no catálogo base: pesquisa e preço oficial sem fornecedor fictício. */
+export function carregarInsumosOficiaisSinapiMt(): ItemCatalogoMt[] {
+  if (insumosOficiaisCache) return insumosOficiaisCache;
+  insumosOficiaisCache = [];
+  carregarCatalogo();
+  if (!diretorioCatalogo) return insumosOficiaisCache;
+  const oficiais = carregarPrecosOficiaisSinapiMt(diretorioCatalogo);
+  if (!oficiais) return insumosOficiaisCache;
+  const [ano, mes] = oficiais.ref.split("-");
+  insumosOficiaisCache = Object.entries(oficiais.itens)
+    .filter(([, p]) => Array.isArray(p) && p[2] && !p[4])
+    .map(([codigo, [sd, cd, descricao, unidade]]) => ({
+      id: `INS-SINAPI-${codigo}`,
+      codigo: `SINAPI-${codigo.padStart(8, "0")}`,
+      codigoCaixa: codigo,
+      tipo: "material" as const,
+      descricao: String(descricao ?? ""),
+      categoria: "Insumos SINAPI-MT (oficiais)",
+      unidade: String(unidade ?? "UN"),
+      precoReferenciaCentavos: sd,
+      precoNaoDesoneradoCentavos: cd,
+      perdaTecnicaPadrao: 0,
+      politicaMarca: "sem_marca" as const,
+      marcaSugerida: "",
+      marcasHomologadas: [],
+      especificacaoTecnica: String(descricao ?? ""),
+      ncm: "",
+      cest: "",
+      cfopPadrao: "1.102",
+      origem: 0,
+      tipoSped: "00",
+      aliquotaIcmsMt: 0,
+      sujeitoIcmsSt: false,
+      fethabAplicavel: false,
+      cstPis: "01",
+      aliquotaPis: 1.65,
+      cstCofins: "01",
+      aliquotaCofins: 7.6,
+      ufReferencia: "MT",
+      origemRegistro: `SINAPI_MT_${oficiais.ref}_DESONERADO_INSUMO`,
+      mesReferencia: `${mes}/${ano}`,
+    }));
+  return insumosOficiaisCache;
+}
+
 export function carregarCatalogo(): ItemCatalogoMt[] {
   if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {

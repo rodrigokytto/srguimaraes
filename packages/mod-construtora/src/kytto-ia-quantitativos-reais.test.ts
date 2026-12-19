@@ -84,18 +84,44 @@ describe("importação real de quantitativos", () => {
     expect(p.parecerGeralKyttoIa).toContain("PLANILHA DE QUANTITATIVOS");
   });
 
-  it("converte o preço por kg para a unidade do catálogo sem reduzir o valor da compra", () => {
+  it("mantém o preço por kg da planilha com o insumo SINAPI de mesmo código", () => {
     const projeto = executarDetalhamentoQuantitativosReais({
       nomeProjeto: "Compra de cimento",
       linhas: [
-        { codigo: "88628", descricao: "Cimento Portland", unidade: "kg", quantidade: 50, precoUnitarioCentavos: 70 },
+        {
+          codigo: "1379",
+          descricao: "Cimento Portland CP II-32",
+          unidade: "kg",
+          quantidade: 50,
+          precoUnitarioCentavos: 70,
+        },
       ],
     });
+    // Preço da planilha (compra real) prevalece e o valor total da compra não muda (50 kg × R$ 0,70).
     expect(projeto.itens[0]).toMatchObject({
-      unidade: "saco 50kg",
-      quantidadeLiquidaProjeto: 1,
-      precoUnitarioCentavos: 3500,
+      unidade: "kg",
+      quantidadeLiquidaProjeto: 50,
+      precoUnitarioCentavos: 70,
+      codigoSinapi: "1379",
     });
+  });
+
+  it("não herda preço SINAPI de outro produto quando o código lido não corresponde à descrição", () => {
+    const projeto = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Tintas",
+      modeloIa: "fixture",
+      linhas: [{ codigo: "88489", descricao: "Tinta látex PVA interna", unidade: "lata 18L", quantidade: 1 }],
+    });
+    expect(projeto.itens[0]?.codigoSinapi).not.toBe("88489");
+  });
+
+  it("não usa composição de fixação como preço de tubo", () => {
+    const projeto = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Hidráulica",
+      modeloIa: "fixture",
+      linhas: [{ codigo: "", descricao: "Tubo PVC rígido esgoto 100 mm", unidade: "barra 6m", quantidade: 10 }],
+    });
+    expect(projeto.itens[0]?.codigoSinapi).not.toBe("91172");
   });
 
   it("mantém a cotar especificações incompatíveis encontradas no orçamento do sobrado", () => {
