@@ -829,12 +829,11 @@ export function casarCatalogo(
     return inter / t.size >= 0.6 && unidadesCompativeis(linha.unidade, unidade);
   }
   if (codigo) {
-    const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
-    if (porCodigo && correspondeDescricao(tokens(porCodigo.descricao), porCodigo.unidade))
-      return { base: porCodigo, metodo: "codigo", similaridade: 1 };
-
     const indice = obterIndiceCatalogoMt();
-    const porCodMt = indice.find((e) => e.codigoCaixa === codigo);
+    // Preço oficial SINAPI-MT tem prioridade: a lista fixa de insumos não pode trazer fornecedor/preço próprio.
+    const porCodMt =
+      indice.find((e) => e.codigoCaixa === codigo && e.item.origemRegistro?.startsWith("SINAPI_MT_")) ??
+      indice.find((e) => e.codigoCaixa === codigo);
     if (porCodMt && correspondeDescricao(porCodMt.termosDescricao, porCodMt.unidade)) {
       return {
         base: modeloBaseDeItemCatalogoMt(porCodMt.item, codigoSugeridoPorIa),
@@ -842,6 +841,10 @@ export function casarCatalogo(
         similaridade: 1,
       };
     }
+
+    const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
+    if (porCodigo && correspondeDescricao(tokens(porCodigo.descricao), porCodigo.unidade))
+      return { base: porCodigo, metodo: "codigo", similaridade: 1 };
   }
   if (t.size > 0) {
     let melhor: ModeloBaseInsumo | undefined;
