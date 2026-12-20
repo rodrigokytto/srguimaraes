@@ -3442,7 +3442,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 <input
                   type="text"
                   className="kytto-input"
-                  style={{ width: "100%" }}
+                  style={{ width: "100%", backgroundColor: "#0b1120", color: "#f8fafc", borderColor: "#334155" }}
                   placeholder="Ex: Cliente exige bacias Deca Link cinza fosco, fechadura biométrica Yale YDF 40 e porcelanato 120x120 Portobello..."
                   value={marcasPersonalizadas}
                   onChange={(e) => setMarcasPersonalizadas(e.target.value)}
@@ -3451,20 +3451,20 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             </div>
 
             {/* PERGUNTAS TÉCNICAS ESTRUTURAIS & DIRETRIZES DA OBRA */}
-            <div style={{ paddingTop: "12px", borderTop: "1px solid #e2e8f0" }}>
+            <div style={{ paddingTop: "14px", borderTop: "1px solid #1e293b", marginTop: "14px" }}>
               <div
                 style={{
-                  fontSize: "0.82rem",
+                  fontSize: "0.85rem",
                   fontWeight: 700,
-                  color: "#0b192c",
+                  color: "#f8fafc",
                   marginBottom: "10px",
                   display: "flex",
                   alignItems: "center",
                   gap: "6px",
                 }}
               >
-                <HelpCircle size={15} color="#0b192c" />
-                Perguntas Técnicas da KyttoIA para Equalização do Canteiro:
+                <HelpCircle size={15} color="#c5a059" />
+                <span>Perguntas Técnicas da KyttoIA para Equalização do Canteiro:</span>
               </div>
 
               <div className="kytto-perguntas-tecnicas-grid">
