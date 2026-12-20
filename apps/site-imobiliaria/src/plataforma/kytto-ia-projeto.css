@@ -204,3 +204,359 @@
   overflow: hidden;
   color: #ffffff;
 }
+
+/* ==========================================================================
+   CHECKLIST TÉCNICO PÓS-ANEXO & SELEÇÃO DE MARCAS DO CLIENTE (DARK STUDIO CAD)
+   ========================================================================== */
+.kytto-pos-anexo-container {
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin: 22px 0;
+  color: #ffffff;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+  position: relative;
+}
+
+.kytto-pos-anexo-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #1e293b;
+  margin-bottom: 18px;
+}
+
+.kytto-pos-anexo-titulo {
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kytto-pos-anexo-desc {
+  color: #94a3b8;
+  font-size: 0.82rem;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.kytto-pos-anexo-badge {
+  background: rgba(224, 83, 26, 0.12);
+  border: 1px solid rgba(224, 83, 26, 0.35);
+  color: #f97316;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* GRID DE MARCAS */
+.kytto-marcas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.kytto-marca-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: all 0.2s ease;
+}
+
+.kytto-marca-card:hover {
+  border-color: #334155;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.kytto-marca-card-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.kytto-marca-disciplina {
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.kytto-marca-card-sub {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.kytto-marca-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.kytto-marca-opcao-btn {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.kytto-marca-opcao-btn:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.kytto-marca-opcao-btn.selecionado {
+  background: rgba(197, 160, 89, 0.16);
+  border: 1px solid #c5a059;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 10px rgba(197, 160, 89, 0.25);
+}
+
+.kytto-marca-opcao-btn.btn-outras {
+  background: transparent;
+  border: 1px dashed #64748b;
+  color: #94a3b8;
+}
+
+.kytto-marca-opcao-btn.btn-outras:hover {
+  border-color: #c5a059;
+  color: #f8fafc;
+  background: rgba(197, 160, 89, 0.08);
+}
+
+.kytto-marca-opcao-btn.btn-ia-homologada {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid #10b981;
+  color: #34d399;
+}
+
+/* PERGUNTAS TÉCNICAS ESTRUTURAIS */
+.kytto-perguntas-tecnicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.kytto-pergunta-item {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.kytto-pergunta-label {
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kytto-input,
+select.kytto-input {
+  background: #060a14;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  width: 100%;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease;
+}
+
+.kytto-input:focus,
+select.kytto-input:focus {
+  border-color: #c5a059;
+  box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.2);
+}
+
+/* TOOLBAR DE AÇÕES SUPERIOR */
+.kytto-acao-processar-container {
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.kytto-btn-primary {
+  background: linear-gradient(135deg, #b85828 0%, #e0531a 100%);
+  color: #ffffff;
+  border: 1px solid #e0531a;
+  padding: 8px 16px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kytto-btn-primary:hover {
+  background: linear-gradient(135deg, #c86030 0%, #f06525 100%);
+}
+
+.kytto-btn-secundario {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #e2e8f0;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kytto-btn-secundario:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.kytto-btn-executar-supremo {
+  background: linear-gradient(135deg, #c5a059 0%, #a67c33 100%);
+  color: #070b14;
+  border: 1px solid #c5a059;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 16px rgba(197, 160, 89, 0.3);
+  transition: all 0.18s ease;
+}
+
+.kytto-btn-executar-supremo:hover {
+  background: linear-gradient(135deg, #d4b069 0%, #b88c40 100%);
+  box-shadow: 0 6px 20px rgba(197, 160, 89, 0.45);
+}
+
+/* MODAL DE PESQUISA AVANÇADA DE MARCAS IA */
+.kytto-modal-busca-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.kytto-modal-busca-dialog {
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 16px;
+  max-width: 680px;
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  color: #ffffff;
+}
+
+.kytto-modal-busca-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #070b14;
+}
+
+.kytto-modal-busca-body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kytto-ficha-tecnica-card {
+  background: #060a14;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kytto-chip-sugestao {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #94a3b8;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.kytto-chip-sugestao:hover {
+  border-color: #c5a059;
+  color: #ffffff;
+  background: rgba(197, 160, 89, 0.12);
+}

@@ -43,12 +43,14 @@ import {
   Eye,
   FileSpreadsheet,
   FileText,
+  Globe,
   Hammer,
   HelpCircle,
   Layers,
   MessageSquare,
   Palette,
   Pipette,
+  Plus,
   RefreshCw,
   RotateCcw,
   Search,
@@ -102,6 +104,7 @@ import {
   salvarEstadoPacote,
   salvarIdPacoteAtivo,
 } from "./kytto-ia-projeto/pacotesEngenhariaKyttoIa";
+import { type FichaTecnicaMarcaIa, pesquisarMarcaComIaEWeb } from "./kytto-ia-projeto/pesquisadorMarcasIa";
 import type {
   OpcaoRespostaIa,
   PerguntaKyttoIa,
@@ -553,6 +556,174 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [marcaEsquadrias, setMarcaEsquadrias] = useState(() => pacoteAtivoDef.marcasConfig.marcaEsquadrias);
   const [marcaEletrica, setMarcaEletrica] = useState(() => pacoteAtivoDef.marcasConfig.marcaEletrica);
   const [marcasPersonalizadas, setMarcasPersonalizadas] = useState("");
+
+  // Marcas adicionais homologadas pelo cliente por categoria
+  const [marcasExtras, setMarcasExtras] = useState<Record<string, string[]>>(() => {
+    try {
+      const salvo = localStorage.getItem("kytto_marcas_extras_cliente");
+      return salvo ? JSON.parse(salvo) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Modal e motor de busca avançada com IA & Web
+  const [modalBuscaMarcaAberto, setModalBuscaMarcaAberto] = useState(false);
+  const [categoriaBuscaAtiva, setCategoriaBuscaAtiva] = useState<{
+    id: "aco" | "cimento" | "tubos" | "loucas" | "pisos" | "tintas" | "esquadrias" | "eletrica";
+    nome: string;
+    subtitulo: string;
+    valorAtual: string;
+  } | null>(null);
+  const [termoBuscaMarca, setTermoBuscaMarca] = useState("");
+  const [buscandoMarcaIa, setBuscandoMarcaIa] = useState(false);
+  const [resultadoBuscaMarca, setResultadoBuscaMarca] = useState<FichaTecnicaMarcaIa | null>(null);
+  const [toastMarcaSucesso, setToastMarcaSucesso] = useState<string | null>(null);
+
+  function abrirModalBuscaMarca(
+    catId: "aco" | "cimento" | "tubos" | "loucas" | "pisos" | "tintas" | "esquadrias" | "eletrica",
+    nome: string,
+    subtitulo: string,
+    valorAtual: string,
+  ) {
+    setCategoriaBuscaAtiva({ id: catId, nome, subtitulo, valorAtual });
+    setTermoBuscaMarca("");
+    setResultadoBuscaMarca(null);
+    setModalBuscaMarcaAberto(true);
+  }
+
+  async function dispararPesquisaMarcaIa(termoCustom?: string) {
+    const termo = (termoCustom || termoBuscaMarca).trim();
+    if (!termo || !categoriaBuscaAtiva) return;
+    setBuscandoMarcaIa(true);
+    setResultadoBuscaMarca(null);
+    try {
+      const ficha = await pesquisarMarcaComIaEWeb(termo, categoriaBuscaAtiva.nome);
+      setResultadoBuscaMarca(ficha);
+    } catch (err) {
+      console.error("Erro na busca de marca com IA:", err);
+    } finally {
+      setBuscandoMarcaIa(false);
+    }
+  }
+
+  function homologarEAplicarMarca(ficha: FichaTecnicaMarcaIa) {
+    if (!categoriaBuscaAtiva) return;
+    const catId = categoriaBuscaAtiva.id;
+    const nomeMarca = ficha.nomeMarca;
+
+    setMarcasExtras((prev) => {
+      const atuais = prev[catId] || [];
+      if (!atuais.includes(nomeMarca)) {
+        const novas = [...atuais, nomeMarca];
+        const atualizado = { ...prev, [catId]: novas };
+        try {
+          localStorage.setItem("kytto_marcas_extras_cliente", JSON.stringify(atualizado));
+        } catch {}
+        return atualizado;
+      }
+      return prev;
+    });
+
+    if (catId === "aco") setMarcaAco(nomeMarca);
+    else if (catId === "cimento") setMarcaCimento(nomeMarca);
+    else if (catId === "tubos") setMarcaTubos(nomeMarca);
+    else if (catId === "loucas") setMarcaLoucas(nomeMarca);
+    else if (catId === "pisos") setMarcaPisos(nomeMarca);
+    else if (catId === "tintas") setMarcaTintas(nomeMarca);
+    else if (catId === "esquadrias") setMarcaEsquadrias(nomeMarca);
+    else if (catId === "eletrica") setMarcaEletrica(nomeMarca);
+
+    setModalBuscaMarcaAberto(false);
+    setToastMarcaSucesso(`Marca "${nomeMarca}" homologada pela KyttoIA e vinculada à Curva ABC!`);
+    setTimeout(() => setToastMarcaSucesso(null), 4500);
+  }
+
+  const categoriasMarcasConfig = useMemo(
+    () => [
+      {
+        id: "aco" as const,
+        nome: "Aço CA-50 / CA-60",
+        subtitulo: "Armaduras & Telas",
+        icone: Hammer,
+        opcoesPadrao: ["Gerdau", "ArcelorMittal", "CSN", "Menor Preço"],
+        valorAtual: marcaAco,
+        setValor: setMarcaAco,
+        sugestoesBusca: ["Aço Cearense", "Simec", "Villares", "Sinobras"],
+      },
+      {
+        id: "cimento" as const,
+        nome: "Cimento & Concreto",
+        subtitulo: "CP-II / Usinado MT",
+        icone: Layers,
+        opcoesPadrao: ["Votorantim", "Ciplan", "InterCement", "Menor Preço"],
+        valorAtual: marcaCimento,
+        setValor: setMarcaCimento,
+        sugestoesBusca: ["Mizu Cimentos", "Cauê", "Apodi", "Montes Claros"],
+      },
+      {
+        id: "tubos" as const,
+        nome: "Tubos & Conexões",
+        subtitulo: "Água / Esgoto / PPR",
+        icone: Pipette,
+        opcoesPadrao: ["Tigre", "Amanco Wavin", "Krona", "Menor Preço"],
+        valorAtual: marcaTubos,
+        setValor: setMarcaTubos,
+        sugestoesBusca: ["Plastilit", "Fortlev", "Docol PPR", "Tigre ADS"],
+      },
+      {
+        id: "loucas" as const,
+        nome: "Louças & Metais",
+        subtitulo: "Bacias / Torneiras",
+        icone: Wrench,
+        opcoesPadrao: ["Deca", "Docol", "Roca", "Incepa"],
+        valorAtual: marcaLoucas,
+        setValor: setMarcaLoucas,
+        sugestoesBusca: ["Celite", "Kohler", "Fani Metais", "Lorenzetti", "Astra"],
+      },
+      {
+        id: "pisos" as const,
+        nome: "Porcelanatos & Pisos",
+        subtitulo: "Retificados / Grandes Formatos",
+        icone: Sparkles,
+        opcoesPadrao: ["Portobello", "Portinari", "Eliane", "Biancogres", "Ceusa"],
+        valorAtual: marcaPisos,
+        setValor: setMarcaPisos,
+        sugestoesBusca: ["Villagres", "Castelatto", "Damme", "Castelli", "Embramaco"],
+      },
+      {
+        id: "tintas" as const,
+        nome: "Tintas & Pintura",
+        subtitulo: "Acrílico / Emborrachada",
+        icone: Palette,
+        opcoesPadrao: ["Suvinil", "Coral", "Sherwin-Williams", "Vedacit / Sika"],
+        valorAtual: marcaTintas,
+        setValor: setMarcaTintas,
+        sugestoesBusca: ["Viapol", "Dacar", "Eucatex", "Bautech"],
+      },
+      {
+        id: "esquadrias" as const,
+        nome: "Esquadrias & Caixilhos",
+        subtitulo: "Alumínio / Vidro",
+        icone: Building,
+        opcoesPadrao: ["Linha Suprema Alumínio", "Linha Gold Alumínio", "PVC Termoacústico"],
+        valorAtual: marcaEsquadrias,
+        setValor: setMarcaEsquadrias,
+        sugestoesBusca: ["Weiku PVC", "Claris Tigre", "Linha Euro Alumínio", "Sasazaki"],
+      },
+      {
+        id: "eletrica" as const,
+        nome: "Elétrica & Conectividade",
+        subtitulo: "Quadros & Módulos",
+        icone: Zap,
+        opcoesPadrao: ["Schneider Electric", "Siemens", "Legrand", "Tramontina"],
+        valorAtual: marcaEletrica,
+        setValor: setMarcaEletrica,
+        sugestoesBusca: ["WEG", "Pial Plus+", "Sil Fios", "Steck", "Corfio"],
+      },
+    ],
+    [marcaAco, marcaCimento, marcaTubos, marcaLoucas, marcaPisos, marcaTintas, marcaEsquadrias, marcaEletrica],
+  );
 
   // =========================================================================
   // PARÂMETROS TÉCNICOS & ESTRUTURAIS PÓS-ANEXO
@@ -3098,42 +3269,54 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
         {projetoAtual && cadernosDaExecucao.length > 0 && !carregando && !lendoArquivos && (
           <div className="kytto-acao-processar-container" id="kytto-documentos-gerados">
-            <span>{cadernosDaExecucao.length} cadernos disponíveis para revisão</span>
-            {projetoSemOrcamento && (
-              <>
-                <span>Área de referência do estudo: {projetoAtual.areaConstruidaM2.toLocaleString("pt-BR")} m²</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  backgroundColor: "#10b981",
+                  boxShadow: "0 0 8px #10b981",
+                }}
+              />
+              <strong style={{ fontSize: "0.85rem", color: "#ffffff" }}>
+                {cadernosDaExecucao.length} cadernos executivos gerados &amp; disponíveis para revisão
+              </strong>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              {projetoSemOrcamento && (
                 <button type="button" className="kytto-btn-primary" onClick={() => void precificarProjetoRevisado()}>
                   Confirmar base e gerar orçamento
                 </button>
-              </>
-            )}
-            {temAnexoImportado && anexosDaExecucao.length > 0 && (
-              <button type="button" className="kytto-btn-secundario" onClick={baixarAnexosDaExecucao}>
-                Baixar anexos preliminares por disciplina (ZIP)
+              )}
+              {temAnexoImportado && anexosDaExecucao.length > 0 && (
+                <button type="button" className="kytto-btn-secundario" onClick={baixarAnexosDaExecucao}>
+                  <Download size={13} /> Anexos ZIP
+                </button>
+              )}
+              <button
+                type="button"
+                className="kytto-btn-secundario"
+                onClick={() =>
+                  abrirDossieCompletoPdf(
+                    cadernosDaExecucao,
+                    projetoAtual.nomeProjeto,
+                    projetoAtual.areaConstruidaM2,
+                    cidadeDestino,
+                    projetoAtual.id,
+                  )
+                }
+              >
+                <FileText size={13} /> Imprimir / Salvar PDF
               </button>
-            )}
-            <button
-              type="button"
-              className="kytto-btn-secundario"
-              onClick={() =>
-                abrirDossieCompletoPdf(
-                  cadernosDaExecucao,
-                  projetoAtual.nomeProjeto,
-                  projetoAtual.areaConstruidaM2,
-                  cidadeDestino,
-                  projetoAtual.id,
-                )
-              }
-            >
-              Imprimir ou salvar em PDF
-            </button>
-            <button
-              type="button"
-              className="kytto-btn-secundario"
-              onClick={() => exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)}
-            >
-              Baixar cadernos em Word
-            </button>
+              <button
+                type="button"
+                className="kytto-btn-secundario"
+                onClick={() => exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)}
+              >
+                <FileSpreadsheet size={13} /> Cadernos em Word
+              </button>
+            </div>
           </div>
         )}
 
@@ -3162,208 +3345,98 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div>
               <div
                 style={{
-                  fontSize: "0.82rem",
+                  fontSize: "0.85rem",
                   fontWeight: 700,
-                  color: "#0b192c",
-                  marginBottom: "10px",
+                  color: "#f8fafc",
+                  marginBottom: "12px",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "8px",
                 }}
               >
-                <Tag size={15} color="#e0531a" />
-                Especificação de Marcas de Preferência do Cliente:
+                <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                  <Tag size={16} color="#c5a059" />
+                  <span>Especificação de Marcas de Preferência do Cliente:</span>
+                </div>
+                <span style={{ fontSize: "0.74rem", color: "#94a3b8" }}>
+                  💡 Clique em <strong style={{ color: "#c5a059" }}>+ Outras...</strong> para pesquisar qualquer marca
+                  na web via IA
+                </span>
               </div>
 
               <div className="kytto-marcas-grid">
-                {/* 1. Aço Estrutural */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Hammer size={14} color="#0b192c" /> Aço CA-50 / CA-60
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Armaduras & Telas</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Gerdau", "ArcelorMittal", "CSN", "Menor Preço"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaAco === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaAco(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {categoriasMarcasConfig.map((cat) => {
+                  const Icone = cat.icone;
+                  const extras = marcasExtras[cat.id] || [];
+                  const todasOpcoes = [...cat.opcoesPadrao, ...extras];
 
-                {/* 2. Cimento & Concreto */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Layers size={14} color="#0b192c" /> Cimento & Concreto
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>CP-II / Usinado MT</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Votorantim", "Ciplan", "InterCement", "Menor Preço"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaCimento === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaCimento(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                  return (
+                    <div key={cat.id} className="kytto-marca-card">
+                      <div className="kytto-marca-card-topo">
+                        <span className="kytto-marca-disciplina">
+                          <Icone size={15} color="#c5a059" /> {cat.nome}
+                        </span>
+                        <span className="kytto-marca-card-sub">{cat.subtitulo}</span>
+                      </div>
 
-                {/* 3. Tubos & Conexões */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Pipette size={14} color="#0b192c" /> Tubos & Conexões
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Água / Esgoto / PPR</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Tigre", "Amanco Wavin", "Krona", "Menor Preço"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaTubos === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaTubos(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                      <div className="kytto-marca-opcoes">
+                        {todasOpcoes.map((op) => {
+                          const selecionado = cat.valorAtual === op;
+                          const ehExtra = extras.includes(op);
+                          return (
+                            <button
+                              key={op}
+                              type="button"
+                              className={`kytto-marca-opcao-btn ${selecionado ? "selecionado" : ""} ${ehExtra ? "btn-ia-homologada" : ""}`}
+                              onClick={() => cat.setValor(op)}
+                              title={ehExtra ? `Marca customizada homologada via IA para ${cat.nome}` : undefined}
+                            >
+                              {selecionado && <CheckCircle2 size={12} color="#c5a059" />}
+                              {ehExtra && <Sparkles size={11} color="#34d399" />}
+                              {op}
+                            </button>
+                          );
+                        })}
 
-                {/* 4. Louças & Metais Sanitários */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Wrench size={14} color="#0b192c" /> Louças & Metais
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Bacias / Torneiras</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Deca", "Docol", "Roca", "Incepa"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaLoucas === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaLoucas(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 5. Pisos & Porcelanatos */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Sparkles size={14} color="#0b192c" /> Porcelanatos & Pisos
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Retificados / Grandes Formatos</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Portobello", "Portinari", "Eliane", "Biancogres", "Ceusa"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaPisos === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaPisos(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 6. Tintas & Impermeabilização */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Palette size={14} color="#0b192c" /> Tintas & Pintura
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Acrílico / Emborrachada</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Suvinil", "Coral", "Sherwin-Williams", "Vedacit / Sika"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaTintas === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaTintas(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 7. Esquadrias & Alumínio */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Building size={14} color="#0b192c" /> Esquadrias & Caixilhos
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Alumínio / Vidro</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Linha Suprema Alumínio", "Linha Gold Alumínio", "PVC Termoacústico"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaEsquadrias === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaEsquadrias(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 8. Elétrica & Automação */}
-                <div className="kytto-marca-card">
-                  <div className="kytto-marca-card-topo">
-                    <span className="kytto-marca-disciplina">
-                      <Zap size={14} color="#0b192c" /> Elétrica & Conectividade
-                    </span>
-                    <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Quadros & Módulos</span>
-                  </div>
-                  <div className="kytto-marca-opcoes">
-                    {["Schneider Electric", "Siemens", "Legrand", "Tramontina"].map((op) => (
-                      <button
-                        key={op}
-                        type="button"
-                        className={`kytto-marca-opcao-btn ${marcaEletrica === op ? "selecionado" : ""}`}
-                        onClick={() => setMarcaEletrica(op)}
-                      >
-                        {op}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        {/* SEMPRE ter a opção de outras */}
+                        <button
+                          type="button"
+                          className="kytto-marca-opcao-btn btn-outras"
+                          onClick={() => abrirModalBuscaMarca(cat.id, cat.nome, cat.subtitulo, cat.valorAtual)}
+                          title={`Pesquisar outra marca na internet com motores de IA para ${cat.nome}`}
+                        >
+                          <Plus size={12} /> Outras...
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Campo Livre para Marcas Específicas do Cliente */}
-              <div style={{ marginTop: "12px" }}>
+              <div
+                style={{
+                  marginTop: "14px",
+                  backgroundColor: "#060a14",
+                  padding: "12px 14px",
+                  borderRadius: "10px",
+                  border: "1px solid #1e293b",
+                }}
+              >
                 <label
                   style={{
                     fontSize: "0.78rem",
                     fontWeight: 600,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: "4px",
+                    color: "#94a3b8",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    marginBottom: "6px",
                   }}
                 >
+                  <Sparkles size={13} color="#c5a059" />
                   Exigências e Marcas Específicas Adicionais do Cliente (Campo Livre):
                 </label>
                 <input
@@ -5379,6 +5452,338 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <strong>Especificação Técnica:</strong> {pranchaLightbox.descricao || "Prancha executiva do projeto."}
             </div>
             <div>Dica: Use os botões de zoom para inspecionar cotas e notas em alta definição.</div>
+          </div>
+        </div>
+      )}
+      {/* Toast de Sucesso da Homologação da Marca */}
+      {toastMarcaSucesso && (
+        <div className="kytto-toast-marca-ia">
+          <CheckCircle2 size={16} />
+          <span>{toastMarcaSucesso}</span>
+        </div>
+      )}
+
+      {/* Modal / Painel de Busca Avançada de Marcas na Internet via Motores de IA */}
+      {modalBuscaMarcaAberto && categoriaBuscaAtiva && (
+        <div className="kytto-modal-busca-overlay" onClick={() => !buscandoMarcaIa && setModalBuscaMarcaAberto(false)}>
+          <div className="kytto-modal-busca-dialog" onClick={(e) => e.stopPropagation()}>
+            {/* Header */}
+            <div className="kytto-modal-busca-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 8,
+                    backgroundColor: "#1e293b",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#c5a059",
+                  }}
+                >
+                  <Globe size={18} />
+                </div>
+                <div>
+                  <h3 style={{ color: "#ffffff", fontSize: "14px", fontWeight: "bold", margin: 0 }}>
+                    KyttoIA Web Hunter · Pesquisa Avançada de Marcas
+                  </h3>
+                  <span style={{ color: "#94a3b8", fontSize: "11px" }}>
+                    Disciplina: <strong style={{ color: "#c5a059" }}>{categoriaBuscaAtiva.nome}</strong> (
+                    {categoriaBuscaAtiva.subtitulo})
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalBuscaMarcaAberto(false)}
+                disabled={buscandoMarcaIa}
+                style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: 4 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="kytto-modal-busca-body">
+              {/* Input de Busca */}
+              <div>
+                <label
+                  style={{ color: "#cbd5e1", fontSize: "11px", fontWeight: 600, display: "block", marginBottom: 6 }}
+                >
+                  Nome da Marca ou Fabricante Solicitado pelo Cliente:
+                </label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    className="kytto-input"
+                    style={{ flex: 1 }}
+                    placeholder="Digite a marca (ex: Villagres, Docol, Ceusa, Aço Cearense, Viapol, WEG...)"
+                    value={termoBuscaMarca}
+                    onChange={(e) => setTermoBuscaMarca(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && dispararPesquisaMarcaIa()}
+                  />
+                  <button
+                    type="button"
+                    className="kytto-btn-primary"
+                    onClick={() => dispararPesquisaMarcaIa()}
+                    disabled={buscandoMarcaIa || !termoBuscaMarca.trim()}
+                    style={{ whiteSpace: "nowrap" }}
+                  >
+                    {buscandoMarcaIa ? (
+                      <>
+                        <RefreshCw size={14} className="animate-spin" /> Buscando na Web...
+                      </>
+                    ) : (
+                      <>
+                        <Search size={14} /> Buscar com IA
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Sugestões rápidas de marcas */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  <span style={{ fontSize: "10px", color: "#64748b" }}>Sugestões rápidas:</span>
+                  {categoriasMarcasConfig
+                    .find((c) => c.id === categoriaBuscaAtiva.id)
+                    ?.sugestoesBusca.map((sug) => (
+                      <button
+                        key={sug}
+                        type="button"
+                        className="kytto-chip-sugestao"
+                        onClick={() => {
+                          setTermoBuscaMarca(sug);
+                          dispararPesquisaMarcaIa(sug);
+                        }}
+                      >
+                        + {sug}
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              {/* Loading State com Animação dos Motores de IA */}
+              {buscandoMarcaIa && (
+                <div
+                  style={{
+                    backgroundColor: "#060a14",
+                    border: "1px solid #1e293b",
+                    borderRadius: 12,
+                    padding: 24,
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: "50%",
+                      border: "3px solid #c5a059",
+                      borderTopColor: "transparent",
+                      animation: "spin 1s linear infinite",
+                    }}
+                  />
+                  <div>
+                    <div style={{ color: "#ffffff", fontSize: "13px", fontWeight: "bold" }}>
+                      Varrendo a Internet via Motores de IA (Google Gemini 2.5 Flash & DeepSeek-R1)...
+                    </div>
+                    <p style={{ color: "#94a3b8", fontSize: "11px", margin: "4px 0 0" }}>
+                      Pesquisando catálogos técnicos, homologação ABNT, distribuidores em Tangará da Serra/MT e
+                      parâmetros SINAPI...
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Resultado: Ficha Técnica Completa Homologada */}
+              {resultadoBuscaMarca && !buscandoMarcaIa && (
+                <div className="kytto-ficha-tecnica-card">
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      borderBottom: "1px solid #1e293b",
+                      paddingBottom: 10,
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                        <span
+                          style={{
+                            backgroundColor: "#1e293b",
+                            color: "#c5a059",
+                            fontSize: "10px",
+                            fontWeight: "bold",
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          {resultadoBuscaMarca.disciplina}
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: "rgba(16, 185, 129, 0.15)",
+                            color: "#10b981",
+                            border: "1px solid #10b981",
+                            fontSize: "9px",
+                            fontWeight: "bold",
+                            padding: "1px 5px",
+                            borderRadius: 4,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 3,
+                          }}
+                        >
+                          <CheckCircle2 size={10} /> HOMOLOGADA PELA IA
+                        </span>
+                      </div>
+                      <h4 style={{ color: "#ffffff", fontSize: "16px", fontWeight: "bold", margin: 0 }}>
+                        {resultadoBuscaMarca.nomeMarca}
+                      </h4>
+                      <div style={{ color: "#94a3b8", fontSize: "11px", marginTop: 2 }}>
+                        Fabricante: <strong>{resultadoBuscaMarca.fabricanteOuGrupo}</strong> · Origem:{" "}
+                        {resultadoBuscaMarca.paisOrigem}
+                      </div>
+                    </div>
+
+                    <div style={{ textAlign: "right" }}>
+                      <span
+                        style={{
+                          backgroundColor: "rgba(197, 160, 89, 0.15)",
+                          color: "#c5a059",
+                          border: "1px solid #c5a059",
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          fontSize: "10px",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        Padrão: {resultadoBuscaMarca.posicionamentoMercado}
+                      </span>
+                      <div style={{ color: "#64748b", fontSize: "9px", marginTop: 4 }}>
+                        Garantia: {resultadoBuscaMarca.garantiaAnos} anos
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Grid de Informações Técnicas */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, fontSize: "11px" }}>
+                    <div
+                      style={{ backgroundColor: "#0b1120", padding: 10, borderRadius: 8, border: "1px solid #1e293b" }}
+                    >
+                      <span style={{ color: "#64748b", fontSize: "10px", display: "block", marginBottom: 3 }}>
+                        Normas ABNT Atendidas:
+                      </span>
+                      <ul style={{ margin: 0, paddingLeft: 14, color: "#cbd5e1", lineHeight: 1.4 }}>
+                        {resultadoBuscaMarca.normasAbnt.map((n, i) => (
+                          <li key={i}>{n}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div
+                      style={{ backgroundColor: "#0b1120", padding: 10, borderRadius: 8, border: "1px solid #1e293b" }}
+                    >
+                      <span style={{ color: "#64748b", fontSize: "10px", display: "block", marginBottom: 3 }}>
+                        Comparativo Paramétrico SINAPI-MT:
+                      </span>
+                      <div
+                        style={{
+                          color: resultadoBuscaMarca.comparativoSinapi.variacaoPercentual > 0 ? "#f59e0b" : "#10b981",
+                          fontWeight: "bold",
+                          fontSize: "12px",
+                        }}
+                      >
+                        {resultadoBuscaMarca.comparativoSinapi.variacaoPercentual > 0
+                          ? `+${resultadoBuscaMarca.comparativoSinapi.variacaoPercentual}%`
+                          : `${resultadoBuscaMarca.comparativoSinapi.variacaoPercentual}%`}{" "}
+                        vs base SINAPI
+                      </div>
+                      <p style={{ color: "#94a3b8", fontSize: "10px", margin: "3px 0 0" }}>
+                        {resultadoBuscaMarca.comparativoSinapi.observacao}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Linhas Principais & Distribuidores MT */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, fontSize: "11px" }}>
+                    <div
+                      style={{ backgroundColor: "#0b1120", padding: 10, borderRadius: 8, border: "1px solid #1e293b" }}
+                    >
+                      <span style={{ color: "#64748b", fontSize: "10px", display: "block", marginBottom: 3 }}>
+                        Linhas &amp; Produtos Recomendados:
+                      </span>
+                      <div style={{ color: "#e2e8f0", fontSize: "10px", lineHeight: 1.4 }}>
+                        {resultadoBuscaMarca.linhasPrincipais.join(" · ")}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{ backgroundColor: "#0b1120", padding: 10, borderRadius: 8, border: "1px solid #1e293b" }}
+                    >
+                      <span style={{ color: "#64748b", fontSize: "10px", display: "block", marginBottom: 3 }}>
+                        Distribuidores em MT / Tangará:
+                      </span>
+                      <div style={{ color: "#e2e8f0", fontSize: "10px", lineHeight: 1.4 }}>
+                        {resultadoBuscaMarca.distribuidoresRegiaoMt.join(" · ")}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Parecer Técnico KyttoIA */}
+                  <div
+                    style={{ backgroundColor: "#0b1120", padding: 10, borderRadius: 8, border: "1px solid #1e293b" }}
+                  >
+                    <span
+                      style={{
+                        color: "#c5a059",
+                        fontSize: "10px",
+                        fontWeight: "bold",
+                        display: "block",
+                        marginBottom: 2,
+                      }}
+                    >
+                      Parecer Técnico da KyttoIA Suprimentos:
+                    </span>
+                    <p style={{ color: "#cbd5e1", fontSize: "10px", margin: 0, lineHeight: 1.4 }}>
+                      {resultadoBuscaMarca.parecerHomologacao}
+                    </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        color: "#64748b",
+                        fontSize: "9px",
+                        marginTop: 6,
+                        paddingTop: 4,
+                        borderTop: "1px solid #1e293b",
+                      }}
+                    >
+                      <span>Motor: {resultadoBuscaMarca.motorIaUtilizado}</span>
+                      <span>Tempo de busca: {resultadoBuscaMarca.tempoBuscaMs}ms</span>
+                    </div>
+                  </div>
+
+                  {/* Botão de Confirmação */}
+                  <button
+                    type="button"
+                    className="kytto-btn-executar-supremo"
+                    style={{ width: "100%", justifyContent: "center", marginTop: 4 }}
+                    onClick={() => homologarEAplicarMarca(resultadoBuscaMarca)}
+                  >
+                    <CheckCircle2 size={16} /> Homologar &amp; Aplicar {resultadoBuscaMarca.nomeMarca} ao Orçamento
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
