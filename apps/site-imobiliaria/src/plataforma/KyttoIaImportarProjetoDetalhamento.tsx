@@ -4331,6 +4331,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 padraoConstrucao={padraoSelecionado}
                 cidadeDestino={cidadeDestino}
                 responsavelTecnico={projetoAtual?.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D"}
+                pavimentos={Number(pavimentos) || (projetoAtual as any)?.pavimentos || 1}
               />
             </div>
           )}

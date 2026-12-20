@@ -1,10 +1,24 @@
 import {
+  gerarArquivoIfcMultiPavimentos,
   gerarArquivoIfcProjeto,
   processarArquivoIfcTexto,
   type RelatorioQtoBimSinapi,
   TABELA_DEPARA_IFC_SINAPI_MT,
 } from "@plataforma/mod-construtora/bim";
-import { Camera, Check, CheckCircle2, Copy, Download, FileCode, Layers, Scissors, Upload, X } from "lucide-react";
+import {
+  Activity,
+  Building2,
+  Camera,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileCode,
+  Layers,
+  Scissors,
+  Upload,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -32,6 +46,7 @@ export interface PropsVisualizador3D {
   cidadeDestino?: string;
   responsavelTecnico?: string;
   artRrtNumero?: string;
+  pavimentos?: number;
   ambientes?: Array<{ nome: string; areaM2: number }>;
 }
 
@@ -42,6 +57,7 @@ export function Visualizador3DPlantaExecutiva({
   cidadeDestino = "Tangará da Serra",
   responsavelTecnico = "Eng. Thiago Guimarães · CREA-MT 120489/D",
   artRrtNumero = "ART-MT-2026-0849201",
+  pavimentos: pavimentosInicial = 1,
 }: PropsVisualizador3D) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -51,10 +67,26 @@ export function Visualizador3DPlantaExecutiva({
   const animFrameRef = useRef<number | null>(null);
   const clippingPlaneRef = useRef<THREE.Plane | null>(null);
 
+  // Estados principais
   const [modo, setModo] = useState<ModoVisualizacao3D>("arquitetura");
   const [autoGiro, setAutoGiro] = useState(false);
   const [capturando, setCapturando] = useState(false);
   const [cameraPosAtual, setCameraPosAtual] = useState<"isometrica" | "topo" | "fachada" | "interna">("isometrica");
+
+  // Multi-Pavimentos & Isolamento
+  const [pavimentosAtual, setPavimentosAtual] = useState<number>(Math.max(1, pavimentosInicial));
+  const [pavimentoIsolado, setPavimentoIsolado] = useState<number | "todos">("todos");
+
+  // Nível de Detalhe (LOD) & Telemetria WebGL HUD
+  const [lod, setLod] = useState<"lod200" | "lod300" | "lod350">("lod350");
+  const [mostrarTelemetria, setMostrarTelemetria] = useState(true);
+  const [statsFps, setStatsFps] = useState({
+    fps: 120,
+    frameMs: 0.08,
+    drawCalls: 14,
+    triangles: 1200,
+    geometries: 18,
+  });
 
   // Filtros de Disciplinas BIM MEP
   const [disciplinas, setDisciplinas] = useState({
@@ -94,6 +126,14 @@ export function Visualizador3DPlantaExecutiva({
   const comprimentoM = Math.max(8, Math.round((area / larguraM) * 10) / 10);
   const alturaPeDireito = 2.9;
 
+  // Sincronizar pavimentos quando a prop mudar
+  useEffect(() => {
+    if (pavimentosInicial && pavimentosInicial !== pavimentosAtual) {
+      setPavimentosAtual(Math.max(1, pavimentosInicial));
+      setPavimentoIsolado("todos");
+    }
+  }, [pavimentosInicial, pavimentosAtual]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -104,12 +144,19 @@ export function Visualizador3DPlantaExecutiva({
     // 1. Criar Cena e Iluminação
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#080D1A");
-    scene.fog = new THREE.FogExp2("#080D1A", 0.012);
+    scene.fog = new THREE.FogExp2("#080D1A", 0.008);
     sceneRef.current = scene;
 
+    const alturaTotalEdificacao = pavimentosAtual * alturaPeDireito;
+    const centroY = alturaTotalEdificacao / 2;
+
     // Câmera
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 500);
-    camera.position.set(larguraM * 1.5, Math.max(12, larguraM * 1.3), comprimentoM * 1.8);
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 800);
+    camera.position.set(
+      larguraM * 1.6,
+      Math.max(12, alturaTotalEdificacao * 1.25),
+      comprimentoM * 1.8 + alturaTotalEdificacao * 0.45,
+    );
     cameraRef.current = camera;
 
     // Plano de corte Three.js
@@ -134,8 +181,8 @@ export function Visualizador3DPlantaExecutiva({
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI / 2 - 0.02; // Não passa do chão
     controls.minDistance = 3;
-    controls.maxDistance = 90;
-    controls.target.set(larguraM / 2, 1.4, comprimentoM / 2);
+    controls.maxDistance = 250;
+    controls.target.set(larguraM / 2, centroY, comprimentoM / 2);
     controlsRef.current = controls;
 
     // Luzes
@@ -143,13 +190,13 @@ export function Visualizador3DPlantaExecutiva({
     scene.add(luzAmbiente);
 
     const luzSol = new THREE.DirectionalLight("#FFFBEB", 1.8);
-    luzSol.position.set(larguraM * 2, 25, comprimentoM * 2.5);
+    luzSol.position.set(larguraM * 2.2, Math.max(30, alturaTotalEdificacao * 2.5), comprimentoM * 2.5);
     luzSol.castShadow = true;
     luzSol.shadow.mapSize.width = 2048;
     luzSol.shadow.mapSize.height = 2048;
     luzSol.shadow.camera.near = 0.5;
-    luzSol.shadow.camera.far = 100;
-    const d = Math.max(larguraM, comprimentoM) * 1.6;
+    luzSol.shadow.camera.far = 250;
+    const d = Math.max(larguraM, comprimentoM, alturaTotalEdificacao) * 1.8;
     luzSol.shadow.camera.left = -d;
     luzSol.shadow.camera.right = d;
     luzSol.shadow.camera.top = d;
@@ -158,7 +205,7 @@ export function Visualizador3DPlantaExecutiva({
 
     // Luz de preenchimento suave azulada
     const luzPreenchimento = new THREE.DirectionalLight("#38BDF8", 0.45);
-    luzPreenchimento.position.set(-larguraM, 15, -comprimentoM);
+    luzPreenchimento.position.set(-larguraM, Math.max(20, alturaTotalEdificacao * 1.5), -comprimentoM);
     scene.add(luzPreenchimento);
 
     // ==========================================
@@ -167,7 +214,7 @@ export function Visualizador3DPlantaExecutiva({
 
     // 1. TERRENO E CALÇADAS
     const matGrama = new THREE.MeshStandardMaterial({ color: "#166534", roughness: 0.95 });
-    const geoTerreno = new THREE.PlaneGeometry(larguraM * 3.5, comprimentoM * 3.5);
+    const geoTerreno = new THREE.PlaneGeometry(larguraM * 4.0, comprimentoM * 4.0);
     const terreno = new THREE.Mesh(geoTerreno, matGrama);
     terreno.rotation.x = -Math.PI / 2;
     terreno.position.set(larguraM / 2, -0.05, comprimentoM / 2);
@@ -176,545 +223,621 @@ export function Visualizador3DPlantaExecutiva({
 
     // Calçada / Piso Externo Intertravado
     const matCalcada = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.75 });
-    const geoCalcada = new THREE.BoxGeometry(larguraM + 2.5, 0.1, comprimentoM + 2.5);
+    const geoCalcada = new THREE.BoxGeometry(larguraM + 3.0, 0.1, comprimentoM + 3.0);
     const calcada = new THREE.Mesh(geoCalcada, matCalcada);
     calcada.position.set(larguraM / 2, 0.05, comprimentoM / 2);
     calcada.receiveShadow = true;
     scene.add(calcada);
 
-    // Piso Interno Radier Concreto FCK 25MPa / Porcelanato Retificado
+    // Grupos Estruturais e de Disciplinas
+    const grupoEstrutura = new THREE.Group();
+    grupoEstruturaRef.current = grupoEstrutura;
+    scene.add(grupoEstrutura);
+
+    const grupoParedes = new THREE.Group();
+    grupoParedesRef.current = grupoParedes;
+    scene.add(grupoParedes);
+
+    const grupoHidraulico = new THREE.Group();
+    grupoHidraulicoRef.current = grupoHidraulico;
+    scene.add(grupoHidraulico);
+
+    const grupoEletrico = new THREE.Group();
+    grupoEletricoRef.current = grupoEletrico;
+    scene.add(grupoEletrico);
+
+    const grupoMobiliario = new THREE.Group();
+    grupoMobiliarioRef.current = grupoMobiliario;
+    scene.add(grupoMobiliario);
+
+    const grupoCobertura = new THREE.Group();
+    grupoCoberturaRef.current = grupoCobertura;
+    scene.add(grupoCobertura);
+
+    // Materiais compartilhados
+    const matConcreto = new THREE.MeshStandardMaterial({
+      color: "#64748B",
+      roughness: 0.7,
+      clippingPlanes: corteAtivo ? [clippingPlane] : [],
+    });
+
     const matPiso = new THREE.MeshStandardMaterial({
       color: "#F8FAFC",
       roughness: 0.25,
       metalness: 0.1,
       clippingPlanes: corteAtivo ? [clippingPlane] : [],
     });
-    const geoPiso = new THREE.BoxGeometry(larguraM, 0.12, comprimentoM);
-    const piso = new THREE.Mesh(geoPiso, matPiso);
-    piso.position.set(larguraM / 2, 0.11, comprimentoM / 2);
-    piso.receiveShadow = true;
-    piso.userData = {
-      idBim: "3P3Gs$u5Y8Ag9OPfx4GM0t",
-      nome: "Laje de Piso Radier / Contrapiso Concreto FCK 25MPa",
-      tipoIfc: "IfcSlab",
-      disciplina: "Estrutura",
-      codigoSinapi: "94968",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcSlab?.descricao ?? "",
-      unidade: "m³",
-      custoUnitarioReais: 520.0,
-      custoTotalReais: Math.round(area * 0.12 * 520),
-      dimensoesStr: `Área: ${area.toFixed(1)} m² · Espessura: 0.12m · Volume: ${(area * 0.12).toFixed(2)} m³`,
-      detalheTecnico: "Concreto usinado bombeável FCK 25MPa, cura química e acabamento polido para porcelanato.",
-    } as DadosElementoBim3D;
-    scene.add(piso);
 
-    // Grade de Paginação do Piso 60x60cm
-    const gridPiso = new THREE.GridHelper(
-      Math.max(larguraM, comprimentoM),
-      Math.round(Math.max(larguraM, comprimentoM) / 0.6),
-      "#CBD5E1",
-      "#E2E8F0",
-    );
-    gridPiso.position.set(larguraM / 2, 0.171, comprimentoM / 2);
-    scene.add(gridPiso);
-
-    // 2. GRUPO ESTRUTURAL (Pilares P1..P8 e Vigas Baldrame)
-    const grupoEstrutura = new THREE.Group();
-    grupoEstruturaRef.current = grupoEstrutura;
-    scene.add(grupoEstrutura);
-
-    const matConcreto = new THREE.MeshStandardMaterial({
-      color: "#64748B",
-      roughness: 0.7,
-      clippingPlanes: corteAtivo ? [clippingPlane] : [],
-    });
-    const raioPilar = 0.2;
-
-    const posicoesPilares: Array<{ px: number; pz: number; tag: string }> = [
-      { px: 0.1, pz: 0.1, tag: "P1" },
-      { px: larguraM / 2, pz: 0.1, tag: "P2" },
-      { px: larguraM - 0.1, pz: 0.1, tag: "P3" },
-      { px: 0.1, pz: comprimentoM / 2, tag: "P4" },
-      { px: larguraM - 0.1, pz: comprimentoM / 2, tag: "P5" },
-      { px: 0.1, pz: comprimentoM - 0.1, tag: "P6" },
-      { px: larguraM / 2, pz: comprimentoM - 0.1, tag: "P7" },
-      { px: larguraM - 0.1, pz: comprimentoM - 0.1, tag: "P8" },
-    ];
-
-    posicoesPilares.forEach((p, idx) => {
-      const geoPilar = new THREE.BoxGeometry(raioPilar, alturaPeDireito, raioPilar);
-      const pilar = new THREE.Mesh(geoPilar, matConcreto);
-      pilar.position.set(p.px, alturaPeDireito / 2 + 0.12, p.pz);
-      pilar.castShadow = true;
-      pilar.receiveShadow = true;
-      const volPilar = raioPilar * raioPilar * alturaPeDireito;
-      pilar.userData = {
-        idBim: `4Q4Ht$v6Z9Bh0PQgy5HN1${idx}`,
-        nome: `Pilar ${p.tag} (20x20cm) FCK 25MPa`,
-        tipoIfc: "IfcColumn",
-        disciplina: "Estrutura",
-        codigoSinapi: "103673",
-        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcColumn?.descricao ?? "",
-        unidade: "m³",
-        custoUnitarioReais: 890.0,
-        custoTotalReais: Math.round(volPilar * 890),
-        dimensoesStr: `Seção: 20×20cm · Altura: ${alturaPeDireito}m · Volume: ${volPilar.toFixed(3)} m³`,
-        detalheTecnico: "Armação CA-50 longitudinal 4 barras 10.0mm, estribos CA-60 5.0mm a cada 15cm, cobrimento 3cm.",
-      } as DadosElementoBim3D;
-      grupoEstrutura.add(pilar);
-    });
-
-    // 3. GRUPO DE PAREDES & ARQUITETURA
-    const grupoParedes = new THREE.Group();
-    grupoParedesRef.current = grupoParedes;
-    scene.add(grupoParedes);
-
-    const esp = 0.15; // 15cm
     const matParede = new THREE.MeshStandardMaterial({
       color: "#FFFFFF",
       roughness: 0.85,
       clippingPlanes: corteAtivo ? [clippingPlane] : [],
     });
 
-    function criarParede(
-      x: number,
-      z: number,
-      w: number,
-      d: number,
-      h: number = alturaPeDireito,
-      nomeParede: string = "Parede Alvenaria",
-      guidStr: string = "2O2Fr$t4X7Zf8NOew3FL9r",
-    ) {
-      const geo = new THREE.BoxGeometry(w, h, d);
-      const mesh = new THREE.Mesh(geo, matParede);
-      mesh.position.set(x + w / 2, h / 2 + 0.12, z + d / 2);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      const areaFace = Math.max(w, d) * h;
-      mesh.userData = {
-        idBim: guidStr,
-        nome: nomeParede,
-        tipoIfc: "IfcWallStandardCase",
-        disciplina: "Arquitetura",
-        codigoSinapi: "87529",
-        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWallStandardCase?.descricao ?? "",
-        unidade: "m²",
-        custoUnitarioReais: 78.5,
-        custoTotalReais: Math.round(areaFace * 78.5),
-        dimensoesStr: `Comp: ${Math.max(w, d).toFixed(2)}m · Esp: ${Math.min(w, d).toFixed(2)}m · Alt: ${h.toFixed(2)}m · Área: ${areaFace.toFixed(2)} m²`,
-        detalheTecnico:
-          "Blocos cerâmicos furados 9x19x19cm, assentados com argamassa mista traço 1:2:8, juntas de 10mm.",
-      } as DadosElementoBim3D;
-      grupoParedes.add(mesh);
-      return mesh;
-    }
-
-    // Paredes Perimetrais
-    criarParede(
-      0,
-      comprimentoM - esp,
-      larguraM,
-      esp,
-      alturaPeDireito,
-      "Parede Perimetral Traseira",
-      "2O2Fr$t4X7Zf8NOew3FL9r_tras",
-    );
-    criarParede(0, 0, esp, comprimentoM, alturaPeDireito, "Parede Perimetral Esquerda", "2O2Fr$t4X7Zf8NOew3FL9r_esq");
-    criarParede(
-      larguraM - esp,
-      0,
-      esp,
-      comprimentoM,
-      alturaPeDireito,
-      "Parede Perimetral Direita",
-      "2O2Fr$t4X7Zf8NOew3FL9r_dir",
-    );
-    // Parede Frontal com Vão de Porta Pivotante
-    criarParede(
-      0,
-      0,
-      larguraM * 0.4,
-      esp,
-      alturaPeDireito,
-      "Parede Frontal Lado Esquerdo",
-      "2O2Fr$t4X7Zf8NOew3FL9r_front1",
-    );
-    criarParede(
-      larguraM * 0.6,
-      0,
-      larguraM * 0.4,
-      esp,
-      alturaPeDireito,
-      "Parede Frontal Lado Direito",
-      "2O2Fr$t4X7Zf8NOew3FL9r_front2",
-    );
-    const verga = criarParede(
-      larguraM * 0.4,
-      0,
-      larguraM * 0.2,
-      esp,
-      0.8,
-      "Verga Estrutural Sobre Porta Principal",
-      "5R5Iu$w7A0Ci1QRhz6IO2v_verga",
-    );
-    verga.position.y = alturaPeDireito - 0.4 + 0.12;
-
-    // Divisórias Internas
-    criarParede(
-      larguraM * 0.48,
-      comprimentoM * 0.35,
-      esp,
-      comprimentoM * 0.65,
-      alturaPeDireito,
-      "Parede Divisória Longitudinal Suíte Master / Living",
-      "2O2Fr$t4X7Zf8NOew3FL9s",
-    );
-    criarParede(
-      0,
-      comprimentoM * 0.55,
-      larguraM * 0.48,
-      esp,
-      alturaPeDireito,
-      "Parede Divisória Banheiro Suíte (Área Molhada)",
-      "2O2Fr$t4X7Zf8NOew3FL9t",
-    );
-    criarParede(
-      larguraM * 0.48,
-      comprimentoM * 0.45,
-      larguraM * 0.52,
-      esp,
-      alturaPeDireito,
-      "Parede Divisória Cozinha Gourmet",
-      "2O2Fr$t4X7Zf8NOew3FL9u",
-    );
-
-    // Esquadrias: Porta Pivotante Cumaru 1.00x2.40m
-    const matPorta = new THREE.MeshStandardMaterial({ color: "#78350F", roughness: 0.4 });
-    const geoPorta = new THREE.BoxGeometry(larguraM * 0.2 - 0.04, 2.3, 0.06);
-    const porta = new THREE.Mesh(geoPorta, matPorta);
-    porta.position.set(larguraM * 0.5, 2.3 / 2 + 0.12, esp / 2);
-    porta.userData = {
-      idBim: "6S6Jv$x8B1Dj2RSi07JP3w",
-      nome: "Porta P1 Pivotante Madeira Cumaru 1.00×2.40m",
-      tipoIfc: "IfcDoor",
-      disciplina: "Arquitetura",
-      codigoSinapi: "90842",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcDoor?.descricao ?? "",
-      unidade: "un",
-      custoUnitarioReais: 580.0,
-      custoTotalReais: 580.0,
-      dimensoesStr: "Largura: 1.00m · Altura: 2.40m · Batente 15cm em madeira maciça Cumaru",
-      detalheTecnico:
-        "Fechadura digital biométrica com puxador em inox escovado 80cm e pino pivotante reforçado 150kg.",
-    } as DadosElementoBim3D;
-    grupoParedes.add(porta);
-
-    // Janela Sala Alumínio Preto 2 Folhas
     const matVidro = new THREE.MeshStandardMaterial({
       color: "#93C5FD",
       transparent: true,
       opacity: 0.5,
       roughness: 0.1,
     });
-    const geoJanela = new THREE.BoxGeometry(2.0, 1.2, 0.08);
-    const janela = new THREE.Mesh(geoJanela, matVidro);
-    janela.position.set(larguraM * 0.75, 1.0 + 1.2 / 2 + 0.12, esp / 2);
-    janela.userData = {
-      idBim: "7T7Kw$y9C2Ek3STj18KQ4x",
-      nome: "Janela J1 Alumínio Preto 2 Folhas 2.00×1.20m",
-      tipoIfc: "IfcWindow",
-      disciplina: "Arquitetura",
-      codigoSinapi: "91341",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWindow?.descricao ?? "",
-      unidade: "m²",
-      custoUnitarioReais: 390.0,
-      custoTotalReais: Math.round(2.0 * 1.2 * 390),
-      dimensoesStr: "Largura: 2.00m · Altura: 1.20m · Peitoril: 1.00m · Área: 2.40 m²",
-      detalheTecnico:
-        "Perfil alumínio linha Suprema pintura eletrostática preta microtexturizada, vidro laminado incolor 4+4mm.",
-    } as DadosElementoBim3D;
-    grupoParedes.add(janela);
 
-    // 4. GRUPO HIDRÁULICO 3D (MEP)
-    const grupoHidraulico = new THREE.Group();
-    grupoHidraulicoRef.current = grupoHidraulico;
-    scene.add(grupoHidraulico);
+    const matPorta = new THREE.MeshStandardMaterial({ color: "#78350F", roughness: 0.4 });
+    const matTuboAgua = new THREE.MeshStandardMaterial({ color: "#2563EB", roughness: 0.25, metalness: 0.3 });
 
-    const matTuboAgua = new THREE.MeshStandardMaterial({
-      color: "#2563EB",
-      roughness: 0.25,
-      metalness: 0.3,
-    });
-    const matTuboEsgoto = new THREE.MeshStandardMaterial({
-      color: "#92400E",
-      roughness: 0.6,
-    });
+    // Posições Padrão de Pilares na Grelha Estrutural
+    const posicoesPilares: Array<{ px: number; pz: number; tag: string }> = [
+      { px: 0.15, pz: 0.15, tag: "P1" },
+      { px: larguraM / 2, pz: 0.15, tag: "P2" },
+      { px: larguraM - 0.15, pz: 0.15, tag: "P3" },
+      { px: 0.15, pz: comprimentoM / 2, tag: "P4" },
+      { px: larguraM - 0.15, pz: comprimentoM / 2, tag: "P5" },
+      { px: 0.15, pz: comprimentoM - 0.15, tag: "P6" },
+      { px: larguraM / 2, pz: comprimentoM - 0.15, tag: "P7" },
+      { px: larguraM - 0.15, pz: comprimentoM - 0.15, tag: "P8" },
+    ];
 
-    // Reservatório Superior 1.000 Litros Tigre Polietileno
-    const geoCaixa = new THREE.CylinderGeometry(0.7, 0.7, 0.9, 24);
-    const matCaixa = new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.3 });
-    const caixaAgua = new THREE.Mesh(geoCaixa, matCaixa);
-    caixaAgua.position.set(larguraM * 0.3, alturaPeDireito + 0.85, comprimentoM * 0.65);
-    caixaAgua.castShadow = true;
-    caixaAgua.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5C",
-      nome: "Reservatório Superior 1.000 Litros Tigre Polietileno",
-      tipoIfc: "IfcFlowFitting",
-      disciplina: "Hidráulica",
-      codigoSinapi: "89707",
-      descricaoSinapi: "Caixa d'água polietileno 1000L com tampa rosca e acessórios barrilete NBR 14800",
-      unidade: "un",
-      custoUnitarioReais: 680.0,
-      custoTotalReais: 680.0,
-      dimensoesStr: "Capacidade: 1.000 Litros · Diâmetro: 1.40m · Altura: 0.90m",
-      detalheTecnico: "Tratamento antibacteriano interno, adaptador flange 50mm, extravasor e barrilete duplex.",
-    } as DadosElementoBim3D;
-    grupoHidraulico.add(caixaAgua);
+    const espParede = 0.15; // 15cm
 
-    // Tampa da Caixa d'água
-    const geoTampa = new THREE.CylinderGeometry(0.75, 0.75, 0.1, 24);
-    const tampa = new THREE.Mesh(geoTampa, new THREE.MeshStandardMaterial({ color: "#38BDF8" }));
-    tampa.position.set(larguraM * 0.3, alturaPeDireito + 1.35, comprimentoM * 0.65);
-    grupoHidraulico.add(tampa);
+    // ==========================================
+    // MODO CASO 1: EDIFICAÇÃO DE 1 PAVIMENTO
+    // ==========================================
+    if (pavimentosAtual === 1) {
+      // Radier
+      const geoPiso = new THREE.BoxGeometry(larguraM, 0.12, comprimentoM);
+      const piso = new THREE.Mesh(geoPiso, matPiso);
+      piso.position.set(larguraM / 2, 0.11, comprimentoM / 2);
+      piso.receiveShadow = true;
+      piso.userData = {
+        idBim: "3P3Gs$u5Y8Ag9OPfx4GM0t",
+        nome: "Laje de Piso Radier / Contrapiso Concreto FCK 25MPa",
+        tipoIfc: "IfcSlab",
+        disciplina: "Estrutura",
+        codigoSinapi: "94968",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcSlab?.descricao ?? "",
+        unidade: "m³",
+        custoUnitarioReais: 520.0,
+        custoTotalReais: Math.round(area * 0.12 * 520),
+        dimensoesStr: `Área: ${area.toFixed(1)} m² · Espessura: 0.12m · Volume: ${(area * 0.12).toFixed(2)} m³`,
+        detalheTecnico: "Concreto usinado bombeável FCK 25MPa, cura química e acabamento polido para porcelanato.",
+      } as DadosElementoBim3D;
+      scene.add(piso);
 
-    // Coluna de Água Fria AF-01 descendo da caixa até o contrapiso do BWC
-    const geoTuboVertical = new THREE.CylinderGeometry(0.035, 0.035, alturaPeDireito + 0.6, 12);
-    const colunaAF01 = new THREE.Mesh(geoTuboVertical, matTuboAgua);
-    colunaAF01.position.set(larguraM * 0.25, (alturaPeDireito + 0.6) / 2 + 0.12, comprimentoM * 0.55);
-    colunaAF01.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5y",
-      nome: 'Coluna AF-01 Soldável PVC Tigre DN 25mm (3/4")',
-      tipoIfc: "IfcPipeSegment",
-      disciplina: "Hidráulica",
-      codigoSinapi: "89950",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcPipeSegment?.descricao ?? "",
-      unidade: "m",
-      custoUnitarioReais: 42.0,
-      custoTotalReais: Math.round(3.5 * 42.0),
-      dimensoesStr: 'Extensão: 3.50m · DN: 25mm (3/4") · PN: 750 kPa',
-      detalheTecnico: "Tubo PVC Tigre soldável classe 15 NBR 5648, com conexões e fita veda-rosca teflon.",
-    } as DadosElementoBim3D;
-    grupoHidraulico.add(colunaAF01);
+      // Pilares P1..P8
+      const raioPilar = 0.2;
+      posicoesPilares.forEach((p, idx) => {
+        const geoPilar = new THREE.BoxGeometry(raioPilar, alturaPeDireito, raioPilar);
+        const pilar = new THREE.Mesh(geoPilar, matConcreto);
+        pilar.position.set(p.px, alturaPeDireito / 2 + 0.12, p.pz);
+        pilar.castShadow = true;
+        pilar.receiveShadow = true;
+        const volPilar = raioPilar * raioPilar * alturaPeDireito;
+        pilar.userData = {
+          idBim: `4Q4Ht$v6Z9Bh0PQgy5HN1${idx}`,
+          nome: `Pilar ${p.tag} (20x20cm) FCK 25MPa`,
+          tipoIfc: "IfcColumn",
+          disciplina: "Estrutura",
+          codigoSinapi: "103673",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcColumn?.descricao ?? "",
+          unidade: "m³",
+          custoUnitarioReais: 890.0,
+          custoTotalReais: Math.round(volPilar * 890),
+          dimensoesStr: `Seção: 20×20cm · Altura: ${alturaPeDireito}m · Volume: ${volPilar.toFixed(3)} m³`,
+          detalheTecnico:
+            "Armação CA-50 longitudinal 4 barras 10.0mm, estribos CA-60 5.0mm a cada 15cm, cobrimento 3cm.",
+        } as DadosElementoBim3D;
+        grupoEstrutura.add(pilar);
+      });
 
-    // Tubulação de Esgoto Sanitário Primário DN 100mm sob o piso com inclinação 2%
-    const geoEsgoto = new THREE.CylinderGeometry(0.06, 0.06, 4.0, 12);
-    const tuboEsgoto = new THREE.Mesh(geoEsgoto, matTuboEsgoto);
-    tuboEsgoto.rotation.z = Math.PI / 2 - 0.03; // Declividade 2%
-    tuboEsgoto.position.set(larguraM * 0.25, 0.04, comprimentoM * 0.65);
-    tuboEsgoto.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5z",
-      nome: "Tubo PVC Esgoto Primário Tigre DN 100mm NBR 5688",
-      tipoIfc: "IfcPipeSegment",
-      disciplina: "Hidráulica",
-      codigoSinapi: "89950",
-      descricaoSinapi: "Tubo PVC série normal esgoto predial DN 100mm Tigre NBR 5688 com anel de borracha",
-      unidade: "m",
-      custoUnitarioReais: 42.0,
-      custoTotalReais: Math.round(4.0 * 42.0),
-      dimensoesStr: "Comprimento: 4.00m · Diâmetro: DN 100mm · Declividade: 2.0%",
-      detalheTecnico: "Junta elástica integrada com anel de vedação labial e pasta lubrificante Tigre.",
-    } as DadosElementoBim3D;
-    grupoHidraulico.add(tuboEsgoto);
+      // Função de apoio para parede
+      const criarParede = (x: number, z: number, w: number, d: number, h: number, nome: string, guidStr: string) => {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, matParede);
+        mesh.position.set(x + w / 2, h / 2 + 0.12, z + d / 2);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const areaFace = Math.max(w, d) * h;
+        mesh.userData = {
+          idBim: guidStr,
+          nome,
+          tipoIfc: "IfcWallStandardCase",
+          disciplina: "Arquitetura",
+          codigoSinapi: "87529",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWallStandardCase?.descricao ?? "",
+          unidade: "m²",
+          custoUnitarioReais: 78.5,
+          custoTotalReais: Math.round(areaFace * 78.5),
+          dimensoesStr: `Comp: ${Math.max(w, d).toFixed(2)}m · Esp: ${Math.min(w, d).toFixed(2)}m · Alt: ${h.toFixed(2)}m · Área: ${areaFace.toFixed(2)} m²`,
+          detalheTecnico:
+            "Blocos cerâmicos furados 9x19x19cm, assentados com argamassa mista traço 1:2:8, juntas de 10mm.",
+        } as DadosElementoBim3D;
+        grupoParedes.add(mesh);
+        return mesh;
+      };
 
-    // Caixa Sifonada 100x100x50mm no BWC
-    const geoCs = new THREE.BoxGeometry(0.18, 0.12, 0.18);
-    const cs = new THREE.Mesh(geoCs, new THREE.MeshStandardMaterial({ color: "#CBD5E1", metalness: 0.6 }));
-    cs.position.set(larguraM * 0.18, 0.16, comprimentoM * 0.65);
-    cs.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5A",
-      nome: "Caixa Sifonada PVC Tigre 100×100×50mm Grelha Inox",
-      tipoIfc: "IfcFlowFitting",
-      disciplina: "Hidráulica",
-      codigoSinapi: "89707",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcFlowFitting?.descricao ?? "",
-      unidade: "un",
-      custoUnitarioReais: 56.0,
-      custoTotalReais: 56.0,
-      dimensoesStr: "Dimensões: 18×18×12cm · Fecho hídrico 50mm",
-      detalheTecnico: "Grelha quadrada em aço inox 304 escovado com sistema anti-odor e cesto coletor de resíduos.",
-    } as DadosElementoBim3D;
-    grupoHidraulico.add(cs);
+      // Paredes
+      criarParede(
+        0,
+        comprimentoM - espParede,
+        larguraM,
+        espParede,
+        alturaPeDireito,
+        "Parede Traseira",
+        "2O2Fr$t4X7Zf8NOew3FL9r_tras",
+      );
+      criarParede(0, 0, espParede, comprimentoM, alturaPeDireito, "Parede Esquerda", "2O2Fr$t4X7Zf8NOew3FL9r_esq");
+      criarParede(
+        larguraM - espParede,
+        0,
+        espParede,
+        comprimentoM,
+        alturaPeDireito,
+        "Parede Direita",
+        "2O2Fr$t4X7Zf8NOew3FL9r_dir",
+      );
+      criarParede(
+        0,
+        0,
+        larguraM * 0.4,
+        espParede,
+        alturaPeDireito,
+        "Parede Frontal Esquerda",
+        "2O2Fr$t4X7Zf8NOew3FL9r_front1",
+      );
+      criarParede(
+        larguraM * 0.6,
+        0,
+        larguraM * 0.4,
+        espParede,
+        alturaPeDireito,
+        "Parede Frontal Direita",
+        "2O2Fr$t4X7Zf8NOew3FL9r_front2",
+      );
 
-    // Caixa de Gordura Tigre 18L na área externa
-    const geoCg = new THREE.BoxGeometry(0.35, 0.4, 0.35);
-    const cg = new THREE.Mesh(geoCg, new THREE.MeshStandardMaterial({ color: "#D97706", roughness: 0.6 }));
-    cg.position.set(larguraM + 0.35, 0.2, comprimentoM * 0.2);
-    cg.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5B",
-      nome: "Caixa de Gordura Tigre 18L com Cesto Removível",
-      tipoIfc: "IfcFlowFitting",
-      disciplina: "Hidráulica",
-      codigoSinapi: "89707",
-      descricaoSinapi: "Caixa de gordura PVC 18L com tampa hermética e cesto basculante Tigre",
-      unidade: "un",
-      custoUnitarioReais: 145.0,
-      custoTotalReais: 145.0,
-      dimensoesStr: "Volume Útil: 18 Litros · Dimensões: 35×35×40cm",
-      detalheTecnico: "Tampa estanque anti-odor para canteiro externo com suporte a carga de até 500kg.",
-    } as DadosElementoBim3D;
-    grupoHidraulico.add(cg);
+      const verga = criarParede(
+        larguraM * 0.4,
+        0,
+        larguraM * 0.2,
+        espParede,
+        0.8,
+        "Verga Sobre Porta",
+        "5R5Iu$w7A0Ci1QRhz6IO2v_verga",
+      );
+      verga.position.y = alturaPeDireito - 0.4 + 0.12;
 
-    // 5. GRUPO ELÉTRICO 3D (MEP)
-    const grupoEletrico = new THREE.Group();
-    grupoEletricoRef.current = grupoEletrico;
-    scene.add(grupoEletrico);
+      // Divisórias internas
+      criarParede(
+        larguraM * 0.48,
+        0,
+        espParede,
+        comprimentoM * 0.6,
+        alturaPeDireito,
+        "Parede Sala / Suíte",
+        "2O2Fr$t4X7Zf8NOew3FL9r_div1",
+      );
+      criarParede(
+        0,
+        comprimentoM * 0.6,
+        larguraM * 0.48,
+        espParede,
+        alturaPeDireito,
+        "Parede Suíte / Banheiro",
+        "2O2Fr$t4X7Zf8NOew3FL9r_div2",
+      );
+      criarParede(
+        larguraM * 0.48,
+        comprimentoM * 0.45,
+        larguraM * 0.52,
+        espParede,
+        alturaPeDireito,
+        "Parede Cozinha Gourmet",
+        "2O2Fr$t4X7Zf8NOew3FL9u",
+      );
 
-    const matEletroduto = new THREE.MeshStandardMaterial({
-      color: "#FACC15",
-      roughness: 0.4,
-    });
+      // Porta Principal Pivotante
+      const geoPorta = new THREE.BoxGeometry(larguraM * 0.2 - 0.04, 2.3, 0.06);
+      const porta = new THREE.Mesh(geoPorta, matPorta);
+      porta.position.set(larguraM * 0.5, 2.3 / 2 + 0.12, espParede / 2);
+      porta.userData = {
+        idBim: "6S6Jv$x8B1Dj2RSi07JP3w",
+        nome: "Porta P1 Pivotante Madeira Cumaru 1.00×2.40m",
+        tipoIfc: "IfcDoor",
+        disciplina: "Arquitetura",
+        codigoSinapi: "90842",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcDoor?.descricao ?? "",
+        unidade: "un",
+        custoUnitarioReais: 580.0,
+        custoTotalReais: 580.0,
+        dimensoesStr: "Largura: 1.00m · Altura: 2.40m · Batente 15cm em madeira maciça Cumaru",
+        detalheTecnico:
+          "Fechadura digital biométrica com puxador em inox escovado 80cm e pino pivotante reforçado 150kg.",
+      } as DadosElementoBim3D;
+      grupoParedes.add(porta);
 
-    // Quadro de Distribuição QDC embutido na parede da Sala
-    const geoQdc = new THREE.BoxGeometry(0.06, 0.4, 0.35);
-    const matQdc = new THREE.MeshStandardMaterial({ color: "#E2E8F0", metalness: 0.6 });
-    const qdc = new THREE.Mesh(geoQdc, matQdc);
-    qdc.position.set(larguraM * 0.48 + 0.04, 1.4, comprimentoM * 0.38);
-    qdc.userData = {
-      idBim: "9V9My$a1E4Gm5UVl30MS6A",
-      nome: "Quadro QDC Embutir 24 Disjuntores DIN NBR 5410",
-      tipoIfc: "IfcJunctionBox",
-      disciplina: "Elétrica",
-      codigoSinapi: "101878",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcJunctionBox?.descricao ?? "",
-      unidade: "un",
-      custoUnitarioReais: 285.0,
-      custoTotalReais: 285.0,
-      dimensoesStr: "Capacidade: 24 polos DIN · Dimensões: 35×40×10cm · DPS Classe II + DR 30mA",
-      detalheTecnico:
-        "Barramento bifásico/trifásico em cobre eletrolítico 100A, barramento de terra e neutro isolados.",
-    } as DadosElementoBim3D;
-    grupoEletrico.add(qdc);
+      // Janela Sala
+      const geoJanela = new THREE.BoxGeometry(2.0, 1.2, 0.08);
+      const janela = new THREE.Mesh(geoJanela, matVidro);
+      janela.position.set(larguraM * 0.75, 1.0 + 1.2 / 2 + 0.12, espParede / 2);
+      janela.userData = {
+        idBim: "7T7Kw$y9C2Ek3STj18KQ4x",
+        nome: "Janela J1 Alumínio Preto 2 Folhas 2.00×1.20m",
+        tipoIfc: "IfcWindow",
+        disciplina: "Arquitetura",
+        codigoSinapi: "91341",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWindow?.descricao ?? "",
+        unidade: "m²",
+        custoUnitarioReais: 390.0,
+        custoTotalReais: Math.round(2.0 * 1.2 * 390),
+        dimensoesStr: "Largura: 2.00m · Altura: 1.20m · Peitoril: 1.00m · Área: 2.40 m²",
+        detalheTecnico:
+          "Perfil alumínio linha Suprema pintura eletrostática preta microtexturizada, vidro laminado incolor 4+4mm.",
+      } as DadosElementoBim3D;
+      grupoParedes.add(janela);
 
-    // Eletroduto Principal subindo do QDC para a laje
-    const geoEletroVertical = new THREE.CylinderGeometry(0.02, 0.02, 1.5, 12);
-    const eletroVertical = new THREE.Mesh(geoEletroVertical, matEletroduto);
-    eletroVertical.position.set(larguraM * 0.48 + 0.04, 2.15, comprimentoM * 0.38);
-    eletroVertical.userData = {
-      idBim: "9V9My$a1E4Gm5UVl30MS6z",
-      nome: 'Eletroduto Corrugado PEAD TigreFlex DN 25mm (3/4")',
-      tipoIfc: "IfcCableCarrierSegment",
-      disciplina: "Elétrica",
-      codigoSinapi: "91834",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcCableCarrierSegment?.descricao ?? "",
-      unidade: "m",
-      custoUnitarioReais: 12.5,
-      custoTotalReais: Math.round(5.3 * 12.5),
-      dimensoesStr: 'Extensão: 5.30m · DN: 25mm (3/4") · NBR 15465',
-      detalheTecnico: "Polietileno de alta densidade anti-chama reforçado para laje e alvenaria estrutural.",
-    } as DadosElementoBim3D;
-    grupoEletrico.add(eletroVertical);
+      // Hidráulica 1 Pavimento
+      const geoCaixa = new THREE.CylinderGeometry(0.7, 0.7, 0.9, 24);
+      const matCaixa = new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.3 });
+      const caixaAgua = new THREE.Mesh(geoCaixa, matCaixa);
+      caixaAgua.position.set(larguraM * 0.3, alturaPeDireito + 0.85, comprimentoM * 0.65);
+      caixaAgua.userData = {
+        idBim: "8U8Lx$z0D3Fl4TUk29LR5C",
+        nome: "Reservatório Superior 1.000 Litros Tigre Polietileno",
+        tipoIfc: "IfcFlowFitting",
+        disciplina: "Hidráulica",
+        codigoSinapi: "89707",
+        descricaoSinapi: "Caixa d'água polietileno 1000L com tampa rosca e acessórios barrilete NBR 14800",
+        unidade: "un",
+        custoUnitarioReais: 680.0,
+        custoTotalReais: 680.0,
+        dimensoesStr: "Capacidade: 1.000 Litros · Diâmetro: 1.40m · Altura: 0.90m",
+        detalheTecnico: "Tratamento antibacteriano interno, adaptador flange 50mm, extravasor e barrilete duplex.",
+      } as DadosElementoBim3D;
+      grupoHidraulico.add(caixaAgua);
 
-    // Eletrodutos ramificados na laje
-    const geoEletroTeto = new THREE.CylinderGeometry(0.018, 0.018, 3.8, 12);
-    const eletroTeto1 = new THREE.Mesh(geoEletroTeto, matEletroduto);
-    eletroTeto1.rotation.z = Math.PI / 2;
-    eletroTeto1.position.set(larguraM * 0.25, alturaPeDireito + 0.12, comprimentoM * 0.38);
-    grupoEletrico.add(eletroTeto1);
+      const geoTuboVertical = new THREE.CylinderGeometry(0.035, 0.035, alturaPeDireito + 0.6, 12);
+      const colunaAF01 = new THREE.Mesh(geoTuboVertical, matTuboAgua);
+      colunaAF01.position.set(larguraM * 0.25, (alturaPeDireito + 0.6) / 2 + 0.12, comprimentoM * 0.55);
+      colunaAF01.userData = {
+        idBim: "8U8Lx$z0D3Fl4TUk29LR5y",
+        nome: 'Coluna AF-01 Soldável PVC Tigre DN 25mm (3/4")',
+        tipoIfc: "IfcPipeSegment",
+        disciplina: "Hidráulica",
+        codigoSinapi: "89950",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcPipeSegment?.descricao ?? "",
+        unidade: "m",
+        custoUnitarioReais: 42.0,
+        custoTotalReais: Math.round(3.5 * 42.0),
+        dimensoesStr: 'Extensão: 3.50m · DN: 25mm (3/4") · PN: 750 kPa',
+        detalheTecnico: "Tubo PVC Tigre soldável classe 15 NBR 5648, com conexões e fita veda-rosca teflon.",
+      } as DadosElementoBim3D;
+      grupoHidraulico.add(colunaAF01);
 
-    // Pontos de Iluminação LED Spot no Teto
-    const geoSpot = new THREE.CylinderGeometry(0.12, 0.12, 0.03, 16);
-    const matSpot = new THREE.MeshStandardMaterial({
-      color: "#FEF08A",
-      emissive: "#FEF08A",
-      emissiveIntensity: 0.65,
-    });
-    const spotSala = new THREE.Mesh(geoSpot, matSpot);
-    spotSala.position.set(larguraM * 0.25, alturaPeDireito + 0.11, comprimentoM * 0.25);
-    spotSala.userData = {
-      idBim: "9V9My$a1E4Gm5UVl30MS6B",
-      nome: "Spot Embutir LED 12W 3000K Branco Quente",
-      tipoIfc: "IfcFlowFitting",
-      disciplina: "Elétrica",
-      codigoSinapi: "101878",
-      descricaoSinapi: "Luminária de embutir LED spot circular 12W orientável NBR IEC 60598",
-      unidade: "un",
-      custoUnitarioReais: 45.0,
-      custoTotalReais: 45.0,
-      dimensoesStr: "Potência: 12W · Diâmetro: 12cm · Fluxo: 960 lúmens",
-      detalheTecnico: "Driver bivolt automático 110/220V embutido, facho fechado 38° com IRC > 80.",
-    } as DadosElementoBim3D;
-    grupoEletrico.add(spotSala);
+      // Eletroduto & QDC 1 Pavimento
+      const geoQdc = new THREE.BoxGeometry(0.06, 0.4, 0.35);
+      const matQdc = new THREE.MeshStandardMaterial({ color: "#E2E8F0", metalness: 0.6 });
+      const qdc = new THREE.Mesh(geoQdc, matQdc);
+      qdc.position.set(larguraM * 0.48 + 0.04, 1.4, comprimentoM * 0.38);
+      qdc.userData = {
+        idBim: "9V9My$a1E4Gm5UVl30MS6A",
+        nome: "Quadro QDC Embutir 24 Disjuntores DIN NBR 5410",
+        tipoIfc: "IfcJunctionBox",
+        disciplina: "Elétrica",
+        codigoSinapi: "101878",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcJunctionBox?.descricao ?? "",
+        unidade: "un",
+        custoUnitarioReais: 285.0,
+        custoTotalReais: 285.0,
+        dimensoesStr: "Capacidade: 24 polos DIN · Dimensões: 35×40×10cm · DPS Classe II + DR 30mA",
+        detalheTecnico:
+          "Barramento bifásico/trifásico em cobre eletrolítico 100A, barramento de terra e neutro isolados.",
+      } as DadosElementoBim3D;
+      grupoEletrico.add(qdc);
 
-    // 6. GRUPO MOBILIÁRIO E AMBIENTES HUMANIZADOS
-    const grupoMobiliario = new THREE.Group();
-    grupoMobiliarioRef.current = grupoMobiliario;
-    scene.add(grupoMobiliario);
+      // Mobiliário
+      const matCama = new THREE.MeshStandardMaterial({ color: "#2563EB", roughness: 0.6 });
+      const geoCama = new THREE.BoxGeometry(1.6, 0.45, 2.0);
+      const cama = new THREE.Mesh(geoCama, matCama);
+      cama.position.set(larguraM * 0.22, 0.35, comprimentoM * 0.8);
+      cama.castShadow = true;
+      grupoMobiliario.add(cama);
 
-    // Cama de Casal na Suíte Master
-    const matCama = new THREE.MeshStandardMaterial({ color: "#2563EB", roughness: 0.6 });
-    const geoCama = new THREE.BoxGeometry(1.6, 0.45, 2.0);
-    const cama = new THREE.Mesh(geoCama, matCama);
-    cama.position.set(larguraM * 0.22, 0.35, comprimentoM * 0.8);
-    cama.castShadow = true;
-    grupoMobiliario.add(cama);
+      // Cobertura 1 Pavimento
+      const geoPlatibanda = new THREE.BoxGeometry(larguraM + 0.3, 0.4, comprimentoM + 0.3);
+      const platibanda = new THREE.Mesh(geoPlatibanda, matConcreto);
+      platibanda.position.set(larguraM / 2, alturaPeDireito + 0.32, comprimentoM / 2);
+      grupoCobertura.add(platibanda);
 
-    // Bacia Sanitária High-Tech Inteligente
-    const matLouca = new THREE.MeshStandardMaterial({ color: "#FFFFFF", roughness: 0.1 });
-    const geoBacia = new THREE.BoxGeometry(0.4, 0.42, 0.6);
-    const bacia = new THREE.Mesh(geoBacia, matLouca);
-    bacia.position.set(larguraM * 0.38, 0.33, comprimentoM * 0.7);
-    bacia.userData = {
-      idBim: "8U8Lx$z0D3Fl4TUk29LR5C_bacia",
-      nome: "Bacia Sanitária High-Tech Inteligente com Alimentação 220V",
-      tipoIfc: "IfcSanitaryTerminal",
-      disciplina: "Hidráulica",
-      codigoSinapi: "100856",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcSanitaryTerminal?.descricao ?? "",
-      unidade: "un",
-      custoUnitarioReais: 489.0,
-      custoTotalReais: 489.0,
-      dimensoesStr: "Dimensões: 40×60×42cm · Descarga Dupla 3/6L",
-      detalheTecnico: "Assento termofixo com aquecimento, jato higiênico integrado e sensor de presença.",
-    } as DadosElementoBim3D;
-    grupoMobiliario.add(bacia);
+      const geoTelhado = new THREE.BoxGeometry(larguraM * 0.92, 0.08, comprimentoM * 0.92);
+      const matTelhado = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.5 });
+      const telhado = new THREE.Mesh(geoTelhado, matTelhado);
+      telhado.position.set(larguraM / 2, alturaPeDireito + 0.2, comprimentoM / 2);
+      telhado.userData = {
+        idBim: "0W0Nz$b2F5Hn6VWm41NT7A",
+        nome: "Cobertura Termoacústica Isodeck / Telha Cerâmica",
+        tipoIfc: "IfcRoof",
+        disciplina: "Cobertura",
+        codigoSinapi: "94441",
+        descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcRoof?.descricao ?? "",
+        unidade: "m²",
+        custoUnitarioReais: 115.0,
+        custoTotalReais: Math.round(area * 1.15 * 115.0),
+        dimensoesStr: `Área de Telhado: ${(area * 1.15).toFixed(1)} m² · Inclinação: 10%`,
+        detalheTecnico:
+          "Painel termoisolante tipo sanduíche PIR com chapa de aço galvalume pré-pintada e calhas galvanizadas.",
+      } as DadosElementoBim3D;
+      grupoCobertura.add(telhado);
+    } else {
+      // ==========================================
+      // MODO CASO 2: EDIFÍCIO MULTI-PAVIMENTOS
+      // (Sobrado, Comercial, Edifício 8..32 Andares)
+      // ==========================================
+      const pilarL = 0.25;
 
-    // Bancada Gourmet em Granito Preto São Gabriel
-    const matBancada = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.2, metalness: 0.4 });
-    const geoBancada = new THREE.BoxGeometry(1.8, 0.9, 0.8);
-    const bancada = new THREE.Mesh(geoBancada, matBancada);
-    bancada.position.set(larguraM * 0.75, 0.57, comprimentoM * 0.25);
-    bancada.castShadow = true;
-    grupoMobiliario.add(bancada);
+      for (let k = 0; k < pavimentosAtual; k++) {
+        // Se houver pavimento isolado, pula renderização dos outros andares
+        if (pavimentoIsolado !== "todos" && pavimentoIsolado !== k) {
+          continue;
+        }
 
-    // 7. GRUPO COBERTURA (Platibandas e Telhado Contemporâneo)
-    const grupoCobertura = new THREE.Group();
-    grupoCoberturaRef.current = grupoCobertura;
-    scene.add(grupoCobertura);
+        const yBase = k * alturaPeDireito;
+        const nomeAndar = k === 0 ? "Térreo" : `Pavimento 0${k + 1}`;
 
-    const matPlatibanda = new THREE.MeshStandardMaterial({
-      color: "#334155",
-      roughness: 0.7,
-      clippingPlanes: corteAtivo ? [clippingPlane] : [],
-    });
-    const geoPlatibanda = new THREE.BoxGeometry(larguraM + 0.3, 0.4, comprimentoM + 0.3);
-    const platibanda = new THREE.Mesh(geoPlatibanda, matPlatibanda);
-    platibanda.position.set(larguraM / 2, alturaPeDireito + 0.32, comprimentoM / 2);
-    grupoCobertura.add(platibanda);
+        // 1. Laje de Piso do Pavimento k (IfcSlab)
+        const geoLaje = new THREE.BoxGeometry(larguraM, 0.12, comprimentoM);
+        const laje = new THREE.Mesh(geoLaje, matPiso);
+        laje.position.set(larguraM / 2, yBase + 0.06, comprimentoM / 2);
+        laje.receiveShadow = true;
+        laje.userData = {
+          idBim: `3P3Gs$laje_p${k}_${nomeProjeto.slice(0, 5)}`,
+          nome: `Laje Maciça FCK 25MPa - ${nomeAndar}`,
+          tipoIfc: "IfcSlab",
+          disciplina: "Estrutura",
+          codigoSinapi: "94968",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcSlab?.descricao ?? "",
+          unidade: "m³",
+          custoUnitarioReais: 520.0,
+          custoTotalReais: Math.round(area * 0.12 * 520),
+          dimensoesStr: `Pavimento: ${nomeAndar} · Área: ${area.toFixed(1)} m² · Espessura: 0.12m · Cota: +${yBase.toFixed(2)}m`,
+          detalheTecnico: `Concreto usinado FCK 25MPa NBR 6118, espessura 12cm, malha de aço soldada CA-60 Q-196 no ${nomeAndar}.`,
+        } as DadosElementoBim3D;
+        grupoEstrutura.add(laje);
 
-    const matTelhado = new THREE.MeshStandardMaterial({
-      color: "#94A3B8",
-      roughness: 0.5,
-      clippingPlanes: corteAtivo ? [clippingPlane] : [],
-    });
-    const geoTelhado = new THREE.BoxGeometry(larguraM * 0.92, 0.08, comprimentoM * 0.92);
-    const telhado = new THREE.Mesh(geoTelhado, matTelhado);
-    telhado.rotation.x = 0.05;
-    telhado.position.set(larguraM / 2, alturaPeDireito + 0.2, comprimentoM / 2);
-    telhado.userData = {
-      idBim: "0W0Nz$b2F5Hn6VWm41NT7A",
-      nome: "Cobertura Termoacústica Isodeck / Telha Cerâmica",
-      tipoIfc: "IfcRoof",
-      disciplina: "Cobertura",
-      codigoSinapi: "94441",
-      descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcRoof?.descricao ?? "",
-      unidade: "m²",
-      custoUnitarioReais: 115.0,
-      custoTotalReais: Math.round(area * 1.15 * 115.0),
-      dimensoesStr: `Área de Telhado: ${(area * 1.15).toFixed(1)} m² · Inclinação: 10%`,
-      detalheTecnico:
-        "Painel termoisolante tipo sanduíche PIR com chapa de aço galvalume pré-pintada e calhas galvanizadas.",
-    } as DadosElementoBim3D;
-    grupoCobertura.add(telhado);
+        // 2. Pilares P1..P8 do Pavimento k (IfcColumn)
+        posicoesPilares.forEach((p, _idxP) => {
+          const geoCol = new THREE.BoxGeometry(pilarL, alturaPeDireito, pilarL);
+          const col = new THREE.Mesh(geoCol, matConcreto);
+          col.position.set(p.px, yBase + alturaPeDireito / 2 + 0.12, p.pz);
+          col.castShadow = true;
+          col.receiveShadow = true;
+          const volCol = pilarL * pilarL * alturaPeDireito;
+          col.userData = {
+            idBim: `4Q4Ht$col_p${k}_${p.tag}`,
+            nome: `Pilar ${p.tag} (25x25cm) - ${nomeAndar}`,
+            tipoIfc: "IfcColumn",
+            disciplina: "Estrutura",
+            codigoSinapi: "103673",
+            descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcColumn?.descricao ?? "",
+            unidade: "m³",
+            custoUnitarioReais: 890.0,
+            custoTotalReais: Math.round(volCol * 890),
+            dimensoesStr: `Seção: 25×25cm · Altura: ${alturaPeDireito}m · Cota Base: +${yBase.toFixed(2)}m`,
+            detalheTecnico: `Pilar em concreto armado FCK 30MPa, 4 barras CA-50 12.5mm com estribos CA-60 5.0mm a cada 15cm no ${nomeAndar}.`,
+          } as DadosElementoBim3D;
+          grupoEstrutura.add(col);
+        });
+
+        // 3. Vigas Perimétricas no Topo do Pavimento k (IfcBeam)
+        const vigaH = 0.35;
+        const vigaW = 0.15;
+        // Viga Frontal e Traseira
+        const geoVigaLong = new THREE.BoxGeometry(larguraM, vigaH, vigaW);
+        const vigaFrontal = new THREE.Mesh(geoVigaLong, matConcreto);
+        vigaFrontal.position.set(larguraM / 2, yBase + alturaPeDireito + 0.05, espParede / 2);
+        vigaFrontal.userData = {
+          idBim: `5R5Iu$viga_f_p${k}`,
+          nome: `Viga Perimetral Frontal VF-${k + 1} (15x35cm) - ${nomeAndar}`,
+          tipoIfc: "IfcBeam",
+          disciplina: "Estrutura",
+          codigoSinapi: "103672",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcBeam?.descricao ?? "",
+          unidade: "m³",
+          custoUnitarioReais: 840.0,
+          custoTotalReais: Math.round(larguraM * vigaH * vigaW * 840),
+          dimensoesStr: `Seção: 15×35cm · Extensão: ${larguraM}m · Volume: ${(larguraM * vigaH * vigaW).toFixed(2)} m³`,
+          detalheTecnico: `Viga em concreto armado FCK 25MPa, armadura positiva e negativa CA-50, estribos anti-cisalhamento no ${nomeAndar}.`,
+        } as DadosElementoBim3D;
+        grupoEstrutura.add(vigaFrontal);
+
+        const vigaTraseira = new THREE.Mesh(geoVigaLong, matConcreto);
+        vigaTraseira.position.set(larguraM / 2, yBase + alturaPeDireito + 0.05, comprimentoM - espParede / 2);
+        grupoEstrutura.add(vigaTraseira);
+
+        // 4. Paredes Perimétricas do Pavimento k (IfcWallStandardCase)
+        const criarParedeAndar = (x: number, z: number, w: number, d: number, h: number, nomeParede: string) => {
+          const geo = new THREE.BoxGeometry(w, h, d);
+          const mesh = new THREE.Mesh(geo, matParede);
+          mesh.position.set(x + w / 2, yBase + h / 2 + 0.12, z + d / 2);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          const areaFace = Math.max(w, d) * h;
+          mesh.userData = {
+            idBim: `2O2Fr$par_p${k}_${x.toFixed(0)}_${z.toFixed(0)}`,
+            nome: `${nomeParede} - ${nomeAndar}`,
+            tipoIfc: "IfcWallStandardCase",
+            disciplina: "Arquitetura",
+            codigoSinapi: "87529",
+            descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWallStandardCase?.descricao ?? "",
+            unidade: "m²",
+            custoUnitarioReais: 78.5,
+            custoTotalReais: Math.round(areaFace * 78.5),
+            dimensoesStr: `Área: ${areaFace.toFixed(2)} m² · Espessura: 0.15m · Altura: ${h}m · ${nomeAndar}`,
+            detalheTecnico: `Alvenaria de vedação com bloco cerâmico vazado 9x19x19cm, reboco paulista traço 1:4 e pintura látex acrílica no ${nomeAndar}.`,
+          } as DadosElementoBim3D;
+          grupoParedes.add(mesh);
+        };
+
+        // Paredes Perimétricas do Andar
+        criarParedeAndar(
+          0,
+          comprimentoM - espParede,
+          larguraM,
+          espParede,
+          alturaPeDireito,
+          "Parede Perimetral Traseira",
+        );
+        criarParedeAndar(0, 0, espParede, comprimentoM, alturaPeDireito, "Parede Lateral Esquerda");
+        criarParedeAndar(larguraM - espParede, 0, espParede, comprimentoM, alturaPeDireito, "Parede Lateral Direita");
+        // Fachada com abertura de esquadrias
+        criarParedeAndar(0, 0, larguraM * 0.35, espParede, alturaPeDireito, "Parede Fachada Esquerda");
+        criarParedeAndar(larguraM * 0.65, 0, larguraM * 0.35, espParede, alturaPeDireito, "Parede Fachada Direita");
+
+        // Parede interna divisória de circulação
+        criarParedeAndar(
+          larguraM * 0.48,
+          0,
+          espParede,
+          comprimentoM * 0.7,
+          alturaPeDireito,
+          "Parede Circulação / Hall",
+        );
+
+        // 5. Esquadrias do Pavimento k (IfcWindow / IfcDoor)
+        const geoJanelaAndar = new THREE.BoxGeometry(larguraM * 0.3, 1.3, 0.08);
+        const janelaAndar = new THREE.Mesh(geoJanelaAndar, matVidro);
+        janelaAndar.position.set(larguraM * 0.5, yBase + 1.1 + 0.65 + 0.12, espParede / 2);
+        janelaAndar.userData = {
+          idBim: `7T7Kw$jan_p${k}`,
+          nome: `Janela Panorâmica Alumínio Linha Gold - ${nomeAndar}`,
+          tipoIfc: "IfcWindow",
+          disciplina: "Arquitetura",
+          codigoSinapi: "91341",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcWindow?.descricao ?? "",
+          unidade: "m²",
+          custoUnitarioReais: 390.0,
+          custoTotalReais: Math.round(larguraM * 0.3 * 1.3 * 390),
+          dimensoesStr: `Largura: ${(larguraM * 0.3).toFixed(2)}m · Altura: 1.30m · Cota Peitoril: +${(yBase + 1.1).toFixed(2)}m`,
+          detalheTecnico: `Esquadria em alumínio anodizado preto microtexturizado, vidro duplo insulado 4+12+4mm com isolamento acústico no ${nomeAndar}.`,
+        } as DadosElementoBim3D;
+        grupoParedes.add(janelaAndar);
+
+        // 6. Instalações Prediais MEP por Andar (se LOD >= 300)
+        if (lod === "lod300" || lod === "lod350") {
+          // Shaft Hidráulico e Coluna de Água
+          const geoTuboShaft = new THREE.CylinderGeometry(0.04, 0.04, alturaPeDireito, 12);
+          const tuboS = new THREE.Mesh(geoTuboShaft, matTuboAgua);
+          tuboS.position.set(larguraM * 0.22, yBase + alturaPeDireito / 2 + 0.12, comprimentoM * 0.45);
+          tuboS.userData = {
+            idBim: `8U8Lx$prumada_af_p${k}`,
+            nome: `Prumada Vertical Água Fria Tigre DN 50mm - ${nomeAndar}`,
+            tipoIfc: "IfcPipeSegment",
+            disciplina: "Hidráulica",
+            codigoSinapi: "89950",
+            descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcPipeSegment?.descricao ?? "",
+            unidade: "m",
+            custoUnitarioReais: 42.0,
+            custoTotalReais: Math.round(alturaPeDireito * 42.0),
+            dimensoesStr: `DN: 50mm (1.1/2") · Extensão: ${alturaPeDireito}m · ${nomeAndar}`,
+            detalheTecnico: `Prumada predial em PVC PBA Classe 15 com junta mecânica e registros de gaveta de controle setorial no ${nomeAndar}.`,
+          } as DadosElementoBim3D;
+          grupoHidraulico.add(tuboS);
+
+          // Eletroduto e QDC por Pavimento
+          const geoQdcAndar = new THREE.BoxGeometry(0.06, 0.45, 0.35);
+          const matQdcA = new THREE.MeshStandardMaterial({ color: "#CBD5E1", metalness: 0.5 });
+          const qdcA = new THREE.Mesh(geoQdcAndar, matQdcA);
+          qdcA.position.set(larguraM * 0.48 + 0.04, yBase + 1.5, comprimentoM * 0.35);
+          qdcA.userData = {
+            idBim: `9V9My$qdc_p${k}`,
+            nome: `Quadro Distribuição de Circuitos QDC - ${nomeAndar}`,
+            tipoIfc: "IfcJunctionBox",
+            disciplina: "Elétrica",
+            codigoSinapi: "101878",
+            descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcJunctionBox?.descricao ?? "",
+            unidade: "un",
+            custoUnitarioReais: 285.0,
+            custoTotalReais: 285.0,
+            dimensoesStr: `24 Disjuntores DIN · DPS Classe II · DR 30mA · ${nomeAndar}`,
+            detalheTecnico: `Quadro de distribuição de força e iluminação atendendo NBR 5410 com proteção contra sobretensões transitórias no ${nomeAndar}.`,
+          } as DadosElementoBim3D;
+          grupoEletrico.add(qdcA);
+        }
+      }
+
+      // 7. Cobertura Técnica, Platibanda & Barrilete no Topo do Edifício
+      if (pavimentoIsolado === "todos" || pavimentoIsolado === pavimentosAtual) {
+        const yTopo = pavimentosAtual * alturaPeDireito;
+
+        // Laje de Cobertura Impermeabilizada
+        const geoLajeTopo = new THREE.BoxGeometry(larguraM + 0.2, 0.15, comprimentoM + 0.2);
+        const lajeTopo = new THREE.Mesh(geoLajeTopo, matConcreto);
+        lajeTopo.position.set(larguraM / 2, yTopo + 0.08, comprimentoM / 2);
+        lajeTopo.userData = {
+          idBim: "0W0Nz$laje_cobertura_edificio",
+          nome: `Laje de Cobertura Impermeabilizada - Nível +${yTopo.toFixed(1)}m`,
+          tipoIfc: "IfcRoof",
+          disciplina: "Cobertura",
+          codigoSinapi: "94441",
+          descricaoSinapi: TABELA_DEPARA_IFC_SINAPI_MT.IfcRoof?.descricao ?? "",
+          unidade: "m²",
+          custoUnitarioReais: 115.0,
+          custoTotalReais: Math.round(area * 115.0),
+          dimensoesStr: `Área: ${area.toFixed(1)} m² · Manta Asfáltica 4mm Tipo III NBR 9952`,
+          detalheTecnico:
+            "Impermeabilização com dupla camada de manta asfáltica SBS poliéster 4mm e proteção mecânica com argamassa armada.",
+        } as DadosElementoBim3D;
+        grupoCobertura.add(lajeTopo);
+
+        // Platibanda Perimetral do Topo
+        const geoPlatibandaTopo = new THREE.BoxGeometry(larguraM + 0.4, 0.9, comprimentoM + 0.4);
+        const platibandaTopo = new THREE.Mesh(geoPlatibandaTopo, matConcreto);
+        platibandaTopo.position.set(larguraM / 2, yTopo + 0.5, comprimentoM / 2);
+        grupoCobertura.add(platibandaTopo);
+
+        // Casa de Máquinas / Barrilete / Caixas d'água de grande porte
+        const geoCaixaPredial = new THREE.CylinderGeometry(1.2, 1.2, 1.6, 24);
+        const matCaixaPredial = new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.3 });
+        const caixaPredial1 = new THREE.Mesh(geoCaixaPredial, matCaixaPredial);
+        caixaPredial1.position.set(larguraM * 0.35, yTopo + 1.4, comprimentoM * 0.4);
+        caixaPredial1.userData = {
+          idBim: "8U8Lx$res_barrilete_01",
+          nome: "Reservatório Superior Predial 5.000L Fortlev / Tigre",
+          tipoIfc: "IfcFlowFitting",
+          disciplina: "Hidráulica",
+          codigoSinapi: "89707",
+          descricaoSinapi: "Reservatório predial de água potável em polietileno com barrilete duplex",
+          unidade: "un",
+          custoUnitarioReais: 2450.0,
+          custoTotalReais: 2450.0,
+          dimensoesStr: "Capacidade: 5.000 Litros · Diâmetro: 2.20m · Altura: 1.60m",
+          detalheTecnico:
+            "Célula reservatória em polietileno com anel de sustentação em perfil U de aço galvanizado e barrilete equalizado.",
+        } as DadosElementoBim3D;
+        grupoHidraulico.add(caixaPredial1);
+
+        const caixaPredial2 = new THREE.Mesh(geoCaixaPredial, matCaixaPredial);
+        caixaPredial2.position.set(larguraM * 0.65, yTopo + 1.4, comprimentoM * 0.4);
+        grupoHidraulico.add(caixaPredial2);
+      }
+    }
 
     // ==========================================
     // RAYCASTER PARA INSPEÇÃO INTERATIVA BIM
@@ -753,14 +876,21 @@ export function Visualizador3DPlantaExecutiva({
     const domElement = renderer.domElement;
     domElement.addEventListener("click", onPointerClick);
 
-    // Loop de Renderização / Animação
+    // ==========================================
+    // LOOP DE RENDERIZAÇÃO & TELEMETRIA REAL-TIME
+    // ==========================================
+    let framesContados = 0;
+    let ultimoTempo = performance.now();
+    let acumuladoFrameMs = 0;
+
     function animar() {
       animFrameRef.current = requestAnimationFrame(animar);
+      const tInicioFrame = performance.now();
 
       if (controlsRef.current) {
         if (autoGiro) {
           controlsRef.current.autoRotate = true;
-          controlsRef.current.autoRotateSpeed = 1.8;
+          controlsRef.current.autoRotateSpeed = 1.6;
         } else {
           controlsRef.current.autoRotate = false;
         }
@@ -769,6 +899,28 @@ export function Visualizador3DPlantaExecutiva({
 
       if (rendererRef.current && sceneRef.current && cameraRef.current) {
         rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+
+      const dtFrame = performance.now() - tInicioFrame;
+      acumuladoFrameMs += dtFrame;
+      framesContados++;
+
+      const agora = performance.now();
+      if (agora - ultimoTempo >= 450) {
+        const fpsReal = Math.round((framesContados * 1000) / (agora - ultimoTempo));
+        const frameMsMedio = Math.round((acumuladoFrameMs / framesContados) * 100) / 100;
+        if (rendererRef.current) {
+          setStatsFps({
+            fps: fpsReal,
+            frameMs: frameMsMedio,
+            drawCalls: rendererRef.current.info.render.calls,
+            triangles: rendererRef.current.info.render.triangles,
+            geometries: rendererRef.current.info.memory.geometries,
+          });
+        }
+        framesContados = 0;
+        acumuladoFrameMs = 0;
+        ultimoTempo = agora;
       }
     }
     animar();
@@ -792,9 +944,20 @@ export function Visualizador3DPlantaExecutiva({
         rendererRef.current.dispose();
       }
     };
-  }, [larguraM, comprimentoM, autoGiro, corteAtivo, alturaCorte, area.toFixed, area]);
+  }, [
+    larguraM,
+    comprimentoM,
+    autoGiro,
+    corteAtivo,
+    alturaCorte,
+    area,
+    pavimentosAtual,
+    pavimentoIsolado,
+    lod,
+    nomeProjeto,
+  ]);
 
-  // Atualizar visibilidade por Modo
+  // Atualizar visibilidade por Modo de Visualização e Disciplinas
   useEffect(() => {
     const grupoParedes = grupoParedesRef.current;
     const grupoHidraulico = grupoHidraulicoRef.current;
@@ -809,7 +972,7 @@ export function Visualizador3DPlantaExecutiva({
       grupoParedes.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.material.transparent = true;
-          obj.material.opacity = 0.22;
+          obj.material.opacity = 0.2;
           obj.material.needsUpdate = true;
         }
       });
@@ -854,15 +1017,18 @@ export function Visualizador3DPlantaExecutiva({
     const controls = controlsRef.current;
     if (!camera || !controls) return;
 
+    const alturaTotal = pavimentosAtual * alturaPeDireito;
+    const centroY = alturaTotal / 2;
+
     if (posicao === "isometrica") {
-      camera.position.set(larguraM * 1.5, Math.max(12, larguraM * 1.3), comprimentoM * 1.8);
-      controls.target.set(larguraM / 2, 1.4, comprimentoM / 2);
+      camera.position.set(larguraM * 1.6, Math.max(12, alturaTotal * 1.25), comprimentoM * 1.8 + alturaTotal * 0.45);
+      controls.target.set(larguraM / 2, centroY, comprimentoM / 2);
     } else if (posicao === "topo") {
-      camera.position.set(larguraM / 2, Math.max(20, comprimentoM * 2.0), comprimentoM / 2 + 0.1);
+      camera.position.set(larguraM / 2, alturaTotal + Math.max(18, comprimentoM * 1.6), comprimentoM / 2 + 0.1);
       controls.target.set(larguraM / 2, 0, comprimentoM / 2);
     } else if (posicao === "fachada") {
-      camera.position.set(larguraM / 2, 2.5, -comprimentoM * 1.2);
-      controls.target.set(larguraM / 2, 1.4, comprimentoM * 0.2);
+      camera.position.set(larguraM / 2, centroY, -comprimentoM * 1.6);
+      controls.target.set(larguraM / 2, centroY, comprimentoM * 0.2);
     } else if (posicao === "interna") {
       camera.position.set(larguraM * 0.35, 1.6, comprimentoM * 0.4);
       controls.target.set(larguraM * 0.75, 1.2, comprimentoM * 0.25);
@@ -880,7 +1046,7 @@ export function Visualizador3DPlantaExecutiva({
         const dataUrl = renderer.domElement.toDataURL("image/png");
         const a = document.createElement("a");
         a.href = dataUrl;
-        a.download = `RENDER-BIM-3D-${nomeProjeto.replace(/\s+/g, "_")}-${modo.toUpperCase()}.png`;
+        a.download = `RENDER-BIM-3D-${nomeProjeto.replace(/\s+/g, "_")}-${pavimentosAtual}PAV-${modo.toUpperCase()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -892,20 +1058,88 @@ export function Visualizador3DPlantaExecutiva({
     }, 100);
   }
 
-  // Download do arquivo IFC4 do Projeto
+  // Download do arquivo IFC4 Oficial do Projeto (Single ou Multi-Pavimentos)
   function baixarArquivoIfcProjeto() {
-    const conteudo = gerarArquivoIfcProjeto({
-      nomeProjeto,
-      areaConstruidaM2: area,
-      cidadeDestino,
-      responsavelTecnico,
-      artRrtNumero,
-    });
+    let conteudo = "";
+    let nomeArquivo = "";
+    if (pavimentosAtual > 1) {
+      conteudo = gerarArquivoIfcMultiPavimentos({
+        nomeProjeto,
+        numeroPavimentos: pavimentosAtual,
+        areaPorPavimentoM2: area,
+        densidadeElementos: pavimentosAtual >= 16 ? "padrao" : "alta",
+        cidadeDestino,
+        responsavelTecnico,
+        artRrtNumero,
+      });
+      nomeArquivo = `${nomeProjeto.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}-${pavimentosAtual}pav.ifc`;
+    } else {
+      conteudo = gerarArquivoIfcProjeto({
+        nomeProjeto,
+        areaConstruidaM2: area,
+        cidadeDestino,
+        responsavelTecnico,
+        artRrtNumero,
+      });
+      nomeArquivo = `${nomeProjeto.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}.ifc`;
+    }
+
     const blob = new Blob([conteudo], { type: "application/x-step;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${nomeProjeto.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}.ifc`;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Exportar Planilha QTO para CSV Excel
+  function exportarQtoCsv() {
+    const nomeSeguro = nomeProjeto.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const cabecalho =
+      "Classe IFC;Código SINAPI;Descrição da Composição Caixa;Unidade;Quantidade Estimada;Custo Unitário R$;Custo Total R$";
+    const linhas: string[] = [];
+
+    const entries = Object.entries(TABELA_DEPARA_IFC_SINAPI_MT);
+    entries.forEach(([classe, info]) => {
+      let qtd = 0;
+      if (classe === "IfcWall" || classe === "IfcWallStandardCase") {
+        qtd = area * 1.8 * pavimentosAtual;
+      } else if (classe === "IfcSlab") {
+        qtd = area * 0.12 * pavimentosAtual;
+      } else if (classe === "IfcColumn") {
+        qtd = 0.25 * 0.25 * alturaPeDireito * 8 * pavimentosAtual;
+      } else if (classe === "IfcBeam") {
+        qtd = 0.15 * 0.35 * (larguraM * 2 + comprimentoM * 2) * pavimentosAtual;
+      } else if (classe === "IfcDoor") {
+        qtd = 3 * pavimentosAtual;
+      } else if (classe === "IfcWindow") {
+        qtd = 4 * pavimentosAtual;
+      } else if (classe === "IfcRoof") {
+        qtd = area * 1.15;
+      } else if (classe === "IfcPipeSegment") {
+        qtd = 35 * pavimentosAtual;
+      } else if (classe === "IfcCableCarrierSegment") {
+        qtd = 48 * pavimentosAtual;
+      } else {
+        qtd = 1 * pavimentosAtual;
+      }
+
+      const valorUnit = info.custoUnitarioReferenciaCentavos / 100;
+      const total = qtd * valorUnit;
+      linhas.push(
+        `"${classe}";"${info.codigoSinapi}";"${info.descricao.replace(/"/g, '""')}";"${info.unidadeMedida}";${qtd.toFixed(2).replace(".", ",")};${valorUnit.toFixed(2).replace(".", ",")};${total.toFixed(2).replace(".", ",")}`,
+      );
+    });
+
+    const conteudoCsv = `\uFEFF${cabecalho}\n${linhas.join("\n")}`;
+    const blob = new Blob([conteudoCsv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `QTO-SINAPI-${nomeSeguro}-${pavimentosAtual}PAV.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -970,7 +1204,7 @@ export function Visualizador3DPlantaExecutiva({
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
             }`}
           >
-            🔬 Raio-X MEP (Hidráulica + Elétrica)
+            🔬 Raio-X MEP (MEP Completo)
           </button>
           <button
             type="button"
@@ -1128,7 +1362,7 @@ export function Visualizador3DPlantaExecutiva({
             className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold shadow-md transition-all flex items-center gap-1.5"
             title="Baixar modelo BIM em formato padrão IFC4 ISO 10303-21"
           >
-            <Download size={13} /> Baixar IFC4
+            <Download size={13} /> Baixar IFC4 ({pavimentosAtual} Pav)
           </button>
 
           {/* Captura de Foto HD */}
@@ -1140,6 +1374,96 @@ export function Visualizador3DPlantaExecutiva({
             title="Exportar imagem do render 3D em alta resolução"
           >
             <Camera size={13} /> {capturando ? "Exportando..." : "Foto"}
+          </button>
+        </div>
+      </div>
+
+      {/* Sub-Barra de Pavimentos & LOD */}
+      <div className="bg-slate-950/90 border-b border-slate-800/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        {/* Seletor Rápido de Pavimentos */}
+        <div className="flex items-center gap-1.5">
+          <span className="text-slate-400 font-bold text-[11px] uppercase mr-1 flex items-center gap-1">
+            <Building2 size={13} className="text-amber-400" /> Gabarito:
+          </span>
+          {[
+            { pav: 1, label: "1 Pav (Térreo)" },
+            { pav: 2, label: "2 Pav (Sobrado)" },
+            { pav: 4, label: "4 Pav (Comercial)" },
+            { pav: 8, label: "8 Pav (Edifício)" },
+            { pav: 16, label: "16 Pav (Torre)" },
+            { pav: 32, label: "32 Pav (Alta Torre)" },
+          ].map((item) => (
+            <button
+              key={item.pav}
+              type="button"
+              onClick={() => {
+                setPavimentosAtual(item.pav);
+                setPavimentoIsolado("todos");
+              }}
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                pavimentosAtual === item.pav
+                  ? "bg-amber-500 text-slate-950 shadow-sm font-bold"
+                  : "bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Seletor de Isolamento de Pavimento (se pavimentosAtual > 1) */}
+        {pavimentosAtual > 1 && (
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 text-[11px] font-medium">Isolar Pavimento:</span>
+            <select
+              value={pavimentoIsolado === "todos" ? "todos" : String(pavimentoIsolado)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPavimentoIsolado(v === "todos" ? "todos" : parseInt(v, 10));
+              }}
+              className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1 focus:ring-1 focus:ring-amber-500 outline-none"
+            >
+              <option value="todos">🌐 Visão Global (Todos os {pavimentosAtual} Pavimentos)</option>
+              <option value="0">Térreo (Cota 0.00m)</option>
+              {Array.from({ length: pavimentosAtual - 1 }, (_, i) => i + 1).map((andar) => (
+                <option key={andar} value={andar}>
+                  Pavimento Tipo {andar < 9 ? `0${andar}` : andar} (Cota +{(andar * 2.9).toFixed(1)}m)
+                </option>
+              ))}
+              <option value={pavimentosAtual}>Cobertura Técnica / Barrilete</option>
+            </select>
+          </div>
+        )}
+
+        {/* Controles de LOD & Telemetria Toggle */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
+            <span className="text-slate-400 px-1 font-bold">LOD:</span>
+            {(["lod200", "lod300", "lod350"] as const).map((nivel) => (
+              <button
+                key={nivel}
+                type="button"
+                onClick={() => setLod(nivel)}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-all ${
+                  lod === nivel ? "bg-amber-500 text-slate-950 font-bold" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {nivel.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMostrarTelemetria(!mostrarTelemetria)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border flex items-center gap-1 ${
+              mostrarTelemetria
+                ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+            }`}
+            title="Exibir HUD de telemetria WebGL, Draw Calls e FPS em tempo real"
+          >
+            <Activity size={12} /> {mostrarTelemetria ? "HUD Ativo" : "HUD FPS"}
           </button>
         </div>
       </div>
@@ -1157,7 +1481,7 @@ export function Visualizador3DPlantaExecutiva({
             <input
               type="range"
               min="0.3"
-              max="3.2"
+              max={Math.max(3.5, pavimentosAtual * 3.0)}
               step="0.05"
               value={alturaCorte}
               onChange={(e) => setAlturaCorte(parseFloat(e.target.value))}
@@ -1175,8 +1499,52 @@ export function Visualizador3DPlantaExecutiva({
       )}
 
       {/* Canvas 3D Interativo */}
-      <div className="relative w-full h-[560px] bg-gradient-to-b from-[#080D1A] via-[#0B132B] to-[#080D1A] cursor-grab active:cursor-grabbing">
+      <div className="relative w-full h-[580px] bg-gradient-to-b from-[#080D1A] via-[#0B132B] to-[#080D1A] cursor-grab active:cursor-grabbing">
         <div ref={containerRef} className="w-full h-full" />
+
+        {/* Telemetria WebGL HUD Flutuante */}
+        {mostrarTelemetria && (
+          <div className="absolute top-4 left-4 z-20 pointer-events-none bg-slate-950/90 backdrop-blur-md border border-sky-500/40 rounded-xl p-3 shadow-2xl text-xs text-slate-200 min-w-[210px] animate-in fade-in duration-200">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5 mb-2">
+              <div className="flex items-center gap-1.5 text-sky-400 font-bold tracking-wide uppercase text-[10px]">
+                <Activity size={12} className="animate-pulse text-sky-400" /> Telemetria WebGL2
+              </div>
+              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-500/30">
+                Three.js r186
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
+                <span className="text-slate-400 text-[9px] block uppercase font-sans">Taxa Quadros:</span>
+                <span
+                  className={`font-bold ${
+                    statsFps.fps >= 60 ? "text-emerald-400" : statsFps.fps >= 30 ? "text-amber-400" : "text-rose-400"
+                  }`}
+                >
+                  {statsFps.fps} FPS
+                </span>
+              </div>
+              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
+                <span className="text-slate-400 text-[9px] block uppercase font-sans">Frame Time:</span>
+                <span className="text-slate-200 font-bold">{statsFps.frameMs.toFixed(2)} ms</span>
+              </div>
+              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
+                <span className="text-slate-400 text-[9px] block uppercase font-sans">Draw Calls:</span>
+                <span className="text-amber-400 font-bold">{statsFps.drawCalls}</span>
+              </div>
+              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
+                <span className="text-slate-400 text-[9px] block uppercase font-sans">Polígonos:</span>
+                <span className="text-slate-200 font-bold">{statsFps.triangles.toLocaleString("pt-BR")}</span>
+              </div>
+            </div>
+            <div className="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+              <span>
+                Gabarito: <strong className="text-white">{pavimentosAtual} pav.</strong>
+              </span>
+              <span className="text-emerald-400 font-medium">GPU Acelerada</span>
+            </div>
+          </div>
+        )}
 
         {/* Legenda Informativa no Canto Inferior Esquerdo */}
         <div className="absolute bottom-4 left-4 pointer-events-none bg-slate-950/90 backdrop-blur-md border border-slate-800/80 p-3.5 rounded-xl shadow-2xl max-w-sm">
@@ -1186,8 +1554,8 @@ export function Visualizador3DPlantaExecutiva({
           </div>
           <div className="text-white text-sm font-semibold truncate">{nomeProjeto}</div>
           <div className="text-slate-400 text-xs mt-1">
-            Área: <strong className="text-slate-200">{area.toFixed(1)} m²</strong> · {larguraM}m × {comprimentoM}m ·{" "}
-            {cidadeDestino}/MT
+            Área: <strong className="text-slate-200">{(area * pavimentosAtual).toFixed(1)} m²</strong> · {larguraM}m ×{" "}
+            {comprimentoM}m · {pavimentosAtual} Pav. · {cidadeDestino}/MT
           </div>
           <div className="text-slate-400 text-[11px] mt-0.5">
             Responsável: {responsavelTecnico} · {artRrtNumero}
@@ -1197,7 +1565,7 @@ export function Visualizador3DPlantaExecutiva({
           {modo === "raio_x_mep" && (
             <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap gap-2 text-[11px]">
               <span className="flex items-center gap-1 text-sky-400 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Água Fria DN 25
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Água Fria DN 25/50
               </span>
               <span className="flex items-center gap-1 text-amber-500 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" /> Elétrica QDC
@@ -1269,24 +1637,21 @@ export function Visualizador3DPlantaExecutiva({
                     {copiadoSinapi ? "Copiado!" : `SINAPI ${elementoBimSelecionado.codigoSinapi}`}
                   </button>
                 </div>
-                <p className="text-slate-300 text-[11px] leading-relaxed mb-2">
-                  {elementoBimSelecionado.descricaoSinapi}
-                </p>
-                <div className="flex items-center justify-between pt-1.5 border-t border-amber-500/20 text-[11px]">
-                  <span className="text-slate-400">
-                    Custo Unitário:{" "}
-                    <strong>
-                      R$ {elementoBimSelecionado.custoUnitarioReais.toFixed(2)} / {elementoBimSelecionado.unidade}
-                    </strong>
-                  </span>
-                  <span className="text-amber-400 font-bold text-xs">
-                    Total: R${" "}
-                    {elementoBimSelecionado.custoTotalReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                  </span>
+                <p className="text-slate-300 text-[11px] leading-snug">{elementoBimSelecionado.descricaoSinapi}</p>
+                <div className="mt-2 flex items-center justify-between text-[11px] pt-1.5 border-t border-amber-500/20">
+                  <span className="text-slate-400">Custo Unitário Referencial:</span>
+                  <strong className="text-emerald-400 font-mono font-bold">
+                    R$ {elementoBimSelecionado.custoUnitarioReais.toFixed(2)} / {elementoBimSelecionado.unidade}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between text-[11px] mt-1">
+                  <span className="text-slate-400">Subtotal Estimado:</span>
+                  <strong className="text-amber-400 font-mono font-bold">
+                    R$ {elementoBimSelecionado.custoTotalReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </strong>
                 </div>
               </div>
 
-              {/* Especificação Técnica Executiva */}
               <div className="bg-slate-900/60 rounded-lg p-2.5 border border-slate-800/60">
                 <span className="text-slate-400 block text-[10px] font-medium mb-0.5 uppercase tracking-wide">
                   Especificação Guimarães Construtora:
@@ -1342,13 +1707,15 @@ export function Visualizador3DPlantaExecutiva({
                   </strong>
                 </div>
                 <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 text-xs block mb-1">Área Construída:</span>
-                  <strong className="text-amber-400 text-sm">{area.toFixed(1)} m²</strong>
+                  <span className="text-slate-400 text-xs block mb-1">Área Total Construída:</span>
+                  <strong className="text-amber-400 text-sm">
+                    {(area * pavimentosAtual).toFixed(1)} m² ({pavimentosAtual} Pav.)
+                  </strong>
                 </div>
                 <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
                   <span className="text-slate-400 text-xs block mb-1">Software de Modelagem:</span>
                   <strong className="text-white text-sm truncate block">
-                    {relatorioQtoCustom?.autorOuSoftwareModelagem || "Kytto BIM IFC Engine 2026"}
+                    {relatorioQtoCustom?.autorOuSoftwareModelagem || "Guimarães BIM IFC Engine 2026"}
                   </strong>
                 </div>
                 <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
@@ -1356,7 +1723,8 @@ export function Visualizador3DPlantaExecutiva({
                   <strong className="text-emerald-400 text-sm">
                     R${" "}
                     {(
-                      (relatorioQtoCustom?.orcamentoParametricoEstimadoSinapiCentavos || area * 1748.32 * 100) / 100
+                      (relatorioQtoCustom?.orcamentoParametricoEstimadoSinapiCentavos ||
+                        area * pavimentosAtual * 1748.32 * 100) / 100
                     ).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </strong>
                 </div>
@@ -1409,10 +1777,18 @@ export function Visualizador3DPlantaExecutiva({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={exportarQtoCsv}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all flex items-center gap-1.5"
+                  title="Exportar planilha analítica de quantitativos em formato CSV Excel"
+                >
+                  <Download size={14} /> Exportar Planilha QTO (.CSV)
+                </button>
+                <button
+                  type="button"
                   onClick={baixarArquivoIfcProjeto}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all flex items-center gap-1.5"
                 >
-                  <Download size={14} /> Baixar Arquivo IFC4 (.ifc)
+                  <Download size={14} /> Baixar Arquivo IFC4 ({pavimentosAtual} Pav)
                 </button>
                 <button
                   type="button"
