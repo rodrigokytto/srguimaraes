@@ -9,13 +9,13 @@ import {
   Activity,
   Building2,
   Camera,
-  Check,
   CheckCircle2,
-  Copy,
   Download,
   FileCode,
+  Grid,
   Layers,
   Scissors,
+  Sun,
   Upload,
   X,
 } from "lucide-react";
@@ -24,6 +24,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 export type ModoVisualizacao3D = "arquitetura" | "raio_x_mep" | "corte_humanizado";
+export type HorarioSol = "manha" | "meio_dia" | "tarde" | "poente";
 
 export interface DadosElementoBim3D {
   idBim: string;
@@ -67,11 +68,15 @@ export function Visualizador3DPlantaExecutiva({
   const animFrameRef = useRef<number | null>(null);
   const clippingPlaneRef = useRef<THREE.Plane | null>(null);
 
-  // Estados principais
+  // Estados principais de visualização e render
   const [modo, setModo] = useState<ModoVisualizacao3D>("arquitetura");
   const [autoGiro, setAutoGiro] = useState(false);
   const [capturando, setCapturando] = useState(false);
-  const [cameraPosAtual, setCameraPosAtual] = useState<"isometrica" | "topo" | "fachada" | "interna">("isometrica");
+  const [cameraPosAtual, setCameraPosAtual] = useState<"isometrica" | "topo" | "fachada" | "lateral" | "interna">(
+    "isometrica",
+  );
+  const [horarioSol, setHorarioSol] = useState<HorarioSol>("meio_dia");
+  const [mostrarArestas, setMostrarArestas] = useState(true);
 
   // Multi-Pavimentos & Isolamento
   const [pavimentosAtual, setPavimentosAtual] = useState<number>(Math.max(1, pavimentosInicial));
@@ -82,10 +87,10 @@ export function Visualizador3DPlantaExecutiva({
   const [mostrarTelemetria, setMostrarTelemetria] = useState(true);
   const [statsFps, setStatsFps] = useState({
     fps: 120,
-    frameMs: 0.08,
-    drawCalls: 14,
-    triangles: 1200,
-    geometries: 18,
+    frameMs: 0.12,
+    drawCalls: 18,
+    triangles: 2450,
+    geometries: 24,
   });
 
   // Filtros de Disciplinas BIM MEP
@@ -99,13 +104,13 @@ export function Visualizador3DPlantaExecutiva({
 
   // Plano de Corte Interativo
   const [corteAtivo, setCorteAtivo] = useState(false);
-  const [alturaCorte, setAlturaCorte] = useState(1.4); // metros a partir da base
+  const [alturaCorte, setAlturaCorte] = useState(1.4); // metros
 
   // Inspeção de Entidade BIM Selecionada
   const [elementoBimSelecionado, setElementoBimSelecionado] = useState<DadosElementoBim3D | null>(null);
   const [copiadoSinapi, setCopiadoSinapi] = useState(false);
 
-  // Modal / Drawer de Relatório QTO / IFC
+  // Modal QTO & IFC
   const [modalQtoAberto, setModalQtoAberto] = useState(false);
   const [relatorioQtoCustom, setRelatorioQtoCustom] = useState<RelatorioQtoBimSinapi | null>(null);
   const [carregandoIfc, setCarregandoIfc] = useState(false);
@@ -139,12 +144,12 @@ export function Visualizador3DPlantaExecutiva({
     if (!container) return;
 
     const width = container.clientWidth || 800;
-    const height = Math.max(500, container.clientHeight || 560);
+    const height = Math.max(500, container.clientHeight || 580);
 
-    // 1. Criar Cena e Iluminação
+    // 1. Criar Cena e Configurações Atmosféricas PBR
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#080D1A");
-    scene.fog = new THREE.FogExp2("#080D1A", 0.008);
+    scene.background = new THREE.Color("#070B14");
+    scene.fog = new THREE.FogExp2("#070B14", 0.006);
     sceneRef.current = scene;
 
     const alturaTotalEdificacao = pavimentosAtual * alturaPeDireito;
@@ -163,10 +168,16 @@ export function Visualizador3DPlantaExecutiva({
     const clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), alturaCorte + 0.12);
     clippingPlaneRef.current = clippingPlane;
 
-    // Renderer com suporte a Local Clipping
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    // Renderer com ACESFilmicToneMapping e Sombras Suaves PCF
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance",
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.localClippingEnabled = corteAtivo;
@@ -175,59 +186,114 @@ export function Visualizador3DPlantaExecutiva({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Controles Orbitais
+    // Controles Orbitais com amortecimento suave
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02; // Não passa do chão
-    controls.minDistance = 3;
-    controls.maxDistance = 250;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 - 0.01;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 350;
     controls.target.set(larguraM / 2, centroY, comprimentoM / 2);
     controlsRef.current = controls;
 
-    // Luzes
-    const luzAmbiente = new THREE.AmbientLight("#F1F5F9", 0.9);
+    // 2. Iluminação Realista PBR (Luz Solar + Céu Atmosférico)
+    const luzHemisferio = new THREE.HemisphereLight("#94A3B8", "#1E293B", 0.85);
+    scene.add(luzHemisferio);
+
+    const luzAmbiente = new THREE.AmbientLight("#FFFFFF", 0.35);
     scene.add(luzAmbiente);
 
-    const luzSol = new THREE.DirectionalLight("#FFFBEB", 1.8);
-    luzSol.position.set(larguraM * 2.2, Math.max(30, alturaTotalEdificacao * 2.5), comprimentoM * 2.5);
+    const luzSol = new THREE.DirectionalLight("#FFF8EE", 2.4);
+    if (horarioSol === "manha") {
+      luzSol.color.set("#FFE4B5");
+      luzSol.intensity = 2.1;
+      luzSol.position.set(larguraM * 2.5, Math.max(25, alturaTotalEdificacao * 1.8), comprimentoM * 2.2);
+    } else if (horarioSol === "meio_dia") {
+      luzSol.color.set("#FFFDF5");
+      luzSol.intensity = 2.6;
+      luzSol.position.set(larguraM * 0.6, Math.max(45, alturaTotalEdificacao * 3.0), comprimentoM * 0.8);
+    } else if (horarioSol === "tarde") {
+      luzSol.color.set("#FFF5EB");
+      luzSol.intensity = 2.2;
+      luzSol.position.set(-larguraM * 2.0, Math.max(30, alturaTotalEdificacao * 2.0), comprimentoM * 2.4);
+    } else {
+      // poente
+      luzSol.color.set("#FDBA74");
+      luzSol.intensity = 1.8;
+      luzSol.position.set(-larguraM * 2.8, Math.max(15, alturaTotalEdificacao * 0.9), comprimentoM * 1.5);
+    }
+
     luzSol.castShadow = true;
     luzSol.shadow.mapSize.width = 2048;
     luzSol.shadow.mapSize.height = 2048;
     luzSol.shadow.camera.near = 0.5;
-    luzSol.shadow.camera.far = 250;
-    const d = Math.max(larguraM, comprimentoM, alturaTotalEdificacao) * 1.8;
+    luzSol.shadow.camera.far = 400;
+    luzSol.shadow.bias = -0.0002;
+    luzSol.shadow.normalBias = 0.02;
+    const d = Math.max(larguraM, comprimentoM, alturaTotalEdificacao) * 2.0;
     luzSol.shadow.camera.left = -d;
     luzSol.shadow.camera.right = d;
     luzSol.shadow.camera.top = d;
     luzSol.shadow.camera.bottom = -d;
     scene.add(luzSol);
 
-    // Luz de preenchimento suave azulada
-    const luzPreenchimento = new THREE.DirectionalLight("#38BDF8", 0.45);
-    luzPreenchimento.position.set(-larguraM, Math.max(20, alturaTotalEdificacao * 1.5), -comprimentoM);
-    scene.add(luzPreenchimento);
-
     // ==========================================
-    // CONSTRUÇÃO PROCEDURAL BIM DA EDIFICAÇÃO
+    // 3. CANTEIRO DE OBRAS & TERRENO REALISTA
     // ==========================================
-
-    // 1. TERRENO E CALÇADAS
-    const matGrama = new THREE.MeshStandardMaterial({ color: "#166534", roughness: 0.95 });
-    const geoTerreno = new THREE.PlaneGeometry(larguraM * 4.0, comprimentoM * 4.0);
-    const terreno = new THREE.Mesh(geoTerreno, matGrama);
+    // Asfalto escuro técnico
+    const geoTerreno = new THREE.PlaneGeometry(larguraM * 5.0, comprimentoM * 5.0);
+    const matTerreno = new THREE.MeshStandardMaterial({
+      color: "#0F172A",
+      roughness: 0.95,
+      metalness: 0.05,
+    });
+    const terreno = new THREE.Mesh(geoTerreno, matTerreno);
     terreno.rotation.x = -Math.PI / 2;
-    terreno.position.set(larguraM / 2, -0.05, comprimentoM / 2);
+    terreno.position.set(larguraM / 2, -0.06, comprimentoM / 2);
     terreno.receiveShadow = true;
     scene.add(terreno);
 
-    // Calçada / Piso Externo Intertravado
-    const matCalcada = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.75 });
-    const geoCalcada = new THREE.BoxGeometry(larguraM + 3.0, 0.1, comprimentoM + 3.0);
+    // Grid técnico arquitetônico sutil no canteiro
+    const gridHelper = new THREE.GridHelper(Math.max(larguraM, comprimentoM) * 3.8, 38, "#334155", "#1E293B");
+    gridHelper.position.set(larguraM / 2, -0.05, comprimentoM / 2);
+    scene.add(gridHelper);
+
+    // Gramado paisagístico com verde oliva escuro (visual arquitetônico contemporâneo)
+    const geoGrama = new THREE.BoxGeometry(larguraM + 6.0, 0.08, comprimentoM + 6.0);
+    const matGrama = new THREE.MeshStandardMaterial({
+      color: "#1B2A1E",
+      roughness: 0.98,
+      metalness: 0.0,
+    });
+    const gramado = new THREE.Mesh(geoGrama, matGrama);
+    gramado.position.set(larguraM / 2, -0.02, comprimentoM / 2);
+    gramado.receiveShadow = true;
+    scene.add(gramado);
+
+    // Calçada em concreto usinado liso com juntas de dilatação
+    const geoCalcada = new THREE.BoxGeometry(larguraM + 2.4, 0.12, comprimentoM + 2.4);
+    const matCalcada = new THREE.MeshStandardMaterial({
+      color: "#475569",
+      roughness: 0.8,
+      metalness: 0.05,
+    });
     const calcada = new THREE.Mesh(geoCalcada, matCalcada);
-    calcada.position.set(larguraM / 2, 0.05, comprimentoM / 2);
+    calcada.position.set(larguraM / 2, 0.04, comprimentoM / 2);
     calcada.receiveShadow = true;
     scene.add(calcada);
+
+    // Meio-fio e rampa de acesso veicular
+    const geoGuia = new THREE.BoxGeometry(larguraM + 2.6, 0.16, 0.15);
+    const matGuia = new THREE.MeshStandardMaterial({ color: "#64748B", roughness: 0.7 });
+    const guiaFrontal = new THREE.Mesh(geoGuia, matGuia);
+    guiaFrontal.position.set(larguraM / 2, 0.06, -0.85);
+    scene.add(guiaFrontal);
+
+    // Rosa dos Ventos com Norte Magnético no piso
+    const dirNorte = new THREE.Vector3(0, 0, -1);
+    const origemNorte = new THREE.Vector3(-larguraM * 0.4, 0.12, -0.4);
+    const setaNorte = new THREE.ArrowHelper(dirNorte, origemNorte, 1.8, 0xc5a059, 0.4, 0.25);
+    scene.add(setaNorte);
 
     // Grupos Estruturais e de Disciplinas
     const grupoEstrutura = new THREE.Group();
@@ -254,37 +320,52 @@ export function Visualizador3DPlantaExecutiva({
     grupoCoberturaRef.current = grupoCobertura;
     scene.add(grupoCobertura);
 
-    // Materiais compartilhados
+    // Materiais PBR Arquitetônicos de Alta Definição
     const matConcreto = new THREE.MeshStandardMaterial({
-      color: "#64748B",
-      roughness: 0.7,
+      color: "#94A3B8",
+      roughness: 0.75,
+      metalness: 0.05,
       clippingPlanes: corteAtivo ? [clippingPlane] : [],
     });
 
     const matPiso = new THREE.MeshStandardMaterial({
-      color: "#F8FAFC",
+      color: "#CBD5E1",
       roughness: 0.25,
-      metalness: 0.1,
+      metalness: 0.12,
       clippingPlanes: corteAtivo ? [clippingPlane] : [],
     });
 
     const matParede = new THREE.MeshStandardMaterial({
-      color: "#FFFFFF",
+      color: "#F1F5F9",
       roughness: 0.85,
+      metalness: 0.02,
       clippingPlanes: corteAtivo ? [clippingPlane] : [],
     });
 
     const matVidro = new THREE.MeshStandardMaterial({
       color: "#93C5FD",
       transparent: true,
-      opacity: 0.5,
-      roughness: 0.1,
+      opacity: 0.45,
+      roughness: 0.08,
+      metalness: 0.85,
     });
 
-    const matPorta = new THREE.MeshStandardMaterial({ color: "#78350F", roughness: 0.4 });
-    const matTuboAgua = new THREE.MeshStandardMaterial({ color: "#2563EB", roughness: 0.25, metalness: 0.3 });
+    const matPorta = new THREE.MeshStandardMaterial({ color: "#603813", roughness: 0.5, metalness: 0.1 });
+    const matTuboAgua = new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.3, metalness: 0.15 });
+    const matBriseMadeira = new THREE.MeshStandardMaterial({ color: "#8B5A2B", roughness: 0.65, metalness: 0.05 });
+    const matAluminioPreto = new THREE.MeshStandardMaterial({ color: "#18181B", roughness: 0.35, metalness: 0.8 });
 
-    // Posições Padrão de Pilares na Grelha Estrutural
+    // Função de criação de arestas técnicas (BIM Wireframe / Edges)
+    const matLinhaAresta = new THREE.LineBasicMaterial({ color: "#334155", transparent: true, opacity: 0.65 });
+    const anexarArestas = (mesh: THREE.Mesh) => {
+      if (mostrarArestas && mesh.geometry) {
+        const edgesGeo = new THREE.EdgesGeometry(mesh.geometry);
+        const line = new THREE.LineSegments(edgesGeo, matLinhaAresta);
+        mesh.add(line);
+      }
+    };
+
+    // Grelha Estrutural de Pilares
     const posicoesPilares: Array<{ px: number; pz: number; tag: string }> = [
       { px: 0.15, pz: 0.15, tag: "P1" },
       { px: larguraM / 2, pz: 0.15, tag: "P2" },
@@ -296,10 +377,10 @@ export function Visualizador3DPlantaExecutiva({
       { px: larguraM - 0.15, pz: comprimentoM - 0.15, tag: "P8" },
     ];
 
-    const espParede = 0.15; // 15cm
+    const espParede = 0.15;
 
     // ==========================================
-    // MODO CASO 1: EDIFICAÇÃO DE 1 PAVIMENTO
+    // CASO 1: EDIFICAÇÃO DE 1 PAVIMENTO (TÉRREO)
     // ==========================================
     if (pavimentosAtual === 1) {
       // Radier
@@ -307,6 +388,7 @@ export function Visualizador3DPlantaExecutiva({
       const piso = new THREE.Mesh(geoPiso, matPiso);
       piso.position.set(larguraM / 2, 0.11, comprimentoM / 2);
       piso.receiveShadow = true;
+      anexarArestas(piso);
       piso.userData = {
         idBim: "3P3Gs$u5Y8Ag9OPfx4GM0t",
         nome: "Laje de Piso Radier / Contrapiso Concreto FCK 25MPa",
@@ -330,6 +412,7 @@ export function Visualizador3DPlantaExecutiva({
         pilar.position.set(p.px, alturaPeDireito / 2 + 0.12, p.pz);
         pilar.castShadow = true;
         pilar.receiveShadow = true;
+        anexarArestas(pilar);
         const volPilar = raioPilar * raioPilar * alturaPeDireito;
         pilar.userData = {
           idBim: `4Q4Ht$v6Z9Bh0PQgy5HN1${idx}`,
@@ -355,6 +438,7 @@ export function Visualizador3DPlantaExecutiva({
         mesh.position.set(x + w / 2, h / 2 + 0.12, z + d / 2);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        anexarArestas(mesh);
         const areaFace = Math.max(w, d) * h;
         mesh.userData = {
           idBim: guidStr,
@@ -374,7 +458,6 @@ export function Visualizador3DPlantaExecutiva({
         return mesh;
       };
 
-      // Paredes
       criarParede(
         0,
         comprimentoM - espParede,
@@ -453,10 +536,11 @@ export function Visualizador3DPlantaExecutiva({
         "2O2Fr$t4X7Zf8NOew3FL9u",
       );
 
-      // Porta Principal Pivotante
+      // Porta Principal Pivotante com Batente
       const geoPorta = new THREE.BoxGeometry(larguraM * 0.2 - 0.04, 2.3, 0.06);
       const porta = new THREE.Mesh(geoPorta, matPorta);
       porta.position.set(larguraM * 0.5, 2.3 / 2 + 0.12, espParede / 2);
+      anexarArestas(porta);
       porta.userData = {
         idBim: "6S6Jv$x8B1Dj2RSi07JP3w",
         nome: "Porta P1 Pivotante Madeira Cumaru 1.00×2.40m",
@@ -473,10 +557,11 @@ export function Visualizador3DPlantaExecutiva({
       } as DadosElementoBim3D;
       grupoParedes.add(porta);
 
-      // Janela Sala
+      // Janela Sala com Vidro Duplo e Peitoril
       const geoJanela = new THREE.BoxGeometry(2.0, 1.2, 0.08);
       const janela = new THREE.Mesh(geoJanela, matVidro);
       janela.position.set(larguraM * 0.75, 1.0 + 1.2 / 2 + 0.12, espParede / 2);
+      anexarArestas(janela);
       janela.userData = {
         idBim: "7T7Kw$y9C2Ek3STj18KQ4x",
         nome: "Janela J1 Alumínio Preto 2 Folhas 2.00×1.20m",
@@ -492,6 +577,13 @@ export function Visualizador3DPlantaExecutiva({
           "Perfil alumínio linha Suprema pintura eletrostática preta microtexturizada, vidro laminado incolor 4+4mm.",
       } as DadosElementoBim3D;
       grupoParedes.add(janela);
+
+      // Peitoril em granito preto
+      const geoPeitoril = new THREE.BoxGeometry(2.08, 0.03, 0.18);
+      const matGranito = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.2 });
+      const peitoril = new THREE.Mesh(geoPeitoril, matGranito);
+      peitoril.position.set(larguraM * 0.75, 1.0 + 0.12, espParede / 2);
+      grupoParedes.add(peitoril);
 
       // Hidráulica 1 Pavimento
       const geoCaixa = new THREE.CylinderGeometry(0.7, 0.7, 0.9, 24);
@@ -533,7 +625,7 @@ export function Visualizador3DPlantaExecutiva({
 
       // Eletroduto & QDC 1 Pavimento
       const geoQdc = new THREE.BoxGeometry(0.06, 0.4, 0.35);
-      const matQdc = new THREE.MeshStandardMaterial({ color: "#E2E8F0", metalness: 0.6 });
+      const matQdc = new THREE.MeshStandardMaterial({ color: "#CBD5E1", metalness: 0.6 });
       const qdc = new THREE.Mesh(geoQdc, matQdc);
       qdc.position.set(larguraM * 0.48 + 0.04, 1.4, comprimentoM * 0.38);
       qdc.userData = {
@@ -553,23 +645,26 @@ export function Visualizador3DPlantaExecutiva({
       grupoEletrico.add(qdc);
 
       // Mobiliário
-      const matCama = new THREE.MeshStandardMaterial({ color: "#2563EB", roughness: 0.6 });
+      const matCama = new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.6 });
       const geoCama = new THREE.BoxGeometry(1.6, 0.45, 2.0);
       const cama = new THREE.Mesh(geoCama, matCama);
       cama.position.set(larguraM * 0.22, 0.35, comprimentoM * 0.8);
       cama.castShadow = true;
+      anexarArestas(cama);
       grupoMobiliario.add(cama);
 
       // Cobertura 1 Pavimento
       const geoPlatibanda = new THREE.BoxGeometry(larguraM + 0.3, 0.4, comprimentoM + 0.3);
       const platibanda = new THREE.Mesh(geoPlatibanda, matConcreto);
       platibanda.position.set(larguraM / 2, alturaPeDireito + 0.32, comprimentoM / 2);
+      anexarArestas(platibanda);
       grupoCobertura.add(platibanda);
 
       const geoTelhado = new THREE.BoxGeometry(larguraM * 0.92, 0.08, comprimentoM * 0.92);
-      const matTelhado = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.5 });
+      const matTelhado = new THREE.MeshStandardMaterial({ color: "#64748B", roughness: 0.5 });
       const telhado = new THREE.Mesh(geoTelhado, matTelhado);
       telhado.position.set(larguraM / 2, alturaPeDireito + 0.2, comprimentoM / 2);
+      anexarArestas(telhado);
       telhado.userData = {
         idBim: "0W0Nz$b2F5Hn6VWm41NT7A",
         nome: "Cobertura Termoacústica Isodeck / Telha Cerâmica",
@@ -587,13 +682,12 @@ export function Visualizador3DPlantaExecutiva({
       grupoCobertura.add(telhado);
     } else {
       // ==========================================
-      // MODO CASO 2: EDIFÍCIO MULTI-PAVIMENTOS
-      // (Sobrado, Comercial, Edifício 8..32 Andares)
+      // CASO 2: EDIFÍCIO MULTI-PAVIMENTOS (2 a 32 ANDARES)
+      // COM REALISMO ARQUITETÔNICO LOD 350
       // ==========================================
       const pilarL = 0.25;
 
       for (let k = 0; k < pavimentosAtual; k++) {
-        // Se houver pavimento isolado, pula renderização dos outros andares
         if (pavimentoIsolado !== "todos" && pavimentoIsolado !== k) {
           continue;
         }
@@ -606,6 +700,7 @@ export function Visualizador3DPlantaExecutiva({
         const laje = new THREE.Mesh(geoLaje, matPiso);
         laje.position.set(larguraM / 2, yBase + 0.06, comprimentoM / 2);
         laje.receiveShadow = true;
+        anexarArestas(laje);
         laje.userData = {
           idBim: `3P3Gs$laje_p${k}_${nomeProjeto.slice(0, 5)}`,
           nome: `Laje Maciça FCK 25MPa - ${nomeAndar}`,
@@ -622,12 +717,13 @@ export function Visualizador3DPlantaExecutiva({
         grupoEstrutura.add(laje);
 
         // 2. Pilares P1..P8 do Pavimento k (IfcColumn)
-        posicoesPilares.forEach((p, _idxP) => {
+        posicoesPilares.forEach((p) => {
           const geoCol = new THREE.BoxGeometry(pilarL, alturaPeDireito, pilarL);
           const col = new THREE.Mesh(geoCol, matConcreto);
           col.position.set(p.px, yBase + alturaPeDireito / 2 + 0.12, p.pz);
           col.castShadow = true;
           col.receiveShadow = true;
+          anexarArestas(col);
           const volCol = pilarL * pilarL * alturaPeDireito;
           col.userData = {
             idBim: `4Q4Ht$col_p${k}_${p.tag}`,
@@ -648,10 +744,10 @@ export function Visualizador3DPlantaExecutiva({
         // 3. Vigas Perimétricas no Topo do Pavimento k (IfcBeam)
         const vigaH = 0.35;
         const vigaW = 0.15;
-        // Viga Frontal e Traseira
         const geoVigaLong = new THREE.BoxGeometry(larguraM, vigaH, vigaW);
         const vigaFrontal = new THREE.Mesh(geoVigaLong, matConcreto);
         vigaFrontal.position.set(larguraM / 2, yBase + alturaPeDireito + 0.05, espParede / 2);
+        anexarArestas(vigaFrontal);
         vigaFrontal.userData = {
           idBim: `5R5Iu$viga_f_p${k}`,
           nome: `Viga Perimetral Frontal VF-${k + 1} (15x35cm) - ${nomeAndar}`,
@@ -669,6 +765,7 @@ export function Visualizador3DPlantaExecutiva({
 
         const vigaTraseira = new THREE.Mesh(geoVigaLong, matConcreto);
         vigaTraseira.position.set(larguraM / 2, yBase + alturaPeDireito + 0.05, comprimentoM - espParede / 2);
+        anexarArestas(vigaTraseira);
         grupoEstrutura.add(vigaTraseira);
 
         // 4. Paredes Perimétricas do Pavimento k (IfcWallStandardCase)
@@ -678,6 +775,7 @@ export function Visualizador3DPlantaExecutiva({
           mesh.position.set(x + w / 2, yBase + h / 2 + 0.12, z + d / 2);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
+          anexarArestas(mesh);
           const areaFace = Math.max(w, d) * h;
           mesh.userData = {
             idBim: `2O2Fr$par_p${k}_${x.toFixed(0)}_${z.toFixed(0)}`,
@@ -695,7 +793,6 @@ export function Visualizador3DPlantaExecutiva({
           grupoParedes.add(mesh);
         };
 
-        // Paredes Perimétricas do Andar
         criarParedeAndar(
           0,
           comprimentoM - espParede,
@@ -706,24 +803,21 @@ export function Visualizador3DPlantaExecutiva({
         );
         criarParedeAndar(0, 0, espParede, comprimentoM, alturaPeDireito, "Parede Lateral Esquerda");
         criarParedeAndar(larguraM - espParede, 0, espParede, comprimentoM, alturaPeDireito, "Parede Lateral Direita");
-        // Fachada com abertura de esquadrias
         criarParedeAndar(0, 0, larguraM * 0.35, espParede, alturaPeDireito, "Parede Fachada Esquerda");
         criarParedeAndar(larguraM * 0.65, 0, larguraM * 0.35, espParede, alturaPeDireito, "Parede Fachada Direita");
 
-        // Parede interna divisória de circulação
-        criarParedeAndar(
-          larguraM * 0.48,
-          0,
-          espParede,
-          comprimentoM * 0.7,
-          alturaPeDireito,
-          "Parede Circulação / Hall",
-        );
+        // Núcleo Rígido Central / Caixa de Elevador e Escadas
+        const geoCore = new THREE.BoxGeometry(larguraM * 0.28, alturaPeDireito, comprimentoM * 0.25);
+        const coreCentral = new THREE.Mesh(geoCore, matConcreto);
+        coreCentral.position.set(larguraM * 0.5, yBase + alturaPeDireito / 2 + 0.12, comprimentoM * 0.5);
+        anexarArestas(coreCentral);
+        grupoEstrutura.add(coreCentral);
 
-        // 5. Esquadrias do Pavimento k (IfcWindow / IfcDoor)
+        // 5. Esquadrias Panorâmicas do Pavimento k (IfcWindow / IfcDoor)
         const geoJanelaAndar = new THREE.BoxGeometry(larguraM * 0.3, 1.3, 0.08);
         const janelaAndar = new THREE.Mesh(geoJanelaAndar, matVidro);
         janelaAndar.position.set(larguraM * 0.5, yBase + 1.1 + 0.65 + 0.12, espParede / 2);
+        anexarArestas(janelaAndar);
         janelaAndar.userData = {
           idBim: `7T7Kw$jan_p${k}`,
           nome: `Janela Panorâmica Alumínio Linha Gold - ${nomeAndar}`,
@@ -739,7 +833,40 @@ export function Visualizador3DPlantaExecutiva({
         } as DadosElementoBim3D;
         grupoParedes.add(janelaAndar);
 
-        // 6. Instalações Prediais MEP por Andar (se LOD >= 300)
+        // 6. Sacada Panorâmica com Guarda-Corpo em Vidro (se k > 0)
+        if (k > 0) {
+          // Laje avançada da sacada
+          const geoSacada = new THREE.BoxGeometry(larguraM * 0.45, 0.1, 0.8);
+          const sacada = new THREE.Mesh(geoSacada, matPiso);
+          sacada.position.set(larguraM * 0.5, yBase + 0.05, -0.4);
+          anexarArestas(sacada);
+          grupoEstrutura.add(sacada);
+
+          // Guarda-corpo frontal de vidro laminado
+          const geoGcFrontal = new THREE.BoxGeometry(larguraM * 0.45, 1.05, 0.04);
+          const gcFrontal = new THREE.Mesh(geoGcFrontal, matVidro);
+          gcFrontal.position.set(larguraM * 0.5, yBase + 0.55 + 0.1, -0.8);
+          anexarArestas(gcFrontal);
+          grupoParedes.add(gcFrontal);
+
+          // Corrimão em alumínio preto
+          const geoCorrimao = new THREE.BoxGeometry(larguraM * 0.47, 0.04, 0.06);
+          const corrimao = new THREE.Mesh(geoCorrimao, matAluminioPreto);
+          corrimao.position.set(larguraM * 0.5, yBase + 1.1 + 0.1, -0.8);
+          grupoParedes.add(corrimao);
+        }
+
+        // 7. Brises Soleil Verticais de Fachada (Proteção Solar Contemporânea)
+        for (let b = 0; b < 3; b++) {
+          const geoBrise = new THREE.BoxGeometry(0.06, alturaPeDireito * 0.9, 0.35);
+          const brise = new THREE.Mesh(geoBrise, matBriseMadeira);
+          brise.position.set(larguraM * 0.18 + b * 0.35, yBase + alturaPeDireito / 2 + 0.12, -0.15);
+          brise.castShadow = true;
+          anexarArestas(brise);
+          grupoParedes.add(brise);
+        }
+
+        // 8. Instalações Prediais MEP por Andar (se LOD >= 300)
         if (lod === "lod300" || lod === "lod350") {
           // Shaft Hidráulico e Coluna de Água
           const geoTuboShaft = new THREE.CylinderGeometry(0.04, 0.04, alturaPeDireito, 12);
@@ -782,7 +909,7 @@ export function Visualizador3DPlantaExecutiva({
         }
       }
 
-      // 7. Cobertura Técnica, Platibanda & Barrilete no Topo do Edifício
+      // 9. Cobertura Técnica, Platibanda & Barrilete no Topo do Edifício
       if (pavimentoIsolado === "todos" || pavimentoIsolado === pavimentosAtual) {
         const yTopo = pavimentosAtual * alturaPeDireito;
 
@@ -790,6 +917,7 @@ export function Visualizador3DPlantaExecutiva({
         const geoLajeTopo = new THREE.BoxGeometry(larguraM + 0.2, 0.15, comprimentoM + 0.2);
         const lajeTopo = new THREE.Mesh(geoLajeTopo, matConcreto);
         lajeTopo.position.set(larguraM / 2, yTopo + 0.08, comprimentoM / 2);
+        anexarArestas(lajeTopo);
         lajeTopo.userData = {
           idBim: "0W0Nz$laje_cobertura_edificio",
           nome: `Laje de Cobertura Impermeabilizada - Nível +${yTopo.toFixed(1)}m`,
@@ -806,17 +934,25 @@ export function Visualizador3DPlantaExecutiva({
         } as DadosElementoBim3D;
         grupoCobertura.add(lajeTopo);
 
-        // Platibanda Perimetral do Topo
+        // Platibanda Perimetral do Topo com Pingadeira
         const geoPlatibandaTopo = new THREE.BoxGeometry(larguraM + 0.4, 0.9, comprimentoM + 0.4);
         const platibandaTopo = new THREE.Mesh(geoPlatibandaTopo, matConcreto);
         platibandaTopo.position.set(larguraM / 2, yTopo + 0.5, comprimentoM / 2);
+        anexarArestas(platibandaTopo);
         grupoCobertura.add(platibandaTopo);
 
-        // Casa de Máquinas / Barrilete / Caixas d'água de grande porte
+        // Casa de Máquinas / Barrilete
+        const geoCasaMaquinas = new THREE.BoxGeometry(larguraM * 0.35, 1.8, comprimentoM * 0.35);
+        const casaMaquinas = new THREE.Mesh(geoCasaMaquinas, matConcreto);
+        casaMaquinas.position.set(larguraM * 0.5, yTopo + 0.9 + 0.5, comprimentoM * 0.5);
+        anexarArestas(casaMaquinas);
+        grupoCobertura.add(casaMaquinas);
+
+        // Reservatórios Prediais de Água Potável
         const geoCaixaPredial = new THREE.CylinderGeometry(1.2, 1.2, 1.6, 24);
         const matCaixaPredial = new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.3 });
         const caixaPredial1 = new THREE.Mesh(geoCaixaPredial, matCaixaPredial);
-        caixaPredial1.position.set(larguraM * 0.35, yTopo + 1.4, comprimentoM * 0.4);
+        caixaPredial1.position.set(larguraM * 0.25, yTopo + 1.4, comprimentoM * 0.3);
         caixaPredial1.userData = {
           idBim: "8U8Lx$res_barrilete_01",
           nome: "Reservatório Superior Predial 5.000L Fortlev / Tigre",
@@ -834,7 +970,7 @@ export function Visualizador3DPlantaExecutiva({
         grupoHidraulico.add(caixaPredial1);
 
         const caixaPredial2 = new THREE.Mesh(geoCaixaPredial, matCaixaPredial);
-        caixaPredial2.position.set(larguraM * 0.65, yTopo + 1.4, comprimentoM * 0.4);
+        caixaPredial2.position.set(larguraM * 0.75, yTopo + 1.4, comprimentoM * 0.3);
         grupoHidraulico.add(caixaPredial2);
       }
     }
@@ -854,18 +990,16 @@ export function Visualizador3DPlantaExecutiva({
       raycaster.setFromCamera(mouse, cameraRef.current);
       const intersects = raycaster.intersectObjects(scene.children, true);
 
-      // Encontra o primeiro objeto que contenha dados BIM
       for (const hit of intersects) {
         if (hit.object instanceof THREE.Mesh && hit.object.userData && hit.object.userData.tipoIfc) {
           const dados = hit.object.userData as DadosElementoBim3D;
           setElementoBimSelecionado(dados);
 
-          // Efeito de destaque no elemento clicado
           if (meshHighlightRef.current?.material) {
             (meshHighlightRef.current.material as any).emissive?.setHex(0x000000);
           }
           if (hit.object.material && (hit.object.material as any).emissive) {
-            (hit.object.material as any).emissive.setHex(0x38bdf8);
+            (hit.object.material as any).emissive.setHex(0xc5a059);
             meshHighlightRef.current = hit.object;
           }
           return;
@@ -890,7 +1024,7 @@ export function Visualizador3DPlantaExecutiva({
       if (controlsRef.current) {
         if (autoGiro) {
           controlsRef.current.autoRotate = true;
-          controlsRef.current.autoRotateSpeed = 1.6;
+          controlsRef.current.autoRotateSpeed = 1.4;
         } else {
           controlsRef.current.autoRotate = false;
         }
@@ -929,7 +1063,7 @@ export function Visualizador3DPlantaExecutiva({
     function onResize() {
       if (!container || !cameraRef.current || !rendererRef.current) return;
       const w = container.clientWidth;
-      const h = Math.max(500, container.clientHeight || 560);
+      const h = Math.max(500, container.clientHeight || 580);
       cameraRef.current.aspect = w / h;
       cameraRef.current.updateProjectionMatrix();
       rendererRef.current.setSize(w, h);
@@ -955,6 +1089,8 @@ export function Visualizador3DPlantaExecutiva({
     pavimentoIsolado,
     lod,
     nomeProjeto,
+    horarioSol,
+    mostrarArestas,
   ]);
 
   // Atualizar visibilidade por Modo de Visualização e Disciplinas
@@ -972,7 +1108,7 @@ export function Visualizador3DPlantaExecutiva({
       grupoParedes.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.material.transparent = true;
-          obj.material.opacity = 0.2;
+          obj.material.opacity = 0.18;
           obj.material.needsUpdate = true;
         }
       });
@@ -1011,7 +1147,7 @@ export function Visualizador3DPlantaExecutiva({
   }, [modo, disciplinas]);
 
   // Transição de Câmeras Rápidas
-  function moverCamera(posicao: "isometrica" | "topo" | "fachada" | "interna") {
+  function moverCamera(posicao: "isometrica" | "topo" | "fachada" | "lateral" | "interna") {
     setCameraPosAtual(posicao);
     const camera = cameraRef.current;
     const controls = controlsRef.current;
@@ -1029,6 +1165,9 @@ export function Visualizador3DPlantaExecutiva({
     } else if (posicao === "fachada") {
       camera.position.set(larguraM / 2, centroY, -comprimentoM * 1.6);
       controls.target.set(larguraM / 2, centroY, comprimentoM * 0.2);
+    } else if (posicao === "lateral") {
+      camera.position.set(larguraM * 2.2, centroY, comprimentoM / 2);
+      controls.target.set(larguraM / 2, centroY, comprimentoM / 2);
     } else if (posicao === "interna") {
       camera.position.set(larguraM * 0.35, 1.6, comprimentoM * 0.4);
       controls.target.set(larguraM * 0.75, 1.2, comprimentoM * 0.25);
@@ -1058,7 +1197,7 @@ export function Visualizador3DPlantaExecutiva({
     }, 100);
   }
 
-  // Download do arquivo IFC4 Oficial do Projeto (Single ou Multi-Pavimentos)
+  // Download do arquivo IFC4 Oficial do Projeto
   function baixarArquivoIfcProjeto() {
     let conteudo = "";
     let nomeArquivo = "";
@@ -1182,23 +1321,23 @@ export function Visualizador3DPlantaExecutiva({
     <div
       className="kytto-3d-wrapper"
       style={{
-        backgroundColor: "#080D1A",
+        backgroundColor: "#070B14",
         border: "1px solid #1E293B",
         borderRadius: "16px",
         overflow: "hidden",
-        boxShadow: "0 20px 40px rgba(0,0,0,0.5)",
+        boxShadow: "0 24px 48px rgba(0,0,0,0.6)",
         position: "relative",
         width: "100%",
         fontFamily: "inherit",
       }}
     >
-      {/* Barra de Ferramentas Superior do Modelo 3D */}
+      {/* Barra de Ferramentas Superior do Modelo 3D (Minimalista CAD Studio) */}
       <div
         className="kytto-3d-toolbar-top"
         style={{
-          backgroundColor: "#0B132B",
+          backgroundColor: "#0B1120",
           borderBottom: "1px solid #1E293B",
-          padding: "12px 16px",
+          padding: "10px 16px",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -1206,15 +1345,15 @@ export function Visualizador3DPlantaExecutiva({
           gap: "10px",
         }}
       >
-        {/* Seletor de Modos Principais */}
+        {/* Seletor de Modos Principais (Segmented Control Neutro) */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "6px",
-            backgroundColor: "#080D1A",
-            padding: "5px 8px",
-            borderRadius: "10px",
+            gap: "4px",
+            backgroundColor: "#060A14",
+            padding: "4px",
+            borderRadius: "8px",
             border: "1px solid #1E293B",
           }}
         >
@@ -1222,199 +1361,187 @@ export function Visualizador3DPlantaExecutiva({
             type="button"
             onClick={() => setModo("arquitetura")}
             style={{
-              background: modo === "arquitetura" ? "linear-gradient(135deg, #C5A059 0%, #D4AF37 100%)" : "transparent",
-              color: modo === "arquitetura" ? "#080D1A" : "#94A3B8",
+              backgroundColor: modo === "arquitetura" ? "#F8FAFC" : "transparent",
+              color: modo === "arquitetura" ? "#070B14" : "#94A3B8",
               fontWeight: modo === "arquitetura" ? "bold" : "500",
               padding: "6px 12px",
-              borderRadius: "7px",
+              borderRadius: "6px",
               fontSize: "11px",
               border: "none",
               cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
+              transition: "all 0.15s ease",
             }}
           >
-            🏛️ Maquete 3D
+            Maquete 3D
           </button>
           <button
             type="button"
             onClick={() => setModo("raio_x_mep")}
             style={{
-              background: modo === "raio_x_mep" ? "linear-gradient(135deg, #0284C7 0%, #38BDF8 100%)" : "transparent",
-              color: modo === "raio_x_mep" ? "#FFFFFF" : "#94A3B8",
+              backgroundColor: modo === "raio_x_mep" ? "#F8FAFC" : "transparent",
+              color: modo === "raio_x_mep" ? "#070B14" : "#94A3B8",
               fontWeight: modo === "raio_x_mep" ? "bold" : "500",
               padding: "6px 12px",
-              borderRadius: "7px",
+              borderRadius: "6px",
               fontSize: "11px",
               border: "none",
               cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
+              transition: "all 0.15s ease",
             }}
           >
-            🔬 Raio-X MEP (MEP Completo)
+            Raio-X MEP
           </button>
           <button
             type="button"
             onClick={() => setModo("corte_humanizado")}
             style={{
-              background:
-                modo === "corte_humanizado" ? "linear-gradient(135deg, #059669 0%, #10B981 100%)" : "transparent",
-              color: modo === "corte_humanizado" ? "#FFFFFF" : "#94A3B8",
+              backgroundColor: modo === "corte_humanizado" ? "#F8FAFC" : "transparent",
+              color: modo === "corte_humanizado" ? "#070B14" : "#94A3B8",
               fontWeight: modo === "corte_humanizado" ? "bold" : "500",
               padding: "6px 12px",
-              borderRadius: "7px",
+              borderRadius: "6px",
               fontSize: "11px",
               border: "none",
               cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
+              transition: "all 0.15s ease",
             }}
           >
-            📐 Planta Humanizada
+            Planta Técnica
           </button>
         </div>
 
-        {/* Disciplinas MEP Toggle */}
+        {/* Disciplinas MEP Toggle (Micro-chips Minimalistas) */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "8px",
-            backgroundColor: "#080D1A",
-            padding: "6px 12px",
-            borderRadius: "10px",
+            gap: "6px",
+            backgroundColor: "#060A14",
+            padding: "5px 10px",
+            borderRadius: "8px",
             border: "1px solid #1E293B",
-            fontSize: "11px",
-            color: "#CBD5E1",
+            fontSize: "10px",
+            color: "#94A3B8",
           }}
         >
-          <span
-            style={{
-              fontSize: "10px",
-              fontWeight: "bold",
-              color: "#94A3B8",
-              textTransform: "uppercase",
-              marginRight: "4px",
-            }}
-          >
+          <span style={{ fontWeight: "bold", textTransform: "uppercase", marginRight: "2px", color: "#64748B" }}>
             Disciplinas:
           </span>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={disciplinas.arquitetura}
-              onChange={(e) => setDisciplinas({ ...disciplinas, arquitetura: e.target.checked })}
-            />
-            ARQ
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
-            <input
-              type="checkbox"
-              checked={disciplinas.estrutura}
-              onChange={(e) => setDisciplinas({ ...disciplinas, estrutura: e.target.checked })}
-            />
-            EST
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
-            <input
-              type="checkbox"
-              checked={disciplinas.hidraulica}
-              onChange={(e) => setDisciplinas({ ...disciplinas, hidraulica: e.target.checked })}
-            />
-            HID
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
-            <input
-              type="checkbox"
-              checked={disciplinas.eletrica}
-              onChange={(e) => setDisciplinas({ ...disciplinas, eletrica: e.target.checked })}
-            />
-            ELE
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
-            <input
-              type="checkbox"
-              checked={disciplinas.cobertura}
-              onChange={(e) => setDisciplinas({ ...disciplinas, cobertura: e.target.checked })}
-            />
-            COB
-          </label>
+          {[
+            { key: "arquitetura", label: "ARQ" },
+            { key: "estrutura", label: "EST" },
+            { key: "hidraulica", label: "HID" },
+            { key: "eletrica", label: "ELE" },
+            { key: "cobertura", label: "COB" },
+          ].map((d) => {
+            const ativo = (disciplinas as any)[d.key];
+            return (
+              <button
+                key={d.key}
+                type="button"
+                onClick={() => setDisciplinas({ ...disciplinas, [d.key]: !ativo })}
+                style={{
+                  backgroundColor: ativo ? "#1E293B" : "transparent",
+                  color: ativo ? "#FFFFFF" : "#64748B",
+                  border: ativo ? "1px solid #334155" : "1px solid transparent",
+                  padding: "2px 6px",
+                  borderRadius: "4px",
+                  fontSize: "10px",
+                  fontWeight: ativo ? "bold" : "normal",
+                  cursor: "pointer",
+                }}
+              >
+                {d.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Ferramentas de Câmera, Corte, BIM e Download */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+        {/* Ferramentas de Precisão & Ações (Monocromático Sofisticado) */}
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          {/* Horário Solar */}
+          <button
+            type="button"
+            onClick={() => {
+              const horarios: HorarioSol[] = ["manha", "meio_dia", "tarde", "poente"];
+              const proximo = horarios[(horarios.indexOf(horarioSol) + 1) % horarios.length];
+              setHorarioSol(proximo);
+            }}
+            style={{
+              backgroundColor: "#0F172A",
+              color: "#CBD5E1",
+              border: "1px solid #1E293B",
+              padding: "5px 10px",
+              borderRadius: "6px",
+              fontSize: "11px",
+              fontWeight: "500",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+            title="Alternar horário de incidência solar e sombras"
+          >
+            <Sun size={12} />
+            <span style={{ textTransform: "capitalize" }}>{horarioSol.replace("_", "-")}</span>
+          </button>
+
+          {/* Arestas BIM Wireframe */}
+          <button
+            type="button"
+            onClick={() => setMostrarArestas(!mostrarArestas)}
+            style={{
+              backgroundColor: mostrarArestas ? "#1E293B" : "#0F172A",
+              color: mostrarArestas ? "#FFFFFF" : "#94A3B8",
+              border: mostrarArestas ? "1px solid #334155" : "1px solid #1E293B",
+              padding: "5px 10px",
+              borderRadius: "6px",
+              fontSize: "11px",
+              fontWeight: "500",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+            title="Alternar traçado de arestas técnicas BIM"
+          >
+            <Grid size={12} /> Arestas
+          </button>
+
           {/* Plano de Corte Toggle */}
           <button
             type="button"
             onClick={() => setCorteAtivo(!corteAtivo)}
             style={{
-              backgroundColor: corteAtivo ? "rgba(244,63,94,0.2)" : "#0F172A",
-              color: corteAtivo ? "#FDA4AF" : "#CBD5E1",
-              border: corteAtivo ? "1px solid #F43F5E" : "1px solid #1E293B",
-              padding: "6px 12px",
-              borderRadius: "8px",
+              backgroundColor: corteAtivo ? "#1E293B" : "#0F172A",
+              color: corteAtivo ? "#FFFFFF" : "#94A3B8",
+              border: corteAtivo ? "1px solid #334155" : "1px solid #1E293B",
+              padding: "5px 10px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "600",
+              fontWeight: "500",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "5px",
             }}
             title="Ativar/Desativar plano de corte horizontal"
           >
-            <Scissors size={13} /> {corteAtivo ? "Corte Ativo" : "Fatiar / Corte"}
+            <Scissors size={12} /> {corteAtivo ? "Corte Ativo" : "Fatiar / Corte"}
           </button>
-
-          {/* Câmeras Rápidas */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-              backgroundColor: "#080D1A",
-              padding: "4px 6px",
-              borderRadius: "8px",
-              border: "1px solid #1E293B",
-            }}
-          >
-            {(["isometrica", "topo", "fachada"] as const).map((pos) => (
-              <button
-                key={pos}
-                type="button"
-                title={pos === "isometrica" ? "Vista 3D" : pos === "topo" ? "Planta Topo" : "Fachada"}
-                onClick={() => moverCamera(pos)}
-                style={{
-                  backgroundColor: cameraPosAtual === pos ? "#1E293B" : "transparent",
-                  color: cameraPosAtual === pos ? "#FFFFFF" : "#94A3B8",
-                  fontWeight: cameraPosAtual === pos ? "bold" : "500",
-                  padding: "4px 8px",
-                  borderRadius: "6px",
-                  fontSize: "11px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                {pos === "isometrica" ? "3D" : pos === "topo" ? "Topo" : "Fachada"}
-              </button>
-            ))}
-          </div>
 
           {/* Auto Giro 360° */}
           <button
             type="button"
             onClick={() => setAutoGiro(!autoGiro)}
             style={{
-              backgroundColor: autoGiro ? "rgba(197,160,89,0.2)" : "#0F172A",
-              color: autoGiro ? "#FDE047" : "#CBD5E1",
-              border: autoGiro ? "1px solid #C5A059" : "1px solid #1E293B",
-              padding: "6px 12px",
-              borderRadius: "8px",
+              backgroundColor: autoGiro ? "#1E293B" : "#0F172A",
+              color: autoGiro ? "#FFFFFF" : "#94A3B8",
+              border: autoGiro ? "1px solid #334155" : "1px solid #1E293B",
+              padding: "5px 10px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "600",
+              fontWeight: "500",
               cursor: "pointer",
             }}
           >
@@ -1431,18 +1558,18 @@ export function Visualizador3DPlantaExecutiva({
               backgroundColor: "#0F172A",
               color: "#CBD5E1",
               border: "1px solid #1E293B",
-              padding: "6px 12px",
-              borderRadius: "8px",
+              padding: "5px 10px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "600",
+              fontWeight: "500",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "5px",
             }}
             title="Carregar arquivo IFC (STEP ISO 10303-21) do computador"
           >
-            <Upload size={13} /> {carregandoIfc ? "Lendo..." : "Ler .IFC"}
+            <Upload size={12} /> {carregandoIfc ? "Lendo..." : "Ler .IFC"}
           </button>
 
           {/* Tabela QTO / SINAPI Modal */}
@@ -1450,21 +1577,20 @@ export function Visualizador3DPlantaExecutiva({
             type="button"
             onClick={() => setModalQtoAberto(true)}
             style={{
-              background: "linear-gradient(135deg, #4338CA 0%, #6366F1 100%)",
-              color: "#FFFFFF",
-              border: "none",
-              padding: "6px 14px",
-              borderRadius: "8px",
+              backgroundColor: "#1E293B",
+              color: "#F8FAFC",
+              border: "1px solid #334155",
+              padding: "5px 12px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "bold",
+              fontWeight: "600",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              boxShadow: "0 2px 8px rgba(99,102,241,0.3)",
             }}
           >
-            <FileCode size={13} /> QTO SINAPI
+            <FileCode size={12} color="#C5A059" /> QTO SINAPI
           </button>
 
           {/* Download IFC4 Oficial */}
@@ -1472,22 +1598,21 @@ export function Visualizador3DPlantaExecutiva({
             type="button"
             onClick={baixarArquivoIfcProjeto}
             style={{
-              background: "linear-gradient(135deg, #B85828 0%, #E0531A 100%)",
-              color: "#FFFFFF",
-              border: "none",
-              padding: "6px 14px",
-              borderRadius: "8px",
+              backgroundColor: "#0F172A",
+              color: "#F8FAFC",
+              border: "1px solid #334155",
+              padding: "5px 12px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "bold",
+              fontWeight: "600",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              boxShadow: "0 2px 8px rgba(224,83,26,0.3)",
             }}
             title="Baixar modelo BIM em formato padrão IFC4 ISO 10303-21"
           >
-            <Download size={13} /> Baixar IFC4 ({pavimentosAtual} Pav)
+            <Download size={12} /> Baixar IFC4 ({pavimentosAtual} Pav)
           </button>
 
           {/* Captura de Foto HD */}
@@ -1496,32 +1621,32 @@ export function Visualizador3DPlantaExecutiva({
             onClick={capturarRenderHd}
             disabled={capturando}
             style={{
-              background: "linear-gradient(135deg, #059669 0%, #10B981 100%)",
-              color: "#FFFFFF",
-              border: "none",
-              padding: "6px 12px",
-              borderRadius: "8px",
+              backgroundColor: "#0F172A",
+              color: "#94A3B8",
+              border: "1px solid #1E293B",
+              padding: "5px 10px",
+              borderRadius: "6px",
               fontSize: "11px",
-              fontWeight: "bold",
+              fontWeight: "500",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "5px",
             }}
             title="Exportar imagem do render 3D em alta resolução"
           >
-            <Camera size={13} /> {capturando ? "Exportando..." : "Foto"}
+            <Camera size={12} /> {capturando ? "Exportando..." : "Foto"}
           </button>
         </div>
       </div>
 
-      {/* Sub-Barra de Pavimentos & LOD */}
+      {/* Sub-Barra de Pavimentos & LOD (Estética Minimalista) */}
       <div
         className="kytto-3d-subbar"
         style={{
-          backgroundColor: "#060A14",
+          backgroundColor: "#080D1A",
           borderBottom: "1px solid #1E293B",
-          padding: "8px 16px",
+          padding: "7px 16px",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -1531,10 +1656,10 @@ export function Visualizador3DPlantaExecutiva({
         }}
       >
         {/* Seletor Rápido de Pavimentos */}
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap" }}>
           <span
             style={{
-              color: "#94A3B8",
+              color: "#64748B",
               fontWeight: "bold",
               fontSize: "10px",
               textTransform: "uppercase",
@@ -1544,7 +1669,7 @@ export function Visualizador3DPlantaExecutiva({
               gap: "4px",
             }}
           >
-            <Building2 size={13} color="#C5A059" /> Gabarito:
+            <Building2 size={12} color="#C5A059" /> Gabarito:
           </span>
           {[
             { pav: 1, label: "1 Pav (Térreo)" },
@@ -1562,13 +1687,13 @@ export function Visualizador3DPlantaExecutiva({
                 setPavimentoIsolado("todos");
               }}
               style={{
-                backgroundColor: pavimentosAtual === item.pav ? "#C5A059" : "#0F172A",
-                color: pavimentosAtual === item.pav ? "#080D1A" : "#94A3B8",
-                fontWeight: pavimentosAtual === item.pav ? "800" : "500",
+                backgroundColor: pavimentosAtual === item.pav ? "#1E293B" : "transparent",
+                color: pavimentosAtual === item.pav ? "#FFFFFF" : "#94A3B8",
+                fontWeight: pavimentosAtual === item.pav ? "bold" : "normal",
                 border: pavimentosAtual === item.pav ? "1px solid #C5A059" : "1px solid #1E293B",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                fontSize: "11px",
+                padding: "3px 8px",
+                borderRadius: "5px",
+                fontSize: "10px",
                 cursor: "pointer",
               }}
             >
@@ -1577,10 +1702,10 @@ export function Visualizador3DPlantaExecutiva({
           ))}
         </div>
 
-        {/* Seletor de Isolamento de Pavimento (se pavimentosAtual > 1) */}
+        {/* Seletor de Isolamento de Pavimento */}
         {pavimentosAtual > 1 && (
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ color: "#94A3B8", fontSize: "11px" }}>Isolar Pavimento:</span>
+            <span style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase" }}>Isolar:</span>
             <select
               value={pavimentoIsolado === "todos" ? "todos" : String(pavimentoIsolado)}
               onChange={(e) => {
@@ -1588,16 +1713,16 @@ export function Visualizador3DPlantaExecutiva({
                 setPavimentoIsolado(v === "todos" ? "todos" : parseInt(v, 10));
               }}
               style={{
-                backgroundColor: "#0F172A",
+                backgroundColor: "#060A14",
                 color: "#E2E8F0",
                 border: "1px solid #334155",
-                borderRadius: "6px",
-                padding: "4px 8px",
-                fontSize: "11px",
+                borderRadius: "5px",
+                padding: "3px 6px",
+                fontSize: "10px",
                 outline: "none",
               }}
             >
-              <option value="todos">🌐 Visão Global (Todos os {pavimentosAtual} Pavimentos)</option>
+              <option value="todos">Visão Global (Todos os {pavimentosAtual} Pavimentos)</option>
               <option value="0">Térreo (Cota 0.00m)</option>
               {Array.from({ length: pavimentosAtual - 1 }, (_, i) => i + 1).map((andar) => (
                 <option key={andar} value={andar}>
@@ -1609,31 +1734,64 @@ export function Visualizador3DPlantaExecutiva({
           </div>
         )}
 
-        {/* Controles de LOD & Telemetria Toggle */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {/* Câmeras Rápidas Doca & LOD */}
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {/* Câmeras Rápidas */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "4px",
-              backgroundColor: "#080D1A",
-              padding: "3px 6px",
+              gap: "2px",
+              backgroundColor: "#060A14",
+              padding: "2px 4px",
+              borderRadius: "6px",
+              border: "1px solid #1E293B",
+            }}
+          >
+            {(["isometrica", "topo", "fachada", "lateral"] as const).map((pos) => (
+              <button
+                key={pos}
+                type="button"
+                onClick={() => moverCamera(pos)}
+                style={{
+                  backgroundColor: cameraPosAtual === pos ? "#1E293B" : "transparent",
+                  color: cameraPosAtual === pos ? "#FFFFFF" : "#64748B",
+                  fontWeight: cameraPosAtual === pos ? "bold" : "normal",
+                  padding: "3px 6px",
+                  borderRadius: "4px",
+                  fontSize: "10px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                {pos === "isometrica" ? "3D" : pos === "topo" ? "Topo" : pos === "fachada" ? "Frente" : "Lado"}
+              </button>
+            ))}
+          </div>
+
+          {/* LOD Segmented */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "2px",
+              backgroundColor: "#060A14",
+              padding: "2px 4px",
               borderRadius: "6px",
               border: "1px solid #1E293B",
               fontSize: "10px",
             }}
           >
-            <span style={{ color: "#94A3B8", fontWeight: "bold" }}>LOD:</span>
             {(["lod200", "lod300", "lod350"] as const).map((nivel) => (
               <button
                 key={nivel}
                 type="button"
                 onClick={() => setLod(nivel)}
                 style={{
-                  backgroundColor: lod === nivel ? "#C5A059" : "transparent",
-                  color: lod === nivel ? "#080D1A" : "#94A3B8",
+                  backgroundColor: lod === nivel ? "#1E293B" : "transparent",
+                  color: lod === nivel ? "#FFFFFF" : "#64748B",
                   fontWeight: lod === nivel ? "bold" : "normal",
-                  padding: "2px 6px",
+                  padding: "2px 5px",
                   borderRadius: "4px",
                   border: "none",
                   cursor: "pointer",
@@ -1644,25 +1802,26 @@ export function Visualizador3DPlantaExecutiva({
             ))}
           </div>
 
+          {/* HUD Toggle */}
           <button
             type="button"
             onClick={() => setMostrarTelemetria(!mostrarTelemetria)}
             style={{
-              backgroundColor: mostrarTelemetria ? "rgba(56,189,248,0.2)" : "#0F172A",
-              color: mostrarTelemetria ? "#38BDF8" : "#94A3B8",
-              border: mostrarTelemetria ? "1px solid #38BDF8" : "1px solid #1E293B",
-              padding: "4px 10px",
-              borderRadius: "6px",
-              fontSize: "11px",
-              fontWeight: "600",
+              backgroundColor: mostrarTelemetria ? "#1E293B" : "transparent",
+              color: mostrarTelemetria ? "#FFFFFF" : "#64748B",
+              border: "1px solid #1E293B",
+              padding: "3px 8px",
+              borderRadius: "5px",
+              fontSize: "10px",
+              fontWeight: "500",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               gap: "4px",
             }}
-            title="Exibir HUD de telemetria WebGL, Draw Calls e FPS em tempo real"
+            title="Exibir telemetria técnica WebGL2"
           >
-            <Activity size={12} /> {mostrarTelemetria ? "HUD Ativo" : "HUD FPS"}
+            <Activity size={11} /> {mostrarTelemetria ? "HUD Ativo" : "HUD FPS"}
           </button>
         </div>
       </div>
@@ -1671,23 +1830,23 @@ export function Visualizador3DPlantaExecutiva({
       {corteAtivo && (
         <div
           style={{
-            backgroundColor: "rgba(76, 5, 25, 0.9)",
-            borderBottom: "1px solid #E11D48",
-            padding: "8px 16px",
+            backgroundColor: "#111827",
+            borderBottom: "1px solid #334155",
+            padding: "6px 16px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             fontSize: "11px",
-            color: "#FFE4E6",
+            color: "#E2E8F0",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold" }}>
-            <Scissors size={14} color="#FDA4AF" />
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <Scissors size={13} color="#94A3B8" />
             <span>
-              Plano de Corte Horizontal: <strong>{alturaCorte.toFixed(2)} m</strong> acima do piso
+              Corte Horizontal: <strong>{alturaCorte.toFixed(2)} m</strong> acima do piso
             </span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "50%", maxWidth: "300px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "45%", maxWidth: "260px" }}>
             <input
               type="range"
               min="0.3"
@@ -1695,19 +1854,12 @@ export function Visualizador3DPlantaExecutiva({
               step="0.05"
               value={alturaCorte}
               onChange={(e) => setAlturaCorte(parseFloat(e.target.value))}
-              style={{ width: "100%", cursor: "pointer" }}
+              style={{ width: "100%", accentColor: "#94A3B8", cursor: "pointer" }}
             />
             <button
               type="button"
               onClick={() => setCorteAtivo(false)}
-              style={{
-                background: "none",
-                border: "none",
-                color: "#FDA4AF",
-                cursor: "pointer",
-                fontWeight: "bold",
-                fontSize: "13px",
-              }}
+              style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", fontWeight: "bold" }}
             >
               ✕
             </button>
@@ -1722,13 +1874,13 @@ export function Visualizador3DPlantaExecutiva({
           position: "relative",
           width: "100%",
           height: "580px",
-          background: "radial-gradient(circle at center, #0F172A 0%, #080D1A 100%)",
+          background: "radial-gradient(circle at center, #0B1120 0%, #070B14 100%)",
           cursor: "grab",
         }}
       >
         <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
 
-        {/* Telemetria WebGL HUD Flutuante */}
+        {/* Telemetria WebGL HUD Flutuante (Minimalista Monocromático) */}
         {mostrarTelemetria && (
           <div
             className="kytto-3d-hud-card"
@@ -1738,14 +1890,14 @@ export function Visualizador3DPlantaExecutiva({
               left: 14,
               zIndex: 20,
               pointerEvents: "none",
-              backgroundColor: "rgba(8, 13, 26, 0.94)",
-              backdropFilter: "blur(8px)",
-              border: "1px solid rgba(56, 189, 248, 0.4)",
-              borderRadius: 12,
+              backgroundColor: "rgba(11, 17, 32, 0.92)",
+              backdropFilter: "blur(12px)",
+              border: "1px solid #1E293B",
+              borderRadius: "10px",
               padding: "10px 14px",
-              boxShadow: "0 12px 28px rgba(0, 0, 0, 0.5)",
               color: "#FFFFFF",
-              minWidth: 220,
+              minWidth: "200px",
+              boxShadow: "0 8px 24px rgba(0, 0, 0, 0.5)",
             }}
           >
             <div
@@ -1755,157 +1907,107 @@ export function Visualizador3DPlantaExecutiva({
                 justifyContent: "space-between",
                 gap: "8px",
                 borderBottom: "1px solid #1E293B",
-                paddingBottom: "6px",
-                marginBottom: "8px",
+                paddingBottom: "5px",
+                marginBottom: "6px",
               }}
             >
               <div
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
-                  color: "#38BDF8",
+                  gap: "5px",
+                  color: "#E2E8F0",
                   fontWeight: "bold",
+                  fontSize: "10px",
                   letterSpacing: "0.5px",
                   textTransform: "uppercase",
-                  fontSize: "10px",
                 }}
               >
-                <Activity size={12} color="#38BDF8" /> Telemetria WebGL2
+                <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#10B981" }} />
+                Telemetria WebGL2
               </div>
-              <span
-                style={{
-                  fontFamily: "monospace",
-                  fontSize: "9px",
-                  padding: "2px 6px",
-                  borderRadius: "4px",
-                  backgroundColor: "rgba(2, 132, 199, 0.2)",
-                  color: "#38BDF8",
-                  border: "1px solid rgba(56, 189, 248, 0.3)",
-                }}
-              >
-                Three.js r186
-              </span>
+              <span style={{ fontFamily: "monospace", fontSize: "9px", color: "#64748B" }}>Three.js r186</span>
             </div>
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: "8px",
-                fontSize: "11px",
+                gap: "6px",
+                fontSize: "10px",
                 fontFamily: "monospace",
               }}
             >
-              <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.8)",
-                  padding: "6px 8px",
-                  borderRadius: "6px",
-                  border: "1px solid #1E293B",
-                }}
-              >
+              <div>
                 <span
                   style={{
-                    color: "#94A3B8",
-                    fontSize: "9px",
+                    color: "#64748B",
                     display: "block",
+                    fontSize: "9px",
                     textTransform: "uppercase",
                     fontFamily: "sans-serif",
                   }}
                 >
                   Taxa Quadros:
                 </span>
-                <span
-                  style={{
-                    fontWeight: "bold",
-                    color: statsFps.fps >= 60 ? "#34D399" : statsFps.fps >= 30 ? "#FBBF24" : "#F87171",
-                  }}
-                >
-                  {statsFps.fps} FPS
-                </span>
+                <span style={{ color: "#FFFFFF", fontWeight: "bold" }}>{statsFps.fps} FPS</span>
               </div>
-              <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.8)",
-                  padding: "6px 8px",
-                  borderRadius: "6px",
-                  border: "1px solid #1E293B",
-                }}
-              >
+              <div>
                 <span
                   style={{
-                    color: "#94A3B8",
-                    fontSize: "9px",
+                    color: "#64748B",
                     display: "block",
+                    fontSize: "9px",
                     textTransform: "uppercase",
                     fontFamily: "sans-serif",
                   }}
                 >
                   Frame Time:
                 </span>
-                <span style={{ color: "#F8FAFC", fontWeight: "bold" }}>{statsFps.frameMs.toFixed(2)} ms</span>
+                <span style={{ color: "#FFFFFF" }}>{statsFps.frameMs.toFixed(2)} ms</span>
               </div>
-              <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.8)",
-                  padding: "6px 8px",
-                  borderRadius: "6px",
-                  border: "1px solid #1E293B",
-                }}
-              >
+              <div>
                 <span
                   style={{
-                    color: "#94A3B8",
-                    fontSize: "9px",
+                    color: "#64748B",
                     display: "block",
+                    fontSize: "9px",
                     textTransform: "uppercase",
                     fontFamily: "sans-serif",
                   }}
                 >
                   Draw Calls:
                 </span>
-                <span style={{ color: "#FBBF24", fontWeight: "bold" }}>{statsFps.drawCalls}</span>
+                <span style={{ color: "#CBD5E1" }}>{statsFps.drawCalls}</span>
               </div>
-              <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.8)",
-                  padding: "6px 8px",
-                  borderRadius: "6px",
-                  border: "1px solid #1E293B",
-                }}
-              >
+              <div>
                 <span
                   style={{
-                    color: "#94A3B8",
-                    fontSize: "9px",
+                    color: "#64748B",
                     display: "block",
+                    fontSize: "9px",
                     textTransform: "uppercase",
                     fontFamily: "sans-serif",
                   }}
                 >
                   Polígonos:
                 </span>
-                <span style={{ color: "#F8FAFC", fontWeight: "bold" }}>
-                  {statsFps.triangles.toLocaleString("pt-BR")}
-                </span>
+                <span style={{ color: "#CBD5E1" }}>{statsFps.triangles.toLocaleString("pt-BR")}</span>
               </div>
             </div>
             <div
               style={{
-                marginTop: "8px",
-                paddingTop: "6px",
+                marginTop: "6px",
+                paddingTop: "5px",
                 borderTop: "1px solid #1E293B",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                fontSize: "10px",
-                color: "#94A3B8",
+                fontSize: "9px",
+                color: "#64748B",
               }}
             >
-              <span>
-                Gabarito: <strong style={{ color: "#FFFFFF" }}>{pavimentosAtual} pav.</strong>
-              </span>
-              <span style={{ color: "#34D399", fontWeight: "500" }}>GPU Acelerada</span>
+              <span>Gabarito: {pavimentosAtual} pav.</span>
+              <span>Sol: {horarioSol.replace("_", "-")}</span>
             </div>
           </div>
         )}
@@ -1919,44 +2021,32 @@ export function Visualizador3DPlantaExecutiva({
             left: 14,
             zIndex: 20,
             pointerEvents: "none",
-            backgroundColor: "rgba(8, 13, 26, 0.94)",
-            backdropFilter: "blur(8px)",
+            backgroundColor: "rgba(11, 17, 32, 0.92)",
+            backdropFilter: "blur(12px)",
             border: "1px solid #1E293B",
-            borderRadius: 12,
-            padding: "12px 16px",
-            maxWidth: 420,
-            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.5)",
+            borderRadius: "10px",
+            padding: "10px 14px",
+            maxWidth: "380px",
             color: "#FFFFFF",
+            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.5)",
           }}
         >
           <div
             style={{
               color: "#C5A059",
-              fontSize: "11px",
+              fontSize: "10px",
               fontWeight: "bold",
               textTransform: "uppercase",
               letterSpacing: "0.5px",
-              marginBottom: "4px",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
+              marginBottom: "2px",
             }}
           >
-            <span
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                backgroundColor: "#10B981",
-                display: "inline-block",
-              }}
-            />
-            BIM LOD 350 · Raycaster Interativo Ativo
+            BIM LOD 350 · Guimarães Construtora
           </div>
           <div
             style={{
               color: "#FFFFFF",
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: "bold",
               whiteSpace: "nowrap",
               overflow: "hidden",
@@ -1965,74 +2055,59 @@ export function Visualizador3DPlantaExecutiva({
           >
             {nomeProjeto}
           </div>
-          <div style={{ color: "#94A3B8", fontSize: "11px", marginTop: "4px" }}>
-            Área: <strong style={{ color: "#F8FAFC" }}>{(area * pavimentosAtual).toFixed(1)} m²</strong> · {larguraM}m ×{" "}
+          <div style={{ color: "#94A3B8", fontSize: "10px", marginTop: "2px" }}>
+            Área: <strong style={{ color: "#FFFFFF" }}>{(area * pavimentosAtual).toFixed(1)} m²</strong> · {larguraM}m ×{" "}
             {comprimentoM}m · {pavimentosAtual} Pav. · {cidadeDestino}/MT
           </div>
-          <div style={{ color: "#94A3B8", fontSize: "10px", marginTop: "2px" }}>
-            Responsável: {responsavelTecnico} · {artRrtNumero}
-          </div>
 
-          {/* Legenda MEP no modo Raio-X */}
           {modo === "raio_x_mep" && (
             <div
               style={{
-                marginTop: "8px",
-                paddingTop: "8px",
+                marginTop: "6px",
+                paddingTop: "6px",
                 borderTop: "1px solid #1E293B",
                 display: "flex",
                 flexWrap: "wrap",
-                gap: "8px",
-                fontSize: "11px",
+                gap: "6px",
+                fontSize: "10px",
               }}
             >
-              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#38BDF8", fontWeight: "500" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#38BDF8" }} /> Água
-                Fria DN 25/50
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#38BDF8" }}>
+                <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#38BDF8" }} /> Água
+                Fria
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#FBBF24", fontWeight: "500" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#FBBF24" }} />{" "}
-                Elétrica QDC
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#FBBF24" }}>
+                <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#FBBF24" }} />{" "}
+                Elétrica
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#F97316", fontWeight: "500" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#F97316" }} />{" "}
-                Esgoto DN 100
-              </span>
-              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#94A3B8", fontWeight: "500" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#64748B" }} />{" "}
-                Concreto Estrutural
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#94A3B8" }}>
+                <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#64748B" }} />{" "}
+                Estrutura
               </span>
             </div>
           )}
         </div>
 
-        {/* Instrução no Canto Inferior Direito */}
+        {/* Dica de Inspeção no Canto Inferior Direito */}
         <div
           style={{
             position: "absolute",
             bottom: 14,
             right: 14,
             pointerEvents: "none",
-            backgroundColor: "rgba(8, 13, 26, 0.88)",
+            backgroundColor: "rgba(11, 17, 32, 0.85)",
             backdropFilter: "blur(6px)",
             border: "1px solid #1E293B",
-            borderRadius: 8,
-            padding: "6px 12px",
-            fontSize: "11px",
-            color: "#94A3B8",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
+            borderRadius: "6px",
+            padding: "5px 10px",
+            fontSize: "10px",
+            color: "#64748B",
           }}
         >
-          <span>
-            💡 <strong>Clique em qualquer elemento</strong> para inspecionar BIM LOD 350 &amp; SINAPI
-          </span>
+          💡 Clique em qualquer elemento para inspecionar BIM LOD 350 &amp; SINAPI
         </div>
 
-        {/* ======================================================== */}
-        {/* DRAWER / CARD FLUTUANTE DE INSPEÇÃO BIM LOD 350          */}
-        {/* ======================================================== */}
+        {/* Drawer de Inspeção BIM LOD 350 */}
         {elementoBimSelecionado && (
           <div
             style={{
@@ -2040,15 +2115,15 @@ export function Visualizador3DPlantaExecutiva({
               top: 14,
               right: 14,
               zIndex: 30,
-              width: 380,
+              width: "360px",
               maxWidth: "calc(100vw - 32px)",
-              backgroundColor: "rgba(11, 19, 43, 0.97)",
+              backgroundColor: "rgba(11, 17, 32, 0.98)",
               backdropFilter: "blur(16px)",
-              border: "1px solid #E0531A",
-              borderRadius: 16,
-              padding: "16px",
+              border: "1px solid #334155",
+              borderRadius: "12px",
+              padding: "14px",
               color: "#FFFFFF",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.7)",
+              boxShadow: "0 16px 36px rgba(0,0,0,0.7)",
             }}
           >
             <div
@@ -2058,145 +2133,119 @@ export function Visualizador3DPlantaExecutiva({
                 justifyContent: "space-between",
                 gap: "8px",
                 borderBottom: "1px solid #1E293B",
-                paddingBottom: "10px",
-                marginBottom: "10px",
+                paddingBottom: "8px",
+                marginBottom: "8px",
               }}
             >
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "5px", marginBottom: "3px" }}>
                   <span
                     style={{
-                      padding: "2px 8px",
+                      padding: "2px 6px",
                       borderRadius: "4px",
-                      fontSize: "10px",
+                      fontSize: "9px",
                       fontWeight: "bold",
                       textTransform: "uppercase",
-                      backgroundColor: "rgba(224,83,26,0.2)",
-                      color: "#F97316",
-                      border: "1px solid rgba(224,83,26,0.3)",
+                      backgroundColor: "#1E293B",
+                      color: "#C5A059",
                     }}
                   >
                     {elementoBimSelecionado.disciplina}
                   </span>
                   <span
                     style={{
-                      padding: "2px 6px",
+                      padding: "2px 5px",
                       borderRadius: "4px",
-                      fontSize: "10px",
+                      fontSize: "9px",
                       fontFamily: "monospace",
-                      fontWeight: "bold",
-                      backgroundColor: "#0F172A",
+                      backgroundColor: "#060A14",
                       color: "#94A3B8",
                     }}
                   >
                     {elementoBimSelecionado.tipoIfc}
                   </span>
                 </div>
-                <h4 style={{ color: "#FFFFFF", fontSize: "14px", fontWeight: "bold", margin: 0, lineHeight: 1.3 }}>
+                <h4 style={{ color: "#FFFFFF", fontSize: "13px", fontWeight: "bold", margin: 0, lineHeight: 1.3 }}>
                   {elementoBimSelecionado.nome}
                 </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setElementoBimSelecionado(null)}
-                style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", padding: "4px" }}
-                title="Fechar"
+                style={{ background: "none", border: "none", color: "#64748B", cursor: "pointer", padding: "4px" }}
               >
-                <X size={16} />
+                <X size={14} />
               </button>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "11px" }}>
               <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.8)",
-                  borderRadius: "8px",
-                  padding: "10px",
-                  border: "1px solid #1E293B",
-                }}
+                style={{ backgroundColor: "#060A14", borderRadius: "6px", padding: "8px", border: "1px solid #1E293B" }}
               >
-                <span
-                  style={{
-                    color: "#94A3B8",
-                    display: "block",
-                    fontSize: "11px",
-                    fontWeight: "500",
-                    marginBottom: "2px",
-                  }}
-                >
-                  Dimensões &amp; Quantitativo:
+                <span style={{ color: "#64748B", display: "block", fontSize: "10px", marginBottom: "2px" }}>
+                  Dimensões:
                 </span>
-                <span style={{ color: "#F8FAFC", fontFamily: "monospace", fontSize: "11px" }}>
+                <span style={{ color: "#E2E8F0", fontFamily: "monospace", fontSize: "10px" }}>
                   {elementoBimSelecionado.dimensoesStr}
                 </span>
               </div>
 
-              {/* Vínculo SINAPI-MT Oficial */}
               <div
-                style={{
-                  backgroundColor: "rgba(197, 160, 89, 0.08)",
-                  borderRadius: "8px",
-                  padding: "10px",
-                  border: "1px solid rgba(197, 160, 89, 0.3)",
-                }}
+                style={{ backgroundColor: "#060A14", borderRadius: "6px", padding: "8px", border: "1px solid #1E293B" }}
               >
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    marginBottom: "4px",
+                    marginBottom: "2px",
                   }}
                 >
                   <span
                     style={{
                       color: "#C5A059",
                       fontWeight: "bold",
-                      fontSize: "11px",
+                      fontSize: "10px",
                       display: "flex",
                       alignItems: "center",
                       gap: "4px",
                     }}
                   >
-                    <CheckCircle2 size={12} /> Composição SINAPI-MT Vinculada
+                    <CheckCircle2 size={11} /> SINAPI {elementoBimSelecionado.codigoSinapi}
                   </span>
                   <button
                     type="button"
                     onClick={() => copiarCodigoSinapi(elementoBimSelecionado.codigoSinapi)}
                     style={{
-                      fontSize: "10px",
-                      color: "#FDE047",
-                      background: "rgba(197,160,89,0.2)",
+                      fontSize: "9px",
+                      color: "#94A3B8",
+                      background: "#1E293B",
                       border: "none",
-                      borderRadius: "4px",
-                      padding: "2px 6px",
+                      borderRadius: "3px",
+                      padding: "2px 5px",
                       cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
                     }}
                   >
-                    {copiadoSinapi ? <Check size={10} /> : <Copy size={10} />}
-                    {copiadoSinapi ? "Copiado!" : `SINAPI ${elementoBimSelecionado.codigoSinapi}`}
+                    {copiadoSinapi ? "Copiado" : "Copiar"}
                   </button>
                 </div>
-                <p style={{ color: "#E2E8F0", fontSize: "11px", lineHeight: 1.4, margin: "4px 0" }}>
+                <p style={{ color: "#CBD5E1", fontSize: "10px", lineHeight: 1.3, margin: "2px 0" }}>
                   {elementoBimSelecionado.descricaoSinapi}
                 </p>
                 <div
                   style={{
-                    marginTop: "8px",
+                    marginTop: "6px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    fontSize: "11px",
-                    paddingTop: "6px",
-                    borderTop: "1px solid rgba(197,160,89,0.2)",
+                    fontSize: "10px",
+                    paddingTop: "5px",
+                    borderTop: "1px solid #1E293B",
                   }}
                 >
-                  <span style={{ color: "#94A3B8" }}>Custo Unitário Referencial:</span>
-                  <strong style={{ color: "#34D399", fontFamily: "monospace", fontWeight: "bold" }}>
-                    R$ {elementoBimSelecionado.custoUnitarioReais.toFixed(2)} / {elementoBimSelecionado.unidade}
+                  <span style={{ color: "#64748B" }}>Custo Unitário:</span>
+                  <strong style={{ color: "#FFFFFF", fontFamily: "monospace" }}>
+                    R$ {elementoBimSelecionado.custoUnitarioReais.toFixed(2)}
                   </strong>
                 </div>
                 <div
@@ -2204,53 +2253,33 @@ export function Visualizador3DPlantaExecutiva({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    fontSize: "11px",
-                    marginTop: "4px",
+                    fontSize: "10px",
+                    marginTop: "2px",
                   }}
                 >
-                  <span style={{ color: "#94A3B8" }}>Subtotal Estimado:</span>
-                  <strong style={{ color: "#C5A059", fontFamily: "monospace", fontWeight: "bold" }}>
+                  <span style={{ color: "#64748B" }}>Total Estimado:</span>
+                  <strong style={{ color: "#C5A059", fontFamily: "monospace" }}>
                     R$ {elementoBimSelecionado.custoTotalReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </strong>
                 </div>
               </div>
 
               <div
-                style={{
-                  backgroundColor: "rgba(15, 23, 42, 0.6)",
-                  borderRadius: "8px",
-                  padding: "10px",
-                  border: "1px solid #1E293B",
-                }}
+                style={{ backgroundColor: "#060A14", borderRadius: "6px", padding: "8px", border: "1px solid #1E293B" }}
               >
-                <span
-                  style={{
-                    color: "#94A3B8",
-                    display: "block",
-                    fontSize: "10px",
-                    fontWeight: "500",
-                    marginBottom: "2px",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  Especificação Guimarães Construtora:
+                <span style={{ color: "#64748B", display: "block", fontSize: "9px", textTransform: "uppercase" }}>
+                  Especificação Técnica:
                 </span>
-                <p style={{ color: "#CBD5E1", fontSize: "11px", lineHeight: 1.4, margin: 0 }}>
+                <p style={{ color: "#94A3B8", fontSize: "10px", lineHeight: 1.3, margin: 0 }}>
                   {elementoBimSelecionado.detalheTecnico}
                 </p>
-                <div style={{ marginTop: "6px", fontSize: "10px", color: "#64748B", fontFamily: "monospace" }}>
-                  GUID IFC: {elementoBimSelecionado.idBim}
-                </div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* ======================================================== */}
-      {/* MODAL ANALÍTICO QTO & PARSER BIM IFC                      */}
-      {/* ======================================================== */}
+      {/* MODAL ANALÍTICO QTO & PARSER BIM IFC (Minimalista Corporativo) */}
       {modalQtoAberto && (
         <div
           className="kytto-3d-modal-overlay"
@@ -2258,8 +2287,8 @@ export function Visualizador3DPlantaExecutiva({
             position: "fixed",
             inset: 0,
             zIndex: 99999,
-            backgroundColor: "rgba(0, 0, 0, 0.88)",
-            backdropFilter: "blur(10px)",
+            backgroundColor: "rgba(0, 0, 0, 0.85)",
+            backdropFilter: "blur(12px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -2270,51 +2299,50 @@ export function Visualizador3DPlantaExecutiva({
           <div
             className="kytto-3d-modal-dialog"
             style={{
-              backgroundColor: "#0B132B",
-              border: "1px solid #334155",
-              borderRadius: "18px",
+              backgroundColor: "#0B1120",
+              border: "1px solid #1E293B",
+              borderRadius: "14px",
               maxWidth: "920px",
               width: "100%",
               maxHeight: "90vh",
               display: "flex",
               flexDirection: "column",
-              boxShadow: "0 30px 60px rgba(0, 0, 0, 0.7)",
+              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.8)",
               overflow: "hidden",
               color: "#FFFFFF",
             }}
           >
-            {/* Cabeçalho do Modal */}
+            {/* Cabeçalho */}
             <div
               style={{
-                padding: "16px 20px",
+                padding: "14px 20px",
                 borderBottom: "1px solid #1E293B",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                backgroundColor: "#080D1A",
+                backgroundColor: "#070B14",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <div
                   style={{
-                    width: "40px",
-                    height: "40px",
-                    borderRadius: "12px",
-                    backgroundColor: "rgba(197, 160, 89, 0.15)",
-                    border: "1px solid rgba(197, 160, 89, 0.4)",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "8px",
+                    backgroundColor: "#1E293B",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     color: "#C5A059",
                   }}
                 >
-                  <FileCode size={22} />
+                  <FileCode size={18} />
                 </div>
                 <div>
-                  <h3 style={{ color: "#FFFFFF", fontSize: "16px", fontWeight: "bold", margin: 0 }}>
+                  <h3 style={{ color: "#FFFFFF", fontSize: "15px", fontWeight: "bold", margin: 0 }}>
                     Quantity Takeoff (QTO) &amp; Orçamento Paramétrico SINAPI-MT
                   </h3>
-                  <p style={{ color: "#94A3B8", fontSize: "11px", margin: "2px 0 0 0" }}>
+                  <p style={{ color: "#64748B", fontSize: "11px", margin: "2px 0 0 0" }}>
                     Extração automatizada de quantitativos físicos vinculados ao banco SINAPI Caixa Econômica Federal
                   </p>
                 </div>
@@ -2322,91 +2350,80 @@ export function Visualizador3DPlantaExecutiva({
               <button
                 type="button"
                 onClick={() => setModalQtoAberto(false)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#94A3B8",
-                  cursor: "pointer",
-                  padding: "6px",
-                  borderRadius: "6px",
-                }}
+                style={{ background: "none", border: "none", color: "#64748B", cursor: "pointer", padding: "4px" }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* Conteúdo do Modal */}
-            <div style={{ padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}>
-              {/* Resumo do Arquivo / Modelo */}
+            {/* Conteúdo */}
+            <div
+              style={{ padding: "18px 20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "16px" }}
+            >
+              {/* Resumo */}
               <div
-                style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}
+                style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}
               >
                 <div
                   style={{
-                    backgroundColor: "#080D1A",
-                    padding: "12px 14px",
-                    borderRadius: "10px",
+                    backgroundColor: "#060A14",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
                     border: "1px solid #1E293B",
                   }}
                 >
-                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
-                    Esquema BIM:
-                  </span>
-                  <strong style={{ color: "#FFFFFF", fontSize: "13px" }}>
+                  <span style={{ color: "#64748B", fontSize: "10px", display: "block" }}>Esquema BIM:</span>
+                  <strong style={{ color: "#FFFFFF", fontSize: "12px" }}>
                     {relatorioQtoCustom?.versaoEsquemaIfc || "IFC4 (ISO 10303-21)"}
                   </strong>
                 </div>
                 <div
                   style={{
-                    backgroundColor: "#080D1A",
-                    padding: "12px 14px",
-                    borderRadius: "10px",
+                    backgroundColor: "#060A14",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
                     border: "1px solid #1E293B",
                   }}
                 >
-                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
-                    Área Total Construída:
-                  </span>
-                  <strong style={{ color: "#C5A059", fontSize: "13px" }}>
+                  <span style={{ color: "#64748B", fontSize: "10px", display: "block" }}>Área Construída:</span>
+                  <strong style={{ color: "#FFFFFF", fontSize: "12px" }}>
                     {(area * pavimentosAtual).toFixed(1)} m² ({pavimentosAtual} Pav.)
                   </strong>
                 </div>
                 <div
                   style={{
-                    backgroundColor: "#080D1A",
-                    padding: "12px 14px",
-                    borderRadius: "10px",
+                    backgroundColor: "#060A14",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
                     border: "1px solid #1E293B",
                   }}
                 >
-                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
-                    Software de Modelagem:
-                  </span>
+                  <span style={{ color: "#64748B", fontSize: "10px", display: "block" }}>Motor de Modelagem:</span>
                   <strong
                     style={{
                       color: "#FFFFFF",
-                      fontSize: "13px",
+                      fontSize: "12px",
                       display: "block",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                     }}
                   >
-                    {relatorioQtoCustom?.autorOuSoftwareModelagem || "Guimarães BIM IFC Engine 2026"}
+                    {relatorioQtoCustom?.autorOuSoftwareModelagem || "Guimarães BIM Engine 2026"}
                   </strong>
                 </div>
                 <div
                   style={{
-                    backgroundColor: "#080D1A",
-                    padding: "12px 14px",
-                    borderRadius: "10px",
+                    backgroundColor: "#060A14",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
                     border: "1px solid #1E293B",
                   }}
                 >
-                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                  <span style={{ color: "#64748B", fontSize: "10px", display: "block" }}>
                     Orçamento Paramétrico QTO:
                   </span>
-                  <strong style={{ color: "#34D399", fontSize: "13px" }}>
+                  <strong style={{ color: "#C5A059", fontSize: "13px" }}>
                     R${" "}
                     {(
                       (relatorioQtoCustom?.orcamentoParametricoEstimadoSinapiCentavos ||
@@ -2416,60 +2433,59 @@ export function Visualizador3DPlantaExecutiva({
                 </div>
               </div>
 
-              {/* Tabela De-Para IFC -> SINAPI-MT */}
+              {/* Tabela De-Para */}
               <div>
                 <h4
                   style={{
                     color: "#FFFFFF",
-                    fontSize: "13px",
+                    fontSize: "12px",
                     fontWeight: "bold",
-                    marginBottom: "12px",
+                    marginBottom: "8px",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px",
+                    gap: "6px",
                   }}
                 >
-                  <Layers size={16} color="#C5A059" />
+                  <Layers size={14} color="#C5A059" />
                   Mapeamento Paramétrico De-Para: Classes IFC → Composições Unitárias SINAPI-MT
                 </h4>
-                <div style={{ overflowX: "auto", borderRadius: "10px", border: "1px solid #1E293B" }}>
+                <div style={{ overflowX: "auto", borderRadius: "8px", border: "1px solid #1E293B" }}>
                   <table
                     style={{
                       width: "100%",
                       textAlign: "left",
-                      fontSize: "11px",
+                      fontSize: "10px",
                       color: "#CBD5E1",
                       borderCollapse: "collapse",
                     }}
                   >
                     <thead
                       style={{
-                        backgroundColor: "#080D1A",
-                        color: "#94A3B8",
+                        backgroundColor: "#070B14",
+                        color: "#64748B",
                         fontWeight: "600",
                         borderBottom: "1px solid #1E293B",
                       }}
                     >
                       <tr>
-                        <th style={{ padding: "10px 12px" }}>Classe IFC</th>
-                        <th style={{ padding: "10px 12px" }}>Código SINAPI</th>
-                        <th style={{ padding: "10px 12px" }}>Descrição da Composição Caixa</th>
-                        <th style={{ padding: "10px 12px" }}>Unidade</th>
-                        <th style={{ padding: "10px 12px", textAlign: "right" }}>Custo Unitário Ref.</th>
+                        <th style={{ padding: "8px 10px" }}>Classe IFC</th>
+                        <th style={{ padding: "8px 10px" }}>Código SINAPI</th>
+                        <th style={{ padding: "8px 10px" }}>Descrição da Composição Caixa</th>
+                        <th style={{ padding: "8px 10px" }}>Unidade</th>
+                        <th style={{ padding: "8px 10px", textAlign: "right" }}>Custo Unitário Ref.</th>
                       </tr>
                     </thead>
-                    <tbody style={{ backgroundColor: "rgba(8,13,26,0.6)", fontFamily: "monospace" }}>
+                    <tbody style={{ backgroundColor: "#0B1120", fontFamily: "monospace" }}>
                       {Object.entries(TABELA_DEPARA_IFC_SINAPI_MT).map(([classe, info]) => (
                         <tr key={classe} style={{ borderBottom: "1px solid #1E293B" }}>
-                          <td style={{ padding: "8px 12px", fontWeight: "bold", color: "#C5A059" }}>{classe}</td>
-                          <td style={{ padding: "8px 12px" }}>
+                          <td style={{ padding: "7px 10px", fontWeight: "bold", color: "#E2E8F0" }}>{classe}</td>
+                          <td style={{ padding: "7px 10px" }}>
                             <span
                               style={{
-                                backgroundColor: "#0F172A",
-                                color: "#E2E8F0",
-                                padding: "2px 6px",
-                                borderRadius: "4px",
-                                fontWeight: "bold",
+                                backgroundColor: "#1E293B",
+                                color: "#FFFFFF",
+                                padding: "1px 5px",
+                                borderRadius: "3px",
                               }}
                             >
                               {info.codigoSinapi}
@@ -2477,16 +2493,16 @@ export function Visualizador3DPlantaExecutiva({
                           </td>
                           <td
                             style={{
-                              padding: "8px 12px",
-                              color: "#CBD5E1",
+                              padding: "7px 10px",
+                              color: "#94A3B8",
                               fontFamily: "sans-serif",
-                              maxWidth: "360px",
+                              maxWidth: "340px",
                             }}
                           >
                             {info.descricao}
                           </td>
-                          <td style={{ padding: "8px 12px", color: "#94A3B8" }}>{info.unidadeMedida}</td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", color: "#34D399", fontWeight: "bold" }}>
+                          <td style={{ padding: "7px 10px", color: "#64748B" }}>{info.unidadeMedida}</td>
+                          <td style={{ padding: "7px 10px", textAlign: "right", color: "#FFFFFF", fontWeight: "bold" }}>
                             R$ {(info.custoUnitarioReferenciaCentavos / 100).toFixed(2)}
                           </td>
                         </tr>
@@ -2497,71 +2513,70 @@ export function Visualizador3DPlantaExecutiva({
               </div>
             </div>
 
-            {/* Rodapé do Modal */}
+            {/* Rodapé */}
             <div
               style={{
-                padding: "14px 20px",
+                padding: "12px 20px",
                 borderTop: "1px solid #1E293B",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                backgroundColor: "#080D1A",
+                backgroundColor: "#070B14",
               }}
             >
-              <span style={{ color: "#94A3B8", fontSize: "11px" }}>
-                Base oficial: SINAPI Caixa Econômica Federal · Padrão R1-N Tangará da Serra/MT
+              <span style={{ color: "#64748B", fontSize: "10px" }}>
+                Base: SINAPI Caixa Econômica Federal · Tangará da Serra/MT
               </span>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <button
                   type="button"
                   onClick={exportarQtoCsv}
                   style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    fontSize: "11px",
-                    fontWeight: "bold",
-                    background: "linear-gradient(135deg, #059669 0%, #10B981 100%)",
+                    padding: "6px 12px",
+                    borderRadius: "6px",
+                    fontSize: "10px",
+                    fontWeight: "600",
+                    backgroundColor: "#1E293B",
                     color: "#FFFFFF",
-                    border: "none",
+                    border: "1px solid #334155",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "5px",
                   }}
                   title="Exportar planilha analítica de quantitativos em formato CSV Excel"
                 >
-                  <Download size={14} /> Exportar Planilha QTO (.CSV)
+                  <Download size={12} /> Exportar Planilha QTO (.CSV)
                 </button>
                 <button
                   type="button"
                   onClick={baixarArquivoIfcProjeto}
                   style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    fontSize: "11px",
-                    fontWeight: "bold",
-                    background: "linear-gradient(135deg, #B85828 0%, #E0531A 100%)",
+                    padding: "6px 12px",
+                    borderRadius: "6px",
+                    fontSize: "10px",
+                    fontWeight: "600",
+                    backgroundColor: "#1E293B",
                     color: "#FFFFFF",
-                    border: "none",
+                    border: "1px solid #334155",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "5px",
                   }}
                 >
-                  <Download size={14} /> Baixar Arquivo IFC4 ({pavimentosAtual} Pav)
+                  <Download size={12} /> Baixar Arquivo IFC4 ({pavimentosAtual} Pav)
                 </button>
                 <button
                   type="button"
                   onClick={() => setModalQtoAberto(false)}
                   style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    fontSize: "11px",
-                    fontWeight: "500",
-                    backgroundColor: "#1E293B",
-                    color: "#FFFFFF",
-                    border: "none",
+                    padding: "6px 12px",
+                    borderRadius: "6px",
+                    fontSize: "10px",
+                    backgroundColor: "transparent",
+                    color: "#64748B",
+                    border: "1px solid #1E293B",
                     cursor: "pointer",
                   }}
                 >
