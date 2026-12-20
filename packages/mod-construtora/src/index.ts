@@ -19,7 +19,11 @@ import { analisarDemandaComIaGcp, entradaAnaliseDemandaIa } from "./analise-dema
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
-import { processarArquivoIfcTexto, TABELA_DEPARA_IFC_SINAPI_MT } from "./bim-ifc-integrador.ts";
+import {
+  gerarArquivoIfcMultiPavimentos,
+  processarArquivoIfcTexto,
+  TABELA_DEPARA_IFC_SINAPI_MT,
+} from "./bim-ifc-integrador.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import {
   lerConfiguracaoCarimboTempo,
@@ -2898,6 +2902,17 @@ Gere um parecer executivo de alto nível profissional contendo:
             conteudoIfcTexto: input.conteudoIfcTexto,
           }),
         ),
+      gerarIfcMultiPavimentos: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            nomeProjeto: z.string(),
+            numeroPavimentos: z.number().int().min(1).max(60),
+            areaPorPavimentoM2: z.number().positive().optional(),
+            cidadeDestino: z.string().optional(),
+            responsavelTecnico: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) => gerarArquivoIfcMultiPavimentos(input)),
       obterTabelaDepara: procedimentoComPermissao("construtora.ler").query(() => TABELA_DEPARA_IFC_SINAPI_MT),
     }),
     tributarioMt: router({

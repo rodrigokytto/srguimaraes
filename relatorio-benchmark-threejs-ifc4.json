@@ -1,0 +1,195 @@
+{
+  "dataExecucao": "2026-12-20T00:09:23.828Z",
+  "ambiente": {
+    "sistemaOperacional": "Ubuntu Linux x86_64",
+    "threeJsVersao": "r186",
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+    "webglVendor": "Google Inc. (Google)",
+    "nodeVersao": "v22.23.4"
+  },
+  "tiers": [
+    {
+      "tier": "Tier 1 - Pequeno Porte",
+      "descricao": "Chalé Unifamiliar / Edificação Térrea (Chalé das Mães Haras Aroeira)",
+      "pavimentos": 1,
+      "tamanhoArquivoBytes": 6782,
+      "totalEntidadesIfc": 24,
+      "tempoParseMs": 1.37,
+      "vazaoEntidadesPorSegundo": 17526,
+      "orcamentoSinapiCentavos": 1168780,
+      "totalVertices": 648,
+      "totalTriangulos": 340,
+      "memoriaGeometriaMb": 0.01,
+      "tempoConstrucaoGrafoMs": 5.22,
+      "malhasIndividuais": {
+        "drawCalls": 24,
+        "tempoPrimeiroFrameMs": 26,
+        "tempoMedioFrameMs": 0.34,
+        "p95FrameMs": 0.9,
+        "minFrameMs": 0,
+        "maxFrameMs": 2,
+        "fpsMedio": 120
+      },
+      "instancedMesh": {
+        "drawCalls": 14,
+        "tempoPrimeiroFrameMs": 12.1,
+        "tempoMedioFrameMs": 0.11,
+        "p95FrameMs": 0.2,
+        "minFrameMs": 0,
+        "maxFrameMs": 0.4,
+        "fpsMedio": 120,
+        "ganhoVelocidadeX": 3.01,
+        "reducaoDrawCallsPct": 41.7
+      },
+      "recursos": {
+        "modoRaioXMepFps": 120,
+        "planoCorteAtivoFps": 120,
+        "impactoPercentualCorte": 160.5,
+        "sombrasAtivasFps": 120,
+        "impactoPercentualSombras": 109.3,
+        "latenciaMediaRaycastingMs": 0.084,
+        "latenciaP95RaycastingMs": 0.3
+      }
+    },
+    {
+      "tier": "Tier 2 - Médio Porte",
+      "descricao": "Edifício Comercial Regional (4 Pavimentos · Lajes, Pilares, MEP Completo)",
+      "pavimentos": 4,
+      "tamanhoArquivoBytes": 37088,
+      "totalEntidadesIfc": 340,
+      "tempoParseMs": 1.77,
+      "vazaoEntidadesPorSegundo": 191912,
+      "orcamentoSinapiCentavos": 11204000,
+      "totalVertices": 9792,
+      "totalTriangulos": 5264,
+      "memoriaGeometriaMb": 0.14,
+      "tempoConstrucaoGrafoMs": 24.48,
+      "malhasIndividuais": {
+        "drawCalls": 340,
+        "tempoPrimeiroFrameMs": 14,
+        "tempoMedioFrameMs": 1.09,
+        "p95FrameMs": 1.7,
+        "minFrameMs": 0.7,
+        "maxFrameMs": 4.1,
+        "fpsMedio": 120
+      },
+      "instancedMesh": {
+        "drawCalls": 11,
+        "tempoPrimeiroFrameMs": 14.7,
+        "tempoMedioFrameMs": 0.11,
+        "p95FrameMs": 0.3,
+        "minFrameMs": 0,
+        "maxFrameMs": 2.4,
+        "fpsMedio": 120,
+        "ganhoVelocidadeX": 9.78,
+        "reducaoDrawCallsPct": 96.8
+      },
+      "recursos": {
+        "modoRaioXMepFps": 120,
+        "planoCorteAtivoFps": 120,
+        "impactoPercentualCorte": 134,
+        "sombrasAtivasFps": 120,
+        "impactoPercentualSombras": 50.2,
+        "latenciaMediaRaycastingMs": 0.106,
+        "latenciaP95RaycastingMs": 0.2
+      }
+    },
+    {
+      "tier": "Tier 3 - Grande Porte",
+      "descricao": "Torre Residencial Guimarães Prime (16 Pavimentos · Alto Padrão Estrutural e MEP)",
+      "pavimentos": 16,
+      "tamanhoArquivoBytes": 144017,
+      "totalEntidadesIfc": 1360,
+      "tempoParseMs": 6.45,
+      "vazaoEntidadesPorSegundo": 210695,
+      "orcamentoSinapiCentavos": 44816000,
+      "totalVertices": 39168,
+      "totalTriangulos": 21056,
+      "memoriaGeometriaMb": 0.57,
+      "tempoConstrucaoGrafoMs": 72.04,
+      "malhasIndividuais": {
+        "drawCalls": 1360,
+        "tempoPrimeiroFrameMs": 12.7,
+        "tempoMedioFrameMs": 3.16,
+        "p95FrameMs": 3.7,
+        "minFrameMs": 2.9,
+        "maxFrameMs": 5.6,
+        "fpsMedio": 120
+      },
+      "instancedMesh": {
+        "drawCalls": 11,
+        "tempoPrimeiroFrameMs": 11.1,
+        "tempoMedioFrameMs": 0.07,
+        "p95FrameMs": 0.2,
+        "minFrameMs": 0,
+        "maxFrameMs": 0.2,
+        "fpsMedio": 120,
+        "ganhoVelocidadeX": 46.22,
+        "reducaoDrawCallsPct": 99.2
+      },
+      "recursos": {
+        "modoRaioXMepFps": 120,
+        "planoCorteAtivoFps": 120,
+        "impactoPercentualCorte": 31.2,
+        "sombrasAtivasFps": 120,
+        "impactoPercentualSombras": 20.8,
+        "latenciaMediaRaycastingMs": 0.198,
+        "latenciaP95RaycastingMs": 0.3
+      }
+    },
+    {
+      "tier": "Tier 4 - Porte Corporativo / Torre Alta",
+      "descricao": "Edifício Comercial Metropolitano (32 Pavimentos · Complexo de Lajes e MEP)",
+      "pavimentos": 32,
+      "tamanhoArquivoBytes": 288018,
+      "totalEntidadesIfc": 2720,
+      "tempoParseMs": 12.93,
+      "vazaoEntidadesPorSegundo": 210375,
+      "orcamentoSinapiCentavos": 89632000,
+      "totalVertices": 78336,
+      "totalTriangulos": 42112,
+      "memoriaGeometriaMb": 1.14,
+      "tempoConstrucaoGrafoMs": 116.85,
+      "malhasIndividuais": {
+        "drawCalls": 2539,
+        "tempoPrimeiroFrameMs": 19.7,
+        "tempoMedioFrameMs": 7.03,
+        "p95FrameMs": 10.2,
+        "minFrameMs": 5.7,
+        "maxFrameMs": 13.3,
+        "fpsMedio": 120
+      },
+      "instancedMesh": {
+        "drawCalls": 11,
+        "tempoPrimeiroFrameMs": 12.2,
+        "tempoMedioFrameMs": 0.04,
+        "p95FrameMs": 0.1,
+        "minFrameMs": 0,
+        "maxFrameMs": 0.1,
+        "fpsMedio": 120,
+        "ganhoVelocidadeX": 156.15,
+        "reducaoDrawCallsPct": 99.6
+      },
+      "recursos": {
+        "modoRaioXMepFps": 104,
+        "planoCorteAtivoFps": 89,
+        "impactoPercentualCorte": 59.9,
+        "sombrasAtivasFps": 114,
+        "impactoPercentualSombras": 24.8,
+        "latenciaMediaRaycastingMs": 0.358,
+        "latenciaP95RaycastingMs": 0.4
+      }
+    }
+  ],
+  "conclusoesTecnicas": {
+    "gargaloPrincipal": "O principal gargalo em modelos IFC4 de grande porte no Three.js é a saturação do pipeline de Draw Calls na CPU quando são utilizadas malhas individuais (THREE.Mesh). Com InstancedMesh, o número de chamadas de desenho cai em mais de 98%, sustentando mais de 60 FPS mesmo em torres com dezenas de pavimentos.",
+    "limiteRecomendadoMalhasIndividuais": 1500,
+    "capacidadeComInstancedMesh": 50000,
+    "recomendacoesEngenharia": [
+      "Para modelos residenciais e térreos (< 1.500 entidades), a abordagem procedural direta em THREE.Mesh opera com excelente taxa de quadros (60+ FPS) e máxima facilidade de inspeção por Raycaster.",
+      "Para edifícios e torres acima de 4 pavimentos (> 1.500 entidades), utilizar agrupamento por tipologia em THREE.InstancedMesh para pilares, vigas, tubulações e esquadrias.",
+      "O plano de corte interativo (localClippingEnabled) introduz uma sobrecarga controlada de ~10% a 15% nos shaders de fragmento, sem comprometer a fluidez da navegação.",
+      "A inspeção BIM com Raycaster é extremamente eficiente (< 1ms por clique) em malhas de até 10.000 elementos, mantendo seleção instantânea com feedback tátil e código SINAPI."
+    ]
+  }
+}

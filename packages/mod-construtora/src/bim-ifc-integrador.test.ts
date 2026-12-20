@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { gerarArquivoIfcProjeto, processarArquivoIfcTexto, TABELA_DEPARA_IFC_SINAPI_MT } from "./bim-ifc-integrador.ts";
+import {
+  gerarArquivoIfcMultiPavimentos,
+  gerarArquivoIfcProjeto,
+  processarArquivoIfcTexto,
+  TABELA_DEPARA_IFC_SINAPI_MT,
+} from "./bim-ifc-integrador.ts";
 
 describe("Módulo Integrador BIM / IFC & Quantity Takeoff (QTO) SINAPI", () => {
   const ifcMockExemplo = `
@@ -96,5 +101,38 @@ END-ISO-10303-21;
     expect(parsed.versaoEsquemaIfc).toBe("IFC4");
     expect(parsed.totalElementosProcessados).toBeGreaterThanOrEqual(15);
     expect(parsed.orcamentoParametricoEstimadoSinapiCentavos).toBeGreaterThan(500000); // Mais de R$ 5.000
+  });
+
+  it("deve gerar e processar modelo IFC4 de grande porte multi-pavimentos com milhares de entidades", () => {
+    const t0 = performance.now();
+    const ifcTorre = gerarArquivoIfcMultiPavimentos({
+      nomeProjeto: "Residencial Guimarães Prime Tower",
+      numeroPavimentos: 16,
+      areaPorPavimentoM2: 320,
+      cidadeDestino: "Tangará da Serra",
+      responsavelTecnico: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    });
+    const tGeracao = performance.now() - t0;
+
+    expect(ifcTorre).toContain("ISO-10303-21;");
+    expect(ifcTorre).toContain("FILE_SCHEMA(('IFC4'));");
+    expect(ifcTorre).toContain("Pavimento Tipo 05");
+    expect(ifcTorre).toContain("Pavimento Cobertura");
+    expect(tGeracao).toBeLessThan(1000); // Geração rápida em menos de 1 segundo
+
+    // Processa com parser IFC
+    const tParse0 = performance.now();
+    const relatorio = processarArquivoIfcTexto({
+      nomeArquivo: "torre-16-andares.ifc",
+      conteudoIfcTexto: ifcTorre,
+    });
+    const tParse = performance.now() - tParse0;
+
+    expect(relatorio.versaoEsquemaIfc).toBe("IFC4");
+    expect(relatorio.totalElementosProcessados).toBeGreaterThanOrEqual(1200);
+    expect(tParse).toBeLessThan(500); // Menos de 500ms para mais de 1.200 entidades
+    expect(relatorio.resumoPorCategoria["IfcColumn"]?.contagem).toBe(16 * 12);
+    expect(relatorio.resumoPorCategoria["IfcBeam"]?.contagem).toBe(16 * 12);
+    expect(relatorio.orcamentoParametricoEstimadoSinapiCentavos).toBeGreaterThan(10000000); // > R$ 100.000
   });
 });

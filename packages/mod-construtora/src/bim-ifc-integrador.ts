@@ -159,6 +159,10 @@ export const TABELA_DEPARA_IFC_SINAPI_MT: Record<
   },
 };
 
+const MAPA_IFC_LOWERCASE = new Map<string, string>(
+  Object.keys(TABELA_DEPARA_IFC_SINAPI_MT).map((k) => [k.toLowerCase(), k]),
+);
+
 /**
  * Parser de texto STEP ISO 10303-21 de arquivos IFC
  */
@@ -195,9 +199,7 @@ export function processarArquivoIfcTexto(params: {
     const paramsStr = match[3]!;
 
     // Identifica tipos suportados
-    const tipoFormatado = Object.keys(TABELA_DEPARA_IFC_SINAPI_MT).find(
-      (k) => k.toLowerCase() === tipoIfcRaw.toLowerCase(),
-    );
+    const tipoFormatado = MAPA_IFC_LOWERCASE.get(tipoIfcRaw.toLowerCase());
 
     if (tipoFormatado) {
       // Extrai GUID aproximado do primeiro parâmetro entre aspas
@@ -450,8 +452,176 @@ DATA;
 #801= IFCRELCONTAINEDINSPATIALSTRUCTURE('1X1Oa$c3G6Io7WXn52OU8B',#5,'Elementos do Pavimento Térreo',$,(#101,#201,#206,#207,#208,#250,#301,#305,#306,#307,#401,#405,#406,#450,#454,#501,#505,#506,#507,#508,#601,#605,#701,#705),#70);
 #802= IFCRELAGGREGATES('2Y2Pb$d4H7Jp8XYo63PV9C',#5,'Hierarquia do Edifício',$,#60,(#70));
 #803= IFCRELAGGREGATES('3Z3Qc$e5I8Kq9YZp74QW0D',#5,'Hierarquia do Canteiro',$,#50,(#60));
-#804= IFCRELAGGREGATES('4A4Rd$f6J9Lr0Zaq85RX1E',#5,'Hierarquia do Projeto',$,#30,(#50));
+  #804= IFCRELAGGREGATES('4A4Rd$f6J9Lr0Zaq85RX1E',#5,'Hierarquia do Projeto',$,#30,(#50));
 
+  ENDSEC;
+  END-ISO-10303-21;`;
+}
+
+export interface ParametrosIfcMultiPavimentos {
+  nomeProjeto: string;
+  numeroPavimentos: number; // ex: 4, 10, 20, 32
+  areaPorPavimentoM2?: number; // Padrão: 240 m²
+  densidadeElementos?: "padrao" | "alta";
+  cidadeDestino?: string;
+  responsavelTecnico?: string;
+  artRrtNumero?: string;
+}
+
+/**
+ * Gera um modelo IFC4 ISO 10303-21 de grande porte com múltiplos pavimentos e hierarquia completa
+ */
+export function gerarArquivoIfcMultiPavimentos(params: ParametrosIfcMultiPavimentos): string {
+  const dataIso = new Date().toISOString().replace(/\.\d+Z$/, "");
+  const pavimentos = Math.max(1, Math.min(80, params.numeroPavimentos || 10));
+  const areaPav = Math.max(60, params.areaPorPavimentoM2 || 240);
+  const _larguraM = Math.max(10, Math.round(Math.sqrt(areaPav / 1.5) * 10) / 10);
+  const _comprimentoM = Math.max(12, Math.round((areaPav / _larguraM) * 10) / 10);
+  const peDireito = 3.0;
+  const autor = params.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D";
+  const nomeLimpo = params.nomeProjeto.replace(/['"]/g, "");
+  const altaDensidade = params.densidadeElementos === "alta";
+
+  let corpoData = `/* Hierarquia Espacial Global */
+#1= IFCORGANIZATION($,'Guimarães Construtora',$,$,$);
+#2= IFCAPPLICATION(#1,'2026.1','Kytto BIM IFC Engine Grande Porte','Kytto');
+#3= IFCPERSON($,'Guimarães',$,$,$,$,$,$);
+#4= IFCPERSONANDORGANIZATION(#3,#1,$);
+#5= IFCOWNERHISTORY(#4,#2,$,.NOCHANGE.,$,$,$,$);
+#10= IFCDIRECTION((0.,0.,1.));
+#11= IFCDIRECTION((1.,0.,0.));
+#12= IFCCARTESIANPOINT((0.,0.,0.));
+#13= IFCAXIS2PLACEMENT3D(#12,#10,#11);
+#20= IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#13,$);
+#30= IFCPROJECT('0Y_xXgJ2j5bvhO6d3t1P_A',#5,'${nomeLimpo}',$,$,$,$,(#20),#40);
+#40= IFCUNITASSIGNMENT((#41,#42,#43));
+#41= IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#42= IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);
+#43= IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);
+#50= IFCSITE('1A2B3C4D5E6F7G8H9I0J1K',#5,'Canteiro de Obras ${params.cidadeDestino || "Tangará da Serra"}/MT',$,$,#13,$,$,.ELEMENT.,(0,0,0),(0,0,0),0.,$,$);
+#60= IFCBUILDING('2B3C4D5E6F7G8H9I0J1K2L',#5,'Edifício Torre ${nomeLimpo}',$,$,#13,$,$,.ELEMENT.,$,$,$);
+`;
+
+  let nextId = 1000;
+  const storeyIds: number[] = [];
+
+  for (let p = 0; p < pavimentos; p++) {
+    const storeyId = nextId++;
+    storeyIds.push(storeyId);
+    const zBase = (p * peDireito).toFixed(2);
+    const rotuloPav =
+      p === 0
+        ? "Pavimento Térreo"
+        : p === pavimentos - 1
+          ? "Pavimento Cobertura / Ático"
+          : `Pavimento Tipo ${String(p).padStart(2, "0")}`;
+
+    corpoData += `\n/* Storey ${p}: ${rotuloPav} (Z = ${zBase}m) */\n`;
+    corpoData += `#${storeyId}= IFCBUILDINGSTOREY('STOREY_${p}_GUID',#5,'${rotuloPav}',$,$,#13,$,$,.ELEMENT.,${zBase});\n`;
+
+    const elementosStorey: number[] = [];
+
+    // 1. Laje de Piso
+    const slabId = nextId++;
+    elementosStorey.push(slabId);
+    corpoData += `#${slabId}= IFCSLAB('SLAB_${p}_GUID',#5,'Laje Maciça FCK 25MPa Pav ${p}',$,$,#13,$,$,.FLOOR.);\n`;
+    if (altaDensidade) {
+      const slabId2 = nextId++;
+      elementosStorey.push(slabId2);
+      corpoData += `#${slabId2}= IFCSLAB('SLAB_${p}_2_GUID',#5,'Laje Sacada Gourmet FCK 25MPa Pav ${p}',$,$,#13,$,$,.FLOOR.);\n`;
+    }
+
+    // 2. Pilares estruturais (12 ou 24 pilares por andar)
+    const qtdPilares = altaDensidade ? 24 : 12;
+    for (let c = 0; c < qtdPilares; c++) {
+      const colId = nextId++;
+      elementosStorey.push(colId);
+      corpoData += `#${colId}= IFCCOLUMN('COL_${p}_${c}_GUID',#5,'Pilar Estrutural P${c + 1} (25x40cm) Pav ${p}',$,$,#13,$,$);\n`;
+    }
+
+    // 3. Vigas estruturais (12 ou 24 vigas por andar)
+    const qtdVigas = altaDensidade ? 24 : 12;
+    for (let v = 0; v < qtdVigas; v++) {
+      const beamId = nextId++;
+      elementosStorey.push(beamId);
+      corpoData += `#${beamId}= IFCBEAM('BEAM_${p}_${v}_GUID',#5,'Viga V${v + 1} (15x50cm) Pav ${p}',$,$,#13,$,$);\n`;
+    }
+
+    // 4. Paredes perimetrais e divisórias internas (16 ou 32 paredes por andar)
+    const qtdParedes = altaDensidade ? 32 : 16;
+    for (let w = 0; w < qtdParedes; w++) {
+      const colId = nextId++;
+      elementosStorey.push(colId);
+      corpoData += `#${colId}= IFCWALLSTANDARDCASE('WALL_${p}_${w}_GUID',#5,'Parede Alvenaria Bloco Cerâmico W${w + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+
+    // 5. Portas e Janelas (8 a 16 portas e 8 a 16 janelas por andar)
+    const qtdPortas = altaDensidade ? 16 : 8;
+    for (let d = 0; d < qtdPortas; d++) {
+      const doorId = nextId++;
+      elementosStorey.push(doorId);
+      corpoData += `#${doorId}= IFCDOOR('DOOR_${p}_${d}_GUID',#5,'Porta Madeira Lisa D${d + 1} 80x210cm Pav ${p}',$,$,#13,$,$,2.10,0.80);\n`;
+    }
+    const qtdJanelas = altaDensidade ? 16 : 8;
+    for (let j = 0; j < qtdJanelas; j++) {
+      const winId = nextId++;
+      elementosStorey.push(winId);
+      corpoData += `#${winId}= IFCWINDOW('WIN_${p}_${j}_GUID',#5,'Janela Alumínio Vidro J${j + 1} 120x120cm Pav ${p}',$,$,#13,$,$,1.20,1.20);\n`;
+    }
+
+    // 6. Instalações Hidráulicas MEP (10 a 24 segmentos e conexões por andar)
+    const qtdTubos = altaDensidade ? 24 : 10;
+    for (let h = 0; h < qtdTubos; h++) {
+      const pipeId = nextId++;
+      elementosStorey.push(pipeId);
+      corpoData += `#${pipeId}= IFCPIPESEGMENT('PIPE_${p}_${h}_GUID',#5,'Tubo Hidráulico PVC Tigre AF/ES H${h + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+    const qtdCaixas = altaDensidade ? 8 : 4;
+    for (let f = 0; f < qtdCaixas; f++) {
+      const fittingId = nextId++;
+      elementosStorey.push(fittingId);
+      corpoData += `#${fittingId}= IFCFLOWFITTING('FIT_${p}_${f}_GUID',#5,'Caixa Sifonada / Conexão F${f + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+    const qtdSan = altaDensidade ? 8 : 4;
+    for (let s = 0; s < qtdSan; s++) {
+      const sanId = nextId++;
+      elementosStorey.push(sanId);
+      corpoData += `#${sanId}= IFCSANITARYTERMINAL('SAN_${p}_${s}_GUID',#5,'Bacia Sanitária / Lavatório S${s + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+
+    // 7. Instalações Elétricas MEP (8 a 20 eletrodutos e 2 a 4 quadros por andar)
+    const qtdEletro = altaDensidade ? 20 : 8;
+    for (let e = 0; e < qtdEletro; e++) {
+      const cableId = nextId++;
+      elementosStorey.push(cableId);
+      corpoData += `#${cableId}= IFCCABLECARRIERSEGMENT('ELE_${p}_${e}_GUID',#5,'Eletroduto Flexível TigreFlex E${e + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+    const qtdQdc = altaDensidade ? 4 : 2;
+    for (let q = 0; q < qtdQdc; q++) {
+      const qdcId = nextId++;
+      elementosStorey.push(qdcId);
+      corpoData += `#${qdcId}= IFCJUNCTIONBOX('QDC_${p}_${q}_GUID',#5,'Quadro QDC 24 Disjuntores Q${q + 1} Pav ${p}',$,$,#13,$,$);\n`;
+    }
+
+    // Vínculo espacial com o Pavimento
+    const relId = nextId++;
+    corpoData += `#${relId}= IFCRELCONTAINEDINSPATIALSTRUCTURE('REL_${p}_GUID',#5,'Elementos Pavimento ${p}',$,(${elementosStorey.map((id) => `#${id}`).join(",")}),#${storeyId});\n`;
+  }
+
+  // Agregações de níveis no edifício
+  const relStoreysId = nextId++;
+  corpoData += `\n/* Agregação de Pavimentos na Edificação */\n`;
+  corpoData += `#${relStoreysId}= IFCRELAGGREGATES('REL_STOREYS_GUID',#5,'Pavimentos do Edifício',$,#60,(${storeyIds.map((id) => `#${id}`).join(",")}));\n`;
+  corpoData += `#${nextId++}= IFCRELAGGREGATES('REL_BLD_GUID',#5,'Hierarquia do Canteiro',$,#50,(#60));\n`;
+  corpoData += `#${nextId++}= IFCRELAGGREGATES('REL_SITE_GUID',#5,'Hierarquia do Projeto',$,#30,(#50));\n`;
+
+  return `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView_V2.0, MultiStorey_LargeScale_Takeoff]'),'2;1');
+FILE_NAME('${nomeLimpo}_EDIFICIO_TORRE.ifc','${dataIso}',('${autor}'),('Guimarães Construtora'),'Kytto BIM IFC Engine 2026','Guimarães Construtora Plataforma','Projeto Executivo Multi-Pavimentos');
+FILE_SCHEMA(('IFC4'));
 ENDSEC;
+DATA;
+${corpoData}ENDSEC;
 END-ISO-10303-21;`;
 }
