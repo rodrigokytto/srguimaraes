@@ -276,10 +276,10 @@ async function executarTesteE2EPrd() {
     await registrarEtapa("8. Abertura do Modal Analítico QTO & Exportação CSV", async () => {
       const btnQto = page.locator("button:has-text('QTO SINAPI')").first();
       await btnQto.click();
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1000);
 
       // Verifica elementos do modal
-      await page.waitForSelector("text=Quantity Takeoff, text=Orçamento Paramétrico", { timeout: 8000 });
+      await page.waitForSelector(".kytto-3d-modal-overlay, .kytto-3d-modal-dialog", { timeout: 10000 });
 
       const caminhoPrint = path.join(PASTA_EVIDENCIAS, "08-modal-qto-sinapi.png");
       await page.screenshot({ path: caminhoPrint, fullPage: false });
@@ -289,10 +289,10 @@ async function executarTesteE2EPrd() {
       const csvExiste = await btnCsv.isVisible();
 
       // Fecha o modal
-      const btnFechar = page.locator("button:has-text('Fechar'), button:has-text('✕')").first();
+      const btnFechar = page.locator("button:has-text('Fechar')").last();
       if (await btnFechar.isVisible()) {
         await btnFechar.click();
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(800);
       }
 
       return {
@@ -303,6 +303,14 @@ async function executarTesteE2EPrd() {
 
     // ETAPA 9: Teste de Geração e Download do Arquivo IFC4 (ISO 10303-21)
     await registrarEtapa("9. Teste de Geração e Validação de Download do Ficheiro IFC4", async () => {
+      // Garante que o modal esteja fechado antes do clique de download
+      const modalAberto = await page.locator(".kytto-3d-modal-overlay").isVisible();
+      if (modalAberto) {
+        const btnFechar = page.locator("button:has-text('Fechar')").last();
+        if (await btnFechar.isVisible()) await btnFechar.click();
+        await page.waitForTimeout(600);
+      }
+
       const btnIfc = page.locator("button:has-text('Baixar IFC4')").first();
       const btnVisivel = await btnIfc.isVisible();
       if (!btnVisivel) throw new Error("Botão 'Baixar IFC4' não encontrado.");

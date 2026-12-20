@@ -1,0 +1,76 @@
+{
+  "url": "https://guimaraes.kytto.com.br/plataforma/construtora/importar-projeto-ia",
+  "dataExecucao": "2026-12-20T18:14:15.600Z",
+  "sucessoGlobal": true,
+  "etapas": [
+    {
+      "nome": "1. Carregamento da Rota Oficial em Produção",
+      "sucesso": true,
+      "detalhes": "Página carregada com status HTTP 200. Título: \"Guimarães Construtora · Plataforma\"",
+      "duracaoMs": 18373,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/01-pagina-carregada.png"
+    },
+    {
+      "nome": "2. Validação da Seleção do Pacote & Cálculos Reais",
+      "sucesso": true,
+      "detalhes": "Pacote de engenharia selecionado com memória de cálculo SINAPI-MT ativa.",
+      "duracaoMs": 164,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/02-pacote-selecionado.png"
+    },
+    {
+      "nome": "3. Abertura do Visualizador 3D Three.js LOD 350",
+      "sucesso": true,
+      "detalhes": "Canvas WebGL montado com sucesso (1142x580px).",
+      "duracaoMs": 9653,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/03-visualizador-3d-canvas.png"
+    },
+    {
+      "nome": "4. Teste de Gabarito Multi-Pavimentos (1 a 32 Pavimentos)",
+      "sucesso": true,
+      "detalhes": "Gabarito alternado dinamicamente até 32 pavimentos com reconstrução de cena Three.js.",
+      "duracaoMs": 28460,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/04-torre-32-pavimentos.png"
+    },
+    {
+      "nome": "5. Verificação da Telemetria WebGL HUD em Tempo Real",
+      "sucesso": true,
+      "detalhes": "HUD de Telemetria WebGL2 ativo e medindo taxa de renderização ( HUD FPS).",
+      "duracaoMs": 3127,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/05-hud-telemetria-fps.png"
+    },
+    {
+      "nome": "6. Teste do Modo Raio-X MEP (Alvenaria Translúcida & Redes)",
+      "sucesso": true,
+      "detalhes": "Modo Raio-X MEP ativado: shaders com alpha blending e tubagens/eletrodutos em destaque.",
+      "duracaoMs": 3052,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/06-modo-raio-x-mep.png"
+    },
+    {
+      "nome": "7. Teste do Isolador de Pavimentos Individuais",
+      "sucesso": true,
+      "detalhes": "Isolamento de pavimento executado com ocultação dos andares superiores.",
+      "duracaoMs": 1667,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/07-pavimento-isolado.png"
+    },
+    {
+      "nome": "8. Abertura do Modal Analítico QTO & Exportação CSV",
+      "sucesso": true,
+      "detalhes": "Modal QTO analítico verificado com sucesso. Botão de exportação CSV: Presente e Ativo.",
+      "duracaoMs": 5057,
+      "evidenciaPng": "/home/ubuntu/srguimaraes/test-results-prd/08-modal-qto-sinapi.png"
+    },
+    {
+      "nome": "9. Teste de Geração e Validação de Download do Ficheiro IFC4",
+      "sucesso": true,
+      "detalhes": "Botão Baixar IFC4 funcional. Ficheiro gerado: casa-popular---habita--o-econ-mica-48m---mcmv-.ifc.",
+      "duracaoMs": 184
+    }
+  ],
+  "errosConsole": [
+    "Failed to load resource: the server responded with a status of 401 ()",
+    "Failed to load resource: the server responded with a status of 401 ()",
+    "Failed to load resource: the server responded with a status of 401 ()",
+    "Failed to load resource: the server responded with a status of 401 ()",
+    "Failed to load resource: the server responded with a status of 401 ()"
+  ]
+}
