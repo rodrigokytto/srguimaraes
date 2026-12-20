@@ -1179,168 +1179,267 @@ export function Visualizador3DPlantaExecutiva({
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl relative">
+    <div
+      className="kytto-3d-wrapper"
+      style={{
+        backgroundColor: "#080D1A",
+        border: "1px solid #1E293B",
+        borderRadius: "16px",
+        overflow: "hidden",
+        boxShadow: "0 20px 40px rgba(0,0,0,0.5)",
+        position: "relative",
+        width: "100%",
+        fontFamily: "inherit",
+      }}
+    >
       {/* Barra de Ferramentas Superior do Modelo 3D */}
-      <div className="bg-slate-950/95 border-b border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div
+        className="kytto-3d-toolbar-top"
+        style={{
+          backgroundColor: "#0B132B",
+          borderBottom: "1px solid #1E293B",
+          padding: "12px 16px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "10px",
+        }}
+      >
         {/* Seletor de Modos Principais */}
-        <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            backgroundColor: "#080D1A",
+            padding: "5px 8px",
+            borderRadius: "10px",
+            border: "1px solid #1E293B",
+          }}
+        >
           <button
             type="button"
             onClick={() => setModo("arquitetura")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              modo === "arquitetura"
-                ? "bg-amber-500 text-slate-950 shadow-md font-bold"
-                : "text-slate-300 hover:text-white hover:bg-slate-800"
-            }`}
+            style={{
+              background: modo === "arquitetura" ? "linear-gradient(135deg, #C5A059 0%, #D4AF37 100%)" : "transparent",
+              color: modo === "arquitetura" ? "#080D1A" : "#94A3B8",
+              fontWeight: modo === "arquitetura" ? "bold" : "500",
+              padding: "6px 12px",
+              borderRadius: "7px",
+              fontSize: "11px",
+              border: "none",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
           >
             🏛️ Maquete 3D
           </button>
           <button
             type="button"
             onClick={() => setModo("raio_x_mep")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              modo === "raio_x_mep"
-                ? "bg-sky-500 text-white shadow-md font-bold"
-                : "text-slate-300 hover:text-white hover:bg-slate-800"
-            }`}
+            style={{
+              background: modo === "raio_x_mep" ? "linear-gradient(135deg, #0284C7 0%, #38BDF8 100%)" : "transparent",
+              color: modo === "raio_x_mep" ? "#FFFFFF" : "#94A3B8",
+              fontWeight: modo === "raio_x_mep" ? "bold" : "500",
+              padding: "6px 12px",
+              borderRadius: "7px",
+              fontSize: "11px",
+              border: "none",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
           >
             🔬 Raio-X MEP (MEP Completo)
           </button>
           <button
             type="button"
             onClick={() => setModo("corte_humanizado")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              modo === "corte_humanizado"
-                ? "bg-emerald-500 text-slate-950 shadow-md font-bold"
-                : "text-slate-300 hover:text-white hover:bg-slate-800"
-            }`}
+            style={{
+              background:
+                modo === "corte_humanizado" ? "linear-gradient(135deg, #059669 0%, #10B981 100%)" : "transparent",
+              color: modo === "corte_humanizado" ? "#FFFFFF" : "#94A3B8",
+              fontWeight: modo === "corte_humanizado" ? "bold" : "500",
+              padding: "6px 12px",
+              borderRadius: "7px",
+              fontSize: "11px",
+              border: "none",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
           >
             📐 Planta Humanizada
           </button>
         </div>
 
         {/* Disciplinas MEP Toggle */}
-        <div className="hidden lg:flex items-center gap-1 bg-slate-900/80 px-2.5 py-1 rounded-xl border border-slate-800 text-xs text-slate-300">
-          <span className="text-[11px] font-bold text-slate-400 mr-1 uppercase">Disciplinas:</span>
-          <label className="flex items-center gap-1 cursor-pointer hover:text-white">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            backgroundColor: "#080D1A",
+            padding: "6px 12px",
+            borderRadius: "10px",
+            border: "1px solid #1E293B",
+            fontSize: "11px",
+            color: "#CBD5E1",
+          }}
+        >
+          <span
+            style={{
+              fontSize: "10px",
+              fontWeight: "bold",
+              color: "#94A3B8",
+              textTransform: "uppercase",
+              marginRight: "4px",
+            }}
+          >
+            Disciplinas:
+          </span>
+          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={disciplinas.arquitetura}
               onChange={(e) => setDisciplinas({ ...disciplinas, arquitetura: e.target.checked })}
-              className="rounded accent-amber-500"
             />
             ARQ
           </label>
-          <label className="flex items-center gap-1 cursor-pointer hover:text-white ml-2">
+          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
             <input
               type="checkbox"
               checked={disciplinas.estrutura}
               onChange={(e) => setDisciplinas({ ...disciplinas, estrutura: e.target.checked })}
-              className="rounded accent-slate-400"
             />
             EST
           </label>
-          <label className="flex items-center gap-1 cursor-pointer hover:text-white ml-2">
+          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
             <input
               type="checkbox"
               checked={disciplinas.hidraulica}
               onChange={(e) => setDisciplinas({ ...disciplinas, hidraulica: e.target.checked })}
-              className="rounded accent-sky-500"
             />
             HID
           </label>
-          <label className="flex items-center gap-1 cursor-pointer hover:text-white ml-2">
+          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
             <input
               type="checkbox"
               checked={disciplinas.eletrica}
               onChange={(e) => setDisciplinas({ ...disciplinas, eletrica: e.target.checked })}
-              className="rounded accent-yellow-400"
             />
             ELE
           </label>
-          <label className="flex items-center gap-1 cursor-pointer hover:text-white ml-2">
+          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", marginLeft: "6px" }}>
             <input
               type="checkbox"
               checked={disciplinas.cobertura}
               onChange={(e) => setDisciplinas({ ...disciplinas, cobertura: e.target.checked })}
-              className="rounded accent-orange-500"
             />
             COB
           </label>
         </div>
 
         {/* Ferramentas de Câmera, Corte, BIM e Download */}
-        <div className="flex items-center gap-2">
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           {/* Plano de Corte Toggle */}
           <button
             type="button"
             onClick={() => setCorteAtivo(!corteAtivo)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border flex items-center gap-1.5 ${
-              corteAtivo
-                ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
-            }`}
+            style={{
+              backgroundColor: corteAtivo ? "rgba(244,63,94,0.2)" : "#0F172A",
+              color: corteAtivo ? "#FDA4AF" : "#CBD5E1",
+              border: corteAtivo ? "1px solid #F43F5E" : "1px solid #1E293B",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
             title="Ativar/Desativar plano de corte horizontal"
           >
             <Scissors size={13} /> {corteAtivo ? "Corte Ativo" : "Fatiar / Corte"}
           </button>
 
           {/* Câmeras Rápidas */}
-          <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-            <button
-              type="button"
-              title="Vista Isométrica 3D"
-              onClick={() => moverCamera("isometrica")}
-              className={`px-2 py-1 rounded-lg text-xs font-medium transition-all ${
-                cameraPosAtual === "isometrica"
-                  ? "bg-slate-700 text-white font-bold"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              title="Planta Superior"
-              onClick={() => moverCamera("topo")}
-              className={`px-2 py-1 rounded-lg text-xs font-medium transition-all ${
-                cameraPosAtual === "topo" ? "bg-slate-700 text-white font-bold" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Topo
-            </button>
-            <button
-              type="button"
-              title="Fachada Frontal"
-              onClick={() => moverCamera("fachada")}
-              className={`px-2 py-1 rounded-lg text-xs font-medium transition-all ${
-                cameraPosAtual === "fachada" ? "bg-slate-700 text-white font-bold" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Fachada
-            </button>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              backgroundColor: "#080D1A",
+              padding: "4px 6px",
+              borderRadius: "8px",
+              border: "1px solid #1E293B",
+            }}
+          >
+            {(["isometrica", "topo", "fachada"] as const).map((pos) => (
+              <button
+                key={pos}
+                type="button"
+                title={pos === "isometrica" ? "Vista 3D" : pos === "topo" ? "Planta Topo" : "Fachada"}
+                onClick={() => moverCamera(pos)}
+                style={{
+                  backgroundColor: cameraPosAtual === pos ? "#1E293B" : "transparent",
+                  color: cameraPosAtual === pos ? "#FFFFFF" : "#94A3B8",
+                  fontWeight: cameraPosAtual === pos ? "bold" : "500",
+                  padding: "4px 8px",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                {pos === "isometrica" ? "3D" : pos === "topo" ? "Topo" : "Fachada"}
+              </button>
+            ))}
           </div>
 
           {/* Auto Giro 360° */}
           <button
             type="button"
             onClick={() => setAutoGiro(!autoGiro)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-              autoGiro
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
-            }`}
+            style={{
+              backgroundColor: autoGiro ? "rgba(197,160,89,0.2)" : "#0F172A",
+              color: autoGiro ? "#FDE047" : "#CBD5E1",
+              border: autoGiro ? "1px solid #C5A059" : "1px solid #1E293B",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+            }}
           >
             {autoGiro ? "⏸️ 360°" : "🔄 360°"}
           </button>
 
           {/* Upload IFC Local */}
-          <input type="file" ref={fileInputRef} accept=".ifc" onChange={handleUploadIfc} className="hidden" />
+          <input type="file" ref={fileInputRef} accept=".ifc" onChange={handleUploadIfc} style={{ display: "none" }} />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={carregandoIfc}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5"
+            style={{
+              backgroundColor: "#0F172A",
+              color: "#CBD5E1",
+              border: "1px solid #1E293B",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
             title="Carregar arquivo IFC (STEP ISO 10303-21) do computador"
           >
             <Upload size={13} /> {carregandoIfc ? "Lendo..." : "Ler .IFC"}
@@ -1350,7 +1449,20 @@ export function Visualizador3DPlantaExecutiva({
           <button
             type="button"
             onClick={() => setModalQtoAberto(true)}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-md transition-all flex items-center gap-1.5"
+            style={{
+              background: "linear-gradient(135deg, #4338CA 0%, #6366F1 100%)",
+              color: "#FFFFFF",
+              border: "none",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: "0 2px 8px rgba(99,102,241,0.3)",
+            }}
           >
             <FileCode size={13} /> QTO SINAPI
           </button>
@@ -1359,7 +1471,20 @@ export function Visualizador3DPlantaExecutiva({
           <button
             type="button"
             onClick={baixarArquivoIfcProjeto}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold shadow-md transition-all flex items-center gap-1.5"
+            style={{
+              background: "linear-gradient(135deg, #B85828 0%, #E0531A 100%)",
+              color: "#FFFFFF",
+              border: "none",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: "0 2px 8px rgba(224,83,26,0.3)",
+            }}
             title="Baixar modelo BIM em formato padrão IFC4 ISO 10303-21"
           >
             <Download size={13} /> Baixar IFC4 ({pavimentosAtual} Pav)
@@ -1370,7 +1495,19 @@ export function Visualizador3DPlantaExecutiva({
             type="button"
             onClick={capturarRenderHd}
             disabled={capturando}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-1.5"
+            style={{
+              background: "linear-gradient(135deg, #059669 0%, #10B981 100%)",
+              color: "#FFFFFF",
+              border: "none",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              fontSize: "11px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
             title="Exportar imagem do render 3D em alta resolução"
           >
             <Camera size={13} /> {capturando ? "Exportando..." : "Foto"}
@@ -1379,11 +1516,35 @@ export function Visualizador3DPlantaExecutiva({
       </div>
 
       {/* Sub-Barra de Pavimentos & LOD */}
-      <div className="bg-slate-950/90 border-b border-slate-800/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div
+        className="kytto-3d-subbar"
+        style={{
+          backgroundColor: "#060A14",
+          borderBottom: "1px solid #1E293B",
+          padding: "8px 16px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "8px",
+          fontSize: "11px",
+        }}
+      >
         {/* Seletor Rápido de Pavimentos */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-400 font-bold text-[11px] uppercase mr-1 flex items-center gap-1">
-            <Building2 size={13} className="text-amber-400" /> Gabarito:
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <span
+            style={{
+              color: "#94A3B8",
+              fontWeight: "bold",
+              fontSize: "10px",
+              textTransform: "uppercase",
+              marginRight: "4px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+          >
+            <Building2 size={13} color="#C5A059" /> Gabarito:
           </span>
           {[
             { pav: 1, label: "1 Pav (Térreo)" },
@@ -1400,11 +1561,16 @@ export function Visualizador3DPlantaExecutiva({
                 setPavimentosAtual(item.pav);
                 setPavimentoIsolado("todos");
               }}
-              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
-                pavimentosAtual === item.pav
-                  ? "bg-amber-500 text-slate-950 shadow-sm font-bold"
-                  : "bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800"
-              }`}
+              style={{
+                backgroundColor: pavimentosAtual === item.pav ? "#C5A059" : "#0F172A",
+                color: pavimentosAtual === item.pav ? "#080D1A" : "#94A3B8",
+                fontWeight: pavimentosAtual === item.pav ? "800" : "500",
+                border: pavimentosAtual === item.pav ? "1px solid #C5A059" : "1px solid #1E293B",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                fontSize: "11px",
+                cursor: "pointer",
+              }}
             >
               {item.label}
             </button>
@@ -1413,15 +1579,23 @@ export function Visualizador3DPlantaExecutiva({
 
         {/* Seletor de Isolamento de Pavimento (se pavimentosAtual > 1) */}
         {pavimentosAtual > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 text-[11px] font-medium">Isolar Pavimento:</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ color: "#94A3B8", fontSize: "11px" }}>Isolar Pavimento:</span>
             <select
               value={pavimentoIsolado === "todos" ? "todos" : String(pavimentoIsolado)}
               onChange={(e) => {
                 const v = e.target.value;
                 setPavimentoIsolado(v === "todos" ? "todos" : parseInt(v, 10));
               }}
-              className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1 focus:ring-1 focus:ring-amber-500 outline-none"
+              style={{
+                backgroundColor: "#0F172A",
+                color: "#E2E8F0",
+                border: "1px solid #334155",
+                borderRadius: "6px",
+                padding: "4px 8px",
+                fontSize: "11px",
+                outline: "none",
+              }}
             >
               <option value="todos">🌐 Visão Global (Todos os {pavimentosAtual} Pavimentos)</option>
               <option value="0">Térreo (Cota 0.00m)</option>
@@ -1436,17 +1610,34 @@ export function Visualizador3DPlantaExecutiva({
         )}
 
         {/* Controles de LOD & Telemetria Toggle */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
-            <span className="text-slate-400 px-1 font-bold">LOD:</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              backgroundColor: "#080D1A",
+              padding: "3px 6px",
+              borderRadius: "6px",
+              border: "1px solid #1E293B",
+              fontSize: "10px",
+            }}
+          >
+            <span style={{ color: "#94A3B8", fontWeight: "bold" }}>LOD:</span>
             {(["lod200", "lod300", "lod350"] as const).map((nivel) => (
               <button
                 key={nivel}
                 type="button"
                 onClick={() => setLod(nivel)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-all ${
-                  lod === nivel ? "bg-amber-500 text-slate-950 font-bold" : "text-slate-400 hover:text-white"
-                }`}
+                style={{
+                  backgroundColor: lod === nivel ? "#C5A059" : "transparent",
+                  color: lod === nivel ? "#080D1A" : "#94A3B8",
+                  fontWeight: lod === nivel ? "bold" : "normal",
+                  padding: "2px 6px",
+                  borderRadius: "4px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
               >
                 {nivel.toUpperCase()}
               </button>
@@ -1456,11 +1647,19 @@ export function Visualizador3DPlantaExecutiva({
           <button
             type="button"
             onClick={() => setMostrarTelemetria(!mostrarTelemetria)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border flex items-center gap-1 ${
-              mostrarTelemetria
-                ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
-                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-            }`}
+            style={{
+              backgroundColor: mostrarTelemetria ? "rgba(56,189,248,0.2)" : "#0F172A",
+              color: mostrarTelemetria ? "#38BDF8" : "#94A3B8",
+              border: mostrarTelemetria ? "1px solid #38BDF8" : "1px solid #1E293B",
+              padding: "4px 10px",
+              borderRadius: "6px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
             title="Exibir HUD de telemetria WebGL, Draw Calls e FPS em tempo real"
           >
             <Activity size={12} /> {mostrarTelemetria ? "HUD Ativo" : "HUD FPS"}
@@ -1470,14 +1669,25 @@ export function Visualizador3DPlantaExecutiva({
 
       {/* Barra de Controle de Altura de Corte (quando ativo) */}
       {corteAtivo && (
-        <div className="bg-rose-950/80 border-b border-rose-900/60 px-4 py-2 flex items-center justify-between text-xs text-rose-200">
-          <div className="flex items-center gap-2 font-medium">
-            <Scissors size={14} className="text-rose-400" />
+        <div
+          style={{
+            backgroundColor: "rgba(76, 5, 25, 0.9)",
+            borderBottom: "1px solid #E11D48",
+            padding: "8px 16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            fontSize: "11px",
+            color: "#FFE4E6",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold" }}>
+            <Scissors size={14} color="#FDA4AF" />
             <span>
               Plano de Corte Horizontal: <strong>{alturaCorte.toFixed(2)} m</strong> acima do piso
             </span>
           </div>
-          <div className="flex items-center gap-3 w-1/2 max-w-xs">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "50%", maxWidth: "300px" }}>
             <input
               type="range"
               min="0.3"
@@ -1485,12 +1695,19 @@ export function Visualizador3DPlantaExecutiva({
               step="0.05"
               value={alturaCorte}
               onChange={(e) => setAlturaCorte(parseFloat(e.target.value))}
-              className="w-full accent-rose-500 cursor-pointer"
+              style={{ width: "100%", cursor: "pointer" }}
             />
             <button
               type="button"
               onClick={() => setCorteAtivo(false)}
-              className="text-rose-400 hover:text-white font-bold ml-2"
+              style={{
+                background: "none",
+                border: "none",
+                color: "#FDA4AF",
+                cursor: "pointer",
+                fontWeight: "bold",
+                fontSize: "13px",
+              }}
             >
               ✕
             </button>
@@ -1499,89 +1716,315 @@ export function Visualizador3DPlantaExecutiva({
       )}
 
       {/* Canvas 3D Interativo */}
-      <div className="relative w-full h-[580px] bg-gradient-to-b from-[#080D1A] via-[#0B132B] to-[#080D1A] cursor-grab active:cursor-grabbing">
-        <div ref={containerRef} className="w-full h-full" />
+      <div
+        className="kytto-3d-canvas-wrap"
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "580px",
+          background: "radial-gradient(circle at center, #0F172A 0%, #080D1A 100%)",
+          cursor: "grab",
+        }}
+      >
+        <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
 
         {/* Telemetria WebGL HUD Flutuante */}
         {mostrarTelemetria && (
-          <div className="absolute top-4 left-4 z-20 pointer-events-none bg-slate-950/90 backdrop-blur-md border border-sky-500/40 rounded-xl p-3 shadow-2xl text-xs text-slate-200 min-w-[210px] animate-in fade-in duration-200">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5 mb-2">
-              <div className="flex items-center gap-1.5 text-sky-400 font-bold tracking-wide uppercase text-[10px]">
-                <Activity size={12} className="animate-pulse text-sky-400" /> Telemetria WebGL2
+          <div
+            className="kytto-3d-hud-card"
+            style={{
+              position: "absolute",
+              top: 14,
+              left: 14,
+              zIndex: 20,
+              pointerEvents: "none",
+              backgroundColor: "rgba(8, 13, 26, 0.94)",
+              backdropFilter: "blur(8px)",
+              border: "1px solid rgba(56, 189, 248, 0.4)",
+              borderRadius: 12,
+              padding: "10px 14px",
+              boxShadow: "0 12px 28px rgba(0, 0, 0, 0.5)",
+              color: "#FFFFFF",
+              minWidth: 220,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                borderBottom: "1px solid #1E293B",
+                paddingBottom: "6px",
+                marginBottom: "8px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  color: "#38BDF8",
+                  fontWeight: "bold",
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                  fontSize: "10px",
+                }}
+              >
+                <Activity size={12} color="#38BDF8" /> Telemetria WebGL2
               </div>
-              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-500/30">
+              <span
+                style={{
+                  fontFamily: "monospace",
+                  fontSize: "9px",
+                  padding: "2px 6px",
+                  borderRadius: "4px",
+                  backgroundColor: "rgba(2, 132, 199, 0.2)",
+                  color: "#38BDF8",
+                  border: "1px solid rgba(56, 189, 248, 0.3)",
+                }}
+              >
                 Three.js r186
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400 text-[9px] block uppercase font-sans">Taxa Quadros:</span>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "8px",
+                fontSize: "11px",
+                fontFamily: "monospace",
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.8)",
+                  padding: "6px 8px",
+                  borderRadius: "6px",
+                  border: "1px solid #1E293B",
+                }}
+              >
                 <span
-                  className={`font-bold ${
-                    statsFps.fps >= 60 ? "text-emerald-400" : statsFps.fps >= 30 ? "text-amber-400" : "text-rose-400"
-                  }`}
+                  style={{
+                    color: "#94A3B8",
+                    fontSize: "9px",
+                    display: "block",
+                    textTransform: "uppercase",
+                    fontFamily: "sans-serif",
+                  }}
+                >
+                  Taxa Quadros:
+                </span>
+                <span
+                  style={{
+                    fontWeight: "bold",
+                    color: statsFps.fps >= 60 ? "#34D399" : statsFps.fps >= 30 ? "#FBBF24" : "#F87171",
+                  }}
                 >
                   {statsFps.fps} FPS
                 </span>
               </div>
-              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400 text-[9px] block uppercase font-sans">Frame Time:</span>
-                <span className="text-slate-200 font-bold">{statsFps.frameMs.toFixed(2)} ms</span>
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.8)",
+                  padding: "6px 8px",
+                  borderRadius: "6px",
+                  border: "1px solid #1E293B",
+                }}
+              >
+                <span
+                  style={{
+                    color: "#94A3B8",
+                    fontSize: "9px",
+                    display: "block",
+                    textTransform: "uppercase",
+                    fontFamily: "sans-serif",
+                  }}
+                >
+                  Frame Time:
+                </span>
+                <span style={{ color: "#F8FAFC", fontWeight: "bold" }}>{statsFps.frameMs.toFixed(2)} ms</span>
               </div>
-              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400 text-[9px] block uppercase font-sans">Draw Calls:</span>
-                <span className="text-amber-400 font-bold">{statsFps.drawCalls}</span>
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.8)",
+                  padding: "6px 8px",
+                  borderRadius: "6px",
+                  border: "1px solid #1E293B",
+                }}
+              >
+                <span
+                  style={{
+                    color: "#94A3B8",
+                    fontSize: "9px",
+                    display: "block",
+                    textTransform: "uppercase",
+                    fontFamily: "sans-serif",
+                  }}
+                >
+                  Draw Calls:
+                </span>
+                <span style={{ color: "#FBBF24", fontWeight: "bold" }}>{statsFps.drawCalls}</span>
               </div>
-              <div className="bg-slate-900/80 p-1.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400 text-[9px] block uppercase font-sans">Polígonos:</span>
-                <span className="text-slate-200 font-bold">{statsFps.triangles.toLocaleString("pt-BR")}</span>
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.8)",
+                  padding: "6px 8px",
+                  borderRadius: "6px",
+                  border: "1px solid #1E293B",
+                }}
+              >
+                <span
+                  style={{
+                    color: "#94A3B8",
+                    fontSize: "9px",
+                    display: "block",
+                    textTransform: "uppercase",
+                    fontFamily: "sans-serif",
+                  }}
+                >
+                  Polígonos:
+                </span>
+                <span style={{ color: "#F8FAFC", fontWeight: "bold" }}>
+                  {statsFps.triangles.toLocaleString("pt-BR")}
+                </span>
               </div>
             </div>
-            <div className="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <div
+              style={{
+                marginTop: "8px",
+                paddingTop: "6px",
+                borderTop: "1px solid #1E293B",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "10px",
+                color: "#94A3B8",
+              }}
+            >
               <span>
-                Gabarito: <strong className="text-white">{pavimentosAtual} pav.</strong>
+                Gabarito: <strong style={{ color: "#FFFFFF" }}>{pavimentosAtual} pav.</strong>
               </span>
-              <span className="text-emerald-400 font-medium">GPU Acelerada</span>
+              <span style={{ color: "#34D399", fontWeight: "500" }}>GPU Acelerada</span>
             </div>
           </div>
         )}
 
         {/* Legenda Informativa no Canto Inferior Esquerdo */}
-        <div className="absolute bottom-4 left-4 pointer-events-none bg-slate-950/90 backdrop-blur-md border border-slate-800/80 p-3.5 rounded-xl shadow-2xl max-w-sm">
-          <div className="text-amber-400 text-xs font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div
+          className="kytto-3d-info-card"
+          style={{
+            position: "absolute",
+            bottom: 14,
+            left: 14,
+            zIndex: 20,
+            pointerEvents: "none",
+            backgroundColor: "rgba(8, 13, 26, 0.94)",
+            backdropFilter: "blur(8px)",
+            border: "1px solid #1E293B",
+            borderRadius: 12,
+            padding: "12px 16px",
+            maxWidth: 420,
+            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.5)",
+            color: "#FFFFFF",
+          }}
+        >
+          <div
+            style={{
+              color: "#C5A059",
+              fontSize: "11px",
+              fontWeight: "bold",
+              textTransform: "uppercase",
+              letterSpacing: "0.5px",
+              marginBottom: "4px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <span
+              style={{
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                backgroundColor: "#10B981",
+                display: "inline-block",
+              }}
+            />
             BIM LOD 350 · Raycaster Interativo Ativo
           </div>
-          <div className="text-white text-sm font-semibold truncate">{nomeProjeto}</div>
-          <div className="text-slate-400 text-xs mt-1">
-            Área: <strong className="text-slate-200">{(area * pavimentosAtual).toFixed(1)} m²</strong> · {larguraM}m ×{" "}
+          <div
+            style={{
+              color: "#FFFFFF",
+              fontSize: "13px",
+              fontWeight: "bold",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {nomeProjeto}
+          </div>
+          <div style={{ color: "#94A3B8", fontSize: "11px", marginTop: "4px" }}>
+            Área: <strong style={{ color: "#F8FAFC" }}>{(area * pavimentosAtual).toFixed(1)} m²</strong> · {larguraM}m ×{" "}
             {comprimentoM}m · {pavimentosAtual} Pav. · {cidadeDestino}/MT
           </div>
-          <div className="text-slate-400 text-[11px] mt-0.5">
+          <div style={{ color: "#94A3B8", fontSize: "10px", marginTop: "2px" }}>
             Responsável: {responsavelTecnico} · {artRrtNumero}
           </div>
 
           {/* Legenda MEP no modo Raio-X */}
           {modo === "raio_x_mep" && (
-            <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap gap-2 text-[11px]">
-              <span className="flex items-center gap-1 text-sky-400 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Água Fria DN 25/50
+            <div
+              style={{
+                marginTop: "8px",
+                paddingTop: "8px",
+                borderTop: "1px solid #1E293B",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "8px",
+                fontSize: "11px",
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#38BDF8", fontWeight: "500" }}>
+                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#38BDF8" }} /> Água
+                Fria DN 25/50
               </span>
-              <span className="flex items-center gap-1 text-amber-500 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" /> Elétrica QDC
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#FBBF24", fontWeight: "500" }}>
+                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#FBBF24" }} />{" "}
+                Elétrica QDC
               </span>
-              <span className="flex items-center gap-1 text-amber-700 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-800" /> Esgoto DN 100
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#F97316", fontWeight: "500" }}>
+                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#F97316" }} />{" "}
+                Esgoto DN 100
               </span>
-              <span className="flex items-center gap-1 text-slate-300 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-500" /> Concreto Estrutural
+              <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#94A3B8", fontWeight: "500" }}>
+                <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#64748B" }} />{" "}
+                Concreto Estrutural
               </span>
             </div>
           )}
         </div>
 
         {/* Instrução no Canto Inferior Direito */}
-        <div className="absolute bottom-4 right-4 pointer-events-none bg-slate-950/75 backdrop-blur-sm border border-slate-800/60 px-3 py-1.5 rounded-lg text-[11px] text-slate-400 flex items-center gap-2">
+        <div
+          style={{
+            position: "absolute",
+            bottom: 14,
+            right: 14,
+            pointerEvents: "none",
+            backgroundColor: "rgba(8, 13, 26, 0.88)",
+            backdropFilter: "blur(6px)",
+            border: "1px solid #1E293B",
+            borderRadius: 8,
+            padding: "6px 12px",
+            fontSize: "11px",
+            color: "#94A3B8",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>
             💡 <strong>Clique em qualquer elemento</strong> para inspecionar BIM LOD 350 &amp; SINAPI
           </span>
@@ -1591,73 +2034,212 @@ export function Visualizador3DPlantaExecutiva({
         {/* DRAWER / CARD FLUTUANTE DE INSPEÇÃO BIM LOD 350          */}
         {/* ======================================================== */}
         {elementoBimSelecionado && (
-          <div className="absolute top-4 right-4 z-20 w-96 max-w-[calc(100vw-32px)] bg-slate-950/95 backdrop-blur-xl border border-amber-500/50 rounded-2xl p-4 shadow-2xl text-slate-200 animate-in fade-in slide-in-from-right duration-200">
-            <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-3 mb-3">
+          <div
+            style={{
+              position: "absolute",
+              top: 14,
+              right: 14,
+              zIndex: 30,
+              width: 380,
+              maxWidth: "calc(100vw - 32px)",
+              backgroundColor: "rgba(11, 19, 43, 0.97)",
+              backdropFilter: "blur(16px)",
+              border: "1px solid #E0531A",
+              borderRadius: 16,
+              padding: "16px",
+              color: "#FFFFFF",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.7)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: "8px",
+                borderBottom: "1px solid #1E293B",
+                paddingBottom: "10px",
+                marginBottom: "10px",
+              }}
+            >
               <div>
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      borderRadius: "4px",
+                      fontSize: "10px",
+                      fontWeight: "bold",
+                      textTransform: "uppercase",
+                      backgroundColor: "rgba(224,83,26,0.2)",
+                      color: "#F97316",
+                      border: "1px solid rgba(224,83,26,0.3)",
+                    }}
+                  >
                     {elementoBimSelecionado.disciplina}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300">
+                  <span
+                    style={{
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      fontSize: "10px",
+                      fontFamily: "monospace",
+                      fontWeight: "bold",
+                      backgroundColor: "#0F172A",
+                      color: "#94A3B8",
+                    }}
+                  >
                     {elementoBimSelecionado.tipoIfc}
                   </span>
                 </div>
-                <h4 className="text-white text-sm font-bold leading-tight">{elementoBimSelecionado.nome}</h4>
+                <h4 style={{ color: "#FFFFFF", fontSize: "14px", fontWeight: "bold", margin: 0, lineHeight: 1.3 }}>
+                  {elementoBimSelecionado.nome}
+                </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setElementoBimSelecionado(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", padding: "4px" }}
                 title="Fechar"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800/80">
-                <span className="text-slate-400 block text-[11px] font-medium mb-0.5">
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "12px" }}>
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.8)",
+                  borderRadius: "8px",
+                  padding: "10px",
+                  border: "1px solid #1E293B",
+                }}
+              >
+                <span
+                  style={{
+                    color: "#94A3B8",
+                    display: "block",
+                    fontSize: "11px",
+                    fontWeight: "500",
+                    marginBottom: "2px",
+                  }}
+                >
                   Dimensões &amp; Quantitativo:
                 </span>
-                <span className="text-slate-200 font-mono text-[11px]">{elementoBimSelecionado.dimensoesStr}</span>
+                <span style={{ color: "#F8FAFC", fontFamily: "monospace", fontSize: "11px" }}>
+                  {elementoBimSelecionado.dimensoesStr}
+                </span>
               </div>
 
               {/* Vínculo SINAPI-MT Oficial */}
-              <div className="bg-amber-950/20 rounded-lg p-2.5 border border-amber-500/30">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-amber-400 font-bold text-[11px] flex items-center gap-1">
+              <div
+                style={{
+                  backgroundColor: "rgba(197, 160, 89, 0.08)",
+                  borderRadius: "8px",
+                  padding: "10px",
+                  border: "1px solid rgba(197, 160, 89, 0.3)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: "4px",
+                  }}
+                >
+                  <span
+                    style={{
+                      color: "#C5A059",
+                      fontWeight: "bold",
+                      fontSize: "11px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
                     <CheckCircle2 size={12} /> Composição SINAPI-MT Vinculada
                   </span>
                   <button
                     type="button"
                     onClick={() => copiarCodigoSinapi(elementoBimSelecionado.codigoSinapi)}
-                    className="text-[10px] text-amber-300 hover:text-white flex items-center gap-1 bg-amber-900/40 px-1.5 py-0.5 rounded"
+                    style={{
+                      fontSize: "10px",
+                      color: "#FDE047",
+                      background: "rgba(197,160,89,0.2)",
+                      border: "none",
+                      borderRadius: "4px",
+                      padding: "2px 6px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
                   >
                     {copiadoSinapi ? <Check size={10} /> : <Copy size={10} />}
                     {copiadoSinapi ? "Copiado!" : `SINAPI ${elementoBimSelecionado.codigoSinapi}`}
                   </button>
                 </div>
-                <p className="text-slate-300 text-[11px] leading-snug">{elementoBimSelecionado.descricaoSinapi}</p>
-                <div className="mt-2 flex items-center justify-between text-[11px] pt-1.5 border-t border-amber-500/20">
-                  <span className="text-slate-400">Custo Unitário Referencial:</span>
-                  <strong className="text-emerald-400 font-mono font-bold">
+                <p style={{ color: "#E2E8F0", fontSize: "11px", lineHeight: 1.4, margin: "4px 0" }}>
+                  {elementoBimSelecionado.descricaoSinapi}
+                </p>
+                <div
+                  style={{
+                    marginTop: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "11px",
+                    paddingTop: "6px",
+                    borderTop: "1px solid rgba(197,160,89,0.2)",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8" }}>Custo Unitário Referencial:</span>
+                  <strong style={{ color: "#34D399", fontFamily: "monospace", fontWeight: "bold" }}>
                     R$ {elementoBimSelecionado.custoUnitarioReais.toFixed(2)} / {elementoBimSelecionado.unidade}
                   </strong>
                 </div>
-                <div className="flex items-center justify-between text-[11px] mt-1">
-                  <span className="text-slate-400">Subtotal Estimado:</span>
-                  <strong className="text-amber-400 font-mono font-bold">
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "11px",
+                    marginTop: "4px",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8" }}>Subtotal Estimado:</span>
+                  <strong style={{ color: "#C5A059", fontFamily: "monospace", fontWeight: "bold" }}>
                     R$ {elementoBimSelecionado.custoTotalReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </strong>
                 </div>
               </div>
 
-              <div className="bg-slate-900/60 rounded-lg p-2.5 border border-slate-800/60">
-                <span className="text-slate-400 block text-[10px] font-medium mb-0.5 uppercase tracking-wide">
+              <div
+                style={{
+                  backgroundColor: "rgba(15, 23, 42, 0.6)",
+                  borderRadius: "8px",
+                  padding: "10px",
+                  border: "1px solid #1E293B",
+                }}
+              >
+                <span
+                  style={{
+                    color: "#94A3B8",
+                    display: "block",
+                    fontSize: "10px",
+                    fontWeight: "500",
+                    marginBottom: "2px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                  }}
+                >
                   Especificação Guimarães Construtora:
                 </span>
-                <p className="text-slate-300 text-[11px] leading-normal">{elementoBimSelecionado.detalheTecnico}</p>
-                <div className="mt-2 text-[10px] text-slate-500 font-mono">
+                <p style={{ color: "#CBD5E1", fontSize: "11px", lineHeight: 1.4, margin: 0 }}>
+                  {elementoBimSelecionado.detalheTecnico}
+                </p>
+                <div style={{ marginTop: "6px", fontSize: "10px", color: "#64748B", fontFamily: "monospace" }}>
                   GUID IFC: {elementoBimSelecionado.idBim}
                 </div>
               </div>
@@ -1670,19 +2252,69 @@ export function Visualizador3DPlantaExecutiva({
       {/* MODAL ANALÍTICO QTO & PARSER BIM IFC                      */}
       {/* ======================================================== */}
       {modalQtoAberto && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-950 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div
+          className="kytto-3d-modal-overlay"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 99999,
+            backgroundColor: "rgba(0, 0, 0, 0.88)",
+            backdropFilter: "blur(10px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            boxSizing: "border-box",
+          }}
+        >
+          <div
+            className="kytto-3d-modal-dialog"
+            style={{
+              backgroundColor: "#0B132B",
+              border: "1px solid #334155",
+              borderRadius: "18px",
+              maxWidth: "920px",
+              width: "100%",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 30px 60px rgba(0, 0, 0, 0.7)",
+              overflow: "hidden",
+              color: "#FFFFFF",
+            }}
+          >
             {/* Cabeçalho do Modal */}
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/70">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #1E293B",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                backgroundColor: "#080D1A",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "12px",
+                    backgroundColor: "rgba(197, 160, 89, 0.15)",
+                    border: "1px solid rgba(197, 160, 89, 0.4)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#C5A059",
+                  }}
+                >
                   <FileCode size={22} />
                 </div>
                 <div>
-                  <h3 className="text-white text-lg font-bold">
+                  <h3 style={{ color: "#FFFFFF", fontSize: "16px", fontWeight: "bold", margin: 0 }}>
                     Quantity Takeoff (QTO) &amp; Orçamento Paramétrico SINAPI-MT
                   </h3>
-                  <p className="text-slate-400 text-xs">
+                  <p style={{ color: "#94A3B8", fontSize: "11px", margin: "2px 0 0 0" }}>
                     Extração automatizada de quantitativos físicos vinculados ao banco SINAPI Caixa Econômica Federal
                   </p>
                 </div>
@@ -1690,37 +2322,91 @@ export function Visualizador3DPlantaExecutiva({
               <button
                 type="button"
                 onClick={() => setModalQtoAberto(false)}
-                className="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800"
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#94A3B8",
+                  cursor: "pointer",
+                  padding: "6px",
+                  borderRadius: "6px",
+                }}
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Conteúdo do Modal */}
-            <div className="p-6 overflow-y-auto space-y-6">
+            <div style={{ padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}>
               {/* Resumo do Arquivo / Modelo */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 text-xs block mb-1">Esquema BIM:</span>
-                  <strong className="text-white text-sm">
+              <div
+                style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}
+              >
+                <div
+                  style={{
+                    backgroundColor: "#080D1A",
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: "1px solid #1E293B",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                    Esquema BIM:
+                  </span>
+                  <strong style={{ color: "#FFFFFF", fontSize: "13px" }}>
                     {relatorioQtoCustom?.versaoEsquemaIfc || "IFC4 (ISO 10303-21)"}
                   </strong>
                 </div>
-                <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 text-xs block mb-1">Área Total Construída:</span>
-                  <strong className="text-amber-400 text-sm">
+                <div
+                  style={{
+                    backgroundColor: "#080D1A",
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: "1px solid #1E293B",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                    Área Total Construída:
+                  </span>
+                  <strong style={{ color: "#C5A059", fontSize: "13px" }}>
                     {(area * pavimentosAtual).toFixed(1)} m² ({pavimentosAtual} Pav.)
                   </strong>
                 </div>
-                <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 text-xs block mb-1">Software de Modelagem:</span>
-                  <strong className="text-white text-sm truncate block">
+                <div
+                  style={{
+                    backgroundColor: "#080D1A",
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: "1px solid #1E293B",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                    Software de Modelagem:
+                  </span>
+                  <strong
+                    style={{
+                      color: "#FFFFFF",
+                      fontSize: "13px",
+                      display: "block",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
                     {relatorioQtoCustom?.autorOuSoftwareModelagem || "Guimarães BIM IFC Engine 2026"}
                   </strong>
                 </div>
-                <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 text-xs block mb-1">Orçamento Paramétrico QTO:</span>
-                  <strong className="text-emerald-400 text-sm">
+                <div
+                  style={{
+                    backgroundColor: "#080D1A",
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: "1px solid #1E293B",
+                  }}
+                >
+                  <span style={{ color: "#94A3B8", fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                    Orçamento Paramétrico QTO:
+                  </span>
+                  <strong style={{ color: "#34D399", fontSize: "13px" }}>
                     R${" "}
                     {(
                       (relatorioQtoCustom?.orcamentoParametricoEstimadoSinapiCentavos ||
@@ -1732,33 +2418,75 @@ export function Visualizador3DPlantaExecutiva({
 
               {/* Tabela De-Para IFC -> SINAPI-MT */}
               <div>
-                <h4 className="text-white text-sm font-bold mb-3 flex items-center gap-2">
-                  <Layers size={16} className="text-amber-500" />
+                <h4
+                  style={{
+                    color: "#FFFFFF",
+                    fontSize: "13px",
+                    fontWeight: "bold",
+                    marginBottom: "12px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <Layers size={16} color="#C5A059" />
                   Mapeamento Paramétrico De-Para: Classes IFC → Composições Unitárias SINAPI-MT
                 </h4>
-                <div className="overflow-x-auto rounded-xl border border-slate-800">
-                  <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="bg-slate-900 text-slate-400 font-semibold border-b border-slate-800">
+                <div style={{ overflowX: "auto", borderRadius: "10px", border: "1px solid #1E293B" }}>
+                  <table
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      fontSize: "11px",
+                      color: "#CBD5E1",
+                      borderCollapse: "collapse",
+                    }}
+                  >
+                    <thead
+                      style={{
+                        backgroundColor: "#080D1A",
+                        color: "#94A3B8",
+                        fontWeight: "600",
+                        borderBottom: "1px solid #1E293B",
+                      }}
+                    >
                       <tr>
-                        <th className="p-3">Classe IFC</th>
-                        <th className="p-3">Código SINAPI</th>
-                        <th className="p-3">Descrição da Composição Caixa</th>
-                        <th className="p-3">Unidade</th>
-                        <th className="p-3 text-right">Custo Unitário Ref.</th>
+                        <th style={{ padding: "10px 12px" }}>Classe IFC</th>
+                        <th style={{ padding: "10px 12px" }}>Código SINAPI</th>
+                        <th style={{ padding: "10px 12px" }}>Descrição da Composição Caixa</th>
+                        <th style={{ padding: "10px 12px" }}>Unidade</th>
+                        <th style={{ padding: "10px 12px", textAlign: "right" }}>Custo Unitário Ref.</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 bg-slate-950/60 font-mono">
+                    <tbody style={{ backgroundColor: "rgba(8,13,26,0.6)", fontFamily: "monospace" }}>
                       {Object.entries(TABELA_DEPARA_IFC_SINAPI_MT).map(([classe, info]) => (
-                        <tr key={classe} className="hover:bg-slate-900/60 transition-colors">
-                          <td className="p-3 font-bold text-amber-400">{classe}</td>
-                          <td className="p-3">
-                            <span className="bg-slate-800 text-slate-200 px-2 py-0.5 rounded font-mono font-bold">
+                        <tr key={classe} style={{ borderBottom: "1px solid #1E293B" }}>
+                          <td style={{ padding: "8px 12px", fontWeight: "bold", color: "#C5A059" }}>{classe}</td>
+                          <td style={{ padding: "8px 12px" }}>
+                            <span
+                              style={{
+                                backgroundColor: "#0F172A",
+                                color: "#E2E8F0",
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                fontWeight: "bold",
+                              }}
+                            >
                               {info.codigoSinapi}
                             </span>
                           </td>
-                          <td className="p-3 text-slate-300 font-sans max-w-md">{info.descricao}</td>
-                          <td className="p-3 text-slate-400">{info.unidadeMedida}</td>
-                          <td className="p-3 text-right text-emerald-400 font-bold">
+                          <td
+                            style={{
+                              padding: "8px 12px",
+                              color: "#CBD5E1",
+                              fontFamily: "sans-serif",
+                              maxWidth: "360px",
+                            }}
+                          >
+                            {info.descricao}
+                          </td>
+                          <td style={{ padding: "8px 12px", color: "#94A3B8" }}>{info.unidadeMedida}</td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", color: "#34D399", fontWeight: "bold" }}>
                             R$ {(info.custoUnitarioReferenciaCentavos / 100).toFixed(2)}
                           </td>
                         </tr>
@@ -1770,15 +2498,36 @@ export function Visualizador3DPlantaExecutiva({
             </div>
 
             {/* Rodapé do Modal */}
-            <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-900/80">
-              <span className="text-slate-400 text-xs">
+            <div
+              style={{
+                padding: "14px 20px",
+                borderTop: "1px solid #1E293B",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                backgroundColor: "#080D1A",
+              }}
+            >
+              <span style={{ color: "#94A3B8", fontSize: "11px" }}>
                 Base oficial: SINAPI Caixa Econômica Federal · Padrão R1-N Tangará da Serra/MT
               </span>
-              <div className="flex items-center gap-2">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <button
                   type="button"
                   onClick={exportarQtoCsv}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all flex items-center gap-1.5"
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: "8px",
+                    fontSize: "11px",
+                    fontWeight: "bold",
+                    background: "linear-gradient(135deg, #059669 0%, #10B981 100%)",
+                    color: "#FFFFFF",
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
                   title="Exportar planilha analítica de quantitativos em formato CSV Excel"
                 >
                   <Download size={14} /> Exportar Planilha QTO (.CSV)
@@ -1786,14 +2535,35 @@ export function Visualizador3DPlantaExecutiva({
                 <button
                   type="button"
                   onClick={baixarArquivoIfcProjeto}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all flex items-center gap-1.5"
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: "8px",
+                    fontSize: "11px",
+                    fontWeight: "bold",
+                    background: "linear-gradient(135deg, #B85828 0%, #E0531A 100%)",
+                    color: "#FFFFFF",
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
                 >
                   <Download size={14} /> Baixar Arquivo IFC4 ({pavimentosAtual} Pav)
                 </button>
                 <button
                   type="button"
                   onClick={() => setModalQtoAberto(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition-all"
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: "8px",
+                    fontSize: "11px",
+                    fontWeight: "500",
+                    backgroundColor: "#1E293B",
+                    color: "#FFFFFF",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
                 >
                   Fechar
                 </button>
