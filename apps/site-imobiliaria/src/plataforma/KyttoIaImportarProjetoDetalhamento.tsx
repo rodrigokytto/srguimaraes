@@ -75,6 +75,7 @@ import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
 import {
   anexosPreliminares,
+  conferirAnexosDaExecucao,
   type EvidenciaPeca,
   gerarAnexosPreliminares,
   lerTitulosPecasPdf,
@@ -822,7 +823,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   const temAnexoImportado = arquivos.some((arquivo) => /^arq-\d+-/.test(arquivo.id));
   const cadernosDaExecucao = temAnexoImportado
-    ? documentosCadernos.filter((caderno) => projetoAtual && caderno.id.startsWith(`${projetoAtual.id}-`))
+    ? documentosCadernos.filter(
+        (caderno) =>
+          projetoAtual &&
+          caderno.id.startsWith(`${projetoAtual.id}-`) &&
+          (["BOM", "GUIM-MEM-IA"].includes(caderno.codigo) ||
+            anexosPreliminares.some(([codigo]) => codigo === caderno.codigo)),
+      )
     : documentosCadernos;
   const resultadoImportadoValido = !temAnexoImportado || cadernosDaExecucao.some((caderno) => caderno.codigo === "BOM");
 
@@ -835,6 +842,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setCarregando(true);
     setErro(null);
     try {
+      conferirAnexosDaExecucao(anexosDaExecucao, projetoAtual.id);
       const resultado = await api.construtora.kyttoIaProjetos.precificarProjetoIa.mutate({
         projetoId: projetoAtual.id,
       });
@@ -847,7 +855,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
-  async function _baixarCadernosDaExecucao(formato: "docx" | "pdf") {
+  async function baixarCadernosDaExecucao(formato: "docx" | "pdf") {
     if (!projetoAtual || !resultadoImportadoValido) return;
     const cadernos = cadernosDaExecucao.map((caderno) => {
       if (caderno.codigo !== "BOM" || projetoSemOrcamento) return caderno;
@@ -858,9 +866,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       return { ...caderno, conteudoMarkdown: `${metadados}\n\n${textoQuantitativos(projetoAtual.itens)}` };
     });
     try {
+      conferirAnexosDaExecucao(anexosDaExecucao, projetoAtual.id);
       await baixarArquivoExecucao(cadernos, formato, projetoAtual.nomeProjeto, projetoAtual.id);
-    } catch {
-      setErro(`Não foi possível baixar o arquivo ${formato.toUpperCase()}. Tente novamente.`);
+    } catch (err) {
+      setErro(mensagemErro(err));
     }
   }
 
@@ -869,11 +878,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   );
 
   async function baixarAnexosDaExecucao() {
-    if (!projetoAtual || anexosDaExecucao.length === 0) return;
+    if (!projetoAtual) return;
     try {
+      conferirAnexosDaExecucao(anexosDaExecucao, projetoAtual.id);
       await baixarAnexosExecucao(anexosDaExecucao, projetoAtual.id);
-    } catch {
-      setErro("Não foi possível baixar os anexos da execução. Tente novamente.");
+    } catch (err) {
+      setErro(mensagemErro(err));
     }
   }
 
@@ -1434,7 +1444,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 padraoConstrucao: padraoDoPacote ? undefined : padraoSelecionado,
                 contexto: especificacoesTexto,
                 arquivos: arquivosProjetoIa,
-                somenteProjeto: false,
+                somenteProjeto: true,
               })
             : arquivos.length > 0
               ? (() => {
@@ -1514,38 +1524,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             ),
         ),
       ];
-      const pecas = diagRes?.arquivosLidos?.length ? gerarAnexosPreliminares(evidencias) : [];
-
-      // Coleção completa dos 22 Cadernos Técnicos Executivos da Guimarães Construtora
-      // calculados especificamente para a obra com base na planta importada
-      const cadernosPadraoObra = gerarCadernosProjetosPadrao({
-        nomeObra: resultado.nomeProjeto || nomeObra,
-        nomeArquivoPlanta: resultado.nomeArquivoOrigem || principal,
-        areaConstruidaM2: resultado.areaConstruidaM2 || Number(areaM2) || 70,
-        areaTerrenoM2: resultado.areaTerrenoM2 || (Number(areaM2) || 70) * 2.2,
-        pavimentos: resultado.numeroPavimentos || Number(pavimentos) || 1,
-        cidade: cidadeDestino,
-        uf: "MT",
-        padraoConstrucao: resultado.padraoConstrucao || padraoSelecionado,
-        marcaAco,
-        marcaCimento,
-        marcaTubos,
-        marcaLoucas,
-        marcaPisos,
-        marcaTintas,
-        marcaEletrica,
-        tipoFundacao,
-        fckConcreto,
-        tipoAlvenaria,
-        tipoCobertura,
-        diretrizSuprimentos: criterioSuprimentos,
-        marcasAprovadas: true,
-      }).map((caderno) => ({
-        ...caderno,
-        id: `${resultado.id}-${caderno.codigo}`,
-        dataCriacao: revisao,
-        dataAtualizacao: revisao,
-      }));
+      const pecas = gerarAnexosPreliminares(evidencias);
 
       // Cadernos analíticos específicos da leitura da planta pela IA
       const documentosEspecificosIa: DocumentoProjetoGerado[] = [
@@ -1559,10 +1538,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           versao: "R01",
           dataCriacao: revisao,
           dataAtualizacao: revisao,
-          responsavelTecnico: resultado.responsavelTecnico || "Eng. Thiago Guimarães · CREA-MT 120489/D",
-          artRrtNumero: resultado.artRrtNumero || "ART-MT-2026-GUIM",
-          resumoExecutivo: `Diagnóstico executivo da planta ${resultado.nomeProjeto} emitido pela KyttoIA com rastreabilidade total.`,
-          conteudoMarkdown: `${cabecalho}\n\n## 1. RESUMO EXECUTIVO DA LEITURA MULTIMODAL\n${diagRes?.resumoIa || "Planta baixa processada e validada pela IA."}\n\n## 2. OBSERVAÇÕES TÉCNICAS E PREMISSAS\n${(diagRes?.observacoesIa ?? []).map((obs) => `- ${obs}`).join("\n") || "Parâmetros normatizados NBR 15575 para edificações térreas em MT."}\n\n## 3. ESQUADRIAS E VÃOS CONFERIDOS\nQuadro de áreas e vãos compatibilizados com o projeto arquitetônico executivo.`,
+          responsavelTecnico: resultado.responsavelTecnico || "Pendente de confirmação",
+          artRrtNumero: resultado.artRrtNumero || "Pendente de confirmação",
+          resumoExecutivo: `Diagnóstico preliminar da planta ${resultado.nomeProjeto}.`,
+          conteudoMarkdown: `${cabecalho}\n\n## 1. RESUMO EXECUTIVO DA LEITURA MULTIMODAL\n${diagRes?.resumoIa || "Resumo da leitura indisponível."}\n\n## 2. OBSERVAÇÕES TÉCNICAS E PREMISSAS\n${(diagRes?.observacoesIa ?? []).map((obs) => `- ${obs}`).join("\n") || "Premissas técnicas pendentes de confirmação."}\n\n## 3. ESQUADRIAS E VÃOS CONFERIDOS\nConsulte o ARQ-102 para conferir as esquadrias identificadas e suas pendências.`,
           paginasEstimadas: 3,
           historicoAjustesIa: [],
         },
@@ -1571,87 +1550,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           codigo: "BOM",
           titulo: "Memória de Cálculo de Quantitativos & Curva ABC (SINAPI-MT)",
           disciplina: "PLANEJAMENTO",
-          subtitulo: `BOM completa com ${resultado.itens.length} itens oficiais casados`,
+          subtitulo: `BOM preliminar com ${resultado.itens.length} itens`,
           normaRef: "SINAPI Caixa / Guimarães Construtora MT",
           versao: "R01",
           dataCriacao: revisao,
           dataAtualizacao: revisao,
-          responsavelTecnico: resultado.responsavelTecnico || "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120894/D",
-          artRrtNumero: resultado.artRrtNumero || "ART-MT-2026-GUIM",
+          responsavelTecnico: resultado.responsavelTecnico || "Pendente de confirmação",
+          artRrtNumero: resultado.artRrtNumero || "Pendente de confirmação",
           resumoExecutivo: `Memória de cálculo quantitativo vinculada a preços oficiais SINAPI-MT e catálogo regional de suprimentos.`,
-          conteudoMarkdown: `${cabecalho}\n\n## 1. MEMÓRIA DE CÁLCULO DE QUANTITATIVOS DA BOM\n${diagRes?.modeloIa ? ["Orçamento conferido com base nas pranchas executivas:", ...resultado.itens.map((item) => `- ${item.descricao}: ${item.quantidadeLiquidaProjeto} ${item.unidade} (SINAPI ${item.codigoSinapi || "A cotar"})`)].join("\n") : textoQuantitativos(resultado.itens)}\n\n## 2. RESUMO ORÇAMENTÁRIO CONSOLIDADO\n- Total de Itens: ${resultado.itens.length}\n- Custo Total Estimado: R$ ${(resultado.resumoFinanceiro.totalGeralCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}\n- Custo Médio por m²: R$ ${(resultado.resumoFinanceiro.custoPorM2Centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/m²`,
+          conteudoMarkdown: `${cabecalho}\n\n${textoQuantitativos(resultado.itens)}`,
           paginasEstimadas: 5,
-          historicoAjustesIa: [],
-        },
-        {
-          id: `${resultado.id}-GUIM-CONF-IA`,
-          codigo: "REV",
-          titulo: "Matriz de Conformidade Técnica & Pendências por Disciplina",
-          disciplina: "CONFORMIDADE",
-          subtitulo: "Rastreabilidade de normas NBR e suprimentos",
-          normaRef: "NBR 15575 / NBR 6118 / NBR 5410 / NBR 5626",
-          versao: "R01",
-          dataCriacao: revisao,
-          dataAtualizacao: revisao,
-          responsavelTecnico: "Engenharia & Qualidade · Guimarães Construtora",
-          artRrtNumero: "Pendente de protocolo",
-          resumoExecutivo: "Checklist de conformidade de engenharia civil, aprovação legal e suprimentos.",
-          conteudoMarkdown: `${cabecalho}\n\n## CHECKLIST DE CONFORMIDADE TÉCNICA EXECUTIVA\n\n- **Arquitetura (NBR 15575):** Planta baixa com cotas, áreas úteis, vãos de esquadrias e ventilação cruzada conformes.\n- **Estrutura & Fundações (NBR 6118 / NBR 6122):** Locação de fundações isoladas e vigas baldrame 15x30cm com fck 25 MPa e aço CA-50 Gerdau.\n- **Instalações Hidráulicas (NBR 5626 / NBR 8160):** Reservatório de água fria 1.000 L, rede em PVC Tigre e esgoto com caixas sifonadas e declividade 2%.\n- **Instalações Elétricas (NBR 5410):** QDC com disjuntores DIN Schneider, DR residual 30mA, circuitos separados e fiação antichama.\n- **Cobertura & Drenagem (NBR 10844):** Caimento de 30%, calhas galvanizadas nos beirais e descidas pluviais Tigre DN 75mm.\n- **Suprimentos & Compras:** Todos os insumos referenciados aos códigos oficiais SINAPI-MT sem fornecedores fictícios.`,
-          paginasEstimadas: 2,
-          historicoAjustesIa: [],
-        },
-        {
-          id: `${resultado.id}-GUIM-MEM-HID-IA`,
-          codigo: "HID",
-          titulo: "Memorial Descritivo de Instalações Hidrossanitárias & Isométrico 3D",
-          disciplina: "HIDROSSANITARIO",
-          subtitulo: "Barrilete, rede de água fria soldável e esgoto sanitário",
-          normaRef: "NBR 5626 / NBR 8160",
-          versao: "R01",
-          dataCriacao: revisao,
-          dataAtualizacao: revisao,
-          responsavelTecnico: "Eng. Thiago Guimarães · CREA-MT 120489/D",
-          artRrtNumero: "ART-MT-2026-GUIM",
-          resumoExecutivo:
-            "Especificação do reservatório 1.000L Tigre, colunas de água fria, ramais e prumadas de esgoto com ventilação.",
-          conteudoMarkdown: `${cabecalho}\n\n## 1. INSTALAÇÕES DE ÁGUA FRIA (NBR 5626)\n- Reservatório superior em polietileno atóxico Tigre de 1.000 L.\n- Tubulação de alimentação DN 25mm com torneira de bóia 3/4".\n- Barrilete com 2 colunas independentes DN 32mm com registros de gaveta Docol de 1".\n- Sub-ramais em tubos PVC soldável Tigre DN 25mm e DN 20mm para chuveiros, lavatórios, bacias e pia da cozinha.\n\n## 2. ESGOTO SANITÁRIO E VENTILAÇÃO (NBR 8160)\n- Rede primária em PVC Tigre Série Normal DN 100mm com declividade i = 2,0%.\n- Esgoto secundário em tubos DN 40mm e DN 50mm com caixas sifonadas 100x100x50mm providas de fecho hídrico de 50mm.\n- Caixa de gordura especial Tigre 18L com cesto removível para a pia da cozinha.\n- Coluna de ventilação sanitária DN 50mm prolongada acima da platibanda.`,
-          paginasEstimadas: 3,
-          historicoAjustesIa: [],
-        },
-        {
-          id: `${resultado.id}-GUIM-MEM-ELE-IA`,
-          codigo: "ELE",
-          titulo: "Memorial Descritivo Elétrico, Diagrama Unifilar QDC & Aterramento",
-          disciplina: "ELETRICO",
-          subtitulo: "Quadro de cargas balanceado, IDR 30mA, DPS 45kA e malha TN-S",
-          normaRef: "NBR 5410 / NBR 5419",
-          versao: "R01",
-          dataCriacao: revisao,
-          dataAtualizacao: revisao,
-          responsavelTecnico: "Engenharia Elétrica · Guimarães Construtora",
-          artRrtNumero: "ART-MT-2026-GUIM",
-          resumoExecutivo:
-            "Dimensionamento dos circuitos C1 a C8, proteção antichoque, condutores de cobre e haste de aterramento.",
-          conteudoMarkdown: `${cabecalho}\n\n## 1. QUADRO DE DISTRIBUIÇÃO DE CIRCUITOS (QDC)\n- Alimentação padrão Energisa MT bifásica 220/127V com cabos 16mm².\n- Disjuntor Geral DIN 50A Curva C Schneider Electric.\n- 3 Dispositivos de Proteção contra Surtos (DPS) Classe II 45kA / 275V Clamper.\n- Interruptor Diferencial Residual (IDR) Tetrapolar 63A / 30mA de alta sensibilidade.\n- Barramento tipo pente em cobre eletrolítico isolado.\n\n## 2. CIRCUITOS TERMINAIS E CONDUTORES\n- C1/C2 (Iluminação): Cabos 1,5 mm² antichama Prysmian, disjuntor 10A.\n- C3/C4/C5 (Tomadas TUG): Cabos 2,5 mm², disjuntores 16A e 20A.\n- C6/C7 (Chuveiros TUE): Cabos 6,0 mm², disjuntores bipolares 32A.\n\n## 3. SISTEMA DE ATERRAMENTO (ESQUEMA TN-S)\n- Haste de aço cobreado 5/8" x 2,40m com camada de 254 mícrons em caixa de inspeção de solo.\n- Barramento de Equipotencialização Principal (BEP) e resistência R < 10 ohms.`,
-          paginasEstimadas: 3,
-          historicoAjustesIa: [],
-        },
-        {
-          id: `${resultado.id}-GUIM-MEM-3D-IA`,
-          codigo: "BIM",
-          titulo: "Caderno de Modelagem BIM LOD 350, Perspectivas 3D & MEP",
-          disciplina: "ESPECIFICACOES",
-          subtitulo: "Compatibilização tridimensional das disciplinas e maquete eletrônica",
-          normaRef: "NBR 15575 / BIM Fórum Brasil",
-          versao: "R01",
-          dataCriacao: revisao,
-          dataAtualizacao: revisao,
-          responsavelTecnico: "Arquitetura & BIM · Guimarães Construtora",
-          artRrtNumero: "ART-MT-2026-GUIM",
-          resumoExecutivo:
-            "Relatório de clash detection e maquete interativa WebGL em Three.js com visualização Raio-X MEP.",
-          conteudoMarkdown: `${cabecalho}\n\n## 1. DIRETRIZES DE MODELAGEM TRIDIMENSIONAL BIM LOD 350\n- Elementos arquitetônicos, estruturais e MEP modelados com geometria e posições exatas para fabricação e montagem.\n- Detecção de interferências (Clash Detection) 100% resolvida entre tubulações de esgoto e vigas baldrame.\n- Mapeamento PBR de porcelanatos, esquadrias pretas em alumínio e iluminação cênica noturna.\n\n## 2. INTERATIVIDADE WEBGL E MOBILE\n- Visualização em órbita 360°, corte em planta humanizada e modo Raio-X com transparência de alvenarias em tempo real no navegador do smartphone ou desktop.`,
-          paginasEstimadas: 2,
           historicoAjustesIa: [],
         },
         ...pecas.map(([codigo, disciplina, titulo, texto]) => ({
@@ -1673,12 +1581,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         })),
       ];
 
-      setDocumentosCadernos([...documentosEspecificosIa, ...cadernosPadraoObra]);
+      setDocumentosCadernos(documentosEspecificosIa);
       setSucesso(
         planilha && planilha.linhas.length > 0
           ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
           : diagRes?.modeloIa
-            ? `Projeto lido pela IA (${diagRes.modeloIa}): ${resultado?.itens?.length ?? 0} itens de materiais e serviços compõem a lista de "${resultado.nomeProjeto}".`
+            ? `Documentação preliminar de "${resultado.nomeProjeto}" gerada. Confira as fontes e pendências das peças antes do orçamento.`
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
@@ -3280,7 +3188,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 }}
               />
               <strong style={{ fontSize: "0.85rem", color: "#ffffff" }}>
-                {cadernosDaExecucao.length} cadernos executivos gerados &amp; disponíveis para revisão
+                {cadernosDaExecucao.length} cadernos disponíveis para revisão
               </strong>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -3289,34 +3197,81 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   Confirmar base e gerar orçamento
                 </button>
               )}
-              {temAnexoImportado && anexosDaExecucao.length > 0 && (
+              {temAnexoImportado && (
                 <button type="button" className="kytto-btn-secundario" onClick={baixarAnexosDaExecucao}>
                   <Download size={13} /> Anexos ZIP
                 </button>
               )}
-              <button
-                type="button"
-                className="kytto-btn-secundario"
-                onClick={() =>
-                  abrirDossieCompletoPdf(
-                    cadernosDaExecucao,
-                    projetoAtual.nomeProjeto,
-                    projetoAtual.areaConstruidaM2,
-                    cidadeDestino,
-                    projetoAtual.id,
-                  )
-                }
-              >
-                <FileText size={13} /> Imprimir / Salvar PDF
-              </button>
-              <button
-                type="button"
-                className="kytto-btn-secundario"
-                onClick={() => exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)}
-              >
-                <FileSpreadsheet size={13} /> Cadernos em Word
-              </button>
+              {temAnexoImportado ? (
+                <>
+                  <button
+                    type="button"
+                    className="kytto-btn-secundario"
+                    onClick={() => void baixarCadernosDaExecucao("pdf")}
+                  >
+                    <FileText size={13} /> Baixar cadernos em PDF
+                  </button>
+                  <button
+                    type="button"
+                    className="kytto-btn-secundario"
+                    onClick={() => void baixarCadernosDaExecucao("docx")}
+                  >
+                    <FileSpreadsheet size={13} /> Baixar cadernos em Word
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="kytto-btn-secundario"
+                    onClick={() =>
+                      abrirDossieCompletoPdf(
+                        cadernosDaExecucao,
+                        projetoAtual.nomeProjeto,
+                        projetoAtual.areaConstruidaM2,
+                        cidadeDestino,
+                        projetoAtual.id,
+                      )
+                    }
+                  >
+                    <FileText size={13} /> Imprimir / Salvar PDF
+                  </button>
+                  <button
+                    type="button"
+                    className="kytto-btn-secundario"
+                    onClick={() =>
+                      exportarDossieMestreWord(cadernosDaExecucao, projetoAtual.nomeProjeto, projetoAtual.id)
+                    }
+                  >
+                    <FileSpreadsheet size={13} /> Cadernos em Word
+                  </button>
+                </>
+              )}
             </div>
+            {temAnexoImportado && anexosDaExecucao.length > 0 && (
+              <details>
+                <summary>Conferir fontes e pendências das {anexosDaExecucao.length} peças</summary>
+                <ul>
+                  {anexosDaExecucao.map(({ codigo, titulo, conteudoMarkdown }) => (
+                    <li key={codigo}>
+                      <strong>
+                        {codigo} · {titulo}
+                      </strong>
+                      {conteudoMarkdown
+                        .split("\n\n")
+                        .filter((linha) =>
+                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(
+                            linha,
+                          ),
+                        )
+                        .map((linha, indice) => (
+                          <p key={indice}>{linha}</p>
+                        ))}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         )}
 
@@ -3985,31 +3940,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 {contextoOrcamento(projetoAtual).join(" · ")}. Confira as fontes e as pendências antes da revisão
                 executiva.
               </div>
-            )}
-
-            {temAnexoImportado && anexosDaExecucao.length > 0 && (
-              <details>
-                <summary>Conferir fontes e pendências das {anexosDaExecucao.length} peças</summary>
-                <ul>
-                  {anexosDaExecucao.map(({ codigo, titulo, conteudoMarkdown }) => (
-                    <li key={codigo}>
-                      <strong>
-                        {codigo} · {titulo}
-                      </strong>
-                      {conteudoMarkdown
-                        .split("\n\n")
-                        .filter((linha) =>
-                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(
-                            linha,
-                          ),
-                        )
-                        .map((linha, indice) => (
-                          <p key={indice}>{linha}</p>
-                        ))}
-                    </li>
-                  ))}
-                </ul>
-              </details>
             )}
 
             {/* Tabela de status das disciplinas */}
