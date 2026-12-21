@@ -87,7 +87,44 @@ export async function baixarArquivoExecucao(
   baixarBytes(bytes, tipo, `${nomeArquivo}.${formato}`);
 }
 
-export async function gerarZipAnexos(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
+type AcervoFontes = ReadonlyMap<string, { tipoMime: string; base64?: string }>;
+
+async function gerarPdfComFolhas(caderno: DocumentoProjetoGerado, fontes?: AcervoFontes) {
+  const bytes = await gerarArquivoExecucao([caderno], "pdf");
+  const folhas = caderno.folhasFonte ?? [];
+  const folhasOriginais: NonNullable<DocumentoProjetoGerado["folhasFonte"]> = [];
+  if (!fontes || !folhas.length) return { bytes, folhasOriginais };
+
+  const { PDFDocument } = await import("pdf-lib");
+  const documento = await PDFDocument.load(bytes);
+  const incluidas = new Set<string>();
+  for (const { arquivo, pagina } of folhas) {
+    const fonte = fontes.get(arquivo);
+    const chave = JSON.stringify([arquivo, pagina]);
+    if (!fonte?.base64 || incluidas.has(chave)) continue;
+
+    if (pagina && fonte.tipoMime === "application/pdf") {
+      const original = await PDFDocument.load(fonte.base64);
+      if (pagina > original.getPageCount()) continue;
+      const [folha] = await documento.copyPages(original, [pagina - 1]);
+      if (folha) documento.addPage(folha);
+    } else if (!pagina && (fonte.tipoMime === "image/png" || fonte.tipoMime === "image/jpeg")) {
+      const imagem = await (fonte.tipoMime === "image/png"
+        ? documento.embedPng(fonte.base64)
+        : documento.embedJpg(fonte.base64));
+      const folha = documento.addPage([595.28, 841.89]);
+      const { width, height } = imagem.scaleToFit(547.28, 793.89);
+      folha.drawImage(imagem, { x: (595.28 - width) / 2, y: (841.89 - height) / 2, width, height });
+    } else {
+      continue;
+    }
+    folhasOriginais.push({ arquivo, pagina });
+    incluidas.add(chave);
+  }
+  return { bytes: folhasOriginais.length ? await documento.save() : bytes, folhasOriginais };
+}
+
+export async function gerarZipAnexos(cadernos: DocumentoProjetoGerado[], idExecucao: string, fontes?: AcervoFontes) {
   const { strToU8, zipSync } = await import("fflate");
   const id = idExecucao.replace(/[^a-zA-Z0-9_-]/g, "_");
   const pecas = cadernos.map(({ codigo, titulo, disciplina, versao }) => ({
@@ -101,21 +138,24 @@ export async function gerarZipAnexos(cadernos: DocumentoProjetoGerado[], idExecu
     throw new Error("O pacote contém peças com nomes de arquivo duplicados.");
   }
 
-  const arquivos = await Promise.all(
-    cadernos.map(async (caderno, indice) => {
-      const arquivo = pecas[indice]!.arquivo;
-      return [arquivo, await gerarArquivoExecucao([caderno], "pdf")] as const;
-    }),
-  );
+  const arquivos = await Promise.all(cadernos.map((caderno) => gerarPdfComFolhas(caderno, fontes)));
+  const inventario = pecas.map((peca, indice) => {
+    const { folhasOriginais } = arquivos[indice]!;
+    return folhasOriginais.length ? { ...peca, folhasOriginais } : peca;
+  });
   return zipSync({
-    ...Object.fromEntries(arquivos),
-    "manifesto.json": strToU8(JSON.stringify({ idExecucao, totalPecas: pecas.length, pecas }, null, 2)),
+    ...Object.fromEntries(pecas.map(({ arquivo }, indice) => [arquivo, arquivos[indice]!.bytes])),
+    "manifesto.json": strToU8(JSON.stringify({ idExecucao, totalPecas: pecas.length, pecas: inventario }, null, 2)),
   });
 }
 
-export async function baixarAnexosExecucao(cadernos: DocumentoProjetoGerado[], idExecucao: string) {
+export async function baixarAnexosExecucao(
+  cadernos: DocumentoProjetoGerado[],
+  idExecucao: string,
+  fontes?: AcervoFontes,
+) {
   const id = idExecucao.replace(/[^a-zA-Z0-9_-]/g, "_");
-  baixarBytes(await gerarZipAnexos(cadernos, idExecucao), "application/zip", `Anexos_preliminares_${id}.zip`);
+  baixarBytes(await gerarZipAnexos(cadernos, idExecucao, fontes), "application/zip", `Anexos_preliminares_${id}.zip`);
 }
 
 function baixarBytes(bytes: Uint8Array, tipo: string, nomeArquivo: string) {

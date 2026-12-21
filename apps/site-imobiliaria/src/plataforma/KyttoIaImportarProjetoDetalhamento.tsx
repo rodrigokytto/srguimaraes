@@ -882,7 +882,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     if (!projetoAtual) return;
     try {
       conferirAnexosDaExecucao(anexosDaExecucao, projetoAtual.id);
-      await baixarAnexosExecucao(anexosDaExecucao, projetoAtual.id);
+      const fontes = new Map(
+        arquivos.flatMap(({ id, nomeArquivo }) => {
+          const conteudo = conteudosIa.current[id];
+          return conteudo?.base64 ? [[nomeArquivo, conteudo] as const] : [];
+        }),
+      );
+      await baixarAnexosExecucao(anexosDaExecucao, projetoAtual.id, fontes);
     } catch (err) {
       setErro(mensagemErro(err));
     }
@@ -1583,6 +1589,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           artRrtNumero: "Pendente",
           resumoExecutivo: "Documento preliminar rastreado às peças anexadas.",
           conteudoMarkdown: `${cabecalho}\n\n${texto}`,
+          folhasFonte: evidenciasVerificadas
+            .filter((fonte) => fonte.codigo === codigo && (fonte.pagina || codigo === "EF-01"))
+            .map(({ arquivo, pagina }) => ({ arquivo, pagina })),
           paginasEstimadas: 1,
           historicoAjustesIa: [],
         })),

@@ -116,3 +116,22 @@ it("identifica evidência de imagem sem atribuir página ou preencher outras dis
   expect(pecas.find(([codigo]) => codigo === "EF-01")?.[3]).toContain("Texto lido por OCR na imagem em casa.jpg");
   expect(pecas.find(([codigo]) => codigo === "EST-01")?.[3]).toContain("não identificada na fonte");
 });
+
+it("anexa apenas a folha original referenciada, sem duplicar a peça no manifesto", async () => {
+  const fonte = await PDFDocument.create();
+  fonte.addPage([300, 400]);
+  fonte.addPage([520, 610]);
+  const base64 = await fonte.saveAsBase64();
+  const referencia = { arquivo: "original.pdf", pagina: 2 };
+  const anexos = [{ ...caderno, folhasFonte: [referencia, referencia, { arquivo: "original.pdf", pagina: 3 }] }];
+  const arquivos = unzipSync(
+    await gerarZipAnexos(anexos, "exec-48", new Map([["original.pdf", { tipoMime: "application/pdf", base64 }]])),
+  );
+  const pdf = await PDFDocument.load(arquivos["ARQ_exec-48.pdf"]!);
+  expect(pdf.getPageCount()).toBe(2);
+  expect(pdf.getPage(1).getSize()).toEqual({ width: 520, height: 610 });
+  expect(JSON.parse(strFromU8(arquivos["manifesto.json"]!))).toMatchObject({
+    totalPecas: 1,
+    pecas: [{ folhasOriginais: [referencia] }],
+  });
+});
