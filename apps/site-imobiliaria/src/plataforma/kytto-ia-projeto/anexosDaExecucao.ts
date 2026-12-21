@@ -195,6 +195,17 @@ export function gerarAnexosPreliminares(evidencias: readonly EvidenciaPeca[] = [
 
 export const anexosPreliminares = gerarAnexosPreliminares();
 
+export function conferirAnexosDaExecucao(anexos: readonly { id: string; codigo: string }[], idExecucao: string) {
+  const codigos = new Set(anexos.map(({ codigo }) => codigo));
+  const faltantes = escopoAnexos.filter(([codigo]) => !codigos.has(codigo)).map(([codigo]) => codigo);
+  if (faltantes.length) {
+    throw new Error(`Pacote incompleto. Reprocesse a planta para gerar as peças ${faltantes.join(", ")}.`);
+  }
+  if (anexos.length !== escopoAnexos.length || anexos.some(({ id, codigo }) => id !== `${idExecucao}-${codigo}`)) {
+    throw new Error("O pacote contém peças repetidas ou de outra execução. Reprocesse a planta.");
+  }
+}
+
 const titulosPeca: Record<string, RegExp> = {
   "EF-01": /planta baixa/i,
   "EF-02": /planta de layout/i,

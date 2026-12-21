@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { gerarAnexosPreliminares } from "./anexosDaExecucao";
+import { conferirAnexosDaExecucao, gerarAnexosPreliminares } from "./anexosDaExecucao";
 import { gerarArquivoExecucao, gerarZipAnexos } from "./exportarExecucao";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
@@ -54,6 +54,10 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
     titulo,
     conteudoMarkdown: `Execução: exec-48\n${conteudo}`,
   }));
+  expect(() => conferirAnexosDaExecucao(anexos, "exec-48")).not.toThrow();
+  expect(() => conferirAnexosDaExecucao(anexos.slice(1), "exec-48")).toThrow("EF-01");
+  expect(() => conferirAnexosDaExecucao(anexos, "outra-execucao")).toThrow("outra execução");
+  expect(() => conferirAnexosDaExecucao([...anexos, anexos[0]!], "exec-48")).toThrow("peças repetidas");
   const arquivos = unzipSync(await gerarZipAnexos(anexos, "exec-48"));
   const manifesto = JSON.parse(strFromU8(arquivos["manifesto.json"]!));
   expect(manifesto).toMatchObject({ idExecucao: "exec-48", totalPecas: 22 });
@@ -77,6 +81,13 @@ it("gera um PDF separado para cada referência e usa o mesmo ID no pacote", asyn
 });
 
 it("rejeita códigos que produziriam o mesmo nome de PDF", async () => {
-  await expect(gerarZipAnexos([{ ...caderno, codigo: "A/B" }, { ...caderno, codigo: "A_B" }], "exec-48"))
-    .rejects.toThrow("nomes de arquivo duplicados");
+  await expect(
+    gerarZipAnexos(
+      [
+        { ...caderno, codigo: "A/B" },
+        { ...caderno, codigo: "A_B" },
+      ],
+      "exec-48",
+    ),
+  ).rejects.toThrow("nomes de arquivo duplicados");
 });

@@ -1465,7 +1465,7 @@ export function Visualizador3DPlantaExecutiva({
             onClick={() => {
               const horarios: HorarioSol[] = ["manha", "meio_dia", "tarde", "poente"];
               const proximo = horarios[(horarios.indexOf(horarioSol) + 1) % horarios.length];
-              setHorarioSol(proximo);
+              setHorarioSol(proximo ?? "manha");
             }}
             style={{
               backgroundColor: "#0F172A",

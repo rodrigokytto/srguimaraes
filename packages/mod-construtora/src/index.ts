@@ -3238,6 +3238,12 @@ Gere um parecer executivo de alto nível profissional contendo:
                     : "PDF_MEMORIAL";
 
             if (!extracao) {
+              if (input.somenteProjeto) {
+                throw new TRPCError({
+                  code: "UNPROCESSABLE_CONTENT",
+                  message: "A leitura dos arquivos não foi concluída. Reenvie a planta ou tente novamente.",
+                });
+              }
               const area = input.areaConstruidaM2 || 75;
               const padrao = input.padraoConstrucao || "padrao";
               const pavimentos = input.numeroPavimentos || 1;
@@ -3254,7 +3260,7 @@ Gere um parecer executivo de alto nível profissional contendo:
                 nomeArquivoOrigem: input.arquivos.map((a) => a.nome).join(", "),
                 conteudoArquivoTexto: input.contexto,
               });
-              return input.somenteProjeto ? { ...detalhamento, entradaOrcamento: detalhamento } : detalhamento;
+              return detalhamento;
             }
 
             const dados: Parameters<typeof executarDetalhamentoQuantitativosReais>[0] = {
