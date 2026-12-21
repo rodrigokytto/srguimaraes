@@ -106,7 +106,7 @@ it("vincula o título e a área rotulada à página sem converter a área do lay
 
 it("identifica evidência de imagem sem atribuir página ou preencher outras disciplinas", () => {
   const evidencias = identificarEvidenciasNaPrancha(
-    "PLANTA BAIXA\nÁREA CONSTRUÍDA: 48,00 m²\nCOZINHA 6,50 m²",
+    "PLANTA BAIXA\nÁREA CONSTRUÍDA: 48,00 m?\nCOZINHA 6,50 m²",
     "casa.jpg",
     "ocr-imagem",
   );

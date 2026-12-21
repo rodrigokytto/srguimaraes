@@ -240,7 +240,9 @@ export function identificarEvidenciasNaPrancha(
   origem: "texto-pdf" | "ocr-imagem",
   pagina?: number,
 ): EvidenciaPeca[] {
-  const texto = textoBruto.replace(/\s+/g, " ");
+  const texto = (
+    origem === "ocr-imagem" ? textoBruto.replace(/(\d+[,.]\d+\s*)m[?ê](?=\s|$)/gi, "$1m²") : textoBruto
+  ).replace(/\s+/g, " ");
   const evidencias: EvidenciaPeca[] = [];
   for (const [codigo, titulo] of Object.entries(titulosPeca)) {
     const leitura = texto.match(titulo)?.[0];
@@ -264,9 +266,14 @@ export function identificarEvidenciasNaPrancha(
 }
 
 export async function lerEvidenciasImagem(arquivo: File): Promise<EvidenciaPeca[]> {
-  const imagem = await prepararImagemOcr(arquivo);
-  const { texto, confianca } = await reconhecerImagemLocal(imagem, undefined, AbortSignal.timeout(20000));
-  return confianca >= 60 ? identificarEvidenciasNaPrancha(texto, arquivo.name, "ocr-imagem") : [];
+  const [{ PSM }, imagem] = await Promise.all([import("tesseract.js"), prepararImagemOcr(arquivo)]);
+  const { texto, confianca } = await reconhecerImagemLocal(
+    imagem,
+    undefined,
+    AbortSignal.timeout(20000),
+    PSM.SPARSE_TEXT,
+  );
+  return confianca >= 65 ? identificarEvidenciasNaPrancha(texto, arquivo.name, "ocr-imagem") : [];
 }
 
 export async function lerTitulosPecasPdf(arquivo: File): Promise<EvidenciaPeca[]> {
