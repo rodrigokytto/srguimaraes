@@ -266,7 +266,7 @@ export function identificarEvidenciasNaPrancha(
 export async function lerEvidenciasImagem(arquivo: File): Promise<EvidenciaPeca[]> {
   const imagem = await prepararImagemOcr(arquivo);
   const { texto, confianca } = await reconhecerImagemLocal(imagem, undefined, AbortSignal.timeout(20000));
-  return confianca >= 65 ? identificarEvidenciasNaPrancha(texto, arquivo.name, "ocr-imagem") : [];
+  return confianca >= 60 ? identificarEvidenciasNaPrancha(texto, arquivo.name, "ocr-imagem") : [];
 }
 
 export async function lerTitulosPecasPdf(arquivo: File): Promise<EvidenciaPeca[]> {
