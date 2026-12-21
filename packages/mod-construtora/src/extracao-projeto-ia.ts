@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { SeletorCorrespondenciaIa } from "./kytto-ia-quantitativos-reais.ts";
+import type { EvidenciaPecaProjeto, SeletorCorrespondenciaIa } from "./tipos-extracao-projeto-ia.ts";
 
 /**
  * Leitura do PROJETO (não da planilha) pela IA:
@@ -28,13 +28,7 @@ export interface LinhaProjetoExtraida {
   observacao?: string;
 }
 
-export interface EvidenciaPecaProjeto {
-  codigo: string;
-  arquivo: string;
-  pagina?: number;
-  leitura: string;
-  origem?: "quadro-conferido";
-}
+export type { EvidenciaPecaProjeto } from "./tipos-extracao-projeto-ia.ts";
 
 export interface ResultadoExtracaoProjeto {
   itens: LinhaProjetoExtraida[];

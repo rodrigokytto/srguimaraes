@@ -1,5 +1,5 @@
-import type { AmbienteDefinido, ParametrosGeracaoPranchas } from "./gerador-pranchas-complementares.ts";
 import { gerarMolduraECarimboSvg } from "./gerador-pranchas-moldura.ts";
+import type { AmbienteDefinido, ParametrosGeracaoPranchas } from "./tipos-geracao-pranchas.ts";
 
 /**
  * Prancha ARQ-102: Mapa & Quadro de Caixilhos e Esquadrias

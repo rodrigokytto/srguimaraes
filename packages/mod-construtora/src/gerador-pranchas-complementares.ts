@@ -1,5 +1,6 @@
 import { gerarMolduraECarimboSvg } from "./gerador-pranchas-moldura.ts";
 import type { ArquivoPdfExecutivoKyttoIa, PranchaVisualKyttoIa } from "./pranchas-chale-manifesto.ts";
+import type { AmbienteDefinido, ParametrosGeracaoPranchas } from "./tipos-geracao-pranchas.ts";
 
 export { gerarMolduraECarimboSvg };
 
@@ -20,36 +21,7 @@ import {
   gerarSvgPranchaPaginacaoPiso,
 } from "./gerador-pranchas-especificas-anexos.ts";
 
-export interface ParametrosGeracaoPranchas {
-  idProjeto: string;
-  nomeProjeto: string;
-  areaConstruidaM2: number;
-  areaTerrenoM2?: number;
-  padraoConstrucao?: string;
-  cidadeDestino?: string;
-  ufDestino?: string;
-  responsavelTecnico?: string;
-  artRrtNumero?: string;
-  ambientes?: Array<{ nome: string; areaM2: number }>;
-  numeroPavimentos?: number;
-  marcaAco?: string;
-  marcaCimento?: string;
-  marcaTubos?: string;
-  marcaLoucas?: string;
-  marcaPisos?: string;
-  marcaTintas?: string;
-  marcaEletrica?: string;
-}
-
-export interface AmbienteDefinido {
-  nome: string;
-  areaM2: number;
-  tipo: "seco" | "molhado";
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+export type { AmbienteDefinido, ParametrosGeracaoPranchas } from "./tipos-geracao-pranchas.ts";
 
 /**
  * Normaliza e dimensiona os ambientes da planta proporcionalmente à área real da edificação

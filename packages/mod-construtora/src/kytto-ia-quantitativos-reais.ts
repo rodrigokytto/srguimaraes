@@ -7,7 +7,6 @@ import {
   type ItemCatalogoMt,
   mesmoProduto,
 } from "./catalogo-mt.ts";
-import type { EvidenciaPecaProjeto } from "./extracao-projeto-ia.js";
 import {
   gerarArquivosPdfComplementaresProjetoIa,
   gerarPranchasComplementaresProjetoIa,
@@ -26,6 +25,7 @@ import {
 } from "./kytto-ia-detalhamento-cotacao.ts";
 import type { UnidadeSuprimento } from "./pedidos-compra.ts";
 import { lerNumero } from "./sinapi.ts";
+import type { EvidenciaPecaProjeto, SeletorCorrespondenciaIa } from "./tipos-extracao-projeto-ia.ts";
 
 /**
  * Importação REAL de quantitativos: lê a planilha de quantitativos da obra (CSV/TXT ou XLSX
@@ -988,7 +988,7 @@ function escolherOpcao(opcoes: OpcaoMarcaModelo[], padrao: PadraoAcabamento): Op
 // ---------------------------------------------------------------------------
 
 /** Recebe um pedido em texto e devolve a resposta crua da IA (JSON em texto) ou null. */
-export type SeletorCorrespondenciaIa = (pedido: string, timeoutMs: number) => Promise<string | null>;
+export type { SeletorCorrespondenciaIa } from "./tipos-extracao-projeto-ia.ts";
 
 let seletorCorrespondenciaIa: SeletorCorrespondenciaIa | null = null;
 
