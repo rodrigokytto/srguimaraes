@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
-import * as THREE from "../apps/site-imobiliaria/node_modules/three/src/Three.js";
+import * as THREE from "three";
 import {
   gerarArquivoIfcMultiPavimentos,
   gerarArquivoIfcProjeto,
@@ -78,7 +79,7 @@ export interface RelatorioConsolidadoBenchmark {
 
 // Servidor estático local para Three.js ESM
 function criarServidorThree(): Promise<{ server: http.Server; port: number }> {
-  const threeDir = path.resolve("./apps/site-imobiliaria/node_modules/three");
+  const threeDir = fileURLToPath(new URL("..", import.meta.resolve("three")));
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const rawUrl = req.url || "/";
