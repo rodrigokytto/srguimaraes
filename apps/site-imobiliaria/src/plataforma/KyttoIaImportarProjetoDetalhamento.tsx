@@ -78,6 +78,7 @@ import {
   conferirAnexosDaExecucao,
   type EvidenciaPeca,
   gerarAnexosPreliminares,
+  lerEvidenciasImagem,
   lerTitulosPecasPdf,
 } from "./kytto-ia-projeto/anexosDaExecucao";
 import {
@@ -759,7 +760,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     aba?: string;
   } | null>(null);
   const [avisoPlanilha, setAvisoPlanilha] = useState<string | null>(null);
-  const evidenciasPdf = useRef<Record<string, EvidenciaPeca[]>>({});
+  const evidenciasLocais = useRef<Record<string, EvidenciaPeca[]>>({});
   const conteudosIa = useRef<Record<string, ConteudoArquivoIa>>({});
   const navegar = useNavigate();
 
@@ -1190,7 +1191,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setProjetoAtual(null);
     setDocumentosCadernos([]);
     conteudosIa.current = {};
-    evidenciasPdf.current = {};
+    evidenciasLocais.current = {};
     setPlanilha(null);
     setMetaDoPacote(true);
     setPadraoDoPacote(true);
@@ -1273,7 +1274,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
           if (conteudo) {
             conteudosIa.current[id] = conteudo;
-            if (ext === "PDF") evidenciasPdf.current[id] = await lerTitulosPecasPdf(f).catch(() => []);
+            if (ext === "PDF") evidenciasLocais.current[id] = await lerTitulosPecasPdf(f).catch(() => []);
+            if (["PNG", "JPG", "JPEG"].includes(ext)) {
+              evidenciasLocais.current[id] = await lerEvidenciasImagem(f).catch(() => []);
+            }
             bytesIa += f.size;
             resumo = "Projeto enviado — a IA lê e compõe a lista de materiais automaticamente.";
           } else {
@@ -1375,7 +1379,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       setPlanilha(null);
     }
     delete conteudosIa.current[id];
-    delete evidenciasPdf.current[id];
+    delete evidenciasLocais.current[id];
     setProjetoAtual(null);
     setDocumentosCadernos([]);
     setArquivos((prev) => prev.filter((a) => a.id !== id));
@@ -1512,15 +1516,18 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         ...contextoOrcamento(resultado),
       ].join("\n\n");
       const evidenciasVerificadas = arquivos.flatMap((arquivo) =>
-        diagRes?.arquivosLidos?.includes(arquivo.nomeArquivo) ? (evidenciasPdf.current[arquivo.id] ?? []) : [],
+        diagRes?.arquivosLidos?.includes(arquivo.nomeArquivo) ? (evidenciasLocais.current[arquivo.id] ?? []) : [],
       );
       const evidencias = [
         ...evidenciasVerificadas,
         ...(diagRes?.evidenciasPecas ?? []).filter(
-          (evidencia) =>
-            evidencia.origem === "quadro-conferido" ||
+          ({ arquivo, codigo, leitura, pagina }) =>
             !evidenciasVerificadas.some(
-              ({ arquivo, codigo }) => arquivo === evidencia.arquivo && codigo === evidencia.codigo,
+              (local) =>
+                local.arquivo === arquivo &&
+                local.codigo === codigo &&
+                local.pagina === pagina &&
+                local.leitura.trim().toLowerCase() === leitura.trim().toLowerCase(),
             ),
         ),
       ];
@@ -3260,7 +3267,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       {conteudoMarkdown
                         .split("\n\n")
                         .filter((linha) =>
-                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Quadro e chamadas conferidos|Dados a confirmar:)/.test(
+                          /^(Situação:|Leitura da IA|Texto localizado no PDF|Texto lido por OCR na imagem|Quadro e chamadas conferidos|Dados a confirmar:)/.test(
                             linha,
                           ),
                         )
