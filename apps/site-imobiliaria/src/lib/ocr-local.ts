@@ -1,9 +1,10 @@
-import type { Worker } from "tesseract.js";
+import type { PSM, Worker } from "tesseract.js";
 /** OCR local com prazo e cancelamento; documentos não são enviados a CDN. */
 export async function reconhecerImagemLocal(
   imagem: Blob | HTMLCanvasElement,
   progresso?: (valor: number) => void,
   signal?: AbortSignal,
+  segmentacao?: PSM,
 ) {
   const { createWorker } = await import("tesseract.js"),
     raiz = new URL("/ocr/", window.location.origin).href;
@@ -38,6 +39,7 @@ export async function reconhecerImagemLocal(
         await worker.terminate();
         throw new Error("Leitura cancelada.");
       }
+      if (segmentacao) await worker.setParameters({ tessedit_pageseg_mode: segmentacao });
       const r = await worker.recognize(imagem);
       return { texto: r.data.text, confianca: r.data.confidence };
     })();
