@@ -1,8 +1,8 @@
 {
   "name": "plataforma-grupo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Plataforma integrada modular \u2014 imobili\u00e1ria, \u00f3ticas e construtora, com IA embarcada e atendimento via WhatsApp",
+  "description": "Plataforma integrada modular — imobiliária, óticas e construtora, com IA embarcada e atendimento via WhatsApp",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "build": "turbo run build",
