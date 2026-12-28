@@ -1,3 +1,5 @@
+import { prepararImagemOcr, reconhecerImagemLocal } from "../../lib/ocr-local";
+
 const escopoAnexos = [
   [
     "EF-01",
@@ -160,11 +162,12 @@ export interface EvidenciaPeca {
   arquivo: string;
   pagina?: number;
   leitura: string;
-  origem?: "texto-pdf" | "quadro-conferido";
+  origem?: "texto-pdf" | "ocr-imagem" | "quadro-conferido";
 }
 
 const rotulosEvidencia = {
   "texto-pdf": "Texto localizado no PDF",
+  "ocr-imagem": "Texto lido por OCR na imagem",
   "quadro-conferido": "Quadro e chamadas conferidos",
   ia: "Leitura da IA",
 };
@@ -207,11 +210,11 @@ export function conferirAnexosDaExecucao(anexos: readonly { id: string; codigo: 
 }
 
 const titulosPeca: Record<string, RegExp> = {
-  "EF-01": /planta baixa/i,
-  "EF-02": /planta de layout/i,
+  "EF-01": /planta baixa|\bPB\s*-\s*ambienta[çc][ãa]o/i,
+  "EF-02": /planta de layout|\bPB\s*-\s*ambienta[çc][ãa]o/i,
   "EF-03": /detalhes e amplia[çc][õo]es/i,
   "EF-04": /planta de cobertura/i,
-  "EF-05": /corte [a-z]{2}|fachada frontal/i,
+  "EF-05": /\bcorte\s+[a-z](?:\s*-\s*[a-z]|[a-z])?\b|fachada frontal/i,
   "ARQ-102": /quadro (?:de )?esquadrias/i,
   "ARQ-103": /planta de (?:climatiza[çc][ãa]o|ar-condicionado)/i,
   "ARQ-104": /planta de tomadas/i,
@@ -231,6 +234,48 @@ const titulosPeca: Record<string, RegExp> = {
   "GEO-01": /perfil de sondagem|relat[óo]rio de sondagem/i,
 };
 
+export function identificarEvidenciasNaPrancha(
+  textoBruto: string,
+  arquivo: string,
+  origem: "texto-pdf" | "ocr-imagem",
+  pagina?: number,
+): EvidenciaPeca[] {
+  const texto = (
+    origem === "ocr-imagem" ? textoBruto.replace(/(\d+[,.]\d+\s*)m[?ê](?=\s|$)/gi, "$1m²") : textoBruto
+  ).replace(/\s+/g, " ");
+  const evidencias: EvidenciaPeca[] = [];
+  for (const [codigo, titulo] of Object.entries(titulosPeca)) {
+    const leitura = texto.match(titulo)?.[0];
+    if (leitura) evidencias.push({ codigo, arquivo, pagina, leitura, origem });
+  }
+
+  // As cotas de área são transcritas com seu rótulo. Não converter área útil em área construída.
+  const areas = texto.matchAll(
+    /(?<!\p{L})[áa]rea (?:total constru[íi]da|constru[íi]da|do terreno|perme[áa]vel)\s*[:=]?\s*\d+(?:[,.]\d+)?\s*m[²2]/giu,
+  );
+  for (const [leitura] of areas) {
+    evidencias.push({ codigo: "EF-01", arquivo, pagina, leitura, origem });
+  }
+  const ambientes = texto.matchAll(
+    /(?<!\p{L})(?:cozinha|banheiro|circula[çc][ãa]o|varanda|[áa]rea de servi[çc]o|sala de estar(?:\s*\/\s*jantar)?|quarto(?:\s+0?\d{1,2})?(?:\s+\([^)]{1,24}\))?)\s*[:=]?\s*\d+(?:[,.]\d+)?\s*m[²2]/giu,
+  );
+  for (const [leitura] of ambientes) {
+    evidencias.push({ codigo: "EF-02", arquivo, pagina, leitura, origem });
+  }
+  return evidencias;
+}
+
+export async function lerEvidenciasImagem(arquivo: File): Promise<EvidenciaPeca[]> {
+  const [{ PSM }, imagem] = await Promise.all([import("tesseract.js"), prepararImagemOcr(arquivo)]);
+  const { texto, confianca } = await reconhecerImagemLocal(
+    imagem,
+    undefined,
+    AbortSignal.timeout(20000),
+    PSM.SPARSE_TEXT,
+  );
+  return confianca >= 65 ? identificarEvidenciasNaPrancha(texto, arquivo.name, "ocr-imagem") : [];
+}
+
 export async function lerTitulosPecasPdf(arquivo: File): Promise<EvidenciaPeca[]> {
   const [pdfjs, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
@@ -241,12 +286,8 @@ export async function lerTitulosPecasPdf(arquivo: File): Promise<EvidenciaPeca[]
     for (let pagina = 1; pagina <= Math.min(pdf.numPages, 30); pagina++) {
       const texto = (await (await pdf.getPage(pagina)).getTextContent()).items
         .flatMap((item) => ("str" in item ? [item.str] : []))
-        .join(" ")
-        .replace(/\s+/g, " ");
-      for (const [codigo, titulo] of Object.entries(titulosPeca)) {
-        const leitura = texto.match(titulo)?.[0];
-        if (leitura) evidencias.push({ codigo, arquivo: arquivo.name, pagina, leitura, origem: "texto-pdf" });
-      }
+        .join(" ");
+      evidencias.push(...identificarEvidenciasNaPrancha(texto, arquivo.name, "texto-pdf", pagina));
     }
     return evidencias;
   } finally {

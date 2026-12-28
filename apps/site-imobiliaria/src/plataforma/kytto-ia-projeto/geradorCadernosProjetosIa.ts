@@ -35,6 +35,7 @@ export interface DocumentoProjetoGerado {
   resumoExecutivo: string;
   conteudoMarkdown: string;
   paginasEstimadas: number;
+  folhasFonte?: { arquivo: string; pagina?: number }[];
   historicoAjustesIa: {
     data: string;
     pedido: string;

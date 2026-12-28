@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { conferirAnexosDaExecucao, gerarAnexosPreliminares } from "./anexosDaExecucao";
+import { conferirAnexosDaExecucao, gerarAnexosPreliminares, identificarEvidenciasNaPrancha } from "./anexosDaExecucao";
 import { gerarArquivoExecucao, gerarZipAnexos } from "./exportarExecucao";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
@@ -90,4 +90,48 @@ it("rejeita códigos que produziriam o mesmo nome de PDF", async () => {
       "exec-48",
     ),
   ).rejects.toThrow("nomes de arquivo duplicados");
+});
+
+it("vincula o título e a área rotulada à página sem converter a área do layout em área construída", () => {
+  const evidencias = identificarEvidenciasNaPrancha(
+    "PB - AMBIENTAÇÃO A = 138.50 M² CORTE A QUADRO DE ESQUADRIAS ÁREA TOTAL CONSTRUÍDA 148.82 M²",
+    "casa.pdf",
+    "texto-pdf",
+    8,
+  );
+  expect(evidencias.map(({ codigo }) => codigo)).toEqual(["EF-01", "EF-02", "EF-05", "ARQ-102", "EF-01"]);
+  expect(evidencias.every(({ pagina }) => pagina === 8)).toBe(true);
+  expect(evidencias.at(-1)?.leitura).toBe("ÁREA TOTAL CONSTRUÍDA 148.82 M²");
+});
+
+it("identifica evidência de imagem sem atribuir página ou preencher outras disciplinas", () => {
+  const evidencias = identificarEvidenciasNaPrancha(
+    "PLANTA BAIXA\nÁREA CONSTRUÍDA: 48,00 m?\nCOZINHA 6,50 m²",
+    "casa.jpg",
+    "ocr-imagem",
+  );
+  expect(evidencias.map(({ codigo }) => codigo)).toEqual(["EF-01", "EF-01", "EF-02"]);
+  expect(evidencias.every(({ pagina }) => pagina === undefined)).toBe(true);
+  const pecas = gerarAnexosPreliminares(evidencias);
+  expect(pecas.find(([codigo]) => codigo === "EF-01")?.[3]).toContain("Texto lido por OCR na imagem em casa.jpg");
+  expect(pecas.find(([codigo]) => codigo === "EST-01")?.[3]).toContain("não identificada na fonte");
+});
+
+it("anexa apenas a folha original referenciada, sem duplicar a peça no manifesto", async () => {
+  const fonte = await PDFDocument.create();
+  fonte.addPage([300, 400]);
+  fonte.addPage([520, 610]);
+  const base64 = await fonte.saveAsBase64();
+  const referencia = { arquivo: "original.pdf", pagina: 2 };
+  const anexos = [{ ...caderno, folhasFonte: [referencia, referencia, { arquivo: "original.pdf", pagina: 3 }] }];
+  const arquivos = unzipSync(
+    await gerarZipAnexos(anexos, "exec-48", new Map([["original.pdf", { tipoMime: "application/pdf", base64 }]])),
+  );
+  const pdf = await PDFDocument.load(arquivos["ARQ_exec-48.pdf"]!);
+  expect(pdf.getPageCount()).toBe(2);
+  expect(pdf.getPage(1).getSize()).toEqual({ width: 520, height: 610 });
+  expect(JSON.parse(strFromU8(arquivos["manifesto.json"]!))).toMatchObject({
+    totalPecas: 1,
+    pecas: [{ folhasOriginais: [referencia] }],
+  });
 });
